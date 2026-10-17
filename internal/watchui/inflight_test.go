@@ -24,11 +24,11 @@ func TestPaneShowsTheBytesInFlight(t *testing.T) {
 	m := model(120, 24)
 	s := &m.Rows[1].Snapshot
 	s.Metrics = &records.ScoreboardMetrics{OutputBytes: 15012, InFlightBytes: 5260096}
-	s.Targets = []records.ScoreboardTarget{{Name: "gwy-a", State: "succeeded"}, {Name: "gwy-wan-9500-1", State: "running", Bytes: 5256000}, {Name: "gwy-c", State: "running", Bytes: 4096}}
+	s.Targets = []records.ScoreboardTarget{{Name: "gwy-a", State: "success"}, {Name: "gwy-wan-9500-1", State: "running", Bytes: 5256000}, {Name: "gwy-c", State: "running", Bytes: 4096}}
 	m.Frame()
 	m.Key(kind(KeyEnter))
 	frame := strings.Join(m.Frame(), "\n")
-	for _, want := range []string{"output 15012 bytes  in flight 5260096 bytes", "gwy-wan-9500-1 running 5256000", "gwy-c running 4096", "gwy-a succeeded"} {
+	for _, want := range []string{"output 15012 bytes  in flight 5260096 bytes", "gwy-wan-9500-1 running 5256000", "gwy-c running 4096", "gwy-a success"} {
 		if !strings.Contains(frame, want) {
 			t.Fatalf("the pane lacks %q:\n%s", want, frame)
 		}
