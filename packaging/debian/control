@@ -3,7 +3,7 @@ Section: net
 Priority: optional
 Maintainer: Robert Patrick <rob-karvi@rpatrick.com>
 Build-Depends: debhelper-compat (= 13)
-Standards-Version: 4.7.0
+Standards-Version: 4.7.4
 Homepage: https://github.com/robert-patrick-texas/karvi
 Rules-Requires-Root: no
 

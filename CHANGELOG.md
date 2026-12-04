@@ -107,6 +107,9 @@ they were published in.
   `sysutil-smoke-test.sh` boots systemd with Docker's `writable-cgroups`
   option where it remounted the cgroup, a mount that Docker running inside a
   container refuses; the container is as unprivileged as before.
+- **Debian policy 4.7.4.** `packaging/debian/control` names
+  `Standards-Version` 4.7.4 (from 4.7.0); the package needed no change for
+  it.
 
 ## 0.42.0 - 2026-11-12
 
