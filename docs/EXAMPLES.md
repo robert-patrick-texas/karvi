@@ -39,7 +39,7 @@ irrelevant is published.
    that mapped the tree to it, and the tool that checked them left the tree;
    the code and its tests are the reference for what karvi does.
 3. **The hand-offs archived.** Every session hand-off and the start prompt,
-   written for one operator and one assistant.
+   written for the next session of a private effort.
 4. **The design distilled.** [`docs/DESIGN.md`](DESIGN.md): the settled
    decisions in present tense, each as the rule, the reason, and the
    alternatives not taken, organised by area, drawn from the seventeen decision
