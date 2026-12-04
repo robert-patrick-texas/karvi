@@ -5,7 +5,7 @@ set -eu
 ROOT=$(CDPATH= cd -- "$(dirname -- "$0")/../.." && pwd)
 . "$ROOT/scripts/lib/json.sh"
 TMP=$(mktemp -d)
-cleanup() { rm -rf "$TMP"; }
+cleanup() { rm -rf "${TMP:?}"; }
 . "$ROOT/scripts/lib/exit.sh"; on_exit cleanup
 failures=0
 check() { # check NAME WANT GOT

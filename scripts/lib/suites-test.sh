@@ -20,7 +20,7 @@ ROOT=$(CDPATH='' cd -- "$(dirname -- "$0")/../.." && pwd)
 TMP=$(mktemp -d)
 # A model suite ends once its row's folder is gone, so the removal ends any
 # the test leaves running.
-cleanup() { rm -rf "$TMP"; }
+cleanup() { rm -rf "${TMP:?}"; }
 on_exit cleanup
 failures=0
 check() { # check NAME WANT GOT
