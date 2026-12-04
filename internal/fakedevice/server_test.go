@@ -292,9 +292,11 @@ func TestEndEndsConnectionsAsADevice(t *testing.T) {
 
 // TestShowHoldHoldsThePrompt: "show hold" writes "show big"'s lines at once
 // and its prompt only after "show slow"'s delay. Under a minute's delay the
-// lines arrive within expect's five seconds, so they do not wait for it;
-// under a short one the prompt comes no sooner than the delay after the
-// command went. Neither half asks the host to be fast.
+// lines come in less than the minute, so they do not wait for it; the test
+// times them itself, since expect checks its five seconds only between
+// reads and a read can block for the whole delay. Under a short delay the
+// prompt comes no sooner than the delay after the command went. Neither
+// half asks the host to be fast.
 func TestShowHoldHoldsThePrompt(t *testing.T) {
 	lines := ""
 	for _, n := range []string{"1", "2", "3"} {
@@ -307,9 +309,13 @@ func TestShowHoldHoldsThePrompt(t *testing.T) {
 	defer held.Close()
 	c := dial(t, held)
 	c.expect("Router>")
+	began := time.Now()
 	c.send("show hold\n")
 	if got := c.expect(lines); got != "show hold\r\n"+lines {
 		t.Fatalf("the lines under a held prompt: %q", got)
+	}
+	if took := time.Since(began); took >= time.Minute {
+		t.Fatalf("the lines came after %v, held with the prompt", took)
 	}
 
 	const delay = 200 * time.Millisecond
