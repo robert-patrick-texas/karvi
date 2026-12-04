@@ -120,12 +120,16 @@ they were published in.
   and `build-deb.sh` tar through it, and `scripts/lib/tree-test.sh`, run
   with the other library tests, bundles a model tree that holds each. No
   released bundle held one.
-- **No real host in the documents and tests.** The documents, two release
-  logs, the tests that replay a captured shell session, and the transcript
-  suite named the host they were written on, its domain, and a home folder
-  there. They name a made-up host now, `nms` (`nms.example.net`), and the
-  home `/home/neteng`; the short name and the home are as long as the ones
-  they replace, so every captured line keeps its width.
+- **No real host or device in the documents and tests.** The documents, two
+  release logs, the tests that replay a captured shell session, and the
+  transcript suite named the host they were written on, its domain, and a
+  home folder there. They name a made-up host now, `nms` (`nms.example.net`),
+  and the home `/home/neteng`; the short name and the home are as long as the
+  ones they replace, so every captured line keeps its width. The watch
+  screen's and the job tests and three older suites named devices in a real
+  network's style and an operator by a person's name, and the examples and
+  two tests carried a real key's fingerprint: made-up ones of the same length
+  and shape replace them, so every frame, sort, and cut holds.
 
 ## 0.42.0 - 2026-11-12
 
