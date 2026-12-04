@@ -17,10 +17,12 @@ import (
 	"github.com/robert-patrick-texas/karvi/records"
 )
 
-// exerciseArgs is the exercise invocation over the dry-run test's targets.
+// exerciseArgs is the exercise invocation over the dry-run test's targets,
+// IPv4 first, so localhost is 127.0.0.1 whichever line of the host's hosts
+// file names it.
 func exerciseArgs(sets []string, extra ...string) []string {
 	args := append([]string{}, sets...)
-	args = append(args, "run", "--exercise", "--target", "127.0.0.1", "--target", "localhost", "--address-authority", "localhost=daemon", "--transport", "system")
+	args = append(args, "--ipv4", "run", "--exercise", "--target", "127.0.0.1", "--target", "localhost", "--address-authority", "localhost=daemon", "--transport", "system")
 	args = append(args, extra...)
 	return append(args, "show", "clock")
 }

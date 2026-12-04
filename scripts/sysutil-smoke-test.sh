@@ -4,10 +4,11 @@
 # in an Ubuntu 26.04 container under Docker, never on this host
 # (docs/EXAMPLES.md chapter 57, issue 16). The container boots systemd as its
 # first process without --privileged (one capability, AppArmor unconfined,
-# its cgroup remounted writable), with logind, and no network: the job runs
-# on karvi's fake device and the operator logs in through the container's
-# sshd, both on its 127.0.0.1. Docker stops it as a host shuts down, with
-# systemd's halt signal. The steps:
+# its cgroup writable by Docker's writable-cgroups option, which holds where
+# Docker itself runs in a container too), with logind, and no network: the
+# job runs on karvi's fake device and the operator logs in through the
+# container's sshd, both on its 127.0.0.1. Docker stops it as a host shuts
+# down, with systemd's halt signal. The steps:
 #   1. the refusals, each exit 1 with the accounts and karvi's places as
 #      before: not root, no template, the group missing, a karvi account not
 #      a system user, a home the install did not make;
@@ -132,9 +133,9 @@ running() { # wait for systemd's start-up and the daemon's answer
 boot() {
   docker run -d -t --name "$TAG" --hostname karvi-test --cgroupns=private \
     --cap-add SYS_ADMIN --security-opt apparmor=unconfined \
+    --security-opt writable-cgroups=true \
     --tmpfs /run --tmpfs /run/lock --shm-size=256m --stop-timeout 120 \
-    --network none --entrypoint /bin/sh "$TAG" \
-    -c 'mount -o remount,rw /sys/fs/cgroup && exec /sbin/init' >/dev/null || fail "the container did not start"
+    --network none --entrypoint /sbin/init "$TAG" >/dev/null || fail "the container did not start"
   [ "$(booted)" = running ] || fail "systemd is not running in the container"
 }
 

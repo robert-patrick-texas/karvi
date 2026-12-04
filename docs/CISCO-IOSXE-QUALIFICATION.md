@@ -32,10 +32,11 @@ and a command's answer, a peer gone silent (`show mute`), the `[confirm]` of
 `reload`, the `Destination filename` value prompt of `copy`, the `Save?
 [yes/no]:` prompt of an unsaved configuration, global configuration mode with
 its `(config)#` prompt (`configure terminal`, `end`; no configuration line is
-modelled), `show privilege`, `show users`, a large output (`show big`), a fixed
-or changed host key, extra key types, a SHA-1-only RSA key, and a restricted
-algorithm offer. It refuses exec requests and records every PTY request and
-every line received; exec belongs to its Linux persona (`-persona linux`).
+modelled), `show privilege`, `show users`, a large output (`show big`), the
+same with its prompt held after it (`show hold`), a fixed or changed host key,
+extra key types, a SHA-1-only RSA key, and a restricted algorithm offer. It
+refuses exec requests and records every PTY request and every line received;
+exec belongs to its Linux persona (`-persona linux`).
 
 The fixture grows on demand and only as far as the prompt: a command is
 added when a suite or a script

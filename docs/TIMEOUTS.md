@@ -165,7 +165,7 @@ client's load has checked every key's range.
 
 | Label | Meaning |
 |---|---|
-| Fake device flags `-login-delay`, `-enable-delay`, `-secret-delay`, `-slow` | the delay before the first prompt, before `Password:`, before the answer to the enable secret, before `show slow` answers and how long the Linux persona's `slow` runs (`cmd/karvi-fake-device`) |
+| Fake device flags `-login-delay`, `-enable-delay`, `-secret-delay`, `-slow` | the delay before the first prompt, before `Password:`, before the answer to the enable secret, before `show slow` answers, how long `show hold` holds its prompt after `show big`'s lines, and how long the Linux persona's `slow` runs (`cmd/karvi-fake-device`) |
 | Fake device flag `-persona linux`; command `slow`; `Server.Signals()`, `Server.LeftRunning()` | the Linux persona answers exec requests from a table; `slow` runs for `-slow` unless a signal request ends it by that signal (`signal: NAME` on the fake's stderr), and a channel closed under it leaves it running (`left running: "slow"`) |
 | Fake device commands `show reset`, `show close`; `Server.End()` | the device ends the connection during the command, by a TCP reset or by a close with no message; `End` does the same to every open connection |
 | Fake device command `show mute`; `Server.Keepalives()` | the peer goes silent with the connection up, keepalive requests unanswered; the count of keepalive requests received |

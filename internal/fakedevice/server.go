@@ -60,6 +60,8 @@ type Options struct {
 	// password, as sudo's own default.
 	Enable string
 	// Delay holds per-command delays before the response is written.
+	// Delay["show slow"] is also how long "show hold" holds its prompt
+	// after its lines.
 	Delay map[string]time.Duration
 	// LoginDelay is the wait before the shell's first prompt; SecretDelay the
 	// wait before the answer to the enable secret. Delay["enable"] is the
@@ -907,6 +909,18 @@ func (s *Server) shell(l *link, ch ssh.Channel) {
 					return
 				}
 			}
+			if !w(prompt()) {
+				return
+			}
+		case "show hold":
+			// "show big"'s lines at once, then the prompt held for "show
+			// slow"'s delay: a response still open that long after its last
+			// line, so a shorter command timeout cuts it on a host of any
+			// speed.
+			if !w("\r\n" + s.answer("show big")) {
+				return
+			}
+			time.Sleep(s.opts.Delay["show slow"])
 			if !w(prompt()) {
 				return
 			}

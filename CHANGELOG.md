@@ -95,6 +95,18 @@ they were published in.
   ([chapter 75](docs/EXAMPLES.md#75-the-release-0341-2026-10-20)); the
   operator took this one as it came (2026-12-03), the move reaching two
   files of one tool.
+- **Four checks no longer lean on the host they run on.**
+  `TestRunExerciseAgainstADaemon` plans IPv4 first (`--ipv4`), so `localhost`
+  is 127.0.0.1 whichever line of the hosts file names it.
+  `k03-smoke-test.sh` row n2 creates addresses
+  (`127.0.0.[1-2],127.0.1.[1,10]`) where it created names, which a dry run
+  resolves too and which passed only where the host's DNS answered a made-up
+  name. `spool-smoke-test.sh`'s S4 timeout row runs the fake device's new
+  `show hold`, `show big`'s lines and then the prompt held for `-slow`, so
+  the one-second timeout cuts the command however fast the lines went.
+  `sysutil-smoke-test.sh` boots systemd with Docker's `writable-cgroups`
+  option where it remounted the cgroup, a mount that Docker running inside a
+  container refuses; the container is as unprivileged as before.
 
 ## 0.42.0 - 2026-11-12
 

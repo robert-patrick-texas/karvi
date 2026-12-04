@@ -28,7 +28,7 @@ func main() {
 	user := flag.String("user", "netops", "accepted username")
 	password := flag.String("password", "pw", "accepted password")
 	enable := flag.String("enable", "en", "enable secret; empty means none; the Linux persona's sudo password under -sudo-asks (empty: -password)")
-	slow := flag.Duration("slow", 3*time.Second, "delay before 'show slow' answers, and the Linux persona's 'slow'")
+	slow := flag.Duration("slow", 3*time.Second, "delay before 'show slow' answers, how long 'show hold' holds its prompt after 'show big's lines, and the Linux persona's 'slow'")
 	drip := flag.Duration("drip", time.Second, "wait between the three lines 'show drip' answers")
 	loginDelay := flag.Duration("login-delay", 0, "delay before the shell's first prompt")
 	enableDelay := flag.Duration("enable-delay", 0, "delay before the Password: prompt that answers 'enable'")

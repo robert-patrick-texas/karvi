@@ -289,3 +289,44 @@ func TestEndEndsConnectionsAsADevice(t *testing.T) {
 		other.expect("Router#")
 	}
 }
+
+// TestShowHoldHoldsThePrompt: "show hold" writes "show big"'s lines at once
+// and its prompt only after "show slow"'s delay. Under a minute's delay the
+// lines arrive within expect's five seconds, so they do not wait for it;
+// under a short one the prompt comes no sooner than the delay after the
+// command went. Neither half asks the host to be fast.
+func TestShowHoldHoldsThePrompt(t *testing.T) {
+	lines := ""
+	for _, n := range []string{"1", "2", "3"} {
+		lines += "line 00000" + n + " " + strings.Repeat("x", 60) + "\r\n"
+	}
+	held, err := Start(Options{BigLines: 3, Delay: map[string]time.Duration{"show slow": time.Minute}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer held.Close()
+	c := dial(t, held)
+	c.expect("Router>")
+	c.send("show hold\n")
+	if got := c.expect(lines); got != "show hold\r\n"+lines {
+		t.Fatalf("the lines under a held prompt: %q", got)
+	}
+
+	const delay = 200 * time.Millisecond
+	srv, err := Start(Options{BigLines: 3, Delay: map[string]time.Duration{"show slow": delay}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer srv.Close()
+	c = dial(t, srv)
+	c.expect("Router>")
+	sent := time.Now()
+	c.send("show hold\n")
+	got := c.expect("Router>")
+	if took := time.Since(sent); took < delay {
+		t.Fatalf("the prompt came after %v, before the %v it is held for", took, delay)
+	}
+	if got != "show hold\r\n"+lines+"Router>" {
+		t.Fatalf("the whole answer: %q", got)
+	}
+}

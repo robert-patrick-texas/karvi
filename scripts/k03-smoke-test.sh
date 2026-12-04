@@ -197,7 +197,8 @@ echo "== numeric ranges and the inventory option"
 # pod2, pod10, pod12, and pod12; more.csv: box01 and box02, a file for --inv
 # outside every configured source; creds.csv: a credential row holding a range
 # ahead of a glob row. A created name the inventory lacks is a direct target,
-# which only a dry run plans here (DNS knows no such name).
+# and planning resolves it, in a dry run too: n2 creates addresses, which
+# need no DNS.
 printf 'name,management_address,platform,site\nrouter01,127.0.0.1,generic,pod1\nrouter02,127.0.0.1,generic,pod2\nrouter03,127.0.0.1,generic,pod10\nrouter05,127.0.0.1,generic,pod12\nrouter10,127.0.0.1,generic,pod12\n' >"$TMP/rng.csv"
 printf '[[inventory-source]]\nname = "rng"\ntype = "csv"\npath = "%s"\nrequired = true\n' "$TMP/rng.csv" >"$TMP/rng.toml"
 printf 'name,management_address,platform\nbox01,127.0.0.1,generic\nbox02,127.0.0.1,generic\n' >"$TMP/more.csv"
@@ -217,7 +218,7 @@ bound() { # bound NAME DEVICE=USER...  the dry run binds each device's credentia
   cmp -s "$TMP/want" "$TMP/got" || fail "$name: bound $(tr '\n' '|' <"$TMP/got"), want $(tr '\n' '|' <"$TMP/want")"
 }
 row n1 0 -- k --config "$TMP/rng.toml" run --no-daemon --tl 'router0[1-3]' show clock;  order n1 router01 router02 router03
-row n2 0 -- k run --no-daemon --dry-run --tl 'switch0[1-2],router[1,10]' show clock;    planned n2 switch01 switch02 router1 router10   # created in written order, direct
+row n2 0 -- k run --no-daemon --dry-run --tl '127.0.0.[1-2],127.0.1.[1,10]' show clock; planned n2 127.0.0.1 127.0.0.2 127.0.1.1 127.0.1.10   # created in written order, direct
 row n3 0 -- k --config "$TMP/rng.toml" run --no-daemon --site 'pod[10-12]' show clock;  order n3 router03 router05 router10           # a range, not a class: pod1 and pod2 not matched
 row n4 4 -- k run --no-daemon --target 'box[1-2001]' show clock;                        code n4 target_created_names_exceeded; mentions n4 "with --i it selects from the inventory"; nothing_sent n4
 row n5 0 -- k --config "$TMP/rng.toml" run --no-daemon --i --tl 'router0[1-5]' show clock; order n5 router01 router02 router03 router05  # under --i a range selects

@@ -3,9 +3,10 @@
 # spool and the memory budget against the fake IOS XE device built from the
 # tree, over the native transport, in process and through one daemon. Each
 # row asserts through scripts/lib/json.sh. A response of 65.7 MB is the
-# fake's `show big` at 900,000 lines, the size that streams for over a second
-# so a cut lands inside it; the small answers are the fake's usual ones.
-# Needs `go`.
+# fake's `show big` at 900,000 lines, a stream long enough that a cancel or a
+# kill lands inside it; `show hold` is those lines with the prompt held three
+# seconds after them, so the one-second timeout cuts it on a host of any
+# speed; the small answers are the fake's usual ones. Needs `go`.
 set -eu
 
 ROOT=$(CDPATH= cd -- "$(dirname -- "$0")/.." && pwd)
@@ -36,8 +37,9 @@ OWN_STORE=$(host_own_store "$KARVI")
 OWN_BEFORE=$(host_store_digest "$OWN_STORE")
 
 # start_fake: the fake on the port it took first (a restart is the same
-# device), `show big` at 65.7 MB, `show slow` at three seconds; its pid is
-# the fake's own (fake_start, scripts/lib/lab.sh).
+# device), `show big` at 65.7 MB, `show slow` at three seconds, `show hold`
+# both (the lines, then the prompt held that long); its pid is the fake's
+# own (fake_start, scripts/lib/lab.sh).
 start_fake() { fake_start "$TMP" "$TMP/fake.err" -big-lines 900000 -slow 3s -port "${PORT:-0}" || exit 1; }
 start_fake
 : >"$KH"; chmod 600 "$KH"
@@ -188,16 +190,17 @@ echo "spool smoke: S3 the failure pattern found through the spool"
 # S4: the cut endings record the settled bytes:
 # the limit holds exactly the first 20,000 settled bytes and names the
 # settled count observed; the command timeout at one second holds what
-# settled by the cut; a cancel (SIGINT to the client mid-stream) and a lost
-# session (the fake killed mid-stream, then restarted on its port) hold what
-# settled too. Every spool is gone after.
+# settled by the cut (`show hold`: the prompt is still held when the cut
+# comes, however fast the lines went); a cancel (SIGINT to the client
+# mid-stream) and a lost session (the fake killed mid-stream, then restarted
+# on its port) hold what settled too. Every spool is gone after.
 karvi s4l --set output.max-command-bytes=20000 cmd fake-iosxe --format jsonl --transport native --cmd 'show big'
 [ "$CODE" -eq 111 ] || fail "S4 limit: exit $CODE"
 record s4l; check_record "S4 limit" output_limit_exceeded
 json_is "$TMP/rec.json" output_bytes 20000 || fail "S4 limit: output_bytes $(json_get "$TMP/rec.json" output_bytes)"
 observed=$(json_get "$TMP/rec.json" error.message | sed -n 's/.*, \([0-9]*\) observed.*/\1/p')
 [ -n "$observed" ] && [ "$observed" -gt 20000 ] && [ "$observed" -lt 30000 ] || fail "S4 limit: observed $observed"
-karvi s4t --set 'execution.command-timeout="1s"' cmd fake-iosxe --format jsonl --transport native --cmd 'show big'
+karvi s4t --set 'execution.command-timeout="1s"' cmd fake-iosxe --format jsonl --transport native --cmd 'show hold'
 [ "$CODE" -eq 107 ] || fail "S4 timeout: exit $CODE"
 record s4t; check_record "S4 timeout" timeout
 json_is "$TMP/rec.json" error.code command_timeout || fail "S4 timeout: $(json_get "$TMP/rec.json" error.code)"
