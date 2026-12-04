@@ -13,9 +13,9 @@ each with its own licence file at the path given:
   `vendor/golang.org/x/sys/LICENSE`
 - `golang.org/x/term` (BSD 3-Clause License, copyright The Go Authors),
   `vendor/golang.org/x/term/LICENSE`
-- `github.com/yuin/goldmark` (MIT License, copyright Yusuke Inuzuka),
-  `vendor/github.com/yuin/goldmark/LICENSE`, used by `tools/md-to-html` alone
-  and in no executable
+- `github.com/yuin/goldmark/v2` (MIT License, copyright Yusuke Inuzuka),
+  `vendor/github.com/yuin/goldmark/v2/LICENSE`, used by `tools/md-to-html`
+  alone and in no executable
 
 karvi invokes the system OpenSSH client at runtime when the system transport
 is selected. OpenSSH is separately licensed by its distributors and is not

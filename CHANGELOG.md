@@ -84,6 +84,17 @@ they were published in.
   IOS XE persona's `show reset` and `show close` end their own; the native
   transport's tests end connections with them, and `native-smoke-test.sh`
   S38 reads the two messages from the records of `command` and `run`.
+- **goldmark 2.** `github.com/yuin/goldmark/v2` v2.1.16 replaces
+  `github.com/yuin/goldmark` v1.8.7, a new major version under a new module
+  path; x/crypto, x/sys, x/term, and Go 1.27.4 were the newest already.
+  goldmark is vendored for `tools/md-to-html` alone, and no executable
+  contains it. The converter builds its parser and its renderer apart, as
+  the new version has them, and reads a heading's id and a link's
+  destination as its text values; `make html` builds the same 40 pages,
+  byte for byte. A new major is a ROADMAP item by the release rule
+  ([chapter 75](docs/EXAMPLES.md#75-the-release-0341-2026-10-20)); the
+  operator took this one as it came (2026-12-03), the move reaching two
+  files of one tool.
 
 ## 0.42.0 - 2026-11-12
 

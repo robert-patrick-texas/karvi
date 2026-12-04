@@ -14,7 +14,7 @@ import (
 	"sort"
 	"strings"
 
-	"github.com/yuin/goldmark/ast"
+	"github.com/yuin/goldmark/v2/ast"
 )
 
 //go:embed style.css
@@ -326,12 +326,7 @@ func renderIndex(pages []*page, readme parsed, commit string) ([]byte, error) {
 
 // blockText is a raw HTML block's lines as written.
 func blockText(n *ast.HTMLBlock, source []byte) string {
-	var b strings.Builder
-	for i := 0; i < n.Lines().Len(); i++ {
-		s := n.Lines().At(i)
-		b.Write(s.Value(source))
-	}
-	return strings.TrimSpace(b.String())
+	return strings.TrimSpace(n.Value.Str(source))
 }
 
 var codeSpan = regexp.MustCompile("`([^`]+)`")

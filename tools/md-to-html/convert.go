@@ -3,17 +3,17 @@ package main
 import (
 	"bytes"
 	"fmt"
+	"io"
 	"strings"
 	"unicode"
 
-	"github.com/yuin/goldmark"
-	"github.com/yuin/goldmark/ast"
-	"github.com/yuin/goldmark/extension"
-	"github.com/yuin/goldmark/parser"
-	"github.com/yuin/goldmark/renderer"
-	"github.com/yuin/goldmark/renderer/html"
-	"github.com/yuin/goldmark/text"
-	"github.com/yuin/goldmark/util"
+	"github.com/yuin/goldmark/v2/ast"
+	"github.com/yuin/goldmark/v2/extension"
+	"github.com/yuin/goldmark/v2/parser"
+	"github.com/yuin/goldmark/v2/renderer"
+	"github.com/yuin/goldmark/v2/renderer/html"
+	"github.com/yuin/goldmark/v2/text"
+	"github.com/yuin/goldmark/v2/util"
 )
 
 // markdown is GitHub's dialect as the documents are written for it: tables,
@@ -21,16 +21,19 @@ import (
 // HTML (the README's image) let through. The headings take GitHub's ids,
 // a relative link to a document names its page, and each heading carries
 // a link to itself.
-var markdown = goldmark.New(
-	goldmark.WithExtensions(extension.GFM),
-	goldmark.WithParserOptions(parser.WithASTTransformers(
-		util.Prioritized(headingIDs{}, 100),
-		util.Prioritized(pageLinks{}, 100),
-	)),
-	goldmark.WithRendererOptions(
+var (
+	markdownParser = parser.New(
+		parser.WithExtensions(extension.NewGFMParser()),
+		parser.WithASTTransformers(
+			util.Prioritized[parser.ASTTransformer](headingIDs{}, 100),
+			util.Prioritized[parser.ASTTransformer](pageLinks{}, 100),
+		),
+	)
+	markdownRenderer = html.New(
+		html.WithExtensions(extension.NewGFMHTMLRenderer()),
 		html.WithUnsafe(),
-		renderer.WithNodeRenderers(util.Prioritized(headingRenderer{}, 100)),
-	),
+		html.WithNodeRenderer(ast.KindHeading, html.NodeRendererFunc(renderHeading)),
+	)
 )
 
 // heading is one heading of a parsed document: its level, its text as it
@@ -52,12 +55,12 @@ type parsed struct {
 // parse parses a document and collects its headings with the ids the
 // transformer gave them.
 func parse(source []byte) parsed {
-	root := markdown.Parser().Parse(text.NewReader(source))
+	root := markdownParser.Parse(source)
 	p := parsed{root: root, source: source}
 	_ = ast.Walk(root, func(n ast.Node, entering bool) (ast.WalkStatus, error) {
 		if h, ok := n.(*ast.Heading); ok && entering {
-			id, _ := h.AttributeString("id")
-			p.headings = append(p.headings, heading{level: h.Level, text: plainText(h, source), id: string(id.([]byte))})
+			id, _ := h.Attribute("id")
+			p.headings = append(p.headings, heading{level: h.Level, text: plainText(h, source), id: id.Value(source)})
 			return ast.WalkSkipChildren, nil
 		}
 		return ast.WalkContinue, nil
@@ -68,7 +71,7 @@ func parse(source []byte) parsed {
 // render renders a node of a parsed document.
 func (p parsed) render(n ast.Node) (string, error) {
 	var b bytes.Buffer
-	if err := markdown.Renderer().Render(&b, p.source, n); err != nil {
+	if err := markdownRenderer.Render(&b, p.source, n); err != nil {
 		return "", err
 	}
 	return b.String(), nil
@@ -94,16 +97,14 @@ func plainText(n ast.Node, source []byte) string {
 		}
 		switch t := c.(type) {
 		case *ast.Text:
-			b.Write(t.Segment.Value(source))
+			b.Write(t.Value.Bytes(source))
 			if t.SoftLineBreak() || t.HardLineBreak() {
 				b.WriteByte(' ')
 			}
-		case *ast.String:
-			b.Write(t.Value)
+		case *ast.CodeSpan:
+			b.WriteString(t.Value.Value(source))
 		case *ast.AutoLink:
-			b.Write(t.Label(source))
-		case *ast.RawHTML:
-			return ast.WalkSkipChildren, nil
+			b.Write(t.Label.Bytes(source))
 		}
 		return ast.WalkContinue, nil
 	})
@@ -148,7 +149,7 @@ func (headingIDs) Transform(doc *ast.Document, reader text.Reader, _ parser.Cont
 	source := reader.Source()
 	_ = ast.Walk(doc, func(n ast.Node, entering bool) (ast.WalkStatus, error) {
 		if h, ok := n.(*ast.Heading); ok && entering {
-			h.SetAttributeString("id", []byte(s.slug(plainText(h, source))))
+			h.SetAttribute("id", text.NewMultiLineValueFromString(s.slug(plainText(h, source)), text.IdentityDecoder))
 			return ast.WalkSkipChildren, nil
 		}
 		return ast.WalkContinue, nil
@@ -161,10 +162,11 @@ func (headingIDs) Transform(doc *ast.Document, reader text.Reader, _ parser.Cont
 // resolve.
 type pageLinks struct{}
 
-func (pageLinks) Transform(doc *ast.Document, _ text.Reader, _ parser.Context) {
+func (pageLinks) Transform(doc *ast.Document, reader text.Reader, _ parser.Context) {
+	source := reader.Source()
 	_ = ast.Walk(doc, func(n ast.Node, entering bool) (ast.WalkStatus, error) {
 		if l, ok := n.(*ast.Link); ok && entering {
-			l.Destination = []byte(pageHref(string(l.Destination)))
+			l.Destination = text.NewSingleLineValueFromString(pageHref(l.Destination.Str(source)), reader.Decoder())
 		}
 		return ast.WalkContinue, nil
 	})
@@ -186,19 +188,16 @@ func pageHref(dest string) string {
 	return path
 }
 
-// headingRenderer writes a heading with its id and, after its text, a link
+// renderHeading writes a heading with its id and, after its text, a link
 // to itself that shows on hover.
-type headingRenderer struct{}
-
-func (headingRenderer) RegisterFuncs(reg renderer.NodeRendererFuncRegisterer) {
-	reg.Register(ast.KindHeading, func(w util.BufWriter, _ []byte, n ast.Node, entering bool) (ast.WalkStatus, error) {
-		h := n.(*ast.Heading)
-		id, _ := h.AttributeString("id")
-		if entering {
-			fmt.Fprintf(w, "<h%d id=\"%s\">", h.Level, util.EscapeHTML(id.([]byte)))
-			return ast.WalkContinue, nil
-		}
-		fmt.Fprintf(w, " <a class=\"anchor\" href=\"#%s\" aria-label=\"Link to this section\">#</a></h%d>\n", util.EscapeHTML(id.([]byte)), h.Level)
+func renderHeading(w io.Writer, source []byte, n ast.Node, entering bool, _ renderer.Context) (ast.WalkStatus, error) {
+	h := n.(*ast.Heading)
+	attr, _ := h.Attribute("id")
+	id := util.EscapeHTML([]byte(attr.Value(source)))
+	if entering {
+		fmt.Fprintf(w, "<h%d id=\"%s\">", h.Level, id)
 		return ast.WalkContinue, nil
-	})
+	}
+	fmt.Fprintf(w, " <a class=\"anchor\" href=\"#%s\" aria-label=\"Link to this section\">#</a></h%d>\n", id, h.Level)
+	return ast.WalkContinue, nil
 }

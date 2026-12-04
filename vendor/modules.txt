@@ -1,14 +1,13 @@
-# github.com/yuin/goldmark v1.8.7
-## explicit; go 1.22
-github.com/yuin/goldmark
-github.com/yuin/goldmark/ast
-github.com/yuin/goldmark/extension
-github.com/yuin/goldmark/extension/ast
-github.com/yuin/goldmark/parser
-github.com/yuin/goldmark/renderer
-github.com/yuin/goldmark/renderer/html
-github.com/yuin/goldmark/text
-github.com/yuin/goldmark/util
+# github.com/yuin/goldmark/v2 v2.1.16
+## explicit; go 1.25
+github.com/yuin/goldmark/v2/ast
+github.com/yuin/goldmark/v2/extension
+github.com/yuin/goldmark/v2/extension/ast
+github.com/yuin/goldmark/v2/parser
+github.com/yuin/goldmark/v2/renderer
+github.com/yuin/goldmark/v2/renderer/html
+github.com/yuin/goldmark/v2/text
+github.com/yuin/goldmark/v2/util
 # golang.org/x/crypto v0.59.0
 ## explicit; go 1.26.0
 golang.org/x/crypto/blowfish
