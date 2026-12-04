@@ -376,14 +376,14 @@ baseline's start to the artifacts' end, every commit on the operator's
 
 | Step | Wall (UTC) | Result |
 |---|---|---|
-| the baseline on a clean clone of `dev` at `7018f3f` | 07:33:53 to 07:39:43 | gofmt, make, the release verifier, exit 0 each; the tree after it as at v0.23.0 |
+| the baseline on a clean clone of `dev` at `ad52543` | 07:33:53 to 07:39:43 | gofmt, make, the release verifier, exit 0 each; the tree after it as at v0.23.0 |
 | the number in its eight places; the release-identity build | 07:40 | no removed-key row awaited the number; `bin/` was empty, so nothing was protected |
 | the compatibility example | 07:41 | the released v0.23.0 executable, its bytes checked against the old tree's `CHECKSUMS.sha256`, started its daemon; this client read `compatible: false` on the version alone, its run was refused with `daemon_incompatible` (exit 112) before any job, the jobs tree stayed empty, the client's `daemon stop` ended it |
-| 1/3 | 07:41 | `89b8abf` |
+| 1/3 | 07:41 | `e144774` |
 | the core evidence | 07:42 to 07:43:52 | 727 named tests across 75 packages, vet 0, both socket lengths 0 |
-| the documents | 07:45 | `453d45b` (2/3) |
+| the documents | 07:45 | `1f3d88d` (2/3) |
 | the remaining evidence | 07:45:34 to 07:51:08 | the shipped checks exit 0, the release verifier exit 0, the checksums unchanged by its rebuild; the replay skipped, no release differing in daemon IPC schema |
-| 3/3, the tag, `main` | 07:51 | `99607bd`, `karvi-v0.24.0`, `main` at the tag |
+| 3/3, the tag, `main` | 07:51 | `8e0efd9`, `karvi-v0.24.0`, `main` at the tag |
 | the artifacts | 07:51:50 to 07:56:03 | the bundle reproducible byte for byte and verified from its own archive with its own verifier; the aggregate lists the bundle |
 | the push and the GitHub release | 07:58 | `dev`, `main`, and the tag pushed; release `karvi-v0.24.0` with the bundle, its checksum, and the aggregate as assets; the asset downloaded back matches |
 
@@ -573,14 +573,14 @@ baseline's start to the artifacts' end:
 
 | Step | Wall (UTC) | Result |
 |---|---|---|
-| the baseline on a clean clone of `dev` at `dcc7a61` | 09:44:00 to 09:49:52 | gofmt, make, the release verifier, exit 0 each |
+| the baseline on a clean clone of `dev` at `2f89f09` | 09:44:00 to 09:49:52 | gofmt, make, the release verifier, exit 0 each |
 | the number in its eight places; the release-identity build | 09:51 | the changelog's Unreleased block became the release's, under a lead paragraph |
 | the compatibility example | 09:51 | the released v0.24.0 executable from `bin/` started its daemon; this client read `compatible: false` on the version alone, its run was refused with `daemon_incompatible` (exit 112) before any job, the client's `daemon stop` ended it |
-| 1/3 | 09:51 | `efa04c6` |
+| 1/3 | 09:51 | `83dc450` |
 | the core evidence | 09:51 to 09:52:27 | 730 named tests across 75 packages, vet 0, both socket lengths 0 |
-| the documents | 09:52 | `4af15ff` (2/3): `release/` from the v0.24.0 pattern by a generator reading the counts from the core log; the manifest lists the vendored modules |
+| the documents | 09:52 | `dece0dd` (2/3): `release/` from the v0.24.0 pattern by a generator reading the counts from the core log; the manifest lists the vendored modules |
 | the remaining evidence | 09:52:56 to 09:58:26 | the shipped checks exit 0, the release verifier exit 0, the checksums unchanged; the replay skipped |
-| 3/3, the tag, `main` | 09:59 | `74df534`, `karvi-v0.25.0`, `main` at the tag |
+| 3/3, the tag, `main` | 09:59 | `a611e18`, `karvi-v0.25.0`, `main` at the tag |
 | the artifacts | 09:59:03 to 10:03:22 | the bundle reproducible and verified from its own archive; 12,655,199 bytes, 1.3 MB more than v0.24.0's for the vendored x/term and x/sys |
 | the push and the GitHub release | 10:04 | `dev`, `main`, and the tag pushed; release `karvi-v0.25.0` with the three assets, marked latest; the asset downloaded back matches |
 
@@ -665,8 +665,8 @@ missing `scoreboards` or `capacity` folder with a setgid parent's bits.
 `setup shared` makes the root and its two folders and writes the tmpfiles
 rule from the same list of places, in the group it is given.
 
-**The sections, as committed.** A (`a14bae0`) the ledger; B (`fd5acf3`)
-no operator creates the scratch root; C (`db157e1`) setup and the boot
+**The sections, as committed.** A (`e0a28c6`) the ledger; B (`cd34780`)
+no operator creates the scratch root; C (`c41a5f4`) setup and the boot
 rule; D the documents and this chapter.
 
 **Executed.** The ledger, operator A as `netops` and B as `netops.test`
@@ -907,7 +907,7 @@ nothing outside the tree: the daemon receives every job as a `run` and took
 any plan with a collection for a `crun`, so the plan must say which word
 asked for it (execution plan schema 9 to 10).
 
-**The review.** Against the tree at `ddb1a82`, a lab build of the four
+**The review.** Against the tree at `2858199`, a lab build of the four
 executables, the fake `r1` and `dead`, an alias of `cisco_iosxe` on port 1:
 
 ```text
@@ -1210,11 +1210,11 @@ glob, since a suffix may hold a glob's metacharacters (`--fs='[x]*'` is
 tested). The unused `output.CollectionLabel`, the plain line's tail, is
 removed.
 
-**The sections, as committed.** The design (`55f2f03`, the DESIGN entries
-and this chapter's items 1 to 7); A0 (`efef847`) an `=`-only option
-refuses a detached value; A (`7f17885`) `--cd` on `run` and `command`, the
+**The sections, as committed.** The design (`a0934b7`, the DESIGN entries
+and this chapter's items 1 to 7); A0 (`8708d98`) an `=`-only option
+refuses a detached value; A (`b1857d0`) `--cd` on `run` and `command`, the
 plan's word at schema 10, the collection line a display template; B
-(`a2ed6e4`) `--fs=SUFFIX` and the sweep by job ID; C the documents read
+(`243bf92`) `--fs=SUFFIX` and the sweep by job ID; C the documents read
 against the build (the `job follow` help and four comments still named a
 result line; the DESIGN entries now name `--fs` among the `=`-only
 options and say the client, not the plan, gates the hook) and this
@@ -1363,7 +1363,7 @@ karvi-prune - remove finished karvi work older than the retention age
 
 Before the layout moved, every karvi help text (the top and 29 command
 paths, colour on and off, 60 outputs) was captured from the build at
-`b50d227`; after the move, `diff -r` found them identical. The unknown
+`c37c535`; after the move, `diff -r` found them identical. The unknown
 flag's line is the flag package's own, `flag provided but not defined:
 -bogus`, as before.
 
@@ -1404,8 +1404,8 @@ only [`docs/ERROR-CODES.md`](ERROR-CODES.md), compared last, could fail it. With
 2; a hand-written line of the page is kept by the generator and is not
 staleness. The bundle verifier runs under `set -eu` and was not affected.
 
-**The sections, as committed.** M1 (`b50d227`) the value names and the order
-defined once, with the design records; M1b (`ec019b4`) the helper's help in
+**The sections, as committed.** M1 (`c37c535`) the value names and the order
+defined once, with the design records; M1b (`e387d5d`) the helper's help in
 karvi's layout, the layout shared; M2 `tools/mangen`, the page, `make generate`
 and `generated-clean` (with `set -e`), the bundle verifier, the groff lint, the
 install line, the notes in [PRUNE.md](PRUNE.md) and OPERATIONS, and this
@@ -1468,7 +1468,7 @@ word's options as `--help` prints them, and the prose that lived in
 README and OPERATIONS alone, which the package does not install. It waits
 on nothing outside the tree.
 
-**The review.** Against the tree at `9e144cd`, a lab build of the four
+**The review.** Against the tree at `9102dc5`, a lab build of the four
 executables:
 
 ```text
@@ -1959,13 +1959,13 @@ is `config_toml_syntax … table redefined: dispatch`, the renderer starting
 (`platform-resolution` among them); the released v0.25.0 executable
 generates the same.
 
-**The sections, as committed.** The design records (`19b0119`); H
-(`da8d049`) the host-key policy and the Dispatch options in the help, the
-shape test; K (`c8fbac5`) the Dispatch options as their keys' overrides,
-the top help's sentence; E (`599b6f6`) the exit statuses defined once; G
-(`166fcd4`) `HelpPages`, `helplayout.Roff`, the page table, the twelve
-frames, the install line; P in three parts (`3fa8bde` `karvi.1`, `2059f95`
-run, crun, and command, `aa21556` the rest); and the close: README's
+**The sections, as committed.** The design records (`5f9fce8`); H
+(`b14b410`) the host-key policy and the Dispatch options in the help, the
+shape test; K (`5bbe507`) the Dispatch options as their keys' overrides,
+the top help's sentence; E (`abaca51`) the exit statuses defined once; G
+(`69c2939`) `HelpPages`, `helplayout.Roff`, the page table, the twelve
+frames, the install line; P in three parts (`4162ddd` `karvi.1`, `2b914dd`
+run, crun, and command, `16d93be` the rest); and the close: README's
 documents, the roadmap, and the changelog. Battery: the seventeen suites
 on lab builds after K (19:13:59 to 19:17:23 UTC) and at the close
 (20:31:10 to 20:34:29), pass; `go test ./...`, vet, gofmt, and `make
@@ -1998,12 +1998,12 @@ generate`, the full reference with every key, its default, and its
 comment; it was refused at its first load. It waits on nothing outside the
 tree.
 
-**The review.** Against the tree at `3dca45c`, a lab build:
+**The review.** Against the tree at `b844cfc`, a lab build:
 
 ```text
 $ karvi config validate configs/reference.toml        (config generate's output, the same bytes)
 config_toml_syntax: … TOML line 244 column 1: table redefined: dispatch
-the committed reference at 010a963 (the public root), karvi-v0.24.0, karvi-v0.25.0: the same refusal
+the committed reference at ab34cc4 (the public root), karvi-v0.24.0, karvi-v0.25.0: the same refusal
 config generate --minimal, configs/example.toml: load, warnings 0
 ```
 
@@ -2021,7 +2021,7 @@ come after `[config]`, silently, until the first fault is gone:
 No test loaded the reference; `generated-clean` compares it with the
 generator alone. `configschema/registry_data.go`'s first line said "Code
 generated from the fixed-key table by tools/configgen; DO NOT EDIT", where
-its rows are written by hand (`7f17885` and before).
+its rows are written by hand (`b1857d0` and before).
 
 A renderer grouping the rows by table, run through `go test -overlay` (the
 tree untouched):
@@ -2077,7 +2077,7 @@ which a terminal user turns colour off in every program at once; an
 operator who set it got plain output from the watch screen and colour from
 everything else. It waits on nothing outside the tree.
 
-**The review.** Against the tree at `aded4f3`, a lab build, at a terminal
+**The review.** Against the tree at `76eaa50`, a lab build, at a terminal
 (`script`, the live screen at 40×120), `display.color` at its default
 `auto`, colour sequences counted:
 
@@ -2141,7 +2141,7 @@ its key's range or lock is reported `at command-line`.
 **What it gains.** An operator whose option is refused learns which option
 it was. It waits on nothing outside the tree.
 
-**The review.** Against the tree at `4eb961c`, a lab build:
+**The review.** Against the tree at `63352fa`, a lab build:
 
 ```text
 run … --blind-wait 20m           … must be 0s..10m for execution.blind-wait at command-line
@@ -2213,7 +2213,7 @@ a failure in its exit, its transcript's metadata, its audit record, and
 the watch screen. It waits on one fact outside the tree: whether IOS XE
 sends an exit status when a session ends with `exit`.
 
-**The review.** Against the tree at `f275725`, a lab build, the fake, and
+**The review.** Against the tree at `112f31f`, a lab build, the fake, and
 OpenSSH 9.6p1:
 
 ```text
@@ -2330,7 +2330,7 @@ intranet or a laptop without GitHub or a Markdown viewer. The package's
 contents (Next 2) wait on it, to install the Markdown or the HTML under
 `/usr/share/doc/karvi`. It waits on nothing.
 
-**The review.** Against the tree at `f456a0f`: 32 tracked Markdown files
+**The review.** Against the tree at `342e5b7`: 32 tracked Markdown files
 outside `vendor/` (seven at the root, 21 in `docs/`, `examples/README.md`,
 three in `release/`), 323 headings, about 1,100 table lines, raw HTML only in
 the README's banner `<img>` and ERROR-CODES' generated comment, and no
@@ -2418,7 +2418,7 @@ their indentation). The checks become the converter's own in its section,
 the links against the ids the HTML carries.
 
 **The converter's first decisions, agreed.** With the links pushed
-(`5027666`), GitHub's Markdown API (`POST /markdown`, mode `markdown`)
+(`9c488cb`), GitHub's Markdown API (`POST /markdown`, mode `markdown`)
 rendered the 32 documents: its 304 heading ids equal the rule the links
 were made by, every one. goldmark's own ids differ in 6, an underscore
 made a hyphen (`31-cisco_iosxe-…`, chapter 16's `16-no_color-2026-10-03`),
@@ -2535,18 +2535,18 @@ the artifacts' end, about 27 of them the stop for the operator's review:
 
 | Step | Wall (UTC) | Result |
 |---|---|---|
-| the baseline on a clean clone of `dev` at `3ab5a74` | 00:28:36 to 00:34:51 | gofmt, make, the release verifier, exit 0 each |
+| the baseline on a clean clone of `dev` at `2f26a95` | 00:28:36 to 00:34:51 | gofmt, make, the release verifier, exit 0 each |
 | the number in its eight places; the release-identity build | 00:35 | `BUILD_TIME=2026-10-04T00:00:00Z` given to every tool; the changelog's Unreleased block became the release's, under a lead paragraph naming what a site has to change |
 | the compatibility example | 00:35:35 | the released v0.25.0 executable, copied out of `bin/` and checked against `CHECKSUMS.sha256` before the rebuild, started its daemon; this client read `compatible: false` on the version alone, its run was refused with `daemon_incompatible` (exit 112) before any job, the client's `daemon stop` ended it |
-| 1/3 | 00:35:42 | `ee089d5` |
+| 1/3 | 00:35:42 | `4bb7a34` |
 | the core evidence | 00:35:46 to 00:38:35 | 783 named tests across 79 packages, vet 0; the socket tests at a 25-byte `TMPDIR` exit 0, at 145 bytes **exit 1**: the release stopped for the operator |
-| the fix, on the operator's word | 01:06 | `d4b89d1`, below |
+| the fix, on the operator's word | 01:06 | `97b3032`, below |
 | the core evidence again | to 01:08:01 | the same counts, both socket lengths exit 0 |
-| the documents | 01:09:16 | `f1f1b6b` (2/3): `release/` from the v0.25.0 pattern; README's counter line, stale since registry 24 |
+| the documents | 01:09:16 | `9b89d1c` (2/3): `release/` from the v0.25.0 pattern; README's counter line, stale since registry 24 |
 | the remaining evidence | 01:09:20 to 01:15:15 | the shipped checks exit 0, the release verifier exit 0, the checksums unchanged by its rebuild; the replay skipped |
-| 3/3, the tag, `main` | 01:15:31 | `72bf32d`, `karvi-v0.26.0`, `main` at the tag |
+| 3/3, the tag, `main` | 01:15:31 | `83b89d5`, `karvi-v0.26.0`, `main` at the tag |
 | the artifacts | 01:15:34 to 01:20:07 | the bundle reproducible byte for byte and verified from its own archive; 15,449,238 bytes, 2.8 MB more than v0.25.0's for goldmark's vendored tree and `images/` |
-| the push and the GitHub release | 01:33 | `dev`, `main` (a fast-forward from `39b2831`, the README image commit), and the tag pushed; release `karvi-v0.26.0` with the three assets, marked latest; the asset downloaded back matches |
+| the push and the GitHub release | 01:33 | `dev`, `main` (a fast-forward from `15f0feb`, the README image commit), and the tag pushed; release `karvi-v0.26.0` with the three assets, marked latest; the asset downloaded back matches |
 
 **The socket-length failure.** Four `internal/cli` tests and sixteen
 `internal/daemon` tests failed at the 145-byte `TMPDIR` with
@@ -2554,7 +2554,7 @@ the artifacts' end, about 27 of them the stop for the operator's review:
 for a socket under `/tmp/yyy…/karvi-test-scratch-N/netops/`, its path past the
 kernel's limit. [Chapter
 9](#9-the-scratch-root-shared-the-capacity-ledger-the-roots-creation-and-setup-shared-2026-10-03)
-(`fd5acf3`) had given each test binary a scratch root of its own, made by
+(`cd34780`) had given each test binary a scratch root of its own, made by
 `os.MkdirTemp("", …)` and so under `TMPDIR`, where the tests had used the host's
 `/dev/shm/karvi`; its comment called the root short, which a long `TMPDIR` makes
 false. The executables were not touched by it: their `tempdir` chain
@@ -2569,7 +2569,7 @@ test helper.
 **Executed.** The finding, the trial, and the published state:
 
 ```text
-$ grep -E '^\[TMPDIR|^exit=' socket-tmpdir-qualification.log    # before d4b89d1
+$ grep -E '^\[TMPDIR|^exit=' socket-tmpdir-qualification.log    # before 97b3032
 [TMPDIR length 25]
 exit=0
 [TMPDIR length 145]
@@ -2797,14 +2797,14 @@ site's scripts. A refusal, a move, or a fallback for a store an earlier
 release left in the home (issue 2).
 
 **Built**, each section committed on the operator's word: the design
-(`c17548b`); the code (`8923c02`): `osutil.chooseBaseDir` holds the private
+(`3059dc0`); the code (`e9ea79e`): `osutil.chooseBaseDir` holds the private
 root's rule, read-only, with `ResolveBaseDir` making what it picks and
 `BaseDirPath` only naming it; `hostkey.Resolve` takes `basedir` and
 `hostkey.StorePath` names the store; the two transports, login, and the
 exercise pass `basedir`; `Snapshot.Explain` takes a `Resolver` from the cli
 layer, which answers for the two keys alone; the registry's text follows;
 `host_key_trust_store_candidates_exhausted` is retired at v0.27.0, one
-candidate being left; the documents and the suites (`61472e7`): the host-key
+candidate being left; the documents and the suites (`f6ec683`): the host-key
 guide's table of places and its recipe on the `resolved:` line, SECURITY's
 and BUILD-HOWTO's own outdated recipes replaced by a pointer to it, the two
 manual pages, `scripts/lib/host.sh`'s `host_own_store` and
@@ -3789,7 +3789,7 @@ no longer names `linux`, and `docs/COLLECTION.md` gains the servers' list in
 its two tables and section 2.1.
 
 **During the build: the parity run over exec.** Before the suite's cases, the
-lab build at `9ca3808` against the fake's Linux persona (a login by key), each
+lab build at `2cb019b` against the fake's Linux persona (a login by key), each
 case over `command` and `run` on both transports, compared by
 `tools/paritycheck` as it stood:
 
@@ -3826,7 +3826,7 @@ implementation's name, which the record does not carry; the refusal of
 with no record); a plain `linux_shell` row beside the decorated one.
 
 **Executed after 10a, the parity run.** S35a to S35f pass on the tree's build,
-each four streams equal with the pins held; the `9ca3808` build fails S35f on
+each four streams equal with the pins held; the `2cb019b` build fails S35f on
 record 0's six fields above. The pins are tested on their own: a wrong value,
 a transport the pin does not name, and a pin past the records are each a
 finding, and a `;` inside a value does not end it.
@@ -3870,13 +3870,13 @@ prints the record's now. `karvi --debug command srv1 --cmd 'id -un'` to this
 host, over both transports alike:
 
 ```text
-98dae16:     device command complete target="srv1" index=1 status=succeeded error_code="" output_bytes=7 prompt_source=""
+b833fc8:     device command complete target="srv1" index=1 status=succeeded error_code="" output_bytes=7 prompt_source=""
 this build:  device command complete target="srv1" index=1 status=succeeded error_code="" output_bytes=7 prompt_source="none"
 ```
 
 `bast1` over the shell reads `observed`, as before. `karvi version` still
-reported command record schema 2 and registry schema 24, though `2cccab0` and
-`20ae678` had moved them to 3 and 25: its counters are constants in
+reported command record schema 2 and registry schema 24, though `8f62653` and
+`75ca039` had moved them to 3 and 25: its counters are constants in
 `internal/buildinfo`, and nothing tied them to the packages that own the
 schemas. They read 3 and 25, both verifiers expect them, and a test ties each
 counter to its owner (`records` for the command record, the scoreboard, the
@@ -3885,9 +3885,9 @@ the daemon IPC's own test in `internal/ipc` already did). Against the old
 constants the test fails on those two. README's counters for the tree read
 registry 25 and execution plan 11.
 
-At N=32 against `98dae16`'s build, alternating, the daemon's peak in MB:
+At N=32 against `b833fc8`'s build, alternating, the daemon's peak in MB:
 
-| Channel and transport | `98dae16` | This build |
+| Channel and transport | `b833fc8` | This build |
 |---|---|---|
 | exec on `system` | 70, 62, 71, 77 | 73, 72, 71, 77 |
 | exec on `scrapligo-v1` | 78, 65, 76, 70 | 98, 78, 76, 80 |
@@ -3904,23 +3904,23 @@ Go test, `make generated-clean`, and the seventeen suites on the lab build
 `bin/` unchanged.
 
 **Built**, each section committed on the operator's word: the design
-(`ae1d059` to `461fcb1`, with `bc80916` the `env` backend as the code reads
-it); the fake renamed (`7092ee1`); terminal text rendered as the terminal
-showed it (`e875c22`, `3a01fc7`, `76d9136`, and the decisions `343910b`,
-`f4e4bfa`, `1874675`); the platform's `channel`, `linux_shell`, and the plan's
-schema 11 (`20ae678`); the platform's fallback and the operator's keys
-(`e4d82f9`, `b31dcf7`, `fc8585a`) and the method that authenticated
-(`f53ccb9`); the fake's Linux persona (`e222067`); record schema 3
-(`2cccab0`); exec on `scrapligo-v1` (`d6400c1`), the control socket's place
-(`202a992`), and exec on `system` (`585c841`); built-in `linux` on exec
-(`05664da`); a server's collection (`9ca3808`); the parity run over exec
-(`0075248`); the runbook's rows for a production server (`4086ba7`); the
-documents (`6f89387`, `b9c32b8`) and CHANGELOG (`98dae16`); and section 10's
+(`03fa1bd` to `e60d198`, with `a9d816c` the `env` backend as the code reads
+it); the fake renamed (`dc7b524`); terminal text rendered as the terminal
+showed it (`9edc226`, `9ade1c3`, `13ea30e`, and the decisions `8f97190`,
+`09ee3a1`, `c090cc0`); the platform's `channel`, `linux_shell`, and the plan's
+schema 11 (`75ca039`); the platform's fallback and the operator's keys
+(`ebbaf82`, `f7784c2`, `da7a97f`) and the method that authenticated
+(`319a9a2`); the fake's Linux persona (`dd75ee3`); record schema 3
+(`8f62653`); exec on `scrapligo-v1` (`42f8714`), the control socket's place
+(`9f1c9ca`), and exec on `system` (`7be2635`); built-in `linux` on exec
+(`80d60ed`); a server's collection (`2cb019b`); the parity run over exec
+(`8595285`); the runbook's rows for a production server (`8153254`); the
+documents (`94bba59`, `79cce5f`) and CHANGELOG (`b833fc8`); and section 10's
 last part, the debug line, the counters, and this close.
 
 **Found on the way.** The qualification script's `statuses()` took every
 `"status"` in a stream, the job summary's `recovery.status` among them, so D7
-j1 failed on both transports; it reads the records alone (`897390f`). A
+j1 failed on both transports; it reads the records alone (`c0bfd00`). A
 refused exec request on `system` recorded an empty `stderr` where it never
 ran (10a). `karvi version`'s two counters, above.
 
@@ -3941,7 +3941,7 @@ of commands across jobs (a `--cmd show clock` sent with every batch), and a
 way to drop the commands or the targets that stay without retyping the rest.
 It waits on nothing outside the tree.
 
-**Executed: the dash today.** A dry run of the lab build at `97942ce` piped
+**Executed: the dash today.** A dry run of the lab build at `8c19f73` piped
 into `karvi stream` (target `srv1`, built-in `linux`, this host), one line per
 spelling; the plan's commands:
 
@@ -4004,7 +4004,7 @@ test of the dash rule found `- foo` accepted into the draft's options, and
 spelled as an option begins it, and every argument after it joins it. A stream
 line that leaves such an argument among the options passes the parser's check,
 since freeform text is valid to `run`, and every command line after it joins
-that text. The same shapes on `97942ce`, before any change, with `--dry-run`
+that text. The same shapes on `8c19f73`, before any change, with `--dry-run`
 set first:
 
 ```text
@@ -4077,7 +4077,7 @@ session, `--no-daemon`:
     the stream's exit 0; the --go after it never read
 ```
 
-The same input to the `97942ce` build sent `-c 'uname -s'` and `-c true` to the
+The same input to the `8c19f73` build sent `-c 'uname -s'` and `-c true` to the
 host as commands (`bash: - : invalid option`, `command_exit_nonzero`, exit 101),
 refused `--purge-c`, `--purge-t`, `--purge`, and `--exit` as unknown options,
 and read the `--go` after `--exit` (nothing to send). A dry run on the lab
@@ -4122,7 +4122,7 @@ through the daemon.
 same through the daemon as in process, and the per-command declarations that
 follow have one path to build on. It waits on nothing outside the tree.
 
-**Executed: the daemon's path today.** The lab build at `1ea54c4`, the lab
+**Executed: the daemon's path today.** The lab build at `8a70d8f`, the lab
 configuration's `execution.command-timeout = 2s`, this host as `srv1`:
 
 | Case | Through a daemon already running | `--no-daemon` |
@@ -4174,16 +4174,16 @@ the site's); a plan schema bump.
 **Executed after the build.** The same cases, each on a plain daemon started
 first and with `--no-daemon`:
 
-| Case | `1ea54c4`, daemon | `1ea54c4`, `--no-daemon` | This build, daemon | This build, `--no-daemon` |
+| Case | `8a70d8f`, daemon | `8a70d8f`, `--no-daemon` | This build, daemon | This build, `--no-daemon` |
 |---|---|---|---|---|
 | command timeout 10s, `sleep 4` | `command_timeout` | succeeded | succeeded | succeeded |
 | command limit 2,048, 5,000 bytes | succeeded, 5,000 | `output_limit_exceeded`, 2,048 | `output_limit_exceeded`, 2,048 | `output_limit_exceeded`, 2,048 |
 | device timeout 1s, `sleep 2` | `command_timeout` | `device_timeout` | `device_timeout` | `device_timeout` |
 | halt false, a failure then `echo` | not attempted | succeeded | succeeded | succeeded |
 
-At N=32 against `1ea54c4`'s build, alternating, the daemon's peak in MB:
+At N=32 against `8a70d8f`'s build, alternating, the daemon's peak in MB:
 
-| Channel and transport | `1ea54c4` | This build |
+| Channel and transport | `8a70d8f` | This build |
 |---|---|---|
 | exec on `system` | 65, 67, 72, 80 | 71, 71, 69, 60 |
 | exec on `scrapligo-v1` | 88, 88, 81, 85 | 100, 72, 77, 94 |
@@ -4226,7 +4226,7 @@ path to the daemon since chapter 26. It waits on nothing outside the tree; a
 `show tech` past 1 GiB waits on its own decision, how a record holds output of
 several GiB.
 
-**Executed: the ground.** On the lab build at `36b553a` against this host:
+**Executed: the ground.** On the lab build at `6a1bffd` against this host:
 
 - run's option table has `--timezone` and `--max-width`, so `--time` and
   `--max` would be ambiguous prefixes; `--timeout` and `--timeo`, `--maxbytes`
@@ -4325,10 +4325,10 @@ manifest carry them); one list of objects in the plan in place of two lists.
 command's own timeout and byte limit, declared"; "Declarations attach
 backwards" names the two), and `docs/TIMEOUTS.md`'s telnet row corrected to
 what the code does. The build followed in three sections, each committed on
-the operator's word: parse and plan (`8f9266e`), execution (`8e862ba`), and
+the operator's word: parse and plan (`c998ff6`), execution (`43e60b2`), and
 the documents with these runs.
 
-**Executed after the build.** The lab build of `8e862ba`'s tree against this
+**Executed after the build.** The lab build of `43e60b2`'s tree against this
 host, the lab configuration's `execution.command-timeout = 2s`; `srv1` is
 `linux` (exec), `bast1` `linux_shell` (the shell). The refusals, each exit 4
 before any device:
@@ -4375,9 +4375,9 @@ maxbytes=67108864` and `… timeout=2s maxbytes=4096`. Telnet has no fake in the
 lab; its unit test covers the declared timeout over a 300ms read cap, the cap
 under a configured timeout, the limit, and the device deadline.
 
-At N=32 against `8f9266e`'s build, alternating, the daemon's peak in MB:
+At N=32 against `c998ff6`'s build, alternating, the daemon's peak in MB:
 
-| Channel and transport | `8f9266e` | This build |
+| Channel and transport | `c998ff6` | This build |
 |---|---|---|
 | exec on `system` | 72, 69 | 67, 74 |
 | exec on `scrapligo-v1` | 88, 79 | 80, 68 |
@@ -4433,7 +4433,7 @@ site's scripts take a path from the line instead of repeating a chain in
 shell, as the enrollment recipe does since chapter 23. It waits on nothing,
 but for `logging.file`, which has no use and waits on its own decision.
 
-**Executed: the ground.** On a lab build of `2cdc5cc` in a private mount
+**Executed: the ground.** On a lab build of `61a59fe` in a private mount
 namespace, tmpfs over `/tmp`, `/dev/shm`, `/opt`, `/etc/tmpfiles.d`, and the
 home's `.local/share`, a configuration setting only the inventory and
 `accept-new`, so every place key at its default. In each mode each key's
@@ -4825,7 +4825,7 @@ use).
 operator's word.
 
 **Executed after the build.** The lab build of the tree after section 4
-(`7da2d8f`'s content) in a private mount namespace, as for the design: in each
+(`11f3401`'s content) in a private mount namespace, as for the design: in each
 case the view's lines (FILES' recipe, or the keys named), then one `command`
 against this host, then where it went:
 
@@ -4846,7 +4846,7 @@ elsewhere): every place, the audit file, the scoreboards, and the ledger
 included, went under the account's home, then under the working directory;
 `daemon.socket` at `~/d.sock` and at `d.sock` started the daemon on
 `/home/neteng/d.sock` and on the working directory's, each `run` exit 0, where
-the `2cdc5cc` build had exited 112. Issue 6(d)'s, with `/opt` writable by
+the `61a59fe` build had exited 112. Issue 6(d)'s, with `/opt` writable by
 everyone so nothing but the guard stood in the way: `tempdir`, `spooldir`,
 `ssh.control-path-root`, the trust store, and `audit.file` under an absent
 `/dev/shm/karvi`, `output.root` under an absent `/opt/karvi`, and
@@ -4892,10 +4892,10 @@ the scoreboards and the ledger had ignored; both settings are removed, `auto`
 giving the same private folders. `configload.ResolvePath` and
 `systemssh.expandHome` were read by nothing and are removed.
 
-**Built** in four sections on the operator's word: `8fa4c8f` the places'
-rules (one path function, the guard, each chain's chooser and twin), `0da4268`
+**Built** in four sections on the operator's word: `3944024` the places'
+rules (one path function, the guard, each chain's chooser and twin), `4a19ce8`
 the scoreboards (the key, the `auto` defaults, `watch`'s reading,
-`karvi-prune`'s walk, the suites and packaging), `7da2d8f` the view (the
+`karvi-prune`'s walk, the suites and packaging), `11f3401` the view (the
 `passed:` lines, every place key, several keys, the help), and the documents:
 FILES, OPERATIONS, SCALE, PRUNE, SSH-HOST-KEY-POLICY, `karvi.1`,
 `karvi-prune.8`, `karvi-watch.1`, ROADMAP (the item removed), and CHANGELOG.
@@ -4934,7 +4934,7 @@ replaces it.
 registry gave it the default `0.2.0`, and `watch.directory` had no row among
 the removed keys, so a configuration setting it met `config_unknown_key` (from
 the environment `config_unknown_environment`) where `ssh.pubkey-authentication`
-meets `config_key_removed` with what replaces it. `afd12df` gives the row
+meets `config_key_removed` with what replaces it. `a317000` gives the row
 `Since: "0.27.0"` and the key its row, refused from a file, the environment,
 and `--set` alike; registry 26 stays, `Since` being a field of the rows the
 counter covers. The full battery passed on its lab build, the canary 0 hits.
@@ -4944,14 +4944,14 @@ the artifacts' end, the stops for the operator's word included:
 
 | Step | Wall (UTC) | Result |
 |---|---|---|
-| the baseline on a clean clone of `dev` at `afd12df` | 12:32:12 to 12:39:10 | gofmt, make, the release verifier, exit 0 each |
+| the baseline on a clean clone of `dev` at `a317000` | 12:32:12 to 12:39:10 | gofmt, make, the release verifier, exit 0 each |
 | the number in its eight places; the release-identity build | 12:52:20 | `BUILD_TIME=2026-10-06T00:00:00Z` given to every tool; the changelog's Unreleased block became the release's, under a lead paragraph naming what a site has to change |
 | the compatibility example | 12:52:40 | the released v0.26.0 executable, copied out of `bin/` and checked against `CHECKSUMS.sha256` before the rebuild, started its daemon; this client read `compatible: false` on the version alone, its run was refused with `daemon_incompatible` (exit 112) before any job, the client's `daemon stop` ended it |
-| 1/3 | 12:55:14 | `60ee9a9` |
+| 1/3 | 12:55:14 | `e393182` |
 | the core evidence | 12:55:19 to 12:57:22 | 875 named tests across 83 packages, vet 0, both socket lengths exit 0 |
-| the documents | 13:05:40 | `6b9dcb4` (2/3): `release/` from the v0.26.0 pattern; BUILD-HOWTO's registry line, stale since 0.26.0 |
+| the documents | 13:05:40 | `fd70d2f` (2/3): `release/` from the v0.26.0 pattern; BUILD-HOWTO's registry line, stale since 0.26.0 |
 | the remaining evidence | 13:05:44 to 13:12:15 | the shipped checks exit 0, the release verifier exit 0, the checksums unchanged by its rebuild; the replay skipped |
-| 3/3, the tag, `main` | 13:13:17 | `8250167`, `karvi-v0.27.0`, `main` fast-forwarded from `72bf32d` |
+| 3/3, the tag, `main` | 13:13:17 | `0d743f8`, `karvi-v0.27.0`, `main` fast-forwarded from `83b89d5` |
 | the artifacts | 13:13:27 to 13:18:33 | the bundle reproducible byte for byte and verified from its own archive; 15,760,203 bytes, 0.3 MB more than v0.26.0's |
 | the push and the GitHub release | 13:21:27 | `dev`, `main`, and the tag pushed; release `karvi-v0.27.0` with the three assets, marked latest; the asset downloaded back matches |
 
@@ -4959,7 +4959,7 @@ the artifacts' end, the stops for the operator's word included:
 published state:
 
 ```text
-$ karvi --set 'watch.directory="/tmp/x"' config show basedir    # afd12df's lab build
+$ karvi --set 'watch.directory="/tmp/x"' config show basedir    # a317000's lab build
 config_key_removed: removed in v0.27.0; the scoreboards' folder is the top-level key scoreboards now for watch.directory at --set[3]
 $ grep -E 'client_version|^compatible|^exit=112|^daemon_incompatible' release/evidence/ipc-schema-compat.log | cut -c1-96
 client_version: 0.27.0
@@ -5010,7 +5010,7 @@ of paths and algorithms; the askpass socket is dead; the timing log grows with
 the session's output), so the gain is a scratch that stays bounded and the
 DESIGN gap closed. The cases found a larger one, issue 2. It waits on nothing.
 
-**Executed: the ground.** On a lab build of `afd12df`, every place under a lab
+**Executed: the ground.** On a lab build of `a317000`, every place under a lab
 folder, against this host's OpenSSH by the operator's key: a `command` over
 `system` running `sleep 30`, killed with `SIGKILL`, on the shell channel
 (`bast1`, `linux_shell`) and on the exec channel (`srv1`, `linux`); a `run`
@@ -5052,7 +5052,7 @@ in-process transports have no such case; their connection ends with the
 process. A trial in a scratch worktree started the shell channel's `ssh` as
 the exec master is started, then ran the cases again:
 
-| Case | `afd12df` | The trial |
+| Case | `a317000` | The trial |
 |---|---|---|
 | `command`, shell channel, the client killed | `ssh` under init, the remote shell held after two minutes | `ssh` ended at once; no session from 127.0.0.1 left |
 | `run`, shell channel, the daemon killed | the same | `ssh` ended at once; no session left |
@@ -5094,11 +5094,11 @@ word after a battery that passed, and the race is an item of its own, taken up
 after this effort. Its cause was the fake device's, not karvi's: [chapter
 32](#32-the-lost-exit-status-found-in-the-fake-device-2026-10-07).
 
-**Executed after the build.** Each kill case on a lab build of `afd12df` and on
+**Executed after the build.** Each kill case on a lab build of `a317000` and on
 the build of section 1, each from no session (`who` counts the sessions from
 127.0.0.1):
 
-| Case | `afd12df` | Section 1 |
+| Case | `a317000` | Section 1 |
 |---|---|---|
 | `command`, shell channel, the client killed | `ssh` running, the session held | `ssh` ended, no session |
 | `run`, shell channel, the daemon killed | `ssh` running, the session held | `ssh` ended, no session |
@@ -5124,9 +5124,9 @@ entries, and the daemon's half), `make generated-clean`, and the full battery
 on the section's lab build, run again for section 2 after the race above; the
 record and read paths untouched, so no run at width.
 
-**Built** in three sections on the operator's word: `ea88a24` the session
+**Built** in three sections on the operator's word: `68cffe6` the session
 processes tied to karvi (`osutil.StartTied`, the shell channel's `ssh`, a
-login's `ssh`, a recorded login's `script(1)`, the exec master), `295e445` the
+login's `ssh`, a recorded login's `script(1)`, the exec master), `c0c7497` the
 sweep (the names by pid, `osutil.SweepScratch`, the shared `KarviAlive`,
 `ownedBy`, and `socketAbandoned`), and the documents: DESIGN (one entry for
 both, the masters' and the transcripts' entries pointing at it), FILES,
@@ -5147,11 +5147,11 @@ OpenSSH, which attaches the operator's terminal. It waits on nothing: every
 build carries `scrapligo-v1`, and since chapter 24 it runs the exec channel and
 the operator's keys as `system` does.
 
-**Executed.** On lab builds of `ea88a24` and of the change, a `command` to
+**Executed.** On lab builds of `68cffe6` and of the change, a `command` to
 `bast1` (`linux_shell`) and to `srv1` (`linux`) on this host, each with no
 transport named, then the two ways back to OpenSSH, then a login:
 
-| Case | `ea88a24` | The change |
+| Case | `68cffe6` | The change |
 |---|---|---|
 | `command bast1`, `command srv1` | `transport=system`, exit 0 | `transport=native`, exit 0 |
 | `command bast1 --transport system` | `transport=system` | `transport=system` |
@@ -5193,7 +5193,7 @@ evidence kept, before any design.
 and the knowledge that karvi's exec channel was right: each failure recorded a
 channel that did close without a status. It waits on nothing.
 
-**The evidence.** A lab copy of `5f4b71d` logged, with times, every line of the
+**The evidence.** A lab copy of `10c23ca` logged, with times, every line of the
 master's stderr, each `ssh -S` client's start and exit and what the settle wait
 returned, and each client's own DEBUG3 log through `-E`, which leaves its stderr
 the command's; the suite's copy kept a failing run's work directory and each
@@ -5274,9 +5274,9 @@ waits on nothing.
 | Executables | Failed |
 |---|---|
 | the released 0.27.0 | 0 of 15 |
-| `5f4b71d` | 5 of 15 |
-| `46859c9`, `ea88a24`, `2029987` | 0 of 10 each |
-| `295e445`, the sweep | 2 of 10 |
+| `10c23ca` | 5 of 15 |
+| `d3f5f0c`, `68cffe6`, `c42385d` | 0 of 10 each |
+| `c0c7497`, the sweep | 2 of 10 |
 
 A copy of the suite kept a failing run's work directory. Job a's record read
 `ssh_process_failed`, "exit status 91", the fake `ssh`'s exit when its
@@ -5472,7 +5472,7 @@ information. The operator asked for it to be looked at.
 **What it gains.** A recorded login's screen that reads as an unrecorded
 one's: karvi's lines, each at the first column. It waits on nothing.
 
-**The evidence.** A lab build of `4e6d78a`, `login --record --debug` to this
+**The evidence.** A lab build of `bac8d19`, `login --record --debug` to this
 host's OpenSSH under an 80 by 24 pseudo-terminal, every byte the terminal
 received kept and the screen drawn from them:
 
@@ -5532,7 +5532,7 @@ key at a first contact, and `system` prints nothing.
 trusts a key nobody checked; every transport and every path saying so alike,
 where today one transport says it, on one path. It waits on nothing.
 
-**The evidence.** A lab build of `001f12a`, this host's OpenSSH, the lab's
+**The evidence.** A lab build of `484d03d`, this host's OpenSSH, the lab's
 trust store emptied before each run:
 
 | Path | `scrapligo-v1` | `system` |
@@ -5642,7 +5642,7 @@ emptied before each: `command`, `run --no-daemon`, `run` through the daemon,
 
 **Found at width.** The scale run at N=32, where every identity is enrolled
 and every first record carries the notice, put the client's peak at 49 to 56
-MB against 41 to 44 on `001f12a`: the jsonl follow decoded each 5 MB line
+MB against 41 to 44 on `484d03d`: the jsonl follow decoded each 5 MB line
 naming the notice into a whole record. Decoded for its notices alone, the
 output skipped, three runs each read 43 to 45 MB on both builds, the daemon's
 peak varying as much within a build as between them, and one 51 MB response
@@ -5662,7 +5662,7 @@ accepted new host key for 127.0.0.1 (ED25519)` and the audit's first
 contacts at once, five rounds: one job said it each round, one line stored. The
 host-key suite's new row drives the fake `ssh`'s enrollment line through a
 `run`: the line on standard error under `--quiet`, the notice on the first
-record alone, the audit's details; it fails on `001f12a`'s build at the line.
+record alone, the audit's details; it fails on `484d03d`'s build at the line.
 The parity suite's streams each start from an emptied store, so every first
 record now carries the notice on both transports: S35b's pin of record 0's
 notices adds it, S14d and S14e (one transport enrolls, the other reads under
@@ -5679,8 +5679,8 @@ another key stored, and `system` reported an enrollment native did not.
 still kept out of the diagnostics and said nowhere.
 
 **Width.** At N=32 over `system`'s exec channels the daemon's peak averaged 75
-MB over ten runs against 70 MB on `001f12a`, and as much with S1 alone, which
-adds no work to a `system` session. Two builds of `001f12a` read 74 and 79 MB,
+MB over ten runs against 70 MB on `484d03d`, and as much with S1 alone, which
+adds no work to a `system` session. Two builds of `484d03d` read 74 and 79 MB,
 one of them ranging 66 to 86: batches move the peak by about 10 MB, so the
 difference is noise. The client's peak was level, 41 to 46 MB, and a 5.26 MB
 line decoded for its notices allocates 18 KB.
@@ -5841,13 +5841,13 @@ reached the diagnostics as well as the screen, and karvi's failure line began
 with it:
 
 ```text
-0f12827: authentication_failed: netops@127.0.0.1: Permission denied (publickey).
+1b0dacf: authentication_failed: netops@127.0.0.1: Permission denied (publickey).
 INFO:    authentication_failed: AUTHORIZED ACCESS ONLY (lab banner)
          netops@127.0.0.1: Permission denied (publickey).
 ```
 
 A session the device ended (`closed by remote host`, exit 110 on both builds)
-carried it the same way. It is older than S3: on `0f12827`, `command
+carried it the same way. It is older than S3: on `1b0dacf`, `command
 --transport system` with a refused key printed `error=authentication_failed:
 AUTHORIZED ACCESS ONLY (lab banner)` and then OpenSSH's line. OpenSSH writes a
 server's pre-authentication banner on its standard error at `INFO` and above;
@@ -5871,7 +5871,7 @@ login's line. The operator asked whether hiding the banner, unless under
 debug, settles it: it does not, as long as the login runs at `INFO`, since
 what is not shown is still in the diagnostics. The ruling: the login stays at
 `ERROR`, where OpenSSH writes no banner (issue 3, amended below), so its
-failure line is as on `0f12827`. `command` and `run` over `system` keep the
+failure line is as on `1b0dacf`. `command` and `run` over `system` keep the
 older exposure, recorded in the ROADMAP ("A device's banner kept out of
 `system`'s failure text"): the command session and the exec master cannot
 leave `VERBOSE` and `DEBUG1`, and the fix waits on an exact separator; the
@@ -5881,7 +5881,7 @@ diagnostics); `-E` to a FIFO, OpenSSH's log apart from the banner exactly (the
 operator ruled it out in issue 3, and it takes `SSH-TROUBLE.md`'s trace).
 
 **Issue 3, amended: the login at `ERROR`, the trust store read.** The login
-stays at OpenSSH's `LogLevel ERROR`, as on `0f12827`: no banner, OpenSSH's
+stays at OpenSSH's `LogLevel ERROR`, as on `1b0dacf`: no banner, OpenSSH's
 errors on the terminal as before, no `ssh.login.stderr` (the registry stays
 26). Under `accept-new` karvi learns of a first contact from the trust store:
 it reads the device's entry, under its host-key identity, before the session;
@@ -5921,13 +5921,13 @@ keys (no prompt) said the line after the session's `logout`, and
 contact by password to a lab `sshd` that offers the password method and cannot
 verify it said the line after the header, before OpenSSH's `Permission denied
 (publickey,password).`, and `login.errored` named the key, the failure line as
-on `0f12827`; a session the device ended said it at the end, its failure line
+on `1b0dacf`; a session the device ended said it at the end, its failure line
 `ssh_process_failed: Connection to 127.0.0.1 closed by remote host.` as on
-`0f12827`. The transcript suite's row stores the key from a fake `ssh` in the
+`1b0dacf`. The transcript suite's row stores the key from a fake `ssh` in the
 store the generated configuration names, with and without an askpass request:
 the line before the device's output with the prompt and after it without,
 once each, nothing with the key known, and the audit's `details`; it fails on
-`0f12827`'s build at the line.
+`1b0dacf`'s build at the line.
 
 **S4, the documents.** `SSH-HOST-KEY-POLICY.md`'s `accept-new` says the first
 contact as built, on each path and in a login, where it had the native
@@ -5943,7 +5943,7 @@ the lines as built, not a warning at every connection.
 
 **Found: D7 f looked for the old wording.** The qualification script's D7 f
 grepped standard error for `SSH host key mismatch for DEVICE`, the wording
-issue 5 replaced, so from `0f12827` the row failed on every build; no suite
+issue 5 replaced, so from `1b0dacf` the row failed on every build; no suite
 runs the script. It now looks for `! ssh host-key mismatch DEVICE proceeding
 at risk`, and D7 a for the first-contact line on the first run and none on
 the repeat. `FAKE=1 ROWS=D7` against the fake IOS XE device: 56 passed, both
@@ -5970,7 +5970,7 @@ writers, where the other records take their schema's constant.
 schema's constant, so the next change to the audit's shape cannot leave its
 lines saying 1. It waits on nothing.
 
-**The evidence.** The tree at `8dfcab7` copied, `records.AuditSchemaVersion`
+**The evidence.** The tree at `70b8edf` copied, `records.AuditSchemaVersion`
 and `buildinfo.AuditSchema` moved to 2, and built: `karvi version` said
 `audit_schema: 2`, and a `command` wrote `command.started`,
 `command_completed`, and `command.completed` each with `schema_version` 1.
@@ -5988,7 +5988,7 @@ and the lines still say 1 to a consumer telling them apart by the field.
 
 **What else is related, asked.** The version names a shape, so the shape was
 read. `schema/audit.schema.json` publishes "audit record schema 1", and
-nothing in the tree reads it. Five lab sessions on `456ea6f`'s code (a
+nothing in the tree reads it. Five lab sessions on `7d3a8d5`'s code (a
 `command`, one refused, a `run`, a login, one refused) against it:
 
 | Field | Written |
@@ -6007,7 +6007,7 @@ the shape left as it is.
 field out; `command_completed`'s `process.pid` is `os.Getpid()`, the process
 that wrote it, as the job's other events name it, where it was 0.
 `TestSinkStampsTheSchemaVersion` writes records holding 0 and another version
-and reads the constant back from each line; it fails on `8dfcab7`'s sink.
+and reads the constant back from each line; it fails on `70b8edf`'s sink.
 `TestCommandCompletedProcess` writes a `command_completed` through a file
 sink and reads the process's id and the version. Executed on a lab build: a
 `command` and a `run` through the daemon wrote every line `schema_version` 1,
@@ -6033,7 +6033,7 @@ karvi as the documents describe, where it installs the executables and the
 manual pages alone and the units name documents nothing installs. It waits on
 nothing.
 
-**Issue 1, the logging keys, the evidence.** A lab build of `13a7ee2`,
+**Issue 1, the logging keys, the evidence.** A lab build of `cfe7902`,
 `command --platform linux 127.0.0.1 true` with `logging.file` a lab path,
 `logging.level = "debug"`, and `logging.file-required = true`: exit 0, and no
 file. `logging.file-required = true` alone is refused,
@@ -6074,7 +6074,7 @@ where the files go (2a), whether a script installs them (2b), and the
 documents' and units' paths (2c).
 
 **Built to read it.** With debhelper installed by the operator, the tree at
-`af9dab4` copied out, `packaging/debian` moved to `debian/` (where
+`3257418` copied out, `packaging/debian` moved to `debian/` (where
 `dpkg-buildpackage` reads it), and a lab `debian/changelog` written (the tree
 has none, and the build needs one), `dpkg-buildpackage -us -uc -b -d` built
 the package (`-d`: the control's `golang-1.26-go` is not installed; this host
@@ -6181,7 +6181,7 @@ usual layout, but `dh clean` removes `bin/` unless the rules override it, and
 the build's files land in the tree and its parent).
 
 **Issue 2e, part 2, the package's changelog, agreed.** A release's number is
-assigned in eight places in one commit (`60ee9a9`, "the number assigned
+assigned in eight places in one commit (`e393182`, "the number assigned
 (release 1/3)"), where CHANGELOG.md's block is dated: at a release's tag its
 first heading is `## 0.27.0 - 2026-10-06`, on the dev line `## Unreleased`.
 `make deb` writes `debian/changelog` into its staged copy, and none is kept in
@@ -6267,7 +6267,7 @@ any device, naming the length, where the job is admitted and every device over
 `system` fails with `bind: invalid argument`, which names none. It waits on
 nothing.
 
-**The evidence.** A lab build of `cf24c10`, this host's OpenSSH, `command
+**The evidence.** A lab build of `0166b33`, this host's OpenSSH, `command
 --transport system --platform linux 127.0.0.1 'echo ok'` with `tempdir` an
 existing 0700 directory of a given length:
 
@@ -6374,7 +6374,7 @@ directories, which hold the fake's secret digest, the trust store, and the
 state tree, not writable by the group. It waits on nothing.
 
 **The evidence.** Each of the 17 suites alone against a lab build of
-`790ac63`:
+`eea1e76`:
 
 | Run | Result |
 |---|---|
@@ -6383,7 +6383,7 @@ state tree, not writable by the group. It waits on nothing.
 | umask 0002, the twelve pid-named work directories made by `mktemp -d` (a copy of the tree) | all 12 passed |
 
 `FORCE_COLOR` reaches no suite since `json-test.sh` was made immune
-(`0554f7d`). Twelve suites name their work directory
+(`251f962`). Twelve suites name their work directory
 `${TMPDIR:-/tmp}/karvi-NAME-$$` and never make it themselves: `install -d -m
 700 "$BASE" …` makes it as a parent, at the umask's mode, 0775 under 0002, and
 `host_trust_store "$TMP"` puts the trust store in it, which karvi refuses:
@@ -6424,7 +6424,7 @@ ROADMAP ("A suite's failure that names its call").
 
 **Built and executed.** The seventeen suites make their work directory by the
 template, each named for its suite. ShellCheck gives the same findings before
-and after. The battery, `run_suites` against a lab build of `790ac63`, passed
+and after. The battery, `run_suites` against a lab build of `eea1e76`, passed
 under the shell's own umask 0002 with `FORCE_COLOR=3`, no prefix; a first run
 was set aside, since the tree was changed while it ran (a suite starting then
 reads the old script), and repeated with the tree unchanged throughout.
@@ -6588,7 +6588,7 @@ only while the file is the release's: `make build` on `dev` is deterministic
 was refused as the release's. The executables say what they are, `version
 --format json`'s `commit`: `source-release-v0.27.0` for the released `bin/`,
 `source-release-v0.28.0` for the rehearsal's release build, `development` for
-`make build`, the git hash for the release verifier's, `790ac63-lab` for a lab
+`make build`, the git hash for the release verifier's, `eea1e76-lab` for a lab
 build. Under `## Unreleased` `build-deb.sh` reads that `commit` through
 `scripts/lib/json.sh`'s `json_get` and refuses only `source-release-v<VERSION>`,
 a released build that would be labelled `+dev`; any other is `VERSION+dev`,
@@ -6768,7 +6768,7 @@ the product stays as it is); the 145-byte run dropped (a release gate).
 Executed: the whole tree at `TMPDIR` lengths 25 and 145 and at the default
 passed, 61 packages, neither directory made; `host_shared_unchanged` failed
 naming `/tmp/karvi-1000` when it appeared between the two lists. The first 1/3
-was reset, `dev` taking the fix on `bb5b68f`, and the baseline ran again before
+was reset, `dev` taking the fix on `d35f3e5`, and the baseline ran again before
 the number.
 
 **The sequence, as run**, from the first baseline's start at 15:36:37 to the
@@ -6777,15 +6777,15 @@ operator's word included:
 
 | Step | Wall (UTC) | Result |
 |---|---|---|
-| the baseline on a clean clone of `dev` at `bb5b68f` | 15:36:37 to 15:43:23 | gofmt, make, the release verifier with its package step, exit 0 each |
+| the baseline on a clean clone of `dev` at `d35f3e5` | 15:36:37 to 15:43:23 | gofmt, make, the release verifier with its package step, exit 0 each |
 | the first 1/3, the core evidence | 15:45:21, 15:45:28 to 15:47:19 | `f906f8b`; 902 named tests, vet 0; the socket-length run exit 1 at both lengths |
-| before the number | to 17:48:19 | the first 1/3 archived and reset; `71b00a2`, the tests' short scratch and the host check |
-| the baseline again, at `71b00a2` | 17:48:27 to 17:54:49 | exit 0 each; neither host scratch directory made |
-| the number, the compatibility example, 1/3 | 17:55:54, 17:56:05 | `ec3e7da`, the first 1/3's bytes; the released v0.27.0 daemon `compatible: false`, the run refused with `daemon_incompatible` (exit 112) before any job |
+| before the number | to 17:48:19 | the first 1/3 archived and reset; `d3980c5`, the tests' short scratch and the host check |
+| the baseline again, at `d3980c5` | 17:48:27 to 17:54:49 | exit 0 each; neither host scratch directory made |
+| the number, the compatibility example, 1/3 | 17:55:54, 17:56:05 | `0b3d27f`, the first 1/3's bytes; the released v0.27.0 daemon `compatible: false`, the run refused with `daemon_incompatible` (exit 112) before any job |
 | the core evidence | 17:56:10 to 17:57:59 | 902 named tests across 84 packages, vet 0, both socket lengths exit 0 |
-| the documents | 17:59:03 | `a9f80eb` (2/3): `release/` from the v0.27.0 pattern, five assets; README's Go 1.26, stale |
+| the documents | 17:59:03 | `0e3cd2c` (2/3): `release/` from the v0.27.0 pattern, five assets; README's Go 1.26, stale |
 | the remaining evidence | 17:59:18 to 18:05:44 | the shipped checks exit 0, the release verifier exit 0 with the release's package checked, the checksums unchanged by its rebuild; the replay skipped |
-| 3/3, the tag, `main` | 18:06:25 | `53984e7`, `karvi-v0.28.0`, `main` fast-forwarded from `8250167` |
+| 3/3, the tag, `main` | 18:06:25 | `2f21493`, `karvi-v0.28.0`, `main` fast-forwarded from `0d743f8` |
 | the artifacts | 18:06:33 to 18:11:47 | the bundle and the package each reproducible byte for byte; the bundle verified from its own archive, the package checked against its extraction; 15,862,053 and 5,715,154 bytes |
 | the package installed in a throwaway `ubuntu:24.04` | 18:13 | `apt install` exit 0 with `openssh-client`; the installed executables `CHECKSUMS.sha256`'s |
 | the push and the GitHub release | 18:41:44 | `dev`, `main`, and the tag pushed; release `karvi-v0.28.0` with the five assets, marked latest; the assets downloaded back match |
@@ -6836,7 +6836,7 @@ a path meaning the same to the daemon as to the client. It waits on nothing.
 
 **The evidence.** On this host, Ubuntu 26.04.1, systemd 259, kernel 7.0.0,
 `kernel.apparmor_restrict_unprivileged_userns = 1`; a probe shell, then the lab
-daemon (`b4c5f88-lab`, every place under `/dev/shm/kl`, outside `/tmp`,
+daemon (`accb31a-lab`, every place under `/dev/shm/kl`, outside `/tmp`,
 `/var/tmp`, and the home) under `karvi-daemon.service`'s `[Service]` lines:
 
 | Case | Mount namespace | `/` and the home | `/tmp` |
@@ -6977,7 +6977,7 @@ transport and platform tables, the timeouts' fallback, give one answer. It
 waits on nothing since [chapter 45](#45-the-user-units-without-a-sandbox-2026-10-08)
 gave the daemon the client's view of the files.
 
-**The evidence.** A lab build of `cf1a0f7`, every place under a short lab
+**The evidence.** A lab build of `1a4f6b1`, every place under a short lab
 directory, this host's OpenSSH on 127.0.0.1:
 
 ```text
@@ -7185,7 +7185,7 @@ the manifest's `policy` block (job 3) and the readiness `policy_digest` (plan
 report 2) removed; S5, the documents and the close.
 
 **S1, how configload knows a path, agreed.** Executed on a lab build of
-`aa71bf8` from a working directory `w`, configload keeping every value as
+`71fc97e` from a working directory `w`, configload keeping every value as
 written and each reader resolving it against its own working directory:
 
 ```text
@@ -7590,7 +7590,7 @@ bundle and package; and the user units without a sandbox, and the collection
 directory's refusal naming its cause, from a published artifact.
 
 **Before the number.** The release tools were archived first
-(`~/karvi/backup/archive-2026-10-09`: a mirror of the tree at `118649d` and the
+(`~/karvi/backup/archive-2026-10-09`: a mirror of the tree at `b4347b3` and the
 five tools as they were), then `common.sh` took v0.28.0 as the replay's prior
 (`PRIOR_VERSION` and the bundle's checksum, which `verify_prior_bundle`
 confirmed). The replay, rehearsed with a lab build of `dev` (IPC 11) against
@@ -7622,7 +7622,7 @@ replay's base; rehearsed again, exit 0 and no host place made. The directory,
 the replay's own, was removed. The release verifier and the shipped-bytes
 verifier still checked 0.28.0's counters (IPC 10, job 2, registry 27, as
 chapter 47 left them for the release), so the baseline on `dev` would have
-failed; they took the tree's (11, 3, 28) in the same commit, `18c2fbd`, with
+failed; they took the tree's (11, 3, 28) in the same commit, `3b70947`, with
 CHANGELOG's entry for the replay. *Not taken:* the older daemon's keys kept
 apart for a prior that does not know them (every prior from v0.28.0 does, and
 the replay's prior only moves forward).
@@ -7632,13 +7632,13 @@ the replay's prior only moves forward).
 
 | Step | Wall (UTC) | Result |
 |---|---|---|
-| the tools archived, `common.sh`'s prior, the replay rehearsed | 11:26:32 to 11:28:14 | the first rehearsal made `/tmp/karvi-1000`; `18c2fbd`, the replay's one argument list and the verifiers' counters |
-| the baseline on a clean clone of `dev` at `18c2fbd` | 11:28:21 to 11:35:27 | gofmt, make, the release verifier with its package step, exit 0 each |
-| the number, the compatibility example, 1/3 | 11:35:57, 11:36:04 | `903bddf`; the released v0.28.0 daemon `compatible: false` by version and IPC schema (10 against 11), the run refused with `daemon_incompatible` (exit 112) before any job |
+| the tools archived, `common.sh`'s prior, the replay rehearsed | 11:26:32 to 11:28:14 | the first rehearsal made `/tmp/karvi-1000`; `3b70947`, the replay's one argument list and the verifiers' counters |
+| the baseline on a clean clone of `dev` at `3b70947` | 11:28:21 to 11:35:27 | gofmt, make, the release verifier with its package step, exit 0 each |
+| the number, the compatibility example, 1/3 | 11:35:57, 11:36:04 | `459f566`; the released v0.28.0 daemon `compatible: false` by version and IPC schema (10 against 11), the run refused with `daemon_incompatible` (exit 112) before any job |
 | the core evidence | 11:36:09 to 11:38:05 | 912 named tests across 84 packages, vet 0, both socket lengths exit 0 |
-| the documents | 11:39:18 | `e5d8b7e` (2/3): `release/` from the v0.28.0 pattern, five assets; BUILD-HOWTO §8 at IPC 11 and registry 28 |
+| the documents | 11:39:18 | `570b91b` (2/3): `release/` from the v0.28.0 pattern, five assets; BUILD-HOWTO §8 at IPC 11 and registry 28 |
 | the remaining evidence | 11:39:23 to 11:46:09 | the shipped checks exit 0, the release verifier exit 0 with the release's package checked, the checksums unchanged by its rebuild; the replay against v0.28.0, pass |
-| 3/3, the tag, `main` | 11:46:28 | `19c21d3`, `karvi-v0.29.0`, `main` fast-forwarded from `53984e7` |
+| 3/3, the tag, `main` | 11:46:28 | `b9c770f`, `karvi-v0.29.0`, `main` fast-forwarded from `2f21493` |
 | the artifacts | 11:46:37 to 11:51:55 | the bundle and the package each reproducible byte for byte; the bundle verified from its own archive, the package checked against its extraction; 15,885,494 and 5,729,946 bytes |
 | the package installed in a throwaway `ubuntu:24.04` | 11:52 | `apt install` exit 0 with `openssh-client`; the installed executables `CHECKSUMS.sha256`'s; 23 files under `/usr/share/karvi`, 0.28.0's 24 less the daemon's drop-in example |
 | the push and the GitHub release | 12:12:03 | `dev`, `main`, and the tag pushed; release `karvi-v0.29.0` with the five assets, marked latest; the assets downloaded back match |
@@ -7684,7 +7684,7 @@ once, naming the socket and its length, before anything is made, where a `run`
 waits out `daemon.start-timeout` and exits 112 with `context deadline
 exceeded`, the cause in `daemon.log` alone. It waits on nothing.
 
-**The evidence.** A lab build of `5ec02b2`, every place under a short lab
+**The evidence.** A lab build of `2b5f2be`, every place under a short lab
 directory, `run --transport native --platform linux --t 127.0.0.1 'echo ok'`,
 the daemon started by the run, under a `basedir` of a given length:
 
@@ -7818,7 +7818,7 @@ socket directory, where it binds d.sock and c.sock for daemon.socket at
 `TMPDIR`. The evidence is kept beside the tree
 (`release-design-evidence/daemon-socket-length-2026-10-10`).
 
-**Closed.** The full battery passed on a lab build of `0bda08d`, leaving no
+**Closed.** The full battery passed on a lab build of `fb20bdb`, leaving no
 `/tmp/karvi-<uid>` or `/var/tmp/karvi-<uid>`. The ROADMAP's Next is empty; the
 operator chooses the next item from Later.
 
@@ -7833,7 +7833,7 @@ examples of one thing ([chapter
 **What it gains.** One example configuration to keep current, where two
 already disagree in what a reader would copy. It waits on nothing.
 
-**The evidence.** A lab build of `906f438`, every place under a short lab
+**The evidence.** A lab build of `fb9c406`, every place under a short lab
 directory, from the tree's root. Both files pass `config validate`; their
 effective configurations differ in nearly everything a site sets:
 
@@ -7902,7 +7902,7 @@ the survivor (a second name for a path nothing names); `reference.toml`'s lines
 left general (naming the file is plainer, and it resolves).
 
 **Built.** `configs/example.toml` was archived
-(`~/karvi/backup/archive-2026-10-10`: a mirror at `906f438` and the file) and
+(`~/karvi/backup/archive-2026-10-10`: a mirror at `fb9c406` and the file) and
 removed; `examples/config.toml` is the merged draft. `render.go` (and the
 regenerated `reference.toml`), `config generate`'s starter, COLLECTION,
 CREDENTIAL-CSV, `verify-shipped.sh`, the round-trip test, the debian rules,
@@ -7938,7 +7938,7 @@ missing", "ignored unknown environment variable") are printed by a `run` or
 only a job says it; a misspelled override is a value the operator believes set
 and is not. It waits on nothing.
 
-**The evidence.** A lab build of `9626937`, every place under a short lab
+**The evidence.** A lab build of `feb4911`, every place under a short lab
 directory, a configuration holding `@include?` of an absent file and `[config]
 reject-unknown-env = false`, and `KARVI__NOPE=1` in the environment; the
 target this host's OpenSSH over `native`. The `warning:` lines each invocation
@@ -8077,7 +8077,7 @@ configuration more than once, each load reading the files and the environment
 again ([chapter
 51](#51-every-invocation-says-its-configurations-warnings-2026-10-10)).
 
-**The evidence.** A lab build of `94c94f5`, every place under a short lab
+**The evidence.** A lab build of `e75a65d`, every place under a short lab
 directory, a configuration holding `[dispatch] parallel-workers = 4`; the
 target this host's OpenSSH over `native`. The loads of each invocation, counted
 as the opens of the configuration file under `strace -f`, the daemon started
@@ -8145,10 +8145,10 @@ up equal to its `Entries()` row, an altered row's slices not reaching the next
 lookup, and at most two allocations for a lookup of any key (43 on the tree
 before the build).
 
-**Executed.** A lab build of the tree beside one of `94c94f5`; CPU (user and
+**Executed.** A lab build of the tree beside one of `e75a65d`; CPU (user and
 system) per run, the mean of twenty:
 
-| | `94c94f5` | the tree |
+| | `e75a65d` | the tree |
 |---|---|---|
 | one load (the benchmark) | 11.8 ms, 16.5 MB, 16,934 allocations | 0.91 ms, 301 KB, 1,218 allocations |
 | `version`, the process alone | 10.3 ms | 9.9 ms |
@@ -8166,7 +8166,7 @@ set a key for one invocation; the hook; at the operator's word, the colour of a
 warning line; and, found in the build, the dry run's timing of the read.
 
 **Issue 1, what one invocation is and where its read sits, agreed.** On the lab
-build of `94c94f5`, a configuration holding an unknown key, a `--tf` decides
+build of `e75a65d`, a configuration holding an unknown key, a `--tf` decides
 which refusal an invocation gives:
 
 | Invocation under the broken configuration | Refusal |
@@ -8377,7 +8377,7 @@ lines do not read it).
 
 **Issue 6, the dry run's timing of the read, agreed.** Found in the build: the
 plan report times each client stage, and `run --dry-run --no-daemon --format
-json` on the lab build of `94c94f5` says `"client_config_ns": 16113100,
+json` on the lab build of `e75a65d` says `"client_config_ns": 16113100,
 "client_inventory_ns": 188055, "client_dns_ns": 1097872, "client_credential_ns":
 366476, …, "total_ns": 39491822`. `client_config_ns` times the load in
 `draftClient`, and `total_ns` runs from `InspectRun`'s start, which took both of
@@ -8394,21 +8394,21 @@ plan report's schema 2 to 3 (the read is the client's time before its plan,
 which the report would hide); the read's time carried in `CommonOptions` (every
 stage carrying a value the dry run alone reads).
 
-**Built.** Section B in four sections, each its own commit. S1 (`bdc1c25`):
+**Built.** Section B in four sections, each its own commit. S1 (`0393552`):
 `configload.Read` reads the defaults, the files with their includes and locks,
 and the environment, and a `Reading`'s `Snapshot` makes a snapshot under an
 invocation's options and `--set` on its own copy of the values; `Load` is the
-two, and `Snapshot.LoadedAt` and `EffectiveCPU` are gone. S2 (`345573a`):
+two, and `Snapshot.LoadedAt` and `EffectiveCPU` are gone. S2 (`eae152f`):
 `app.ReadConfig`, and `CommonOptions` carrying `Config` and `Operator`;
 `prepareConfig` and `LoadConfig` gone; the command line gathers every
 key-setting option and reads once at issue 1's place, a job ID checked by
 `app.CheckJobID` before it; the daemon's runtime resolved once and handed to
 `ensureDaemon` and the follow; the hook under the read, its load-failure warning
 gone; `InspectRun` given the read's timing (issue 6); the options types' tags
-gone. S3 (`2933fe1`): `app.ReadConfigFiles` and a `ConfigReading`'s
+gone. S3 (`c00164c`): `app.ReadConfigFiles` and a `ConfigReading`'s
 `Snapshot`; a stream reads at its start and hands the reading to its jobs
 through the global options; the reporter's memory, its lock, and its own test
-gone, the read saying the warnings through a sink. S4 (`9607015`):
+gone, the read saying the warnings through a sink. S4 (`eecc49f`):
 `jobexec.WriteWarning` and `WarningText` write every warning line; the writer
 `RawTerminalLines` makes names the terminal it writes to, and `DisplayTerminal`
 and `DisplayTerminalWidth` look through it, the operator's refinement at the
@@ -8420,10 +8420,10 @@ width, the transcript the device's bytes as it was. The tests:
 chapter 51's tests through `Main`, a `job follow` of a finished folder added,
 hold the one read. Each section's new tests failed on a tree without it.
 
-**Executed.** The evidence's scripts on lab builds of `94c94f5` and of each
+**Executed.** The evidence's scripts on lab builds of `e75a65d` and of each
 section:
 
-| Invocation | `94c94f5` | the tree |
+| Invocation | `e75a65d` | the tree |
 |---|---|---|
 | loads: a `run` through a daemon, `run --dry-run`, `job follow` | 3 | 1 |
 | loads: `crun`, `run --tf` | 4 | 1 |
@@ -8457,7 +8457,7 @@ read again. A stream reads its configuration once, as it starts ([chapter
 52](#52-one-read-of-the-configuration-per-invocation-2026-10-10)), where a
 stream's option to read it again was left for the operator's word.
 
-**The order.** The operator set the ROADMAP's Next as five items (`06d7881`):
+**The order.** The operator set the ROADMAP's Next as five items (`0057d13`):
 this restart; a setting under which karvi defines no SSH algorithm lists; an
 explicit `env:NAME` cell for the credential CSV; a credential helper
 executable; build numbers in the version. The restart works in the code chapter
@@ -8477,7 +8477,7 @@ and the release tools would change ahead of the release that tests them); the
 helper before the cell (the cell's unset variable defined after an environment
 the helper changes).
 
-**The evidence.** A lab build of `06d7881`, every place under a short lab
+**The evidence.** A lab build of `0057d13`, every place under a short lab
 directory, a configuration `c.toml` holding `[dispatch] parallel-workers = 4`;
 the target this host's OpenSSH over `native`. A `--restart` line is no directive
 today:
@@ -8572,7 +8572,7 @@ config_enum_value_invalid: dispatch.order must be one of default, sorted, name, 
 `configschema.ValidateScalar` puts the key in its text, and the loader passes
 that error as both the message and the cause of a configuration error, which
 adds the key and the cause itself; the text has read so since the public tree
-began (`010a963`). A failed restart says these lines, so this chapter's build
+began (`ab34cc4`). A failed restart says these lines, so this chapter's build
 mends them. Each says its fault once, in the form of the other configuration
 errors (`must be a string for KEY at SOURCE`): `config_type_error: must be an
 integer for dispatch.parallel-workers at …/bad2.toml:2` and
@@ -9002,7 +9002,7 @@ variable is unset, where a cell naming an unset variable under the indirection
 flags stays a literal ([`docs/CREDENTIAL-CSV.md`, section
 6](CREDENTIAL-CSV.md#6-secrets-in-the-environment-instead-of-the-file)).
 
-**The evidence.** A lab build of `35a0e55`, every place under a short lab
+**The evidence.** A lab build of `8113acb`, every place under a short lab
 directory; the target the fake device on 127.0.0.1:2223, accepting `netops` and
 `S3cret`. A credential CSV whose catch-all row's password cell is
 `NETPASS_NYC`, under `env-indirection.password = true`:
@@ -9259,7 +9259,7 @@ backend that validates and can never answer); the keys left unregistered without
 a removed row (a refusal naming the key and nothing of why); a driver now (the
 later store, designed with its own keys).
 
-**Built.** In three sections. S1 (`7608e50`), the configuration: one key list
+**Built.** In three sections. S1 (`b9332a0`), the configuration: one key list
 per backend type in the registry, the allow-list their union; a key the table's
 type does not read refused at load, `config_credential_backend_key_unsupported`
 naming the types that read it, a `csv` backend's `env-indirection` keys with the
@@ -9267,7 +9267,7 @@ reason that a cell names a variable as `env:NAME`;
 `config_credential_backend_scope_unsupported` retired into it; `type = "sqlite"`
 refused as unsupported and its six keys as removed in the release after v0.29.0
 (`nextRelease`, `daemon.socket`'s too), the resolver's placeholder and
-`sqlite_backend_unavailable` gone. S2 (`3a395bf`), the credential path:
+`sqlite_backend_unavailable` gone. S2 (`9bd536d`), the credential path:
 `envindirect.Reference`, a cell's reference and its name, and `Read`, the
 variable's value or why there is none; the CSV keeping a reference's name in
 place of a value when the file loads, a name that is no variable name
@@ -9428,7 +9428,7 @@ lookup ([chapter 55](#55-an-explicit-envname-cell-2026-10-10), issue 4). Its
 first part moves the env, Redis, and Vault backends' reads of the environment
 onto that lookup.
 
-**The evidence.** A lab build of `9b722da`, every place under a short lab
+**The evidence.** A lab build of `11d912d`, every place under a short lab
 directory; the target the fake device on 127.0.0.1:2223, accepting `netops`,
 `S3cret`, and the enable secret `en`; a Redis server and a Vault server, each a
 short script speaking the protocol and logging what it was sent, holding the
@@ -10114,7 +10114,7 @@ permission check on the client key (a site's machine credential as often as a
 user's).
 
 **Issue 17, found while building S1: an empty value, agreed.** On the lab builds
-of `9b722da` and of S1, a Vault backend whose `mount`, `path-template`,
+of `11d912d` and of S1, a Vault backend whose `mount`, `path-template`,
 `namespace`, and three field names were each `""` validated and read
 `/v1/secret/data/karvi/netops`, every one silently its default; Redis's
 `key-template = ""` read `karvi:credential:netops`; and Redis's `ca-file` and
@@ -10250,7 +10250,7 @@ new string in the short form, a word that adds nothing dropped, at the
 operator's word: `envindirect.Read` says `NAME not set` and `NAME empty` (the
 issues above quote the long form, as designed), so chapter 55's CSV cell says
 `…/creds.csv:2 password: NETPASS_NYC not set` too; the ROADMAP's review of
-output strings takes the rest of karvi's. S1 (`36d0b05`), the configuration:
+output strings takes the rest of karvi's. S1 (`7cdcbff`), the configuration:
 `%operator%` at load (`operatorMacro` and `operatorKept` in `configload`,
 `Options.Operator` from every caller, `operator_identity_unavailable` with no
 name known) and its fill, moved from S2 since S1 refused `%s` and the backends'
@@ -10263,14 +10263,14 @@ variable names (4, the grammar moved to `internal/envname`, which the loader,
 `envindirect`, and the helper's parser share, since the loader may import no
 backend), kinds and the address (6), and `""` (17) refused at load; the helper's
 four keys and `tls-verify`, `creds.helper` a place whose bare name is kept as
-written (`Entry.BesideExecutable`, `configschema.BareName`). S2 (`96bf169`), the
+written (`Entry.BesideExecutable`, `configschema.BareName`). S2 (`db1de75`), the
 three backends: every read on the one lookup (1B), `envindirect.Record` and
 `Missing` shared by the CSV, Redis, and Vault; a store's `env:` field (2);
 Redis's source (5); the defaults set once in the resolver (6); `ValueDigest`
 removed (7), and `credentials.FormulaBased`, read by nothing, with it; the hold
 (15: `Resolver.ask`, `heldKey`, `copyMaterial`, by `Backend.Mode()`, the
 planner's test fake declaring `DeviceKeyed`); TLS (16, `storetls.Config`);
-`redis/redistest` and `storetls/tlstest` for the tests. S3 (`22984d8`), the
+`redis/redistest` and `storetls/tlstest` for the tests. S3 (`56c96d4`), the
 helper (8 to 12, 14, and 18): the package `credhelper`; `credentialInput` the
 one credential step of the planner, the draft's client, and `login`; the file
 opened `O_PATH` and run as `/proc/self/fd/3`, so a binary at `0711` runs and
@@ -10278,7 +10278,7 @@ opened `O_PATH` and run as `/proc/self/fd/3`, so a binary at `0711` runs and
 failure (no exec permission, an exec format error, a missing `#!`
 interpreter), the checks and anything after a start hard failures; the output
 read to the pipe's end, at most two seconds more; the default timeout `60s`
-(18), the golden K03 draft re-pinned for it. S4 (`1ea520f`), refusal colours
+(18), the golden K03 draft re-pinned for it. S4 (`ea09043`), refusal colours
 (13 and 19): the refusal methods of `globalOptions` (112 call sites) colouring
 by `globalOptions.shown`, the built-in settings under the command line's
 display options until the read; `Parse` setting the global options before an
@@ -10372,7 +10372,7 @@ judged, so the type may be missing or wrong); the CSV's way alone.
 ## 57. A build names its tree (2026-10-12)
 
 The ROADMAP's Next item 1, opened as build numbers and rescoped at the
-operator's word (`deac902`): two builds of different trees told apart wherever
+operator's word (`b5e5e9c`): two builds of different trees told apart wherever
 a build is named; the daemon's part buildable now, the stamp beside the next
 release.
 
@@ -10382,17 +10382,17 @@ configuration:
 | Build | `commit` | `build_time` |
 |---|---|---|
 | the released `bin/` | `source-release-v0.29.0` | 2026-10-09T00:00:00Z |
-| the dev line's `make build` of `70d6f5c` | `development` | 1970-01-01T00:00:00Z |
-| the same of `be2d8d7` | `development` | 1970-01-01T00:00:00Z |
-| a lab build of `be2d8d7` | `be2d8d7-lab` | the second it was built |
-| a release-style `make build` of `be2d8d7`, twice | `source-release-v0.29.0` | the day's midnight |
+| the dev line's `make build` of `e0bbb7e` | `development` | 1970-01-01T00:00:00Z |
+| the same of `7b3d13e` | `development` | 1970-01-01T00:00:00Z |
+| a lab build of `7b3d13e` | `7b3d13e-lab` | the second it was built |
+| a release-style `make build` of `7b3d13e`, twice | `source-release-v0.29.0` | the day's midnight |
 
 The two dev-line builds are different programs and say the same, in `karvi
 version` and in a job's manifest; the two release-style builds were byte for
 byte the same. A job's manifest names the build that ran it (`app.build`) and
 the client's version and commit (`header.client`); `daemon status`, an audit
 event's `process`, and the scoreboard's producer name the version alone. The
-`be2d8d7` build's client asking the `70d6f5c` build's daemon was told `version:
+`7b3d13e` build's client asking the `e0bbb7e` build's daemon was told `version:
 0.29.0` and `compatible: true`, nothing naming the build.
 
 **What it gains.** In development, a build that names its tree and a daemon
@@ -10409,7 +10409,7 @@ default commit taken from git and the daemon's commit named in `daemon status`
 and the compatibility line.
 
 **The operator's rule: a daemon of another version or build, agreed.** On a lab
-of three builds, A a lab build of `deac902`, B the same tree stamped otherwise,
+of three builds, A a lab build of `b5e5e9c`, B the same tree stamped otherwise,
 and V the same tree at version 0.29.9, with A's daemon running a 20-second job
 on the fake device: B's `daemon status` said `compatible: true`, and B's run
 went to A's daemon, its manifest naming A's build and B's client; V's run was
@@ -10464,11 +10464,11 @@ client's sequence, its refusal, and the commands that apply the rule; a
 draining daemon's jobs reached from another build; the daemon under a systemd
 unit; the stamp and the release tools' checks; and the documents.
 
-**Issue 1, the build's identity, agreed.** In a worktree of `deac902`, `make
+**Issue 1, the build's identity, agreed.** In a worktree of `b5e5e9c`, `make
 build` with its commit taken from `git describe --always --dirty`: the clean
-tree said `karvi-v0.29.0-43-gdeac902`, naming the tag before it; after one
+tree said `karvi-v0.29.0-43-gb5e5e9c`, naming the tag before it; after one
 string changed, and after a second, both said
-`karvi-v0.29.0-43-gdeac902-dirty`, two programs whose executables and Go build
+`karvi-v0.29.0-43-gb5e5e9c-dirty`, two programs whose executables and Go build
 IDs differed; a comment added to the second changed neither its executable nor
 its build ID; two release-style builds were the same in both, and the lab
 builds A and B, which differ by their stamp alone, differed in both. Go's own
@@ -10525,8 +10525,8 @@ uid: 1000
 socket: /home/neteng/.local/share/karvi/socket/d.sock
 daemon_version: 0.29.0
 client_version: 0.29.0
-daemon_commit: karvi-v0.29.0-43-gdeac902
-client_commit: karvi-v0.29.0-43-gdeac902-dirty
+daemon_commit: karvi-v0.29.0-43-gb5e5e9c
+client_commit: karvi-v0.29.0-43-gb5e5e9c-dirty
 daemon_ipc_schema: 11
 client_ipc_schema: 11
 daemon_build: 9Au3WHU839F5xE-67H93
@@ -10752,12 +10752,12 @@ CHECKSUMS.sha256`; with the release's own date, 2026-10-09, all three passed,
 the build the shipped one's, `gyzw8oOlJCNN-GsQ0BRT`. That date was right for
 v0.24.0 and v0.25.0 alone, and in the bundle the release's date is written only
 in the CHANGELOG's heading and `release/evidence/version.txt`. The tree
-`deac902` built twice with the time it was built, two seconds apart, gave two
+`b5e5e9c` built twice with the time it was built, two seconds apart, gave two
 builds, `WErTs2nB46MMqFsVvCKo` and `I13-a3nJoa99NEpnQTvN`, and twice with one
 fixed time one build and the same bytes. A dev build had two defaults, the
 Makefile's `development` and 1970 and `verify-release.sh`'s own `git rev-parse
 --short=12 HEAD` and the time it ran. `git describe --always --dirty` named a
-clean clone of dev `karvi-v0.29.0-43-gdeac902`, added `-dirty` while a tracked
+clean clone of dev `karvi-v0.29.0-43-gb5e5e9c`, added `-dirty` while a tracked
 file differed and not for an untracked one, and with no tag reachable gave the
 commit's hash where `--dirty` alone failed; in a copy without `.git` placed
 inside another checkout it named that checkout's commit. The rule. A build is
@@ -10771,7 +10771,7 @@ rebuild must be told from outside the tree. `karvi version` reads:
 
 ```
 karvi 0.29.0
-commit: karvi-v0.29.0-43-gdeac902-dirty
+commit: karvi-v0.29.0-43-gb5e5e9c-dirty
 build: XfTtoeK1qq9HkGakcVu7
 go: go1.27.1
 ```
@@ -11337,7 +11337,7 @@ this host and what this host reaches, the site's devices among them, and tests
 nothing loopback does not).
 
 **Issue 17, found while building S5, agreed but its first point.** On S5's lab
-builds, the client's (`5a429b3-s5a`) and the package's (`5a429b3-s5b`), the
+builds, the client's (`0124f89-s5a`) and the package's (`0124f89-s5b`), the
 battery and `scripts/sysutil-smoke-test.sh` passed. The points. (1) A daemon of
 a newer IPC schema under `daemon.launch = "systemd"`, which issue 15 left
 unsaid: built refusing the submission, `daemon start`, and the dry run,
@@ -11401,16 +11401,16 @@ and `--force` (the operator's tool for the administrator's step); naming
 `kill PID` in the refusal; the default left at an hour.
 
 **Built.** In sections on the operator's word, each with `go test ./...` and
-every suite on a lab build of the tree: S1 `ffb61ba` (issues 1 and 2: the build
+every suite on a lab build of the tree: S1 `691dc52` (issues 1 and 2: the build
 read from the Go build ID, `karvi version`'s `build:`, `daemon status`'s pairs,
-`build_unreadable`); S2 `9386767` (issue 3: IPC schema 12, execution plan 13,
-the prepare answer's `daemon` block checked); S3 `75a1406` (issue 4 with issues
+`build_unreadable`); S2 `137e66d` (issue 3: IPC schema 12, execution plan 13,
+the prepare answer's `daemon` block checked); S3 `55a5f87` (issue 4 with issues
 10 and 11: the drain that exits, every stop naming its mode, the grace 60); S4
-`75e12f0` (issues 5, 6, and 12: `ensureDaemon`'s sequence, the dry run's
-findings, follow and cancel across builds); S5a `7a7967a` and S5b `4989570`
+`4676be2` (issues 5, 6, and 12: `ensureDaemon`'s sequence, the dry run's
+findings, follow and cancel across builds); S5a `5909ecb` and S5b `56f2b85`
 (issues 7 and 13 to 17: `daemon.launch`, `daemon_managed`, the template unit,
-`karvi-sysutil`, the package's reload, the container test); `ab37589` (issue
-18: the idle timer's default `10m`); S6 `d1da703` (issue 8: no build time,
+`karvi-sysutil`, the package's reload, the container test); `f237927` (issue
+18: the idle timer's default `10m`); S6 `2d7f1e2` (issue 8: no build time,
 `make build`'s one commit default, the verifiers' check of the build, and
 `verify-release.sh` running the container test, which with the whole battery
 passed in a clone of the tree, 451 s; the release tools lost `BUILD_TIME`, and
@@ -11495,7 +11495,7 @@ content with it, and commits and pushes it when it differs. *Not taken:* a
 GitHub Actions workflow building the site (a file on `main`, which moves only
 at a release, and Go 1.27 on GitHub's runners); the development line's site.
 
-**Executed.** The branch made from the site, `2c5a773`, pushed, and Pages set
+**Executed.** The branch made from the site, `ef75552`, pushed, and Pages set
 to deploy from `gh-pages` at its root (`build_type` legacy); the build asked
 for, `built` within 30 s; each of the site's 43 files answered 200 at
 `https://robert-patrick-texas.github.io/karvi/`, the index's footer
@@ -11522,7 +11522,7 @@ lists, and a stream's `--restart`, from a published, checksummed bundle and
 package, with the documents on GitHub Pages at the release.
 
 **Before the number.** The release tools were archived first
-(`~/karvi/backup/archive-2026-10-12-8`: a mirror of the tree at `45a3a8e` and
+(`~/karvi/backup/archive-2026-10-12-8`: a mirror of the tree at `ff76f98` and
 the six tools as they were). Nothing in them changed: `common.sh`'s prior was
 already empty and `evidence-rest.sh`'s skip line named `common.sh`, both since
 chapter 57's S6. The verifiers already checked the tree's counters (IPC 12,
@@ -11551,16 +11551,16 @@ issue 8), a case no site meets.
 
 | Step | Wall (UTC) | Result |
 |---|---|---|
-| the tools archived | 03:02:34 | a mirror at `45a3a8e` and the six tools; no tool changed |
-| the baseline on a clean clone of `dev` at `45a3a8e` | 03:03:46 to 03:11:27 | gofmt, make, the release verifier with its package and container steps, exit 0 each |
-| the number, the compatibility example, 1/3 | 03:11:52, 03:12:06 | `36812ae`; the build `P7zVqO_tVBEzQMcMrxna`; the released v0.29.0 daemon unseen by this client, each executable stopping its own |
+| the tools archived | 03:02:34 | a mirror at `ff76f98` and the six tools; no tool changed |
+| the baseline on a clean clone of `dev` at `ff76f98` | 03:03:46 to 03:11:27 | gofmt, make, the release verifier with its package and container steps, exit 0 each |
+| the number, the compatibility example, 1/3 | 03:11:52, 03:12:06 | `4632cb5`; the build `P7zVqO_tVBEzQMcMrxna`; the released v0.29.0 daemon unseen by this client, each executable stopping its own |
 | the core evidence | 03:12:11 to 03:14:06 | 1,020 named tests across 89 packages, vet 0, both socket lengths exit 0 |
-| the documents | 03:15:03 | `f7c7dab` (2/3): `release/` from the v0.29.0 pattern, the build where the build time was, the upgrade by the drain; OPERATIONS' examples at 0.30.0 |
+| the documents | 03:15:03 | `6a38ef1` (2/3): `release/` from the v0.29.0 pattern, the build where the build time was, the upgrade by the drain; OPERATIONS' examples at 0.30.0 |
 | the remaining evidence | 03:15:12 to 03:22:30 | the shipped checks exit 0, the release verifier exit 0 with the package and its container test, the checksums unchanged by its rebuild; the replay skipped |
-| 3/3, the tag, `main` | 03:22:57 | `fdd19fe`, `karvi-v0.30.0`, `main` fast-forwarded from `c4e8e16` |
+| 3/3, the tag, `main` | 03:22:57 | `90eb10c`, `karvi-v0.30.0`, `main` fast-forwarded from `d72081a` |
 | the artifacts | 03:23:09 to 03:28:22 | the bundle and the package each reproducible byte for byte; the bundle verified from its own archive, the package checked against its extraction; 37,778,234 and 5,939,740 bytes |
 | the package installed in a throwaway `ubuntu:26.04` | 03:28:42 | `apt install` exit 0 with `openssh-client` and `adduser`; the installed executables `CHECKSUMS.sha256`'s; `karvi-sysutil` and the template unit in place; 22 files under `/usr/share/karvi`, 0.29.0's 23 less the user daemon unit |
-| the push, the site, the GitHub release | 03:28:53 to 03:29:49 | `dev`, `main`, and the tag pushed; `pages.sh` pushed the release's site (`dd08645`), built, its 51 files 200 and its footer `karvi-v0.30.0`; release `karvi-v0.30.0` with the five assets, marked latest; the assets downloaded back match |
+| the push, the site, the GitHub release | 03:28:53 to 03:29:49 | `dev`, `main`, and the tag pushed; `pages.sh` pushed the release's site (`1d2ed49`), built, its 51 files 200 and its footer `karvi-v0.30.0`; release `karvi-v0.30.0` with the five assets, marked latest; the assets downloaded back match |
 
 **Executed.** The compatibility example's turning points
 (`release/evidence/ipc-schema-compat.log`) and the published state:
@@ -11617,14 +11617,14 @@ submission after the upgrade, and OPERATIONS' upgrade examples are this
 release's own output.
 
 **Before the number.** The release tools were archived first
-(`~/karvi/backup/archive-2026-10-13-2`: a mirror of the tree at `d957857` and
+(`~/karvi/backup/archive-2026-10-13-2`: a mirror of the tree at `5d5050c` and
 the six tools as they were). `common.sh`'s comment then said the first replay
 would run against "the release after v0.29.0"; by its own rule, the newest
 release at another schema, that becomes the newest release at 12, and the
 comment says so. The prior stays empty.
 
 **The baseline before the number.** The first baseline, on a clean clone of
-`dev` at `d957857`, passed gofmt, `make`, the tests, vet, the race run, and
+`dev` at `5d5050c`, passed gofmt, `make`, the tests, vet, the race run, and
 every suite, and stopped at the release verifier's package step:
 
 ```text
@@ -11638,15 +11638,15 @@ verify-release exit=2
 packages a dev build, under a release's heading it requires `bin/` to be that
 release's build. `dev` held two documents commits since 0.30.0 and no
 `## Unreleased`, so its heading was still `## 0.30.0`, and the clone's build,
-`karvi-v0.30.0-2-gd957857` with Go 1.27.2, could never be the release's; the
+`karvi-v0.30.0-2-g5d5050c` with Go 1.27.2, could never be the release's; the
 same holds for any release whose `dev` carries no code change. 0.30.0's
 baseline passed because its `dev` held `## Unreleased`. Opened with what it
 gains (a baseline that passes whole, the package and its container test
 included, whatever `dev` carries) and what it waits on (nothing), the rule,
 the operator's: *a release's change is in the changelog's `## Unreleased`
 before its baseline runs; a release with no code change opens that block for
-what does change.* `3a15ff7` opened it for the toolchain; the second baseline,
-at `3a15ff7`, passed whole; `baseline.sh`'s header states the rule. *Not
+what does change.* `36d6b91` opened it for the toolchain; the second baseline,
+at `36d6b91`, passed whole; `baseline.sh`'s header states the rule. *Not
 taken:* the refusal accepted and the package left to the remaining evidence's
 verifier (the baseline would never test it); `build-deb.sh` packaging a dev
 build under a release's heading (the release's check weakened).
@@ -11673,17 +11673,17 @@ for the operator's word before the push included:
 
 | Step | Wall (UTC) | Result |
 |---|---|---|
-| the tools archived | 05:59:37 | a mirror at `d957857` and the six tools; then `common.sh`'s comment |
-| the first baseline, at `d957857` | 05:59:57 to 06:08:04 | everything to the package step passed; `make deb` refused, exit 2 |
-| `## Unreleased`, the second baseline | 06:25:02; 06:25:10 to 06:32:36 | `3a15ff7`; gofmt, make, the release verifier with its package and container steps, exit 0 each |
-| the number, the compatibility example, 1/3 | 06:33:15, 06:33:40 | `8d7ce4e`; the build `N5PmKyJFWom88FQHvi1o`; the v0.30.0 daemon drained idle, refusing busy |
+| the tools archived | 05:59:37 | a mirror at `5d5050c` and the six tools; then `common.sh`'s comment |
+| the first baseline, at `5d5050c` | 05:59:57 to 06:08:04 | everything to the package step passed; `make deb` refused, exit 2 |
+| `## Unreleased`, the second baseline | 06:25:02; 06:25:10 to 06:32:36 | `36d6b91`; gofmt, make, the release verifier with its package and container steps, exit 0 each |
+| the number, the compatibility example, 1/3 | 06:33:15, 06:33:40 | `6c24022`; the build `N5PmKyJFWom88FQHvi1o`; the v0.30.0 daemon drained idle, refusing busy |
 | the core evidence | to 06:35:51 | 1,020 named tests across 89 packages, vet 0, both socket lengths exit 0 |
-| the documents | 06:37:28 | `5bbbabf` (2/3): `release/` from the v0.30.0 pattern; OPERATIONS' examples the release's own |
+| the documents | 06:37:28 | `7d3bed5` (2/3): `release/` from the v0.30.0 pattern; OPERATIONS' examples the release's own |
 | the remaining evidence | 06:37:36 to 06:45:11 | the shipped checks exit 0, the release verifier exit 0 with the package and its container test, the checksums unchanged by its rebuild; the replay skipped |
-| 3/3, the tag, `main` | 06:45:31 | `7be89d0`, `karvi-v0.30.1`, `main` fast-forwarded from `fdd19fe` |
+| 3/3, the tag, `main` | 06:45:31 | `8dd1b9a`, `karvi-v0.30.1`, `main` fast-forwarded from `90eb10c` |
 | the artifacts | 06:45:37 to 06:51:00 | the bundle and the package each reproducible byte for byte; the bundle verified from its own archive, the package checked against its extraction; 37,794,078 and 5,955,928 bytes |
 | the package installed in a throwaway `ubuntu:26.04` | 06:52 | `apt install` exit 0; the installed executables `CHECKSUMS.sha256`'s; `karvi-sysutil` and the template unit in place; 22 files under `/usr/share/karvi`, as 0.30.0 |
-| the push, the site, the GitHub release | 06:54:20 to 06:54:53 | `dev`, `main`, and the tag pushed; `pages.sh` pushed the release's site (`f687e26`), built, its 51 files 200 and its footer `karvi-v0.30.1`; release `karvi-v0.30.1` with the five assets, marked latest; the assets downloaded back match |
+| the push, the site, the GitHub release | 06:54:20 to 06:54:53 | `dev`, `main`, and the tag pushed; `pages.sh` pushed the release's site (`7c78819`), built, its 51 files 200 and its footer `karvi-v0.30.1`; release `karvi-v0.30.1` with the five assets, marked latest; the assets downloaded back match |
 
 **Executed.** The compatibility example's turning points
 (`release/evidence/ipc-schema-compat.log`) and the published state:
@@ -11729,7 +11729,7 @@ release: a read-only `karvi job list` of the jobs in the output root, from the
 summaries their folders already hold.
 
 **The evidence.** A lab of the released 0.30.1 executable, the fake device
-built from `765164a`, and a configuration with every path under the lab
+built from `7445d4c`, and a configuration with every path under the lab
 (`sharedroot = "none"`): five jobs in process at 15:14 and 15:15 EDT on
 2026-10-15, a `command`, three runs (one with a second device at an
 unreachable address), and a run under `--timezone Pacific/Kiritimati`.
@@ -12040,7 +12040,7 @@ them); ending with the scoreboard's status as the result (it holds no exit); a
 new code (`job_orphaned` already names a job without a final summary).
 
 **Issue 3, continued while building: the kind of job in the summary,
-agreed.** On a lab of the S2 tree (`47105b9`), one operator: a `command`, a
+agreed.** On a lab of the S2 tree (`e37ea2e`), one operator: a `command`, a
 `run`, a `crun`, a `run --exercise`, and a `crun --exercise`, each finished,
 and a detached `run` and `crun` of `show slow` read 2 seconds after their
 acceptance. Every summary's `mode` was `live`, or `exercise` for the two
@@ -12215,7 +12215,7 @@ table silent where it is, the JSON without it); a row per job (their IDs
 cannot be read).
 
 **Issue 4, continued while building: a job whose day folder cannot be read,
-followed, agreed.** On a lab of `47105b9`, `job follow` of a job whose folder
+followed, agreed.** On a lab of `e37ea2e`, `job follow` of a job whose folder
 the lab's script gave mode 000 exited 111, `run_output_records_unreadable: read
 …/summary.json: … permission denied`, and of a job whose day folder it gave
 mode 000 exited 112, `job_unknown: no job 261016-015352-00: … does not exist`:
@@ -12250,27 +12250,27 @@ column); a `?` row (nothing failed to be read: the folder holds no summary);
 the row kept under `--target`, as a `?` row is (a `?` row may hide a match,
 and this folder cannot).
 
-**Built.** In four sections, each committed on the operator's word. S1 `d2e5b56`
+**Built.** In four sections, each committed on the operator's word. S1 `3d49a80`
 (issue 2's summary at acceptance and issue 5): `records.AcceptedSummary` at the
 head of `records.Summary`, written by `jobexec.Run` after the manifest and whole
 at the end; `devices` and job manifest and summary schema 4, the summary schema
 requiring the result fields once `final_status` is present;
 `app.InspectJobDirectory` and the pruner reading the status;
 `output.files.summary-json` removed, registry 30; the native suite's S29 and the
-v0100 suite's wait through `json_wait` in `scripts/lib/json.sh`. S2 `47105b9`
+v0100 suite's wait through `json_wait` in `scripts/lib/json.sh`. S2 `e37ea2e`
 (issue 4's follow across members and its three continuations): `openChecked`
 taking a member's file in the tree's group; `app.FollowJobDirectory` following
 any job no own daemon holds through the daemon follow's renderer,
 `jobexec.RunRenderer`, the scoreboard deciding while the summary is not final
 (`scoreboard.Find`, `scoreboard.Stale`); the container test's step 8, the
 service account's live job followed by one member and a member's by another. S3
-`0d701e1` (the list of issues 1 to 4, and the ten rules agreed while building
+`a927b09` (the list of issues 1 to 4, and the ten rules agreed while building
 it): `app.ListJobs`; `watchui.ListTable`; the summary's `kind` from
 `jobexec.jobKind`, which the scoreboard's mode takes too; `LocateJobDirectory`'s
 `lstat` rule; `watch`'s `--all-retained` removed; the help, `karvi-job(1)`, and
 the completion tests; `scripts/job-list-smoke-test.sh` in the suites' third
 lane. S4, the documents: the CHANGELOG; OPERATIONS' new section "The list of
-jobs", its example from a lab build of `0d701e1`; DESIGN sections 2, 8, 10, 13,
+jobs", its example from a lab build of `a927b09`; DESIGN sections 2, 8, 10, 13,
 and 14; README; and the ROADMAP, whose Next item 2 is removed. The tests:
 `TestDeviceOutcomesAgreeWithTheCounts`, the acceptance summary on a held daemon
 job (`assertAcceptedSummary`), the devices against `device_counts`
@@ -12308,7 +12308,7 @@ and the container test twice, on a deb of its final tree built in a copy; S3 all
 18 suites, the job list suite among them, and the container test on a deb of its
 final tree, its step 8 following the members' jobs; and each section's lab
 scripts ran on its final build, leaving no `/tmp/karvi-<uid>`,
-`/var/tmp/karvi-<uid>`, or `/dev/shm/karvi`. On a lab build of `0d701e1`, for
+`/var/tmp/karvi-<uid>`, or `/dev/shm/karvi`. On a lab build of `a927b09`, for
 the documents, a command, a run of `fake-iosxe` and `dead-iosxe`, a `crun`, an
 exercise, and a detached run of `show slow` gave OPERATIONS' example; the
 removed switch was refused, exit 2, and under `script(1)` at 80 columns every
@@ -12362,7 +12362,7 @@ after the upgrade, and OPERATIONS' upgrade examples are this release's own
 output.
 
 **Before the number.** The release tools were archived first
-(`~/karvi/backup/archive-2026-10-16-2`: a mirror of the tree at `52093ce` and
+(`~/karvi/backup/archive-2026-10-16-2`: a mirror of the tree at `6d1b87e` and
 the six tools as they were). Nothing in them changed: `common.sh`'s prior was
 empty, its comment already naming the release that next moves the schema. The
 verifiers already pinned job 4 and registry 30, since S1. No registry key has a
@@ -12390,22 +12390,22 @@ exited after the job. 2/3 set OPERATIONS' upgrade examples to those two outputs.
 08:13 (UTC; 03:23 to 04:13, EDT), the artifacts' first run and the stop for the
 operator's word before the push included:
 
-- 07:23:35, the tools archived: a mirror at `52093ce` and the six tools; no
+- 07:23:35, the tools archived: a mirror at `6d1b87e` and the six tools; no
   tool changed.
-- 07:23:51 to 07:31:50, the baseline on a clean clone of `dev` at `52093ce`:
+- 07:23:51 to 07:31:50, the baseline on a clean clone of `dev` at `6d1b87e`:
   gofmt, make, the release verifier with its package and container steps, exit
   0 each.
-- 07:32:50 and 07:33:20, the compatibility example and 1/3: `4ba9085`; the
+- 07:32:50 and 07:33:20, the compatibility example and 1/3: `d1116a3`; the
   build `89IPVx9eRsYXSHKjpog8`; the v0.30.1 daemon drained idle, refusing busy.
 - 07:33:24 to 07:35:18, the core evidence: 1,035 named tests across 89
   packages, vet 0, both socket lengths exit 0.
-- 07:37:12, the documents: `65b0871` (2/3), `release/` from the v0.30.1
+- 07:37:12, the documents: `0ba6dd8` (2/3), `release/` from the v0.30.1
   pattern, the suites now eighteen, OPERATIONS' examples the release's own.
 - 07:37:24 to 07:45:20, the remaining evidence: the shipped checks exit 0, the
   release verifier exit 0 with the package and its container test, the
   checksums unchanged by its rebuild; the replay skipped.
-- 07:45:42, 3/3, the tag, `main`: `a59ac0a`, `karvi-v0.31.0`, `main`
-  fast-forwarded from `7be89d0`.
+- 07:45:42, 3/3, the tag, `main`: `aeb8012`, `karvi-v0.31.0`, `main`
+  fast-forwarded from `8dd1b9a`.
 - 07:45:54, the artifacts' first run: the bundle reproducible byte for byte;
   its verifier, in the bundle's extraction, exit 1 at the native suite's S33
   (issue 1).
@@ -12417,7 +12417,7 @@ operator's word before the push included:
   `karvi-sysutil` and the template unit in place; 22 files under
   `/usr/share/karvi`, as 0.30.1.
 - 08:12:02 to 08:12:42, the push, the site, the GitHub release: `dev`, `main`,
-  and the tag pushed; `pages.sh` pushed the release's site (`e965f4b`), built,
+  and the tag pushed; `pages.sh` pushed the release's site (`81aa8e5`), built,
   its 51 files 200 and its footer `karvi-v0.31.0`; release `karvi-v0.31.0` with
   the five assets, marked latest; the assets downloaded back match.
 
@@ -12577,32 +12577,32 @@ sleep would hang; ending the group when the hook exits on its own, since a hook
 may start what is meant to outlive it.
 
 **The release 0.31.1**, the tenth public release, on the operator's word and
-number: issues 1 and 2 (`71a9184`), a patch release that moves no counter. The
+number: issues 1 and 2 (`cba7fe8`), a patch release that moves no counter. The
 daemon IPC schema stays 12, so there is no lifecycle replay and the
 compatibility example is the drain, beside the released 0.31.0 daemon. *What it
 gains:* a site has the hook's bound as its documents name it, from a published,
 checksummed bundle and package, and the bundle's own verifier no longer fails
 on another process matching `sleep 20`. The release tools were archived first
-(`~/karvi/backup/archive-2026-10-16-5`: a mirror at `71a9184` and the six
+(`~/karvi/backup/archive-2026-10-16-5`: a mirror at `cba7fe8` and the six
 tools) and none changed; the `## Unreleased` block came with the fix, before
 the baseline, by the rule. The sequence, as run, from the archive at 12:29 to
 the published check at 12:57 (UTC; 08:29 to 08:57, EDT), the artifacts passing
 at their first run:
 
-- 12:29:50 to 12:38:03, the baseline on a clean clone of `dev` at `71a9184`:
+- 12:29:50 to 12:38:03, the baseline on a clean clone of `dev` at `cba7fe8`:
   gofmt, make, the release verifier with its package and container steps, exit
   0 each.
-- 12:38:45 and 12:39:05, the compatibility example and 1/3: `3e5255b`; the
+- 12:38:45 and 12:39:05, the compatibility example and 1/3: `2c78a40`; the
   build `1m0vuMSWJ08PWlb3CIEZ`; the v0.31.0 daemon drained idle, refusing busy.
 - 12:39:25 to 12:41:18, the core evidence: 1,036 named tests across 89
   packages, vet 0, both socket lengths exit 0.
-- 12:42:27, the documents: `b7aba7a` (2/3), `release/` from the v0.31.0
+- 12:42:27, the documents: `273fa39` (2/3), `release/` from the v0.31.0
   pattern, OPERATIONS' examples the release's own.
 - 12:42:32 to 12:50:05, the remaining evidence: the shipped checks exit 0, the
   release verifier exit 0 with the package and its container test, the
   checksums unchanged by its rebuild; the replay skipped.
-- 12:50:20, 3/3, the tag, `main`: `1d33706`, `karvi-v0.31.1`, `main`
-  fast-forwarded from `a59ac0a`.
+- 12:50:20, 3/3, the tag, `main`: `8cbf4ce`, `karvi-v0.31.1`, `main`
+  fast-forwarded from `aeb8012`.
 - 12:50:24 to 12:55:40, the artifacts: the bundle reproducible byte for byte
   and verified from its own archive, S33 among its suites; the package
   reproducible and checked against the extraction; 37,877,722 and 5,990,718
@@ -12612,7 +12612,7 @@ at their first run:
   `karvi-sysutil` and the template unit in place; 22 files under
   `/usr/share/karvi`, as 0.31.0.
 - 12:56:17 to 12:57:18, the push, the site, the GitHub release: `dev`, `main`,
-  and the tag pushed; `pages.sh` pushed the release's site (`f276cca`), built,
+  and the tag pushed; `pages.sh` pushed the release's site (`c88440e`), built,
   its 52 files 200 (`.nojekyll` among them) and its footer `karvi-v0.31.1`;
   release `karvi-v0.31.1` with the five assets, marked latest; the assets
   downloaded back match.
@@ -13349,7 +13349,7 @@ Issue 8 is settled; S4 builds it.
 **Issue 8, continued while building S4: `crun.mask` in the plan, agreed.** The
 names' rule had the plan carry `crun.mask` in its collection block, as it
 carries `crun.directory`. The plan's configuration block already carries every
-key, and since chapter 47 (`1feebad`) a job reads from it each key the plan
+key, and since chapter 47 (`eadd7e9`) a job reads from it each key the plan
 only copied, `crun.file-mode` among them; `crun.directory` stays in the
 collection block because the client resolves it. A crun through the daemon
 under `--set crun.mask=true`, the lab script's report of the job's manifest and
@@ -13483,7 +13483,7 @@ the outcome's words (issue 7); S4 the mask (issue 8, once agreed); S5 the
 closing documents and the full battery.
 
 **Built.** In five sections, each committed on the operator's word. S1
-`d4de68e` (issues 1 to 3, 5, and 6): `records.AuditRecord` with `JobID`,
+`74e86c6` (issues 1 to 3, 5, and 6): `records.AuditRecord` with `JobID`,
 `LoginID`, `LoginUser`, and `Device`, no `ActivityID`;
 `credentials.Operator.LoginUser`, filled by `osutil.CurrentOperator` and
 `osutil.LoginUser`, a daemon's job taking its client's by the socket's peer PID
@@ -13491,15 +13491,15 @@ and a cancel its requester's; `audit.Line` and the journal entry's fields;
 `executor.Options.Kind`, from `jobexec.jobKind`; `schema/audit.schema.json` 2
 naming every key, each writer's lines checked against it
 (`canarytest.SchemaParityLines`); `scripts/lib/json.sh`'s `jsonl_lines` and
-`audit_events`, six suites moved off grep on JSON. S2 `d909c02` (issue 4
+`audit_events`, six suites moved off grep on JSON. S2 `1472e40` (issue 4
 without the mask): `action.command` and the line's `command="…"`,
 `action.commands` on a job's `start`; the digests and the helpers that made
 them removed, with the screen's exceptions; S1's leftover names in comments,
-the daemon's log, and the `host_key_enrolled` description. S3 `31e76ae`
+the daemon's log, and the `host_key_enrolled` description. S3 `1597909`
 (issue 7, its list agreed first): the words in every record, the counts, the
 collection's, the ping gate's, and the plan report's; command record 4, job 5,
 scoreboard 4 (its schema file corrected), plan report 3; the K03 draft's pin
-moved with the footer's default; the verifiers' counters. S4 `9269734` (issue
+moved with the footer's default; the verifiers' counters. S4 `6c58bf0` (issue
 8): `platform.CompileMasks` and `platform.Mask`, the five built-in lists,
 `Definition.Masks` and the resolver; `crun.mask`, registry 31, and
 `config_platform_mask_invalid`; `platform_masks`, execution plan 14; the job's
@@ -13622,7 +13622,7 @@ like `karvi-prune`, that reads the audit trail by running `journalctl -o json`
 and shows it as a table, its shape and its options agreed in chapter 63's
 "Found, for later".
 
-**The evidence.** A lab build of the tree at `7ffa2ec` made 26 events in one
+**The evidence.** A lab build of the tree at `52f5c3b` made 26 events in one
 window (`c0-lab.sh`): a `cmd`; a run of two devices, a masked statement and a
 long one among its three, `dead-iosxe` unreachable; a crun with its hook; an
 exercise; a cancelled run; a login; and a `cmd` by `netops.test` under `sudo -n
@@ -13923,15 +13923,15 @@ journal that took no event would read as the reader's fault).
   three executables to `go version -m`; the release step adds `karvi-audit`.
 
 **Built.** In four sections, each committed on the operator's word. S1
-`90a2e96`: `internal/flagspec`, the command line of an executable that parses
+`cb857d5`: `internal/flagspec`, the command line of an executable that parses
 with Go's `flag` package, `karvi-prune`'s moved out of `internal/prune` into one
 `flagspec.Spec` from which its synopsis, help, tab completion, and man page
-regions come, byte for byte as before. S2 `4e54862` (issues 1 to 5):
+regions come, byte for byte as before. S2 `409edc2` (issues 1 to 5):
 `cmd/karvi-audit` and `internal/auditview`, its flags, journalctl's invocation
 and matches, the rows, the layout, the colours, and the run;
 `audit.Identifier`, `audit.MessageID`, and the `audit.Field*` names the writer
 and the reader share; `osutil.IsPipe`; `flagspec`'s one-letter spellings,
-repeatable flags, and `HelpStyle`. S3 `c0b1bfb`: the fourth executable beside
+repeatable flags, and `HelpStyle`. S3 `c3c550c`: the fourth executable beside
 the other three in the Makefile, the Debian package (its install, man page in
 section 1, and `lintian` override), `install.sh`, `build-deb.sh`,
 `check-deb.sh`, `verify-shipped.sh`, and the container test; `tools/mangen`
@@ -14011,7 +14011,7 @@ drained by the first submission after the upgrade, and OPERATIONS' upgrade
 examples are this release's own output.
 
 **Before the number.** The tree and the release tools were archived first
-(`~/karvi/backup/archive-2026-10-17-2`: a mirror at `9b9b12f` and the six tools
+(`~/karvi/backup/archive-2026-10-17-2`: a mirror at `ec1aaad` and the six tools
 as they were). One tool changed, for the fourth executable:
 `evidence-rest.sh`'s `go version -m` line names `bin/karvi-audit-linux-amd64`
 beside the other three. `common.sh`'s prior stays empty. The verifiers already
@@ -14040,23 +14040,23 @@ chapter 64's S3.
 **The sequence, as run**, from the archive at 22:08 to the published check at
 22:37 (UTC; 18:08 to 18:37, EDT), the artifacts passing at their first run:
 
-- 22:08:43, the tree and the tools archived: a mirror at `9b9b12f` and the six
+- 22:08:43, the tree and the tools archived: a mirror at `ec1aaad` and the six
   tools.
-- 22:08:57 to 22:17:31, the baseline on a clean clone of `dev` at `9b9b12f`:
+- 22:08:57 to 22:17:31, the baseline on a clean clone of `dev` at `ec1aaad`:
   gofmt, make, the release verifier with its package and container steps, exit
   0 each.
 - 22:17:43 to 22:18:17, the release-identity build, the compatibility example,
-  and 1/3: `ba663d7`; the build `hyA17Kpg085-04k7Q6FO`; the v0.31.1 daemon
+  and 1/3: `b192106`; the build `hyA17Kpg085-04k7Q6FO`; the v0.31.1 daemon
   drained idle, refusing busy.
 - To 22:20:22, the core evidence: 1,069 named tests across 92 packages, vet 0,
   both socket lengths exit 0.
-- 22:21:01, the documents: `436a9e7` (2/3), `release/` from the v0.31.1
+- 22:21:01, the documents: `cbaa9e1` (2/3), `release/` from the v0.31.1
   pattern, OPERATIONS' examples the release's own.
 - 22:21:13 to 22:29:11, the remaining evidence: the shipped checks exit 0, the
   release verifier exit 0 with the nineteen suites, the package, and its
   container test, the checksums unchanged by its rebuild; the replay skipped.
-- 22:29:42, 3/3, the tag, `main`: `2737d35`, `karvi-v0.32.0`, `main`
-  fast-forwarded from `1d33706`.
+- 22:29:42, 3/3, the tag, `main`: `81dff5a`, `karvi-v0.32.0`, `main`
+  fast-forwarded from `8cbf4ce`.
 - 22:29:49 to 22:35:26, the artifacts: the bundle reproducible byte for byte
   and verified from its own archive, the audit suite among its suites; the
   package reproducible and checked against the extraction; 39,601,440 and
@@ -14066,7 +14066,7 @@ chapter 64's S3.
   `karvi-audit --help` exit 0; `karvi-sysutil` and the template unit in place;
   22 files under `/usr/share/karvi`, as 0.31.1.
 - 22:36 to 22:37:10, the push, the site, the GitHub release: `dev`, `main`, and
-  the tag pushed; `pages.sh` pushed the release's site (`ce56f2c`), built, its
+  the tag pushed; `pages.sh` pushed the release's site (`a2ff925`), built, its
   52 files 200 and its footer `karvi-v0.32.0`; release `karvi-v0.32.0` with the
   five assets, marked latest; the assets downloaded back match.
 
@@ -14140,7 +14140,7 @@ the full words alone, abbreviation reaching the rest as before, and completes a
 device after `c`. The parser hands on the canonical word, so a job's kind stays
 `cmd`, `run`, or `crun` and no record, audit event, or display names a letter.
 
-**Executed.** The released 0.32.0 beside a lab build of `397ddea` with the
+**Executed.** The released 0.32.0 beside a lab build of `030c168` with the
 change, against the fake IOS XE device built from the tree on 127.0.0.1:2231,
 `d1` in a one-row inventory. Each karvi call carries the lab's places (`--set`
 for the base, `sharedroot = "none"`, the spool, the temporary directory, the
@@ -14288,7 +14288,7 @@ copy of the widths in awk, which moves with the code's. OPERATIONS' example and
 chapter 64's not-taken alternative, stands: a followed trail stays in line only
 at fixed widths.
 
-**Built.** In two commits on the operator's word. Issue 1 `0665f13`: the four
+**Built.** In two commits on the operator's word. Issue 1 `d26ad0a`: the four
 aliases in `internal/cli`'s table, the help's list and stream's usage,
 `karvi(1)` and `karvi-stream(1)` generated from them, README, OPERATIONS,
 ARCHITECTURE, and DESIGN's stream entry, the CHANGELOG's `Unreleased` block
@@ -14333,7 +14333,7 @@ after the upgrade, and OPERATIONS' upgrade examples are this release's own
 output.
 
 **Before the number.** The tree and the release tools were archived first
-(`~/karvi/backup/archive-2026-10-18`: a mirror at `a736944` and the six tools
+(`~/karvi/backup/archive-2026-10-18`: a mirror at `d6eb290` and the six tools
 as they were). No tool changed: `common.sh`'s prior stays empty, and
 `evidence-rest.sh` already names the four executables.
 
@@ -14347,23 +14347,23 @@ release-identity build.
 **The sequence, as run**, from the archive at 04:56 to the published check at
 05:23 (UTC; 00:56 to 01:23, EDT), every step passing at its first run:
 
-- 04:56:17, the tree and the tools archived: a mirror at `a736944` and the six
+- 04:56:17, the tree and the tools archived: a mirror at `d6eb290` and the six
   tools.
-- 04:56:28 to 05:04:28, the baseline on a clean clone of `dev` at `a736944`:
+- 04:56:28 to 05:04:28, the baseline on a clean clone of `dev` at `d6eb290`:
   gofmt, make, the release verifier with its package and container steps, exit
   0 each.
 - 05:04:47 to 05:05:24, the release-identity build, the compatibility example,
-  and 1/3: `fac6af3`; the build `AVfLwnLJ5Ay5xcmJOSWS`; the v0.32.0 daemon
+  and 1/3: `ca69587`; the build `AVfLwnLJ5Ay5xcmJOSWS`; the v0.32.0 daemon
   drained idle, refusing busy.
 - To 05:07:20, the core evidence: 1,070 named tests across 92 packages, vet 0,
   both socket lengths exit 0.
-- 05:08:54, the documents: `520dba5` (2/3), `release/` from the v0.32.0
+- 05:08:54, the documents: `801e563` (2/3), `release/` from the v0.32.0
   pattern, OPERATIONS' examples the release's own.
 - 05:09:01 to 05:16:22, the remaining evidence: the shipped checks exit 0, the
   release verifier exit 0 with the nineteen suites, the package, and its
   container test, the checksums unchanged by its rebuild; the replay skipped.
-- 05:16:45, 3/3, the tag, `main`: `e0e6d89`, `karvi-v0.32.1`, `main`
-  fast-forwarded from `2737d35`.
+- 05:16:45, 3/3, the tag, `main`: `3c8b5a2`, `karvi-v0.32.1`, `main`
+  fast-forwarded from `81dff5a`.
 - 05:16:50 to 05:21:59, the artifacts: the bundle reproducible byte for byte
   and verified from its own archive; the package reproducible and checked
   against the extraction; 39,606,392 and 6,449,238 bytes.
@@ -14372,7 +14372,7 @@ release-identity build.
   `karvi-audit --help` exit 0; `karvi-sysutil` and the template unit in place;
   22 files under `/usr/share/karvi`, as 0.32.0.
 - 05:22:44 to 05:23:30, the push, the site, the GitHub release: `dev`, `main`,
-  and the tag pushed; `pages.sh` pushed the release's site (`13b94a3`), built,
+  and the tag pushed; `pages.sh` pushed the release's site (`6606988`), built,
   its 52 files 200 and its footer `karvi-v0.32.1`; release `karvi-v0.32.1` with
   the five assets, marked latest; the assets downloaded back match.
 
@@ -14468,7 +14468,7 @@ one shared folder, before anything else, and the claim is never handed back.
 - The form stays `YYMMDD-HHMMSS-xx`; a job's `job_id` is its ID, a `cmd`'s as a
   `run`'s.
 
-**Executed.** The released 0.32.1 beside a lab build of `ed4daa8` with the
+**Executed.** The released 0.32.1 beside a lab build of `e6e683a` with the
 change, against the fake IOS XE device built from the tree on
 127.0.0.1:2231, each build with a work directory of its own, so neither
 drains the other's daemon. Each pair of activities starts together 20 ms after
@@ -14633,7 +14633,7 @@ operator's word: the six longest of karvi's messages, nominated from a list
 made by script, each with a shorter form, kept as proposed and built.
 
 **The list.** The extractor of the 2026-10-13 review (`msgx`, a reader of the
-tree's Go source) over `71b15a7` gave 1,466 sites; `rank.py` takes the whole
+tree's Go source) over `6dbc000` gave 1,466 sites; `rank.py` takes the whole
 messages among them (coded errors, warnings, the stream's dropped lines, and
 `karvi-sysutil`'s and `install.sh`'s refusals), one entry per code and text,
 771 entries, and ranks them by the literal's characters, fmt verbs counted as
@@ -14662,7 +14662,7 @@ the subject, the fault, and the fix, in few words.
 - Quoting unchanged; values to compare stacked one over the other, two spaces
   in, coloured per line.
 
-**Executed.** The released 0.32.1 beside a lab build of `71b15a7` with the
+**Executed.** The released 0.32.1 beside a lab build of `6dbc000` with the
 change (the lab's `msgs-lab.sh`). Four on this host, each refused at planning
 or at validation, nothing contacted, every place under the work directory: a
 mistyped pin over [`CREDENTIAL-CSV.md`](CREDENTIAL-CSV.md)'s section 1 file
@@ -14768,7 +14768,7 @@ and package, with the documents on GitHub Pages at the release: an operator's
 OPERATIONS' upgrade examples are this release's own output.
 
 **Before the number.** The tree and the release tools were archived first
-(`~/karvi/backup/archive-2026-10-18-2`: a mirror at `0db26c9` and the six tools
+(`~/karvi/backup/archive-2026-10-18-2`: a mirror at `1009755` and the six tools
 as they were). No tool changed: `common.sh`'s prior stays empty, and
 `evidence-rest.sh` already names the four executables.
 
@@ -14784,23 +14784,23 @@ build.
 **The sequence, as run**, from the archive at 18:32 to the published check at
 19:33 (UTC; 14:32 to 15:33, EDT), every step passing at its first run:
 
-- 18:32:11, the tree and the tools archived: a mirror at `0db26c9` and the six
+- 18:32:11, the tree and the tools archived: a mirror at `1009755` and the six
   tools.
-- 18:32:22 to 18:40:30, the baseline on a clean clone of `dev` at `0db26c9`:
+- 18:32:22 to 18:40:30, the baseline on a clean clone of `dev` at `1009755`:
   gofmt, make, the release verifier with its package and container steps, exit
   0 each.
 - 18:41:00 to 18:41:36, the release-identity build, the compatibility example,
-  and 1/3: `5138208`; the build `pEeV3vr3M3y-k2vZryhR`; the v0.32.1 daemon
+  and 1/3: `3804576`; the build `pEeV3vr3M3y-k2vZryhR`; the v0.32.1 daemon
   drained idle, refusing busy.
 - To 18:43:31, the core evidence: 1,074 named tests across 92 packages, vet 0,
   both socket lengths exit 0.
-- 18:44:51, the documents: `2267e8d` (2/3), `release/` from the v0.32.1
+- 18:44:51, the documents: `c211dfc` (2/3), `release/` from the v0.32.1
   pattern, OPERATIONS' examples the release's own.
 - 18:44:55 to 18:52:39, the remaining evidence: the shipped checks exit 0, the
   release verifier exit 0 with the nineteen suites, the package, and its
   container test, the checksums unchanged by its rebuild; the replay skipped.
-- 18:52:58, 3/3, the tag, `main`: `e55e3ff`, `karvi-v0.33.0`, `main`
-  fast-forwarded from `e0e6d89`.
+- 18:52:58, 3/3, the tag, `main`: `80538aa`, `karvi-v0.33.0`, `main`
+  fast-forwarded from `3c8b5a2`.
 - 18:53:03 to 18:58:27, the artifacts: the bundle reproducible byte for byte
   and verified from its own archive; the package reproducible and checked
   against the extraction; 39,615,164 and 6,454,980 bytes.
@@ -14810,7 +14810,7 @@ build.
   22 files under `/usr/share/karvi`, as 0.32.1. The stop for the operator's
   word.
 - 19:32:49 to 19:33:50, the push, the site, the GitHub release: `dev`, `main`,
-  and the tag pushed; `pages.sh` pushed the release's site (`d7702cd`), built,
+  and the tag pushed; `pages.sh` pushed the release's site (`90f1c9d`), built,
   its 52 files 200 and its footer `karvi-v0.33.0`; release `karvi-v0.33.0` with
   the five assets, marked latest; the assets downloaded back match.
 
@@ -14930,7 +14930,7 @@ Accepted with it:
 - A command word added later takes every device name that is a prefix of it;
   `karvi login NAME` reaches such a device.
 
-**Executed.** The parser's present answers at `bf009f1`, through three probes
+**Executed.** The parser's present answers at `3818da4`, through three probes
 of package `cli` given to `go test -overlay`, the tree untouched. A first word
 as the parser takes it, and a literal's address as a direct target (lines
 chosen from the log):
@@ -14988,11 +14988,11 @@ there (`--echo`, `--exclude`, `--expect`).
   text holding an option's name; the parser and DESIGN's freeform boundary end
   the options where the text begins (`cmd router1 show clock --echo` sends
   `show clock --echo`), and README's `--` example had an unquoted `|` the shell
-  would take. Both corrected in `11cf2e7`, the troubleshooting entry losing its
+  would take. Both corrected in `130c993`, the troubleshooting entry losing its
   "Version 0.9.0".
 - DESIGN's section 2 shortcut entry and section 3 target set named `--tl` among
   every mode's target inputs; the table gives it to `command`, `run`, `crun`,
-  and a stream's lines, not `login`. Corrected in `bf009f1`.
+  and a stream's lines, not `login`. Corrected in `3818da4`.
 - A first reading held that under daemon address authority a name only the
   daemon's resolver knows would refuse the shortcut. `login` and `command` run
   in the invoking process, and `command`'s daemon-authority lookup is that
@@ -15054,7 +15054,7 @@ overlay, and their log).
 
 The ROADMAP's item "A device as the first word", built by chapter 71's rule
 in four sections, each committed on the operator's word: the parser
-(`005d5b6`), the modes (`6162641`), the help and the documents (`6a47cd5`),
+(`96d1788`), the modes (`d28f102`), the help and the documents (`2cbabf8`),
 and this chapter.
 
 **What it gains.** `karvi router1` logs in at router1 and `karvi router1 show
@@ -15116,7 +15116,7 @@ as reported at the first section's gate:
   each with its lookups counted). The tests that took a plain word for an
   unknown command, and k03's c1, now give a pattern.
 
-**Executed.** A lab build of `6a47cd5` (`karvi 0.33.0`, commit `6a47cd5-lab`)
+**Executed.** A lab build of `2cbabf8` (`karvi 0.33.0`, commit `2cbabf8-lab`)
 against the fake IOS XE device built from the tree on 127.0.0.1:2231, with an
 inventory of two rows, `core1` and `lgoin`, both the fake; each karvi call
 carries the lab's places, left out below, and its credentials come from the
@@ -15275,7 +15275,7 @@ exit=7
 ```
 
 gofmt, vet, `go test ./...` (72 packages), and `make generated-clean`
-on `6a47cd5`; all 19 suites on the lab build (`run_suites`, `KARVI` the lab
+on `2cbabf8`; all 19 suites on the lab build (`run_suites`, `KARVI` the lab
 build, 203 seconds). No lab or suite left a `/tmp/karvi-<uid>`,
 `/var/tmp/karvi-<uid>`, `/dev/shm/karvi`, `~/.local/share/karvi`, or karvi
 process.
@@ -15322,7 +15322,7 @@ after the upgrade, and OPERATIONS' upgrade examples are this release's own
 output.
 
 **Before the number.** The tree and the release tools were archived first
-(`~/karvi/backup/archive-2026-10-19`: a mirror at `c433174` and the six tools
+(`~/karvi/backup/archive-2026-10-19`: a mirror at `5cdac06` and the six tools
 as they were). No tool changed: `common.sh`'s prior stays empty, and
 `evidence-rest.sh` already names the four executables.
 
@@ -15362,27 +15362,27 @@ and a word one slip from a command word is `cli_command_near_miss`).
 21:10 (UTC; 15:25 to 17:10, EDT), every step after the baseline's rerun passing
 at its first run:
 
-- 19:25:39, the tree and the tools archived: a mirror at `c433174` and the six
+- 19:25:39, the tree and the tools archived: a mirror at `5cdac06` and the six
   tools.
 - 19:25:45 to 19:34:22, the baseline's first run on a clean clone of `dev` at
-  `c433174`: gofmt and make exit 0, the release verifier exit 1 at the
+  `5cdac06`: gofmt and make exit 0, the release verifier exit 1 at the
   container test. The stop for the operator.
 - Before 20:25, Docker restarted by the operator, the probe passing.
-- 20:25:42 to 20:33:39, the baseline again on a fresh clone at `c433174`:
+- 20:25:42 to 20:33:39, the baseline again on a fresh clone at `5cdac06`:
   gofmt, make, the release verifier with its package and container steps, exit
   0 each.
 - 20:34:07 to 20:34:37, the release-identity build, the compatibility example,
-  and 1/3: `e4f4365`; the build `Tk7LptpG6De_7CGUjfqI`; the v0.33.0 daemon
+  and 1/3: `f971d88`; the build `Tk7LptpG6De_7CGUjfqI`; the v0.33.0 daemon
   drained idle, refusing busy.
 - To 20:36:35, the core evidence: 1,078 named tests across 92 packages, vet 0,
   both socket lengths exit 0.
-- 20:37:42, the documents: `8df9d61` (2/3), `release/` from the v0.33.0
+- 20:37:42, the documents: `59c2a8f` (2/3), `release/` from the v0.33.0
   pattern, OPERATIONS' examples the release's own.
 - 20:37:46 to 20:45:30, the remaining evidence: the shipped checks exit 0, the
   release verifier exit 0 with the nineteen suites, the package, and its
   container test, the checksums unchanged by its rebuild; the replay skipped.
-- 20:45:59, 3/3, the tag, `main`: `26a45c8`, `karvi-v0.34.0`, `main`
-  fast-forwarded from `e55e3ff`.
+- 20:45:59, 3/3, the tag, `main`: `cfdb00e`, `karvi-v0.34.0`, `main`
+  fast-forwarded from `80538aa`.
 - 20:46:03 to 20:51:25, the artifacts: the bundle reproducible byte for byte
   and verified from its own archive; the package reproducible and checked
   against the extraction; 39,638,296 and 6,465,508 bytes.
@@ -15392,7 +15392,7 @@ at its first run:
   22 files under `/usr/share/karvi`, as 0.33.0. The stop for the operator's
   word.
 - 21:09:32 to 21:10:28, the push, the site, the GitHub release: `dev`, `main`,
-  and the tag pushed; `pages.sh` pushed the release's site (`42ba9fe`), built,
+  and the tag pushed; `pages.sh` pushed the release's site (`75f4ef6`), built,
   its 52 files 200 and its footer `karvi-v0.34.0`; release `karvi-v0.34.0` with
   the five assets, marked latest; the assets downloaded back match.
 
@@ -15481,7 +15481,7 @@ own sessions; the site's check settled it.
 - A pid is alive as karvi when the file it runs (`/proc/PID/exe`) is named
   `karvi…`.
 
-**Executed.** The released 0.34.0 beside a lab build of `c05c432` with the
+**Executed.** The released 0.34.0 beside a lab build of `228c55a` with the
 change, each started as `k`, a symbolic link to its `karvi-linux-amd64`, in a
 100 by 30 terminal, a fake system transport printing `core1#` and ending a
 second later, every place under the lab (`link-lab.sh`). The released 0.34.0:
@@ -15565,7 +15565,7 @@ and their output, the suite's runs on both builds, the test and suite logs).
 The fifteenth public release, 0.34.1, on the operator's word and number,
 carrying [chapter 74](#74-a-shorter-name-keeps-its-scratch-files-2026-10-20)
 (a karvi started under a shorter name keeps its scratch files) and the release
-verifier's package folder removed at its exit (`b5691fe`, [chapter
+verifier's package folder removed at its exit (`d33d11f`, [chapter
 73](#73-the-release-0340-2026-10-19)'s finding). At the build's start the
 operator set a rule for this release and every later one: the newest Go on the
 host and the newest version of every module. Go 1.27.3, installed on the host
@@ -15598,14 +15598,14 @@ the rule before its build, or stops and names what is behind.
   behind.
 
 **Before the number.** The archive's mirror
-(`~/karvi/backup/archive-2026-10-19`) was fetched to `d7ea8db`, its README
+(`~/karvi/backup/archive-2026-10-19`) was fetched to `bed7262`, its README
 noting it and its `SHA256SUMS` renewed; the six release tools were unchanged.
 A container on Docker's default network reached each address of chapter 73's
-probe. The baseline on a clean clone of `d7ea8db` passed, and was moot once
+probe. The baseline on a clean clone of `bed7262` passed, and was moot once
 the modules moved.
 
 **The module move.** By `GOFLAGS=-mod=mod go get -u -t ./...`, `go mod tidy`,
-`go mod vendor`, and `go mod verify` (`36b3ee4`):
+`go mod vendor`, and `go mod verify` (`07316f5`):
 
 | Module | From | To |
 |---|---|---|
@@ -15623,7 +15623,7 @@ leaves them, and none is vendored or linked. `govulncheck` v1.9.0 on
 `govulncheck`'s):
 
 ```text
-# at d7ea8db, x/crypto v0.26.0
+# at bed7262, x/crypto v0.26.0
 Vulnerability #1: GO-2026-6355
     Prevent DoS on deadlocked established channel in golang.org/x/crypto/ssh
 ...
@@ -15720,7 +15720,7 @@ kex: [mlkem768x25519-sha256 curve25519-sha256@libssh.org ecdh-sha2-nistp521 ...]
 kex: [mlkem768x25519-sha256 curve25519-sha256 curve25519-sha256@libssh.org ecdh-sha2-nistp521 ...]
 ```
 
-**The first stop: the heartbeat test.** The baseline on a clone of `36b3ee4`
+**The first stop: the heartbeat test.** The baseline on a clone of `07316f5`
 failed at the release verifier's `go test`:
 `TestHeartbeatRewritesTheSnapshot` started a heartbeat every 20 ms and read
 the scoreboard snapshot once, 120 ms later. Each beat is written by atomic
@@ -15735,8 +15735,8 @@ TMPDIR=/var/tmp first beat: median 64ms, p95 125ms, p99 176ms, max 185ms, over 1
 
 The test now reads the snapshot every 20 ms until the first beat lands, up to
 500 ms (the operator's number), and fails as before when none does
-(`3e4af95`). Operations are not touched: a beat comes every 2 s, and a
-scoreboard is stale only after 10 s. The baseline on a clone of `3e4af95`
+(`ef310da`). Operations are not touched: a beat comes every 2 s, and a
+scoreboard is stale only after 10 s. The baseline on a clone of `ef310da`
 passed.
 
 **The second stop: the parallel-halt test.** The core evidence after 1/3
@@ -15758,7 +15758,7 @@ The test that holds every task beside a until a's failure is recorded (parallel-
 A task beside the failing one now waits for the failure's recorded result
 (the sink's `task_terminal` for it), so the halt meets the rest unstarted; the
 test requires one failure, the halt by error count, and at most two tasks run
-(`80f2032`). Over 20,000 runs at four CPUs two had run 37 times, one the rest;
+(`6aacf2b`). Over 20,000 runs at four CPUs two had run 37 times, one the rest;
 with the halt's stop mutated away the test fails, `a task started after the
 halt`. The core evidence then passed.
 
@@ -15779,7 +15779,7 @@ module only the graph names, a new major, and uv, ty, and ruff, which
 lines are its labels, the others `latest.sh`'s and `baseline.sh`'s):
 
 ```text
-[1] the tree at 83a321d
+[1] the tree at bb9f784
 == Go: /usr/local/go/bin/go against go.dev
 go                               go1.27.3                               newest
 == the 7 modules /home/neteng/karvi/karvi/go.mod requires
@@ -15827,36 +15827,36 @@ exit=1
 A folder with no `go.mod` and the module proxy unreachable each exit 1 as
 well, the first with `latest: …: no go.mod and go.sum`, the second with `go`'s
 own lines and `latest: the module proxy unread`. A full draft baseline on
-`83a321d` went on past the check through the tests and the suites; the release
+`bb9f784` went on past the check through the tests and the suites; the release
 verifier failed only at the package, as it does on any released commit, which
 holds no `## Unreleased` block.
 
 **The sequence, as run**, from the archive at 15:12 to the published check at
 18:25 (UTC; 11:12 to 14:25, EDT):
 
-- 15:12:48, the archive's mirror fetched to `d7ea8db`.
-- 15:13:01 to 15:22:37, the baseline on a clean clone of `d7ea8db`: gofmt,
+- 15:12:48, the archive's mirror fetched to `bed7262`.
+- 15:13:01 to 15:22:37, the baseline on a clean clone of `bed7262`: gofmt,
   make, and the release verifier exit 0 each; moot after the module move.
-- 15:46:57, the module move and the three adaptations: `36b3ee4`.
-- 15:47:14 to 15:48:29, the baseline on a clone of `36b3ee4`: the release
+- 15:46:57, the module move and the three adaptations: `07316f5`.
+- 15:47:14 to 15:48:29, the baseline on a clone of `07316f5`: the release
   verifier exit 1 at the heartbeat test. The first stop for the operator.
-- 17:11:55, the heartbeat test mended: `3e4af95`.
-- 17:12:05 to 17:20:44, the baseline on a clone of `3e4af95`: gofmt, make,
+- 17:11:55, the heartbeat test mended: `ef310da`.
+- 17:12:05 to 17:20:44, the baseline on a clone of `ef310da`: gofmt, make,
   the release verifier with its package and container steps, exit 0 each.
 - 17:21:17 to 17:22:07, the release-identity build, the compatibility
   example, and 1/3: the build `fNsX8VA8zKCBF5ctuqyS` by go1.27.3; the 0.34.0
-  daemon drained idle, refusing busy; `59ee9d9`.
+  daemon drained idle, refusing busy; `868ff3a`.
 - 17:22:18 to 17:24:19, the core evidence: `TestParallelHalt` failed. The
   second stop for the operator.
-- 17:30:34, the parallel-halt test mended: `80f2032`.
+- 17:30:34, the parallel-halt test mended: `6aacf2b`.
 - 17:30:40 to 17:32:35, the core evidence: 1,079 named tests across 92
   packages, vet 0, both socket lengths exit 0.
-- 17:33:39, the documents: `bb7d376` (2/3).
+- 17:33:39, the documents: `704f7b9` (2/3).
 - 17:33:45 to 17:42:12, the remaining evidence: the shipped checks exit 0, the
   release verifier exit 0 with the nineteen suites, the package, and its
   container test, the checksums unchanged by its rebuild; the replay skipped.
-- 17:42:50, 3/3, the tag, `main`: `83a321d`, `karvi-v0.34.1`, `main`
-  fast-forwarded from `26a45c8`.
+- 17:42:50, 3/3, the tag, `main`: `bb9f784`, `karvi-v0.34.1`, `main`
+  fast-forwarded from `cfdb00e`.
 - 17:42:56 to 17:49:02, the artifacts: the bundle reproducible byte for byte
   and verified from its own archive; the package reproducible and checked
   against the extraction; 39,758,258 and 6,491,586 bytes.
@@ -15865,7 +15865,7 @@ holds no `## Unreleased` block.
   `karvi-audit --help` exit 0; 22 files under `/usr/share/karvi`. The stop for
   the operator's word.
 - 18:24:12 to 18:25:28, the push, the site, the GitHub release: `dev`, `main`,
-  and the tag pushed; `pages.sh` pushed the release's site (`d83610d`), built,
+  and the tag pushed; `pages.sh` pushed the release's site (`d6e82c1`), built,
   its 52 files 200 and its footer `karvi-v0.34.1`; release `karvi-v0.34.1`
   with the five assets, marked latest; the assets downloaded back match.
 
@@ -16089,10 +16089,10 @@ fails at the PATH case, where the day folder is. LOGIN-TRANSCRIPTS and
 `karvi-login(1)`'s TRANSCRIPTS state the layout, DESIGN the rule with its why
 and not-taken forms, FILES the PATH pair, README's example records into the
 working directory, and the CHANGELOG's `Unreleased` block has the change
-(`bb52d41`, `d705805`).
+(`6080b18`, `c06332e`).
 
 **Executed.** gofmt, vet, `go test -count=1 ./...` (72 packages), and `make
-generated-clean` on the final tree (`d705805`); all 19 suites on a lab build
+generated-clean` on the final tree (`c06332e`); all 19 suites on a lab build
 of it (`run_suites`, `KARVI` the lab build, `TMPDIR=/var/tmp`, 232 seconds).
 None left a `/tmp/karvi-<uid>`, `/var/tmp/karvi-<uid>`, `/dev/shm/karvi`,
 `~/.local/share/karvi`, or karvi process.
@@ -16126,11 +16126,11 @@ release: a recorded login lands in the folder the operator named, as
 `router1.log`. The core evidence's 25-byte socket case no longer depends on
 the free space of `/tmp`.
 
-**Before the number.** The archive's mirror was fetched to `9ad6d6a` (its
+**Before the number.** The archive's mirror was fetched to `2146b55` (its
 README notes it; `SHA256SUMS` renewed). A container on Docker's default
 network reached every probe address. `latest.sh` on the tree: go1.27.3 and
 the seven modules at their newest, exit 0. `dev` had held its `## Unreleased`
-block, chapter 76's entry, since `d705805`.
+block, chapter 76's entry, since `c06332e`.
 
 **The number.** `VERSION`, the `Makefile`, `buildinfo.Version`, and the two
 verifiers; the `## Unreleased` block became `## 0.35.0 - 2026-10-21` under a
@@ -16201,14 +16201,14 @@ tree's.
 **The sequence, as run**, from the archive at 12:25 to the published check at
 17:18 (UTC; 08:25 to 13:18, EDT):
 
-- 12:25:25, the archive's mirror fetched to `9ad6d6a`; the bridge probe
+- 12:25:25, the archive's mirror fetched to `2146b55`; the bridge probe
   passed; `latest.sh` exit 0.
-- 12:25:27 to 12:34:20, the baseline on a clean clone of `9ad6d6a`:
+- 12:25:27 to 12:34:20, the baseline on a clean clone of `2146b55`:
   `latest.sh`, gofmt, make, and the release verifier with its package and
   container steps, exit 0 each.
 - 12:34:38 to 12:35:22, the release-identity build, the compatibility
   example, and 1/3: the build `onQ7svRY49FAEYS1IIHv` by go1.27.3; the 0.34.1
-  daemon drained idle, refusing busy; `3c5f083`.
+  daemon drained idle, refusing busy; `79d64b9`.
 - To 12:37:26, the core evidence: the socket step exit 1 at both lengths. The
   first stop for the operator.
 - 15:44:30, the tools archived and `evidence-core.sh` changed.
@@ -16216,12 +16216,12 @@ tree's.
 - 16:04:31, `/tmp` freed by the operator.
 - To 16:06:44, the core evidence: 1,080 named tests across 92 packages, vet
   0, both socket lengths exit 0.
-- 16:07:17, the documents: `75dc244` (2/3).
+- 16:07:17, the documents: `bd4cfed` (2/3).
 - 16:07:23 to 16:15:52, the remaining evidence: the shipped checks exit 0, the
   release verifier exit 0 with the nineteen suites, the package, and its
   container test, the checksums unchanged by its rebuild; the replay skipped.
-- 16:16:23, 3/3, the tag, `main`: `f444ee5`, `karvi-v0.35.0`, `main`
-  fast-forwarded from `83a321d`.
+- 16:16:23, 3/3, the tag, `main`: `6130e7a`, `karvi-v0.35.0`, `main`
+  fast-forwarded from `bb9f784`.
 - 16:16:29 to 16:22:28, the artifacts: the bundle reproducible byte for byte
   and verified from its own archive; the package reproducible and checked
   against the extraction; 39,769,939 and 6,500,380 bytes.
@@ -16230,7 +16230,7 @@ tree's.
   `karvi-audit --help` exit 0; 22 files under `/usr/share/karvi`. The stop for
   the operator's word.
 - 17:17:37 to 17:18:44, the push, the site, the GitHub release: `dev`, `main`,
-  and the tag pushed; `pages.sh` pushed the release's site (`a321793`), built,
+  and the tag pushed; `pages.sh` pushed the release's site (`e6e3782`), built,
   its 52 files 200 and its footer `karvi-v0.35.0`; release `karvi-v0.35.0`
   with the five assets, marked latest, its body the notes file; the assets
   downloaded back match.
@@ -16294,7 +16294,7 @@ always serial, any other dispatch refused; had it follow each device's session
 in turn; left a daemon run to the roadmap; asked that no byte reach the
 terminal twice and that the session's setup be shown; and agreed the
 recommendations for the remaining questions. It was recorded as ROADMAP's
-first Next item (`aa8d90b`) and built in three pieces while the operator was
+first Next item (`3b2af56`) and built in three pieces while the operator was
 away.
 
 **What it gains.** A long command is seen as it runs: the lines of a slow
@@ -16475,7 +16475,7 @@ ROADMAP's first Next item since chapter 78 was a folder of command files, one
 per target. DESIGN section 7 had settled the folder, its names (the targets'
 collection files'), and the refusal of a selected target without a file, and
 left seven questions. This session took them one at a time against a lab build
-of the tree at `267ec9d`, in dry runs and at the fake device. The operator
+of the tree at `3c9a42b`, in dry runs and at the fake device. The operator
 agreed six recommendations, replaced the fourth with a rule of the operator's
 own, the order as written, and asked that digests be argued from their readers
 rather than assumed. The design is recorded in DESIGN section 7 and was
@@ -16491,7 +16491,7 @@ line for each job. It waits on nothing: the folder reader and its skips
 its `Commands` (`crun`'s per platform), and the dry run's `commands:` line per
 target all exist.
 
-**The tree before.** The labs below, a build of `267ec9d` (`karvi 0.35.0`),
+**The tree before.** The labs below, a build of `3c9a42b` (`karvi 0.35.0`),
 LAB the scripts' name for the lab folder:
 
 - `--cf` refuses a folder, exit 4:
@@ -16681,15 +16681,15 @@ Next item.
 their logs and exits, and the answers as agreed, `decisions.md`).
 
 **The build (2026-10-26).** Five sections, each verified and committed on the
-operator's word: A `d07eae8`, `command_plan_digest` removed; B `5c7ebb9`, the
-order as written and `--cf` repeated; C `74e3e0c`, `--cf DIR`; D `5a6b8f3`, the
+operator's word: A `b08f48a`, `command_plan_digest` removed; B `bea368b`, the
+order as written and `--cf` repeated; C `0bee370`, `--cf DIR`; D `c163381`, the
 collection's refusal and the job folder's copies; E, the native suite's S37 and
 this record. The build found nine gaps, each opened with what it gains and what
 it waits on, executed on the tree before it, recommended, restated in simple
 terms, and agreed one at a time; LAB is the scripts' name for the lab folder.
 
 **Gap B1, the scoreboard's command file beside several `--cf`, agreed.** On the
-tree at `d07eae8` (`b1-file-lab.sh`), a `--cmd` beside `--cf LAB/one.txt` gave
+tree at `b08f48a` (`b1-file-lab.sh`), a `--cmd` beside `--cf LAB/one.txt` gave
 the plan `commands_file: one.txt` and the scoreboard
 `{"count":2,"file":"one.txt"}`, whose one reader is the watch screen's pane
 line, `run: 2 statements from one.txt`. The rule: the plan's `commands_files`
@@ -16716,7 +16716,7 @@ declaration_with_commands_file: --expect follows --cf; write it after its --cmd 
 *Not taken:* the nearest `--cmd` however far back (defined, but not what the
 line shows); the file's last line (a file line takes no declaration).
 
-**Gap C1, a selected device without its file, agreed.** On the tree at `5c7ebb9`
+**Gap C1, a selected device without its file, agreed.** On the tree at `bea368b`
 (`c1-codes-lab.sh`), `--cf LAB/lists` was `commands_file_is_directory`, exit 4;
 a planning refusal named one device, or ten of nineteen on one line and the
 count left. The rule: a new code, `commands_file_missing`, inventory, exit 5,
@@ -16775,7 +16775,7 @@ sends once); the lists in a transfer of their own (a new channel for a limit not
 met); the daemon reading the folder (it never opens an operator's file).
 
 **Gap D1, a collection over the run's own `--cf` lists, agreed.** On the tree at
-`74e3e0c` (`d1-collect-lab.sh`), `crun --all --cf LAB/coll --cd=LAB/coll` exited
+`0bee370` (`d1-collect-lab.sh`), `crun --all --cf LAB/coll --cd=LAB/coll` exited
 0 with both devices' lists replaced by their output, and so did the same by a
 link and by `crun.directory = LAB/coll` with no `--cd`; with `--fs=.txt` the
 lists were kept and `NAME.txt` written beside them;
@@ -16907,7 +16907,7 @@ passed. On the released 0.35.0, S37 fails at its first row,
   plan's one list, empty under `crun`'s platform lists and beside a `--cf`
   folder, so `tools/schema-check` refused those jobs' folders
   (`manifest_invalid: initial_states[0] command index 1 is out of range`, the
-  build of `74e3e0c` on `d-build-lab.sh`'s job folders); fixed in D with no
+  build of `0bee370` on `d-build-lab.sh`'s job folders); fixed in D with no
   design choice, each state read against its device's own list.
 - The native suite's closing checks, the operator's trust store unchanged and no
   fake or daemon left, ran before S33 to S36, which came after them in the file;
@@ -16962,7 +16962,7 @@ release: a list per device from one folder, a run's commands in the order
 written with `--cf` repeated, and a session followed as it comes. The native
 transport is built on scrapligo's newest v1, as chapter 75's rule asks.
 
-**Before the number.** The archive's mirror held `4a187f7`, `dev` as the
+**Before the number.** The archive's mirror held `19f6656`, `dev` as the
 session found it. The bridge probe failed: a container on Docker's default
 network reached none of the three addresses, where the host reached each. The
 host had restarted on 2026-10-22, and Docker with it, as in chapter 73. The
@@ -16981,7 +16981,7 @@ address (the `#` lines are labels):
 91.189.91.82/80 reached
 ```
 
-**The module move.** `latest.sh` on the tree at `4a187f7` (its own lines,
+**The module move.** `latest.sh` on the tree at `19f6656` (its own lines,
 four rows of modules at their newest left out):
 
 ```text
@@ -16996,7 +16996,7 @@ latest: 1 behind; move each to its newest, with its CHANGELOG entry, and run the
 ```
 
 By `GOFLAGS=-mod=mod go get github.com/scrapli/scrapligo@v1.4.3`, `go mod
-tidy`, `go mod vendor`, and `go mod verify` (`633c82d`). The vendored tree
+tidy`, `go mod vendor`, and `go mod verify` (`bbcc1c7`). The vendored tree
 changed in one file, the NETCONF driver's `sendClientCapabilities`: under
 NETCONF 1.1 the hello is written without its trailing return, which a strict
 server reads as a doubled line feed before the first chunk. karvi links the
@@ -17035,27 +17035,27 @@ its four lines from the release-identity build.
 **The sequence, as run**, from the first probe at 12:26 to the published
 check at 14:03 (UTC; 08:26 to 10:03, EDT):
 
-- 12:26:51, the archive's mirror at `4a187f7`; the bridge probe failed,
+- 12:26:51, the archive's mirror at `19f6656`; the bridge probe failed,
   reported to the operator.
 - 12:27:16 to 12:39:46, the module move, its spellings, the native suite, and
-  the battery; 12:39:58, `633c82d`.
-- 12:40:29, the archive's mirror fetched to `633c82d`; `latest.sh` exit 0; the
+  the battery; 12:39:58, `bbcc1c7`.
+- 12:40:29, the archive's mirror fetched to `bbcc1c7`; `latest.sh` exit 0; the
   probe failed again. The stop for the operator.
 - 13:30:47, Docker restarted by the operator; the probe passed.
-- 13:30:54 to 13:39:56, the baseline on a clean clone of `633c82d`:
+- 13:30:54 to 13:39:56, the baseline on a clean clone of `bbcc1c7`:
   `latest.sh`, gofmt, make, and the release verifier with its package and
   container steps, exit 0 each.
 - 13:40:16 to 13:41:08, the release-identity build, the compatibility
   example, and 1/3: the build `kXY4cc6JRtLekvXNL0My` by go1.27.3; the 0.35.0
-  daemon drained idle, refusing busy; `03e0348`.
+  daemon drained idle, refusing busy; `faac26c`.
 - 13:41:14 to 13:43:19, the core evidence: 1,105 named tests across 92
   packages, vet 0, both socket lengths exit 0, with 3.9 GB free in `/tmp`.
-- 13:44:59, the documents: `0ffde3f` (2/3).
+- 13:44:59, the documents: `cb7c951` (2/3).
 - 13:45:03 to 13:53:33, the remaining evidence: the shipped checks exit 0, the
   release verifier exit 0 with the nineteen suites, the package, and its
   container test, the checksums unchanged by its rebuild; the replay skipped.
-- 13:53:52, 3/3, the tag, `main`: `c26a320`, `karvi-v0.36.0`, `main`
-  fast-forwarded from `f444ee5`.
+- 13:53:52, 3/3, the tag, `main`: `eb1fa64`, `karvi-v0.36.0`, `main`
+  fast-forwarded from `6130e7a`.
 - 13:53:58 to 14:00:15, the artifacts: the bundle reproducible byte for byte
   and verified from its own archive; the package reproducible and checked
   against the extraction; 39,846,090 and 6,538,086 bytes.
@@ -17063,7 +17063,7 @@ check at 14:03 (UTC; 08:26 to 10:03, EDT):
   `apt install` exit 0; the four installed executables `CHECKSUMS.sha256`'s;
   `karvi-audit --help` exit 0; 22 files under `/usr/share/karvi`.
 - 14:00:59 to 14:03, the push, the site, the GitHub release: `dev`, `main`,
-  and the tag pushed; `pages.sh` pushed the release's site (`be1c1ae`), built,
+  and the tag pushed; `pages.sh` pushed the release's site (`bb5442b`), built,
   its 52 files 200 and its footer `karvi-v0.36.0`; release `karvi-v0.36.0`
   with the five assets, marked latest, its body the notes file; the assets
   downloaded back match.
@@ -17146,7 +17146,7 @@ already publishes `karvi_X.Y.Z_amd64.deb` and its `.sha256`; GitHub's
 and an asset redirects once more, to `release-assets.githubusercontent.com`,
 a second host a proxy's list must allow.
 
-**The tree before.** At `9c8ea43`, `karvi-sysutil` had `daemon install` and
+**The tree before.** At `0a21392`, `karvi-sysutil` had `daemon install` and
 `daemon remove` alone; ROADMAP had no item for an update; the package depends
 on `openssh-client` and `adduser`, not on curl.
 
@@ -17202,7 +17202,7 @@ restarts is the timer item's question.
 
 **Executed.** In a throwaway `ubuntu:26.04` with curl and no network, the lab
 package `karvi_0.36.0+dev_amd64.deb` (a `make build` of the tree over
-`9c8ea43` with the update) installed, `tools/release-fixture` serving a
+`0a21392` with the update) installed, `tools/release-fixture` serving a
 release `karvi-v0.37.0`, the lab package repacked at that version, and
 `KARVI_RELEASES` naming the fixture:
 
@@ -17289,7 +17289,7 @@ install's update.
 - An update makes three requests, each its own tunnel through the proxy: the
   redirect, the package, and its checksum.
 
-**Built.** Over `9c8ea43`, committed in two on the operator's word, the
+**Built.** Over `0a21392`, committed in two on the operator's word, the
 feature and then ROADMAP's items:
 `packaging/sbin/karvi-sysutil` (`package update`, the usage, `refuse` taking
 an exit status); `packaging/man/karvi-sysutil.8`; `tools/release-fixture`, the
@@ -17430,7 +17430,7 @@ available` over the kind and the ID.
 Not taken: renaming the adapter (`internal/adapters/xcryptossh`) and keeping
 two packages, whose one reason, the scrapligo import boundary, is gone.
 
-**Executed.** `go list` on the tree at `293b1df`:
+**Executed.** `go list` on the tree at `f36019b`:
 
 ```
 internal/transport/native: 2 files        (registry.go, provider_scrapligov1.go)
@@ -17576,7 +17576,7 @@ taking it would need; keeping `ssh.transports.native` for a v2 that may never
 come, which gap 1 settled.
 
 **Executed.** The lines the change makes false, `ROADMAP.md:191-208` at
-`293b1df`:
+`f36019b`:
 
 ```
 karvi stays on v1, whose line is maintained, until four questions are answered: …
@@ -17590,7 +17590,7 @@ The table is corrected in the build.
 
 **Built.** In four sections, each committed and pushed on the operator's word:
 
-- Section 1, `dd485e0`: the connection (`dial.go`, `exec.go`, and their tests)
+- Section 1, `bcb5c5f`: the connection (`dial.go`, `exec.go`, and their tests)
   moved from `internal/adapters/scrapligov1` into `internal/transport/native`
   beside the driver (`native.go`: `driver`, `open`), the connection the
   `devsession.Stream` itself; scrapligo's transport wrapper, its logger, and the
@@ -17599,7 +17599,7 @@ The table is corrected in the build.
   run and crun help without the native status paragraph; `verify-release.sh`
   without the module pin and the import boundary, its structural checks on the
   new package.
-- Section 2, `91dba21`: `native` and `telnet` resolved directly, and
+- Section 2, `e04ef55`: `native` and `telnet` resolved directly, and
   `ssh.transports` holding `system` and `exec:PATH` alone; gap 1's refusals as
   `transport_mapping_invalid` and gap 4's codes, the two retired at
   `retiredV0370` (its label confirmed at the release); `ssh.transports.native`
@@ -17607,7 +17607,7 @@ The table is corrected in the build.
   gone, and `"id": "native"`; the suites' "lacks scrapligo-v1" guards and `make
   native-build` gone; the golden k03 draft re-pinned (the configuration block's
   key and its digest).
-- Section 3, `2fa6e0a`: the documents, 17 naming `native`, SSH-TRANSPORTS
+- Section 3, `f8e275d`: the documents, 17 naming `native`, SSH-TRANSPORTS
   rewritten, and DESIGN's entry "The native transport is karvi's own SSH
   connection"; `release/SCRAPLIGO-EVIDENCE.md` removed with its `docs.go` row;
   ROADMAP's Next 1 out and the v2 item per gap 6; the release tools' comments,
@@ -17644,7 +17644,7 @@ in the tests and the v060 suite.
    `transport_custom_slot_default`'s `... may not use default, which only the
    system slot accepts`.
 
-**Executed.** The full battery on a lab build of `2fa6e0a` (`s4-battery.sh`, a
+**Executed.** The full battery on a lab build of `f8e275d` (`s4-battery.sh`, a
 copy of the tree in `/var/tmp`, `TMPDIR=/var/tmp`): vet, `make
 generated-clean`, `go test -count=1 ./...` (71 packages), and the 19 suites by
 `run_suites` in 244 seconds, each exit 0; none left a `/tmp/karvi-<uid>`,
@@ -17699,7 +17699,7 @@ config show ssh.transprots.alt >/dev/null && echo mapped` printed `mapped`. It
 waits on nothing. The cost: a site's script that read the `error: not found`
 block, or counted on exit 0 beside an unknown key, changes.
 
-**Executed.** The lab build of `648b3a9` (`a-today-lab.sh`), with a lab
+**Executed.** The lab build of `4d8d40f` (`a-today-lab.sh`), with a lab
 configuration in `/dev/shm` mapping the slot `alt`, removed after; the script
 marks standard output `out|` and standard error `err|`:
 
@@ -17813,7 +17813,7 @@ KEY` prints the text blocks. Opened on the operator's word after chapter 83.
 **What it gains.** A script that asks for JSON gets JSON or a refusal, never
 text it cannot parse. It waits on nothing.
 
-**Executed.** The lab build of `e9eac78` (`a-today-lab.sh`), with a lab
+**Executed.** The lab build of `61038a2` (`a-today-lab.sh`), with a lab
 configuration in `/dev/shm`, removed after; every case exit 0:
 
 ```
@@ -17943,7 +17943,7 @@ transport is karvi's own, and scrapligo, gotextfsm, and pty leave the build.
 `config show` refuses what it cannot show, where it printed `error: not found`
 and exited 0.
 
-**Before the number.** The archive's mirror was fetched to `2d47774`, `dev` as
+**Before the number.** The archive's mirror was fetched to `380c4be`, `dev` as
 the session found it (= `origin/dev`, chapter 84). The bridge probe reached
 every address, and `/tmp` had 4.1 GB free. `latest.sh` found nothing behind, so
 nothing moved before the baseline: Go and the four modules are at 0.36.0's
@@ -17984,23 +17984,23 @@ modules are the four.
 **The sequence, as run**, from the archive's fetch shortly before the baseline
 at 20:09 to the site's check at 22:41 (UTC; 16:09 to 18:41, EDT):
 
-- Before 20:09, the archive's mirror at `2d47774`; `latest.sh` exit 0; the
+- Before 20:09, the archive's mirror at `380c4be`; `latest.sh` exit 0; the
   bridge probe passed.
-- 20:09:24 to 20:19:27, the baseline on a clean clone of `2d47774`:
+- 20:09:24 to 20:19:27, the baseline on a clean clone of `380c4be`:
   `latest.sh`, gofmt, make, and the release verifier with its package and
   container steps, exit 0 each. The operator's word to publish without
   stopping came during it.
 - 20:19:43 to 20:20:26, the release-identity build, the compatibility
   example, and 1/3: the build `1bFnbnZ8vZu2v2U7sP-a` by go1.27.3; the 0.36.0
-  daemon drained idle, refusing busy; `c3afd6a`.
+  daemon drained idle, refusing busy; `ea00e48`.
 - 20:20:31 to 20:22:42, the core evidence: 1,107 named tests across 92
   packages, vet 0, both socket lengths exit 0, with 4.1 GB free in `/tmp`.
-- 20:23:25, the documents: `8259980` (2/3).
+- 20:23:25, the documents: `0be1470` (2/3).
 - 20:23:31 to 20:34:16, the remaining evidence: the shipped checks exit 0, the
   release verifier exit 0 with the nineteen suites, the package, and its
   container test, the checksums unchanged by its rebuild; the replay skipped.
-- 20:34:47, 3/3, the tag, `main`: `07f3f0b`, `karvi-v0.37.0`, `main`
-  fast-forwarded from `c26a320`.
+- 20:34:47, 3/3, the tag, `main`: `a5727a9`, `karvi-v0.37.0`, `main`
+  fast-forwarded from `eb1fa64`.
 - 20:34:53, the artifacts: the bundle reproducible byte for byte; its own
   verifier, in the extraction, failed the spool suite's S4 with nothing
   settled by the cut, and no package was built. The stop for the operator.
@@ -18012,7 +18012,7 @@ at 20:09 to the site's check at 22:41 (UTC; 16:09 to 18:41, EDT):
   install` exit 0; the four installed executables `CHECKSUMS.sha256`'s;
   `karvi-audit --help` exit 0; 22 files under `/usr/share/karvi`.
 - 22:35:23 to 22:41, the push, the site, the GitHub release: `dev`, `main`,
-  and the tag pushed; `pages.sh` pushed the release's site (`a9e07c7`), its
+  and the tag pushed; `pages.sh` pushed the release's site (`2dc168c`), its
   50 files 200 and its footer `karvi-v0.37.0`; release `karvi-v0.37.0` with
   the five assets, marked latest, its body the notes file; the assets
   downloaded back match, and `releases/latest` redirects to the tag, the
@@ -18104,13 +18104,13 @@ files, and output name `cisco_ios` and `cisco_xr` where they named
 the old names are refused as unknown.
 
 **Executed.** `run.sh` runs a scratch test in the tree's `platform` package
-through `go test -overlay`, the tree unchanged, at `ad796ea`; the third run puts
+through `go test -overlay`, the tree unchanged, at `7b969f0`; the third run puts
 `resolve-spellings.go`, whose `Normalize` reads `cisco_xe` and `cisco_ios` as
 `cisco_iosxe`, in place of `resolve.go`:
 
 ```
 $ release-design-evidence/platform-names-2026-10-28/run.sh karvi
-== tree ad796ea, go version go1.27.3 linux/amd64
+== tree 7b969f0, go version go1.27.3 linux/amd64
 == TestAliasToday
 cisco_ios known=true name=cisco_ios driver=cisco_iosxe base=cisco_iosxe masks=19 levels=4
 identical to cisco_iosxe apart from its name: true
@@ -18203,14 +18203,14 @@ The evidence is kept beside the tree
 
 **Built.** In three sections, each committed and pushed on the operator's word:
 
-1. `02b97ae`, `cisco_iosxr` becomes `cisco_xr` (28 files): the builtins table
+1. `60e5ff3`, `cisco_iosxr` becomes `cisco_xr` (28 files): the builtins table
    and `Builtins`' order, the native transport's admitted list, `--pr`, the help
    and the reference configuration's comment, with the reference configuration
    and the four manual pages regenerated; the tests and the mask corpus
    (`platform/testdata/masks/cisco_xr.txt`); COLLECTION, DESIGN, OPERATIONS, and
    TRANSPORT-DRIVER-ARCHITECTURE. Verified: vet, `make generated-clean`, `go
    test -count=1 ./...` (71 packages).
-2. `6056169`, `cisco_iosxe` becomes `cisco_ios` (100 files): as section 1, with
+2. `4ca37ee`, `cisco_iosxe` becomes `cisco_ios` (100 files): as section 1, with
    `--pi`, `platform-resolution.default`'s shipped value (the registry stays at
    32: three earlier changed defaults never moved it), the suites, the
    examples, and the corpus `cisco_ios.txt`. Where the platform read as IOS XE
@@ -18340,7 +18340,7 @@ on 0.37.0 takes the release by `sudo karvi-sysutil package update`, or by `apt
 install` as before; `releases/latest` redirects to the tag, the redirect
 `package update` reads.
 
-**Before the number.** The archive's mirror was at `2ec83e0` already, `dev` as
+**Before the number.** The archive's mirror was at `cb28b61` already, `dev` as
 the session found it (= `origin/dev`, chapter 86's Built record): a fetch found
 nothing, and its `SHA256SUMS` passed. The bridge probe reached every address,
 and `/tmp` had 3.8 GB free at load 0.16. `latest.sh` found nothing behind, so
@@ -18449,23 +18449,23 @@ targets: 2 (client 2, daemon 0)
 **The sequence, as run**, from the pre-checks at 12:38 to the published check
 at 13:25 (UTC; 08:38 to 09:25, EDT):
 
-- 12:38 to 12:40, the pre-checks: the archive's mirror at `2ec83e0` already;
+- 12:38 to 12:40, the pre-checks: the archive's mirror at `cb28b61` already;
   the bridge probe passed; `latest.sh` exit 0.
-- 12:40:15 to 12:50:08, the baseline on a clean clone of `2ec83e0`:
+- 12:40:15 to 12:50:08, the baseline on a clean clone of `cb28b61`:
   `latest.sh`, gofmt, make, and the release verifier with its package and
   container steps, exit 0 each. The manifest's key was agreed during it.
 - 12:50:49 to 13:01:22, the release-identity build, the compatibility example
   twice, and 1/3: the build `XVaquK8HnILbatvlhwRi` by go1.27.3; the 0.37.0
-  daemon drained idle, refusing busy; `9e3e94a`.
+  daemon drained idle, refusing busy; `fd46188`.
 - 13:01:40 to 13:03:46, the core evidence: 1,109 named tests across 92
   packages, vet 0, both socket lengths exit 0, with 3.8 GB free in `/tmp`.
-- 13:05:53, the documents: `56c204e` (2/3).
+- 13:05:53, the documents: `5f9e7f6` (2/3).
 - 13:06:05 to 13:15:30, the remaining evidence: the shipped checks exit 0, the
   release verifier exit 0 with the nineteen suites, the package, and its
   container test, the checksums unchanged by its rebuild; the replay skipped.
   The operator's word to publish without stopping came during it.
-- 13:16:02, 3/3, the tag, `main`: `6d1bfac`, `karvi-v0.38.0`, `main`
-  fast-forwarded from `07f3f0b`.
+- 13:16:02, 3/3, the tag, `main`: `2f3f084`, `karvi-v0.38.0`, `main`
+  fast-forwarded from `a5727a9`.
 - 13:16:13 to 13:22:17, the artifacts: the bundle reproducible byte for byte
   and verified from its own archive; the package reproducible and checked
   against the extraction; 39,761,795 and 6,541,484 bytes.
@@ -18473,7 +18473,7 @@ at 13:25 (UTC; 08:38 to 09:25, EDT):
   install` exit 0; the four installed executables `CHECKSUMS.sha256`'s;
   `karvi-audit --help` exit 0; 22 files under `/usr/share/karvi`.
 - 13:23 to 13:25, the push, the site, the GitHub release: `dev`, `main`, and
-  the tag pushed; `pages.sh` pushed the release's site (`9391ec4`), built at
+  the tag pushed; `pages.sh` pushed the release's site (`e8b24d5`), built at
   13:24:13, its 50 files 200 and its footer `karvi-v0.38.0`; release
   `karvi-v0.38.0` with the five assets, marked latest, its body the notes
   file; the assets downloaded back match, and `releases/latest` redirects to
@@ -18530,11 +18530,11 @@ release, and the published check).
 
 Opened on the operator's request for a read-only review of the shipped program,
 two reviewers to a slice reading in opposite directions and every finding
-checked: `dev` at `4a70be2`, 0.38.0 and [chapter
+checked: `dev` at `d420ab8`, 0.38.0 and [chapter
 87](#87-the-release-0380-2026-10-28). The review found 59 defects; the operator
 decided the eight that needed a rule and approved a plan of fourteen sections;
 the fixes found fourteen more, three of which became a fifteenth section.
-Nineteen commits on `dev`, `39a7034` to `908be92`, carry the work, each
+Nineteen commits on `dev`, `bc0137b` to `bfd0f09`, carry the work, each
 section's message naming its findings ("review 2026-10-31, #N"); nothing is
 pushed. The findings and the plan are kept in the operator's private archive.
 
@@ -18562,24 +18562,24 @@ what each changed):
 
 | Wave | Section | Findings | Commit |
 |---|---|---|---|
-| 1 | S1 telnet reads | #1 #14 | `57b4c18` |
-| 1 | S2 spool and scratch chains | #2 | `395f88a` |
-| 1 | S3 the output store | #5 #6 #30 | `7bc2009` |
-| 1 | S4 credentials and secrets | #3 #12 #18 #22 #50 #58 #59 | `dd82b03` |
-| 1 | S5 host keys | #4 #48 | `672f9e8` `8bd69ca` |
-| 1 | S6 prune | #10 #27 #34 #35 | `f8357f6` |
-| 2 | S7 login recordings | #31 #36 #37 | `835ad86` |
-| 2 | S8 terminal and renderer | #7 #8 #13 #19 #49 | `f1d702f` |
-| 2 | S9 audit and masks | #11 #28 | `a0fbacc` |
-| 2 | S10 daemon and jobs | #9 #16 #17 #20 #21 #32 #38-#40 #42 | `2ccc6c4` |
-| 2 | S11 transports | #33 #41 #45-#47 | `447c51d` |
-| 3 | S12 configuration loading | #15 #29 #53-#57 | `908be92` |
-| 3 | S13 tomlmini, timestamp | #23-#26 | `70ca70b` |
-| 3 | S14 inventory, .cloginrc | #43 #44 #51 #52 | `41bcc4c` |
-| 4 | S15 found while fixing | #60-#62 | `62d7d7a` |
+| 1 | S1 telnet reads | #1 #14 | `2238913` |
+| 1 | S2 spool and scratch chains | #2 | `9b1e593` |
+| 1 | S3 the output store | #5 #6 #30 | `30ceca4` |
+| 1 | S4 credentials and secrets | #3 #12 #18 #22 #50 #58 #59 | `015c0e0` |
+| 1 | S5 host keys | #4 #48 | `b62e2cc` `882e09a` |
+| 1 | S6 prune | #10 #27 #34 #35 | `035dee6` |
+| 2 | S7 login recordings | #31 #36 #37 | `9ce7d46` |
+| 2 | S8 terminal and renderer | #7 #8 #13 #19 #49 | `ad81837` |
+| 2 | S9 audit and masks | #11 #28 | `50ef472` |
+| 2 | S10 daemon and jobs | #9 #16 #17 #20 #21 #32 #38-#40 #42 | `42793b1` |
+| 2 | S11 transports | #33 #41 #45-#47 | `989950c` |
+| 3 | S12 configuration loading | #15 #29 #53-#57 | `bfd0f09` |
+| 3 | S13 tomlmini, timestamp | #23-#26 | `210e282` |
+| 3 | S14 inventory, .cloginrc | #43 #44 #51 #52 | `0f3aac2` |
+| 4 | S15 found while fixing | #60-#62 | `8a6f22b` |
 
-Outside them, `39a7034` makes a test ask a rooted name, since this host's
-domain answers every name, and `c4c0afd` and `a874dca` give karvi-prune's
+Outside them, `bc0137b` makes a test ask a rooted name, since this host's
+domain answers every name, and `9e16ca7` and `9c07312` give karvi-prune's
 command tests and k03's dry runs no free-space floor, so that the host's disk,
 at 96% used, no longer decides what they keep.
 
@@ -18588,9 +18588,9 @@ that fails on the tree as it is (its output kept), the fix, the test again; the
 four claims the review had not run (#8, #11, #45, #46) each reproduced first.
 Each section had its own worktree and agent; the orchestrator read each diff
 against its finding, merged in section order, and wrote the CHANGELOG. The full
-battery passed after each wave: at `57b4c18`; at `447c51d` once the build cache
+battery passed after each wave: at `2238913`; at `989950c` once the build cache
 was cleaned, the host's full disk having failed its first run; and at
-`908be92`, `go test` over 73 packages and every suite in 239 seconds, the host
+`bfd0f09`, `go test` over 73 packages and every suite in 239 seconds, the host
 clean after. No schema counter moved; `host_key_revoked` and
 `config_platform_telnet_port_out_of_range` are new, and
 `askpass_enable_password_unset` is retired.
@@ -18648,7 +18648,7 @@ documented; a platform field's kind is checked by the function that checks a
 scalar key's (`configschema.ValidateKind`); transcript metadata is read up to
 1 MiB.
 
-**The lab.** The examples ran on a lab build of `908be92` (`karvi`,
+**The lab.** The examples ran on a lab build of `bfd0f09` (`karvi`,
 `karvi-prune`, `karvi-askpass`) in a folder under `/var/tmp`, mode 0700, that
 each script made and removed: every place karvi writes under it (`basedir`,
 `sharedroot = "none"`, `spooldir`, `scoreboards`, `tempdir`, the trust store in
@@ -18697,12 +18697,12 @@ karvi: target=router1 status=connection_error error=host_key_revoked: ssh: hands
 ```
 
 A failed device makes the job's exit 101, and the halt 114, as for a changed
-key; before `672f9e8` the native transport took a revoked key for a match. Not
+key; before `b62e2cc` the native transport took a revoked key for a match. Not
 taken: `host_key_changed` for a revoked key, a reviewer's first fix (the
 operator named a code of its own); a store holding a `@cert-authority` line
 refused (OpenSSH reads such lines itself, and the native transport has no
 certificates); a revoked key failing its device alone while the run goes on, as
-between `672f9e8` and `8bd69ca` ([`docs/SSH-HOST-KEY-POLICY.md`, "Marked
+between `b62e2cc` and `882e09a` ([`docs/SSH-HOST-KEY-POLICY.md`, "Marked
 lines"](SSH-HOST-KEY-POLICY.md#marked-lines)).
 
 **karvi-prune's range, and a tree it cannot read.** On the lab's private root,
@@ -18838,7 +18838,7 @@ the `#` comment, the `==` lines, and the `read back equal` lines (a `jq`
 comparison with the built-in lists) are the script's:
 
 ```text
-== tree 908be92, go version go1.27.3 linux/amd64
+== tree bfd0f09, go version go1.27.3 linux/amd64
 $ go test -count=1 -overlay overlay/masks-overlay.json -run TestChapter88MasksAsTOML -v ./platform/
 ok  	github.com/robert-patrick-texas/karvi/platform	0.006s
 == masks.toml: 139 lines, 76 patterns, sha256 cf794487c6cc6800
@@ -19024,7 +19024,7 @@ Opened as [chapter
 operator's word for each wave: the fixes of chapter 88 found more defects than
 the review, numbered on from #60, and the operator decided which to fix now.
 Waves 5 to 7 fix twelve of them, #66 to #68, #70, and #72 to #79, in nine
-sections; nine commits on `dev`, `b07d3ff` to `5b0c29c`, carry them, each
+sections; nine commits on `dev`, `4a906e3` to `e164deb`, carry them, each
 message naming its findings ("review 2026-10-31 (new findings), #N"). Nothing is
 pushed. The findings and the plan are kept in the operator's private archive.
 
@@ -19043,15 +19043,15 @@ what each changed):
 
 | Wave | Section | Findings | Commit |
 |---|---|---|---|
-| 5 | S16 tomlmini numbers and strings | #66 #67 | `b07d3ff` |
-| 5 | S18 configuration | #72 #73 | `018ff41` |
-| 5 | S17 prune reads | #70 | `5b010bc` |
-| 5 | S19 .cloginrc patterns | #68 | `54c0280` |
-| 6 | S20 shared files read by name | #74 | `ae571ff` |
-| 6 | S21 .cloginrc braces | #75 | `10181e0` |
-| 7 | S22 the capacity ledger's lock | #76 | `198e011` |
-| 7 | S23 job follow's open | #77 | `6e1508b` |
-| 7 | S24 .cloginrc passwords, messages | #78 #79 | `5b0c29c` |
+| 5 | S16 tomlmini numbers and strings | #66 #67 | `4a906e3` |
+| 5 | S18 configuration | #72 #73 | `7fd9265` |
+| 5 | S17 prune reads | #70 | `fdb42a4` |
+| 5 | S19 .cloginrc patterns | #68 | `ef856c9` |
+| 6 | S20 shared files read by name | #74 | `a7b2315` |
+| 6 | S21 .cloginrc braces | #75 | `d971924` |
+| 7 | S22 the capacity ledger's lock | #76 | `fb97912` |
+| 7 | S23 job follow's open | #77 | `e7a05be` |
+| 7 | S24 .cloginrc passwords, messages | #78 #79 | `e164deb` |
 
 **How the fixes ran.** As in chapter 88: per finding, the defect confirmed, a
 test that fails on the tree as it was (its output kept), the fix, the test
@@ -19061,7 +19061,7 @@ CHANGELOG, ran `go vet`, `make generated-clean`, and the whole tree's `go test`,
 and committed it. Every `.cloginrc` rule was checked against `tclsh8.6` and
 clogin's own `add` and `find` procedures on the host, the password join on 62
 recorded and 40,000 random values. The full battery passed after each wave: at
-`54c0280`, `10181e0`, and `5b0c29c`, `go test` over 73 packages and every suite
+`ef856c9`, `d971924`, and `e164deb`, `go test` over 73 packages and every suite
 in 236 to 238 seconds, the host clean after. The key registry moved from 32 to
 33 (#73); no other counter moved, and no error code is new.
 
@@ -19100,7 +19100,7 @@ space until then, the idle timer (ten minutes by default) bounding it; a value
 whose join is empty (`{ }`) is a missing password, as `{}` was; Redis's coded
 replies write their code once too.
 
-**The lab.** The examples ran on a lab build of `5b0c29c` (`karvi`,
+**The lab.** The examples ran on a lab build of `e164deb` (`karvi`,
 `karvi-fake-device`) in a folder under `/var/tmp`, mode 0700, that each script
 made and removed, laid out as chapter 88's (every place karvi writes under it,
 `display.color = "never"`, `NETUSER=jsmith`). The lab's `--config`, and `run`'s
@@ -19142,7 +19142,7 @@ cloginrc_malformed: 1 of 1 targets failed credential resolution: name:router1 (L
 
 `{pass one}` logs in as `passone`, and `{"en 1"}` is the list of one word
 `en 1`; `{en 1}` is two words, joined `en1`, which the device refuses. Before
-`5b0c29c`, karvi sent `pass one`, a password clogin never sent. Not taken: the
+`e164deb`, karvi sent `pass one`, a password clogin never sent. Not taken: the
 literal value kept and the difference documented, the alternative put to the
 operator; the join for `user` and `userpassword` too, which clogin does not do
 ([`docs/OPERATIONS.md`, "Credential files"](OPERATIONS.md#credential-files)).
@@ -19247,7 +19247,7 @@ exit=111
 run_output_records_unreadable: LAB/jobs/261101/261101-105710-00/commands.jsonl is not a regular file
 ```
 
-Before `6e1508b` the second follow waited for a writer that never came. Not
+Before `e7a05be` the second follow waited for a writer that never came. Not
 taken: `ReadRegularFile` for the follow, which reads a file once to a bound
 where the follow reads one that grows; the daemon reopening the file by name and
 comparing its identity with the store's, the descriptor held instead, as the
@@ -19284,7 +19284,7 @@ $ ls absent 2>&1
 ls: cannot access 'absent': No such file or directory
 ```
 
-Before `198e011` karvi opened the lock through the link: here it leased through
+Before `fb97912` karvi opened the lock through the link: here it leased through
 `private`, and in a shared root, whose lock files are `0660`, a colleague's own
 lease made the colleague's private file `0660`; the dangling link made `absent`.
 The remedy after the refusal speaks of the root's mode (#88). Not taken: the
@@ -19315,7 +19315,7 @@ them).
 Opened as [chapter 89](#89-the-reviews-later-fixes-waves-5-to-7-2026-11-01)
 closed, on the operator's word for each wave: waves 8 to 10 fix eleven more of
 the defects the fixes found, #80, #82, #84 to #91, and #93, in five sections;
-five commits on `dev`, `acfb40d` to `7a988bf`, carry them, each message naming
+five commits on `dev`, `aa733c3` to `ceab890`, carry them, each message naming
 its findings ("review 2026-10-31 (new findings), #N"). Nothing is pushed. The
 findings and the plan are kept in the operator's private archive.
 
@@ -19334,11 +19334,11 @@ what each changed):
 
 | Wave | Section | Findings | Commit |
 |---|---|---|---|
-| 8 | S25 the .cloginrc word reader | #82 #84 #85 | `acfb40d` |
-| 8 | S26 messages | #80 #86 #87 #88 | `8b0c336` |
-| 9 | S27 exercise and Place | #89 #90 | `b44c576` |
-| 9 | S28 .cloginrc lines | #91 | `16c7f3b` |
-| 10 | S29 Place and the capacity root | #93 | `7a988bf` |
+| 8 | S25 the .cloginrc word reader | #82 #84 #85 | `aa733c3` |
+| 8 | S26 messages | #80 #86 #87 #88 | `ca63fcf` |
+| 9 | S27 exercise and Place | #89 #90 | `06910ff` |
+| 9 | S28 .cloginrc lines | #91 | `70c88f3` |
+| 10 | S29 Place and the capacity root | #93 | `ceab890` |
 
 **How the fixes ran.** As in chapter 89: per finding, the defect confirmed, a
 test that fails on the tree as it was (its output kept), the fix, the test
@@ -19348,8 +19348,8 @@ against its finding, merged it, wrote the CHANGELOG, ran `go vet`,
 `.cloginrc` rules were checked against `tclsh8.6` and clogin's own `add`,
 `find`, and line loop on the host: the words on 200,000 random lines (S25),
 whole files through Tcl's `gets` on 40,000 random files (S28), with no
-disagreement. The full battery passed after each wave: at `8b0c336`, `16c7f3b`,
-and `7a988bf`, `go test` over 73 packages and every suite in 232 to 238 seconds,
+disagreement. The full battery passed after each wave: at `ca63fcf`, `70c88f3`,
+and `ceab890`, `go test` over 73 packages and every suite in 232 to 238 seconds,
 the host clean after. No counter moved, and no error code is new.
 
 **The operator's decisions**, in simple terms:
@@ -19392,7 +19392,7 @@ regular, too large, or unreadable; a link to nothing at the root is passed by,
 or a named root refused; the ledger is read without its lock, since a write
 replaces it by a rename.
 
-**The lab.** The examples ran on a lab build of `7a988bf` (`karvi`,
+**The lab.** The examples ran on a lab build of `ceab890` (`karvi`,
 `karvi-fake-device`) in a folder under `/var/tmp`, mode 0700, that each script
 made and removed, laid out as chapter 89's (every place karvi writes under it,
 `display.color = "never"`, `NETUSER=jsmith`). The lab's `--config`, and `run`'s
@@ -19463,7 +19463,7 @@ karvi: target=router1 status=privilege_error error=privilege_failed: the device 
 ```
 
 `pa\tss` is `pa`, a tab, and `ss` to Tcl, a list of two words that clogin joins
-`pass`; `"pa ss"` is one word, joined `pass`; `\x73` is `s`. Before `acfb40d`
+`pass`; `"pa ss"` is one word, joined `pass`; `\x73` is `s`. Before `aa733c3`
 karvi read `patss` and `pax73s`, and `"pa ss"` as two words, refusing `"pa` as
 an unmatched quote. `{pa}ss` stops clogin, and karvi refuses it, where it had
 read two words; `#note` after the values is clogin's enable secret, which the
@@ -19509,7 +19509,7 @@ exit=0
 `ADD` stops clogin, and karvi refuses it; `add PASSWORD` gives clogin's `find`
 no password for `router1`, and karvi refuses the directive, naming it. A lone
 carriage return ends a line for `gets`, so the second `add password` is a line
-of its own, and the first match is taken, as `find` takes it. Before `16c7f3b`
+of its own, and the first match is taken, as `find` takes it. Before `70c88f3`
 karvi read `ADD` and `add PASSWORD` as `add password`, a credential clogin never
 uses, and the carriage return as white space within one line. Not taken:
 continuation lines kept, which clogin does not have; the case folded, as karvi
@@ -19563,14 +19563,14 @@ exit=9
 capacity_root_unusable: LAB/cap/server.lock is a link, not a file; remove it
 ```
 
-On a build of `16c7f3b`, the same script's three `--explain` runs each printed
+On a build of `70c88f3`, the same script's three `--explain` runs each printed
 `resolved: error: capacity_root_unusable: LAB/cap: not a real directory`, while
 the first run leased in the root and the other two refused as here (the log is
 kept beside the chapter): `--explain` refused a root the run used, and, reading
 no ledger, took a real root whose ledger the run refused (S29's test, kept with
 its evidence). The run's refusal of the ledger carries two codes and the root's
 mode remedy, which does not fit (#97, below). The link at the lock is refused
-naming the link and its removal (#88), where before `8b0c336` the open's own
+naming the link and its removal (#88), where before `ca63fcf` the open's own
 text named no link and the remedy was the root's mode. Not taken: a link at the
 root passed by in the run too, where the root is the site's ([`docs/FILES.md`,
 section
@@ -19602,7 +19602,7 @@ Opened as [chapter 90](#90-the-reviews-later-fixes-waves-8-to-10-2026-11-01)
 closed, on the operator's word: wave 11 fixes the four defects that S29's check
 of each scratch-folder chain's `--explain` against its run found, #94 to #97, in
 one section, and one commit after it makes `config show`'s help name every kind
-of `passed:` line (#98). `6d5622c` and `f327004` on `dev` carry them, each
+of `passed:` line (#98). `af6e8ef` and `80e9f88` on `dev` carry them, each
 message naming its findings ("review 2026-10-31 (new findings), #N"). Nothing is
 pushed. The findings and the plan are kept in the operator's private archive.
 
@@ -19619,8 +19619,8 @@ more than at chapter 90's end, and its `--explain` entry widened.
 
 | Wave | Section | Findings | Commit |
 |---|---|---|---|
-| 11 | S30 the scratch folders' Place and run | #94 #95 #96 #97 | `6d5622c` |
-| after 11 | the help's `passed:` lines | #98 | `f327004` |
+| 11 | S30 the scratch folders' Place and run | #94 #95 #96 #97 | `af6e8ef` |
+| after 11 | the help's `passed:` lines | #98 | `80e9f88` |
 
 **How the fixes ran.** S30 ran as chapter 89's sections did: per finding, the
 defect confirmed, a test that fails on the tree as it was (its output kept), the
@@ -19629,7 +19629,7 @@ diff against its findings, merged it, rewrote two codes' causes, wrote the
 CHANGELOG, ran `go vet`, `make generated-clean`, and the whole tree's `go test`,
 and committed it. S29's harness, which compares each scratch-folder chain's
 `--explain` judgement with its run, ran again over 60 cases, all agreeing at
-`6d5622c`. The full battery passed at `6d5622c`: `go test` over 73 packages and
+`af6e8ef`. The full battery passed at `af6e8ef`: `go test` over 73 packages and
 every suite in 244 seconds, the host clean after. #98 is the orchestrator's edit
 of the help, the man page regenerated, the `cli` tests and
 `make generated-clean` run. No counter moved, and no error code is new;
@@ -19665,8 +19665,8 @@ parent the operator cannot write in takes the parent's reason, the folder named
 `no space left on device` where `--explain` says `no free inodes`, the outcome
 the same.
 
-**The lab.** The host's examples ran on lab builds of `f327004` and of
-`b753db8`, `dev` just before S30 (`karvi`, `karvi-fake-device`), in a folder
+**The lab.** The host's examples ran on lab builds of `80e9f88` and of
+`6d6845d`, `dev` just before S30 (`karvi`, `karvi-fake-device`), in a folder
 under `/var/tmp`, mode 0700, that each run made and removed, laid out as chapter
 90's, with `scoreboards` and `sessions.shared-capacity-root` set for each case
 in the lab's file. The lab's `--config`, and `run`'s `--no-daemon`, are left out
@@ -19708,7 +19708,7 @@ Both judge each folder by its parent: `--explain` names the folder and the
 reason, `parent absent`, and the run's refusal is the maker's, naming the `stat`
 that failed. The run stops at the scoreboards, the first place it prepares, so
 the second run names them in the lab and meets the capacity root. On the build
-of `b753db8`, `--explain` printed `resolved: LAB/missing/scoreboards` and
+of `6d6845d`, `--explain` printed `resolved: LAB/missing/scoreboards` and
 `resolved: LAB/missing/capacity`, taking both, while the runs refused as here:
 the judgement walked up to the nearest folder present, where the maker makes
 only the last. Not taken: the run making the missing parents, as `mkdir -p`
@@ -19749,7 +19749,7 @@ $ rmdir /dev/shm/karvi
 Both take the private folders, `--explain` listing the shared ones passed by as
 the run warns of them, and nothing is made in the scratch root. The reason given
 for the folder that would be made is its parent's,
-`not writable by the operator`. On the build of `b753db8`, `--explain` printed
+`not writable by the operator`. On the build of `6d6845d`, `--explain` printed
 the same two `resolved:` lines and no `passed:` line, an absent candidate never
 being listed, while the run warned as here. The capacity warning carries no
 `capacity_root_unusable`, which [`docs/OPERATIONS.md`](OPERATIONS.md) gives
@@ -19772,7 +19772,7 @@ capacity_root_unusable: LAB/cap/server.json: invalid character 'r' looking for b
 ```
 
 The run's refusal carries one code and the ledger's text alone. On the build of
-`b753db8` the same run gave two codes and the root's mode remedy, which no mode
+`6d6845d` the same run gave two codes and the root's mode remedy, which no mode
 fixes:
 
 ```text
@@ -19794,7 +19794,7 @@ in `operators`, the lab as on the host, each case ran under `auto` and then
 named. The container has no journald, so the lab's audit went to its file alone
 (`audit.journald-required = false`); a first run, before that line, stopped at
 `audit_journald_unavailable`, and the one shown is the second. The lab build of
-`f327004`:
+`80e9f88`:
 
 ```text
 # karvi setup shared --group operators
@@ -19856,7 +19856,7 @@ scoreboard_root_invalid: the scoreboards /dev/shm/karvi/scoreboards cannot be us
 
 Both judge the folders alike: under `auto` the private folders are taken and the
 run warns of each shared one as `--explain` lists it; named, both refuse, the
-run at the scoreboards, the first it prepares. On the build of `b753db8`, in the
+run at the scoreboards, the first it prepares. On the build of `6d6845d`, in the
 same container, `--explain` printed the same lines, while both runs took the
 shared scoreboards and failed at the activity's claim of its ID, under `auto` as
 here and named the same:
@@ -19922,7 +19922,7 @@ scoreboards' named its folder twice. On the operator's word, as recommended, one
 section by the plan's method (S31): a fix agent in its own worktree, the
 orchestrator's reading of the diff against the finding, gofmt, vet,
 `make generated-clean`, the whole tree's `go test` (73 packages), the host
-clean, and `d856b62`. The capacity ledger's `New` warned with `mkdir`'s error
+clean, and `798aac3`. The capacity ledger's `New` warned with `mkdir`'s error
 uncoded; it now codes the error before the warning and a named root's refusal
 alike. The scoreboards' warning put the folder before an error that already
 named it; it now keeps the cause alone where the error names the folder, and the
@@ -19930,13 +19930,13 @@ whole error where it names another path, the parent. Both are messages only and
 no suite asserts on either warning, so no battery ran for the section. The
 agent's open question went to the operator: OPERATIONS' list of what the
 capacity warning's message names left out a filesystem with no free inodes and a
-folder that could not be made. The clause names both (`01b5be1`, docs only), and
-the full battery at `01b5be1` passed, its suites in 238 seconds. Chapter 91's
+folder that could not be made. The clause names both (`e743440`, docs only), and
+the full battery at `e743440` passed, its suites in 238 seconds. Chapter 91's
 #96 case, run again on the release (`ex-99.sh`; its other lines are chapter
 91's), the warnings before and after:
 
 ```text
-# before: chapter 91's lab at f327004
+# before: chapter 91's lab at 80e9f88
 warning: shared capacity root unavailable (mkdir /dev/shm/karvi/capacity: permission denied); using private fallback LAB/base/state/capacity
 warning: shared scoreboard directory unavailable (/dev/shm/karvi/scoreboards: mkdir /dev/shm/karvi/scoreboards: permission denied); using private fallback LAB/base/state/scoreboards
 # after: the release 0.39.0
@@ -19952,10 +19952,10 @@ warning: shared scoreboard directory unavailable (/dev/shm/karvi/scoreboards: pe
 - The OPERATIONS clause: the capacity warning's message names its cause, one of
   five: the shape the root needs, a link in it to remove, a server ledger that
   does not decode, no free inodes, or the folder it could not make.
-- `dev` pushed before the release (`4a70be2..01b5be1`), as chapter 91 and wave
+- `dev` pushed before the release (`d420ab8..e743440`), as chapter 91 and wave
   12 left it.
 
-**Before the number.** The archive's mirror was at `01b5be1` already, its
+**Before the number.** The archive's mirror was at `e743440` already, its
 `SHA256SUMS` passing; the seven release tools were 0.38.0's. The bridge probe
 reached every address, and `/tmp` had 3.9 GB free at load 0.36. `latest.sh` on
 the tree found goldmark behind, so it moved first, by the rule of chapter 75
@@ -19974,7 +19974,7 @@ latest: 1 behind; move each to its newest, with its CHANGELOG entry, and run the
 exit=1
 ```
 
-**The module move.** `07171fb`: goldmark v1.8.7 by `go get`, `go mod tidy`, and
+**The module move.** `5c62998`: goldmark v1.8.7 by `go get`, `go mod tidy`, and
 `go mod vendor`; `go mod verify` passes. goldmark is vendored for
 `tools/md-to-html` alone, and no executable contains it. Its changes bound the
 parser's work where it searched the same text again (an unclosed HTML comment, a
@@ -19985,7 +19985,7 @@ byte for byte. vet, `make generated-clean`, and the whole tree's `go test`
 passed; the commit carries the CHANGELOG entry and BUILD-HOWTO's vendored
 version.
 
-**The first stop: the alive test.** The baseline on a clean clone of `07171fb`
+**The first stop: the alive test.** The baseline on a clean clone of `5c62998`
 failed in the release verifier's race run, one test. What it guards, in plain
 terms: a running karvi names its scratch files with its process ID, and a
 starting karvi sweeps away those whose owner is no longer a running karvi. It
@@ -20005,7 +20005,7 @@ of a copied `sleep` through a link, reading `/proc/PID/exe` at once: idle, every
 read named the file started; beside loops starting `/bin/true`, some reads named
 no file, and one named the probe itself, the binary that forked the child. The
 test had read `osutil.test`, its own name. karvi's sweeps are untouched: a
-scratch file's owner made it after its own start. The mend, `1a3372d`: the
+scratch file's owner made it after its own start. The mend, `aaf6cbc`: the
 helper writes a line once it runs, and the test waits for that line, up to 30
 seconds, before asking, so the `k` case is checked every time rather than in a
 window. Alone, the test passed 600 of 600 runs, with and without the race
@@ -20014,7 +20014,7 @@ probe below was rerun for this chapter with its outcomes folded; the first
 run's, keyed by process, is kept with the evidence):
 
 ```text
-# the baseline at 07171fb, the release verifier's go test -race
+# the baseline at 5c62998, the release verifier's go test -race
 --- FAIL: TestKarviAliveByExecutable (0.02s)
     process_test.go:75: a karvi started as k judged not alive: its file "osutil.test"
 FAIL
@@ -20046,14 +20046,14 @@ being up. The daemon writes that file by renaming it into place and then opening
 its folder to sync it; the test lowered the limit in the gap, the folder's open
 failed, and the daemon stopped. The gap is too narrow to meet by load alone, so
 it was widened by an overlay of the atomic write pausing 50 ms after the rename,
-which was not committed. The mend, `0aa8a54`: the test waits for the daemon to
+which was not committed. The mend, `c68bee8`: the test waits for the daemon to
 answer a ping, which it does only once its start is done, the sync included, and
 reads that connection to its end, so the daemon has closed its descriptor for it
 before the limit, as the test requires. With the daemon's retry mutated away,
 the mended test fails, so it still guards the fix:
 
 ```text
-# the core evidence at 61e5759 (go test -count=1 -v)
+# the core evidence at c43a868 (go test -count=1 -v)
 === RUN   TestAcceptOutOfDescriptorsIsRetried
     accept_test.go:121: Serve returned at a passing accept error: sync parent directory: open /var/tmp/ndN: too many open files
 --- FAIL: TestAcceptOutOfDescriptorsIsRetried (5.06s)
@@ -20146,28 +20146,28 @@ published check at 02:46 on 2026-11-02 (UTC; 18:47 to 21:46, EST), the
 operator's two decisions on the tests between:
 
 - 23:47 to 23:51, the pre-checks, `latest.sh` exit 1, and the module move:
-  `07171fb`.
-- 23:51:18 to 23:52:42, the baseline on a clean clone of `07171fb`: the release
+  `5c62998`.
+- 23:51:18 to 23:52:42, the baseline on a clean clone of `5c62998`: the release
   verifier exit 1 at the alive test. The first stop for the operator, with the
   probe and the measurements.
-- 01:46, the alive test mended: `1a3372d`.
-- 01:46:06 to 01:57:08, the baseline on a clean clone of `1a3372d`: `latest.sh`,
+- 01:46, the alive test mended: `aaf6cbc`.
+- 01:46:06 to 01:57:08, the baseline on a clean clone of `aaf6cbc`: `latest.sh`,
   gofmt, make, and the release verifier with its package and container steps,
   exit 0 each.
 - 01:57 to 01:58, the release-identity build, the compatibility example, and
   1/3: the build `OVm9OErdgujJlrhYFLuV` by go1.27.3; the 0.38.0 daemon drained
-  idle, refusing busy; `61e5759`.
+  idle, refusing busy; `c43a868`.
 - 01:58:09 to 02:00:29, the core evidence: the accept test failed. The second
   stop for the operator, with the widened gap.
-- 02:09, the accept test mended: `0aa8a54`.
+- 02:09, the accept test mended: `c68bee8`.
 - 02:09:31 to 02:11:46, the core evidence: 1,280 named tests across 92 packages,
   vet 0, both socket lengths exit 0.
-- 02:13, the documents: `68dede4` (2/3).
+- 02:13, the documents: `195dbc8` (2/3).
 - 02:14:02 to 02:24:09, the remaining evidence: the shipped checks exit 0, the
   release verifier exit 0 with the nineteen suites, the package, and its
   container test, the checksums unchanged by its rebuild; the replay skipped.
-- 02:24, 3/3, the tag, `main`: `7158fa1`, `karvi-v0.39.0`, `main` fast-forwarded
-  from `6d1bfac`.
+- 02:24, 3/3, the tag, `main`: `0098340`, `karvi-v0.39.0`, `main` fast-forwarded
+  from `2f3f084`.
 - 02:24:47 to 02:31:19, the artifacts: the bundle reproducible byte for byte and
   verified from its own archive; the package reproducible and checked against
   the extraction; 39,984,978 and 6,611,546 bytes.
@@ -20179,7 +20179,7 @@ operator's two decisions on the tests between:
   kept, the exercise case corrected to leave out `--no-daemon`, which
   `--exercise` refuses on its own); 02:44:57 to 02:46, the push, the site, the
   GitHub release: `dev`, `main`, and the tag pushed; `pages.sh` pushed the
-  release's site (`3c85ffc`), built at 02:45:36, its 50 files 200 and its footer
+  release's site (`6f8762b`), built at 02:45:36, its 50 files 200 and its footer
   `karvi-v0.39.0`; release `karvi-v0.39.0` with the five assets, marked latest,
   its body the notes file; the assets downloaded back match, and
   `releases/latest` redirects to the tag.
@@ -21045,7 +21045,7 @@ exit=1
 ```
 
 A build of the tree reports the seven counters the baseline's build of
-`7935835` reported, now read from their owners: configuration 6, command record
+`64ce98e` reported, now read from their owners: configuration 6, command record
 5, scoreboard 5, audit 3, job 5, daemon IPC 12, registry 33.
 
 **Not taken.** A test that each schema file's title and `$id` name its counter,
@@ -21095,18 +21095,18 @@ paragraph with what a site changes.
 
 - The full battery before the release, on `dev` with chapter 96: it found the
   verifiers' command record pin at 4, the released build's, where the tree
-  builds 5; the pin moved to 5 (`5281f4b`), and the battery passed.
-- `dev` pushed before the release (`7367885..7935835`); the number 0.40.0; and
+  builds 5; the pin moved to 5 (`058e6d5`), and the battery passed.
+- `dev` pushed before the release (`cfd62b4..64ce98e`); the number 0.40.0; and
   publish without stopping, unless a step fails.
-- The first stop: each schema counter written once (`d280179`, chapter 97).
+- The first stop: each schema counter written once (`726b21d`, chapter 97).
 - The second stop: the release verifier reads karvi's output whole before it
-  checks it (`9455204`).
+  checks it (`d2f5a0f`).
 
 **Before the number.** Load 0.49, `/tmp` 3.7 GB free, no karvi process; the
 release tools were 0.39.0's. `latest.sh` found Go 1.27.3 and the four modules
 at their newest, and the bridge probe reached every address. The archive's
 mirror was fetched before each change to the tree. The baseline on a clean
-clone of `7935835` passed. While it ran, the released 0.39.0 executable was
+clone of `64ce98e` passed. While it ran, the released 0.39.0 executable was
 copied out of `bin/` for the compatibility example and checked against
 `CHECKSUMS.sha256`, and 1/3 was drafted.
 
@@ -21120,7 +21120,7 @@ written in one place only, and chapter 97 is the answer and the change. The
 draft of 1/3 was set aside while it was made.
 
 **The second stop: the verifier's `--version` check.** The baseline on a clean
-clone of `d280179` failed in the release verifier, with exit 141, right after
+clone of `726b21d` failed in the release verifier, with exit 141, right after
 its build. What the check guards, in plain terms: that the built executable has
 the native transport compiled in. `verify-release.sh` ran
 `./bin/karvi-linux-amd64 --version | grep -q '^  native: compiled-in$'` under
@@ -21131,14 +21131,14 @@ pipe, karvi ended by SIGPIPE, and `pipefail` failed the line. It needs a loaded
 host, one that pauses karvi between two writes; here the race run and the build
 had just ended. The line came with chapter 82 and had passed by luck in every
 release since, the battery before this release and its first baseline among
-them. karvi itself was never at fault. The mend, `9455204`: the verifier reads
+them. karvi itself was never at fault. The mend, `d2f5a0f`: the verifier reads
 `version --format json` and `--version` once each, checks the version against
 `VERSION` and the transports through `scripts/lib/json.sh`, and the native line
 by `grep` on the text read. No other script pipes karvi into `grep -q` under
 `pipefail`:
 
 ```text
-# the baseline at d280179, the release verifier after make build
+# the baseline at 726b21d, the release verifier after make build
 ln -sfn karvi-audit-linux-amd64 bin/karvi-audit
 verify-release exit=141
 # the writes of each output (strace -e trace=write)
@@ -21210,28 +21210,28 @@ Linux fake 6.8.0-0-generic x86_64
 **The sequence, as run**, from the battery's pre-checks at 22:55 on 2026-11-04
 to the published check at 00:32 on 2026-11-05 (UTC; 17:55 to 19:32, EST):
 
-- 22:57:14 to 23:07:50, the full battery on a copy of `5281f4b`: every suite,
-  the package, and its container test; `7935835`, chapter 96's Checks.
+- 22:57:14 to 23:07:50, the full battery on a copy of `058e6d5`: every suite,
+  the package, and its container test; `64ce98e`, chapter 96's Checks.
 - 23:19, the operator's word: `dev` pushed, the release begun.
-- 23:21:33 to 23:32:19, the baseline on a clean clone of `7935835`: exit 0.
+- 23:21:33 to 23:32:19, the baseline on a clean clone of `64ce98e`: exit 0.
 - 23:24 to 23:36, the stale counters, the first stop for the operator:
-  `d280179`.
-- 23:36:41 to 23:40:01, the baseline on a clean clone of `d280179`: the release
-  verifier exit 141. The second stop, with the measurements: `9455204` at
+  `726b21d`.
+- 23:36:41 to 23:40:01, the baseline on a clean clone of `726b21d`: the release
+  verifier exit 141. The second stop, with the measurements: `d2f5a0f` at
   23:57.
-- 23:57:22 to 00:07:35, the baseline on a clean clone of `9455204`: `latest.sh`,
+- 23:57:22 to 00:07:35, the baseline on a clean clone of `d2f5a0f`: `latest.sh`,
   gofmt, make, and the release verifier with its package and container steps,
   exit 0 each.
 - 00:07 to 00:08, the release-identity build, the compatibility example, and
-  1/3: the 0.39.0 daemon drained idle, refusing busy; `f76f7af`.
+  1/3: the 0.39.0 daemon drained idle, refusing busy; `011f110`.
 - 00:08:32 to 00:10:53, the core evidence: 1,321 named tests across 93
   packages, vet 0, both socket lengths exit 0.
-- 00:12:28, the documents: `eef0b27` (2/3).
+- 00:12:28, the documents: `21a5bda` (2/3).
 - 00:12:36 to 00:22:44, the remaining evidence: the shipped checks exit 0, the
   release verifier exit 0 with the nineteen suites, the package, and its
   container test, the checksums unchanged by its rebuild; the replay skipped.
-- 00:23, 3/3, the tag, `main`: `3f3eb4a`, `karvi-v0.40.0`, `main`
-  fast-forwarded from `7158fa1`.
+- 00:23, 3/3, the tag, `main`: `3b2c7d4`, `karvi-v0.40.0`, `main`
+  fast-forwarded from `0098340`.
 - 00:23:13 to 00:29:46, the artifacts: the bundle reproducible byte for byte and
   verified from its own archive; the package reproducible and checked against
   the extraction; 40,085,865 and 6,660,078 bytes.
@@ -21240,7 +21240,7 @@ to the published check at 00:32 on 2026-11-05 (UTC; 17:55 to 19:32, EST):
   --help` exit 0; 22 files under `/usr/share/karvi`. The notes' claims executed
   on the release's build.
 - 00:30:44 to 00:32, the push, the site, the GitHub release: `dev`, `main`, and
-  the tag pushed; `pages.sh` pushed the release's site (`05cd660`), built at
+  the tag pushed; `pages.sh` pushed the release's site (`9a048dd`), built at
   00:31:34, its footer `karvi-v0.40.0`; release `karvi-v0.40.0` with the five
   assets, marked latest, its body the notes file; the assets downloaded back
   match, and `releases/latest` redirects to the tag.
@@ -21381,7 +21381,7 @@ times 0.02 seconds. It ran the fixture by `go run`, so the first start after a
 change to the packages the fixture builds compiled them inside that wait: 2.4
 seconds on the operator's host in [chapter
 55](#55-an-explicit-envname-cell-2026-10-10), where a battery on a cold cache
-stopped on it and the ROADMAP took it up. On `6deeba6`, the build cache an
+stopped on it and the ROADMAP took it up. On `4bbe6c8`, the build cache an
 empty folder, `TMPDIR=/var/tmp`, load 0.25, the suite stopped after 2.8
 seconds:
 
@@ -21412,7 +21412,7 @@ needs about 3 GiB free and does not say so; it had stopped batteries on
 `/tmp`, a 4.9 GB tmpfs, once in [chapter
 43](#43-the-release-with-the-debian-package-2026-10-08) and twice in [chapter
 74](#74-a-shorter-name-keeps-its-scratch-files-2026-10-20) (3,228,434,432
-bytes asked; 2,757,001,216 and 2,903,162,880 free). Measured on `52fe96e` with a file filling `/tmp` to a
+bytes asked; 2,757,001,216 and 2,903,162,880 free). Measured on `1fa3053` with a file filling `/tmp` to a
 chosen free space (the work directory shown as `$TMP`), the suite failed before
 S9 as well:
 
@@ -21462,7 +21462,7 @@ its margin, run at width one.
 that set no floor beside the spool suite, four run jobs or recorded logins on
 the host's volume: the audit, job list, parity, and transcript suites (the
 completion suite runs no job; the sysutil suite runs karvi in its container,
-not measured). On `485ce78`, with `/tmp` filled to 1.75 GB free, each stopped
+not measured). On `5764e62`, with `/tmp` filled to 1.75 GB free, each stopped
 at its first job or recorded login, the transcript suite with exit 111 and no
 line, the gap the ROADMAP's "A suite's failure that names its call" describes:
 
@@ -21494,7 +21494,7 @@ the host's journal), the test review.
 
 **Checks.** `sh -n` on the six suites, the examples above, `make
 generated-clean`, a check build of the documents, and the full battery twice,
-`scripts/verify-release.sh` under `TMPDIR=/var/tmp`: in a clone of `485ce78`
+`scripts/verify-release.sh` under `TMPDIR=/var/tmp`: in a clone of `5764e62`
 (11:48 to 11:58 UTC), and in a copy of the tree with the four suites' change
 (12:11 to 12:21 UTC). Both passed: 74 packages, then again under `-race`, and
 the 19 suites, S9 narrowing 25 devices to what 17 GiB holds. The evidence is
@@ -21507,7 +21507,7 @@ the four suites' runs before and after, and their patch).
 The operator asked for the options for a configuration setting that holds
 karvi to FIPS 140-3 crypto. The session read what the tree has, and what Go
 1.27's FIPS 140-3 module and x/crypto's SSH package (v0.58.0) do in FIPS mode,
-on a lab build of `04f4df4` against the fake device; it raised five issues and
+on a lab build of `29fa8e5` against the fake device; it raised five issues and
 stopped at the first, when the operator ruled that the mode waits, and the
 ROADMAP holds the item. The key the tree had for the mode, which enforced
 nothing, was then removed.
@@ -21676,7 +21676,7 @@ certified snapshot.
 **The first finding, agreed: `security.require-fips` removed.** The
 operator's word: the key is of no utility now and is not coming back; when Go's
 module offers the mode, the options it takes and enforces are decided then. On
-`e68d406` the key set to true changed nothing in the session, and the audit
+`c3caaff` the key set to true changed nothing in the session, and the audit
 said FIPS was required:
 
 ```text
@@ -21719,7 +21719,7 @@ that changes nothing.
 version`'s `fips_mode`, in its text, its JSON, and a job manifest's
 `app.build`, was the Makefile's `FIPS_MODE` word, stamped in at build time and
 checked against nothing. It said `false` for the three builds above, two of
-them in Go's FIPS mode, and on `b189505` whatever the build command said, here
+them in Go's FIPS mode, and on `5b5708f` whatever the build command said, here
 for an ordinary build with no FIPS setting at all:
 
 ```text
@@ -21753,17 +21753,17 @@ karvi does not have, off for every release; it belongs to the mode's design.
 
 **Left open.** The ROADMAP item, opened by its test above.
 
-**Checks.** The FIPS runs above, by one script on the tree at `04f4df4` with
+**Checks.** The FIPS runs above, by one script on the tree at `29fa8e5` with
 the ROADMAP item: karvi and the fake device built from the tree, a
 `GOFIPS140=certified` build beside them, the work directory (shown as `$TMP`)
 and its trust store in the session's scratch space and removed after. The
-key's runs by a second script the same way, on `e68d406` and on the change;
+key's runs by a second script the same way, on `c3caaff` and on the change;
 `go vet` and `go test ./...` over the whole tree, `make generated-clean`, a
 check build of the documents, and the full battery,
 `scripts/verify-release.sh` under `TMPDIR=/var/tmp`, in a copy of the tree with
 the change (03:52 to 04:02 UTC): 74 packages, then again under `-race`, and the
 19 suites, S9 narrowing 24 devices to what 16 GiB holds. The label's runs by a
-third script the same way, on `b189505` and on the change; `go vet`, `go test
+third script the same way, on `5b5708f` and on the change; `go vet`, `go test
 ./...`, and `make generated-clean` again, and a second battery in a copy of the
 tree with that change (04:23 to 04:33 UTC), alike. The evidence is kept beside
 the tree (`release-design-evidence/fips-2026-11-05/`: the scripts and their
@@ -21775,13 +21775,13 @@ Opened on the operator's request, as [chapter
 88](#88-the-code-review-of-2026-10-31-and-its-fixes-2026-11-01) had left it,
 "later, on its own": a read-only review of every shell script in the tree, two
 reviewers reading in opposite directions and every finding checked, on `dev` at
-`6a341e2` ([chapter
+`b6c4ac5` ([chapter
 101](#101-a-fips-140-3-mode-waits-on-aes-256-gcm-for-ssh-2026-11-05)). The
 review found 24 defects and ten repeated patterns; the operator decided the
 eight that needed a rule and approved a plan of eleven sections, the scripts
 staying POSIX sh and their conversion to bash going on the ROADMAP. The fixes
 found three more defects, #25 to #27, each fixed in the section that found it.
-Ten commits on `dev`, `e126e8e` to `729dd3e`, carry the code, each message
+Ten commits on `dev`, `8f332a7` to `50cc755`, carry the code, each message
 naming its section and findings, and the eleventh this record; nothing is
 pushed. The findings and the plan are kept in the operator's private archive.
 
@@ -21819,16 +21819,16 @@ what each changed):
 
 | Section | Findings | Commit |
 |---|---|---|
-| S1 karvi-sysutil | #1 #4 #15 #16 #25 | `e126e8e` |
-| S2 the traps | #2 #26 R9 | `27a3f83` |
-| S3 the lanes | #3 | `b246ce3` |
-| S4 cleanup | #9 #10 R2 R3 | `d4e5f93` |
-| S5 the false passes | #5-#8 #12 #18 #21 R4 | `a083406` |
-| S6 shipped and release | #11 #13 #14 #22-#24 | `80cf65e` |
-| S7 the fixed sleeps | #17 | `690eb6d` |
-| S8 JSON by path | #19 R8 | `7c5fe29` |
-| S9 the configuration layers | #20 #27 | `9de5698` |
-| S10 the shared functions | R1 R5-R7 R10, build line | `729dd3e` |
+| S1 karvi-sysutil | #1 #4 #15 #16 #25 | `8f332a7` |
+| S2 the traps | #2 #26 R9 | `548aec2` |
+| S3 the lanes | #3 | `b8ebd6d` |
+| S4 cleanup | #9 #10 R2 R3 | `7690c46` |
+| S5 the false passes | #5-#8 #12 #18 #21 R4 | `e02b563` |
+| S6 shipped and release | #11 #13 #14 #22-#24 | `af72e23` |
+| S7 the fixed sleeps | #17 | `4935e7a` |
+| S8 JSON by path | #19 R8 | `1a47a46` |
+| S9 the configuration layers | #20 #27 | `44a12c7` |
+| S10 the shared functions | R1 R5-R7 R10, build line | `50cc755` |
 
 S11 is this chapter, the ROADMAP's items, and the CHANGELOG's `Unreleased`
 block read whole.
@@ -22058,7 +22058,7 @@ the Go tests and the suites, where they compared the shared places alone.
 **`verify-shipped.sh`'s folders, closed by S2 and S5.** The ROADMAP's
 "`verify-shipped.sh` reviewed for what it leaves" asked that every folder the
 script makes be removed at its exit, passed, failed, or interrupted. At
-`6a341e2` the stateless folder was made before the trap and removed only when
+`b6c4ac5` the stateless folder was made before the trap and removed only when
 its check passed; on the tree it is under the work folder, made after
 `on_exit`. Each form with a `false` after its stateless check, and sent TERM
 once its first folder appeared, `TMPDIR` an empty folder:
@@ -22182,7 +22182,7 @@ reads, which skipped the ICMP rows when they found nothing. The plan's
 demonstration said "a compact layout", but the old sed reads the compact
 document; the layouts that skip the rows are a space before the colon (valid
 JSON) and the key moved into an object, as a rename leaves it. Against a karvi
-whose version JSON is laid out again: at `690eb6d`, spaced and moved, "p1-p3
+whose version JSON is laid out again: at `4935e7a`, spaced and moved, "p1-p3
 SKIP", both suites passing on a host with the socket method; on the tree,
 moved:
 
@@ -22234,7 +22234,7 @@ authority layer); unsetting `KARVI__` silently.
 **S9's four points, agreed.** The verifiers: the check covers
 `scripts/verify-shipped.sh`, `verify-bundle.sh`, and `verify-release.sh`, which
 the decision's list did not name, and they are reached: an exported
-`KARVI__NOPE=1` ended verify-shipped at `7c5fe29` with exit 2,
+`KARVI__NOPE=1` ended verify-shipped at `1a47a46` with exit 2,
 `config_unknown_environment`, and on the tree it is refused, `variable:
 KARVI__NOPE`. verify-shipped calls it where karvi first runs, verify-bundle
 beside its library line, verify-release after its `make build`. *Not taken:*
@@ -22350,7 +22350,7 @@ wait), and "The tests' events out of the host's journal".
 tree (`release-design-evidence/shell-fixes-2026-11/`, a folder per section with
 its README, its scripts, and their output, the four batteries' among them).
 For S11, the `verify-shipped.sh` runs above by one script on copies of
-`6a341e2` and of the tree under `/var/tmp`, removed after (`S11/`); the
+`b6c4ac5` and of the tree under `/var/tmp`, removed after (`S11/`); the
 documents checked by grep against the CHANGELOG, the findings, and the
 sections' READMEs, `make generated-clean`, and the documents' links through
 `tools/md-to-html`.
@@ -22428,7 +22428,7 @@ closes the credential row that silently missed its devices.
   single-quote a pattern or list, and the operations guide says why; karvi
   adds no guard.
 
-**The executed examples.** The lab build of the tree at `f45bc20`
+**The executed examples.** The lab build of the tree at `6cd4eea`
 (`ex103.sh`), every case a client dry run: the script adds `--no-daemon
 --dry-run` (and `--format json` for a plan) and `-c 'show clock'` to the
 line shown, and prints the planned devices in plan order, consecutive ones of
@@ -22643,25 +22643,25 @@ none of them. The quoting cases are the shell's and come out the same.
 
 **What changed.** Six sections, each committed on dev:
 
-- `3a9af93` (S1): `internal/matching` compiles a numeric bracket to a range
+- `860a89b` (S1): `internal/matching` compiles a numeric bracket to a range
   token and tests a run of digits by number and by the width the range spells;
   a pattern with no range, or with one-digit items alone, keeps the linear
   matcher and its timings (a multi-digit range about 340 ns per match). The
   malformed forms are refused at compile, in every caller.
-- `fceb479` (S2): the target assembly creates the names a range spells,
+- `0258ffe` (S2): the target assembly creates the names a range spells,
   counting them first against `targets.max-created-names` (a new key in the
   unreleased registry 34, so no bump); `--tl` splits outside brackets; the
   help's `--target`, `--tl`, and selector lines; the planner's golden draft
   re-pinned for the new key and the configuration digest alone.
-- `e459c0a` (S3): `targets.inventory-only` and `target_not_in_inventory`.
-- `7c05390` (S4): the option in the parser table (kind optional, `[=FILE]`,
+- `ea0cbb0` (S3): `targets.inventory-only` and `target_not_in_inventory`.
+- `47f9f50` (S4): the option in the parser table (kind optional, `[=FILE]`,
   aliases `inv` and `i`), its files handed to the loader as the whole
   inventory (`inventoryload.Loader.Files`), the empty value refused, the
   refusal's hint line, and a direct target told by its path
-  (`inventory.Device.IsDirect`); `e501a3f` removed the parser table's unread
+  (`inventory.Device.IsDirect`); `ef7c7f0` removed the parser table's unread
   `repeat` field found while building it. No plan, record, or IPC schema
   changed.
-- `d6417f4` (S5): the k03 suite's rows n1 to n14, through
+- `f9e290d` (S5): the k03 suite's rows n1 to n14, through
   `scripts/lib/rows.sh`.
 - S6: this chapter; `docs/DESIGN.md` section 3, the operations guide's
   "Target ranges and the inventory", and the credential CSV's selector
@@ -22736,10 +22736,10 @@ CHANGELOG's lead paragraph with what a site changes.
 
 **The operator's decisions**, in simple terms:
 
-- `dev` pushed before the release (`a6f14c4..74b4075`, chapter 103's work),
+- `dev` pushed before the release (`e69d095..0f9094e`, chapter 103's work),
   the number 0.41.0, and build and publish, any failed step a stop.
 - The stop: as recommended, the release verifier sources `exit.sh` before its
-  suites, and `run_suites` refuses a caller that has not (`7dfcf45`); the
+  suites, and `run_suites` refuses a caller that has not (`e3bafe5`); the
   commit made, and the release continued.
 
 **Before the number.** Load 0.31; `/tmp` 3.6 GB free, `/var/tmp` 17 GB, and
@@ -22749,7 +22749,7 @@ folder, and no `/etc/karvi`, `/opt/karvi`, `~/.config/karvi`, or
 1.27.3 and the four modules at their newest, as the session before had, when
 the bridge probe also reached every address. The archive's mirror was fetched
 before each change to the tree. While the first baseline ran on a clean clone
-of `74b4075`, the released 0.40.0 executable was copied out of `bin/` for the
+of `0f9094e`, the released 0.40.0 executable was copied out of `bin/` for the
 compatibility example and checked against `CHECKSUMS.sha256`, and 1/3, the
 release notes, and their check were drafted.
 
@@ -22763,7 +22763,7 @@ build, the unit, vet, and race runs, and the suites' three lanes, each status
 folder stayed in `TMPDIR`. The cause is the order of two lines.
 `verify-release.sh` called `run_suites` before it sourced `scripts/lib/exit.sh`,
 which it sourced for the package folder's cleanup alone, after the suites (S2
-of chapter 102's plan, `27a3f83`). Since S3 (`b246ce3`) `run_suites` sets
+of chapter 102's plan, `548aec2`). Since S3 (`b8ebd6d`) `run_suites` sets
 signal traps of its own while its lanes run and, when they end, puts
 `on_exit`'s back by calling `exit.sh`'s `signal_exits`; `suites.sh`'s header
 asks to be sourced after `exit.sh`. `verify-bundle.sh` sources it first and
@@ -22777,7 +22777,7 @@ the lane folder's removal. The line was not read, and nothing had run
 `verify-release.sh` past its suites since S3. karvi itself was never at
 fault.
 
-The mend, `7dfcf45`: `verify-release.sh` makes the package's folder and sets
+The mend, `e3bafe5`: `verify-release.sh` makes the package's folder and sets
 its cleanup through `on_exit` before the suites, so the cleanup also covers a
 signal while they run; `run_suites` refuses a caller that has not sourced
 `exit.sh`, before anything runs, where it failed at the lanes' end; and
@@ -22788,7 +22788,7 @@ refusal as the baseline did, 127, the suites run, the lane folder left, and
 passes on the tree:
 
 ```text
-# baseline 1, the clean clone of 74b4075: the release verifier's last lines
+# baseline 1, the clean clone of 0f9094e: the release verifier's last lines
 CGO_ENABLED=0 GOTOOLCHAIN=local go build -buildvcs=false -trimpath -o bin/secret-scan ./tools/secret-scan
 /dev/shm/r410/base/karvi/scripts/lib/suites.sh: line 112: signal_exits: command not found
 verify-release exit=127
@@ -22796,8 +22796,8 @@ verify-release exit=127
 1.status 0
 2.status 0
 3.status 0
-# scripts/lib/suites-test.sh on a copy of 4822964 without run_suites's two
-# refusal lines (line 114 there: 7dfcf45's header is two lines longer)
+# scripts/lib/suites-test.sh on a copy of 152728a without run_suites's two
+# refusal lines (line 114 there: e3bafe5's header is two lines longer)
 suites lib: sh no exit.sh: status: FAIL: want [1] got [127]
 suites lib: sh no exit.sh: refused: FAIL: want [run_suites: source scripts/lib/exit.sh before scripts/lib/suites.sh] got [./verifier-noexit.sh: 114: signal_exits: not found]
 suites lib: sh no exit.sh: no suite run: FAIL: want [] got [model-b end model-b cleanup model-d end model-d cleanup model-a end model-a cleanup model-c end model-c cleanup]
@@ -22813,7 +22813,7 @@ suites lib: pass
 **Not taken.** The steps the baseline left run by hand, the package,
 `check-deb.sh`, the container test, and the checksums, and the release gone on
 from there: the bundle ships `verify-release.sh` for a site to rebuild the
-release by `BUILD-HOWTO.md`, and at `74b4075` it ends 127 at the same place
+release by `BUILD-HOWTO.md`, and at `0f9094e` it ends 127 at the same place
 for every site. The `exit.sh` line moved alone, without the refusal: a later
 caller with the same order would learn it only once its suites had run, 8
 minutes 26 seconds into this baseline; the refusal ends it before anything
@@ -22826,7 +22826,7 @@ the release's parts, its counters, and what a site changes, one clause for
 each Breaking entry. `CHECKSUMS.sha256` has its four lines from the
 release-identity build, `Wss_lakRGoLdwTmeEfnl`. 1/3 changes three files,
 where 0.40.0's changed seven. Its draft was stashed for the mend and restored
-onto `7dfcf45`.
+onto `e3bafe5`.
 
 **The documents.** 2/3 is 0.40.0's with this release's values, in the same
 eight files; `verify-shipped.sh` compared the tree's `bin/` with the manifest
@@ -22869,28 +22869,28 @@ are of schema 4 without `fips_required`.
 **The sequence, as run**, from the pre-checks at 02:59 to the published check
 at 04:15 on 2026-11-08 (UTC; 21:59 to 23:15 on 2026-11-07, EST):
 
-- 02:59 to 03:00, the pre-checks; the mirror fetched to `74b4075`.
-- 03:00:49 to 03:09:15, the baseline on a clean clone of `74b4075`: every suite
+- 02:59 to 03:00, the pre-checks; the mirror fetched to `0f9094e`.
+- 03:00:49 to 03:09:15, the baseline on a clean clone of `0f9094e`: every suite
   passed in its three lanes, then the release verifier exit 127.
 - 03:10, the stop for the operator, with the cause and the mend; the
   operator's word, and the draft of 1/3 stashed.
-- 03:38, `7dfcf45`: the six library tests exit 0, `go test ./...` 74 packages
+- 03:38, `e3bafe5`: the six library tests exit 0, `go test ./...` 74 packages
   ok; the documents built, the mirror fetched.
-- 03:38:50 to 03:49:14, the baseline on a clean clone of `7dfcf45`:
+- 03:38:50 to 03:49:14, the baseline on a clean clone of `e3bafe5`:
   `latest.sh`, gofmt, make, and the release verifier with its nineteen suites,
   the package, and its container test, exit 0 each; no daemon and no lane
   folder left. 1/3 restored meanwhile; at 03:49 the notes' check tried on the
   clone's build, mended twice (below).
 - 03:50:04 to 03:50:40, the release-identity build, the compatibility example,
-  and 1/3: the 0.40.0 daemon drained idle, refusing busy; `e9b4049`.
+  and 1/3: the 0.40.0 daemon drained idle, refusing busy; `d7e6847`.
 - 03:50:50 to 03:53:10, the core evidence: 1,340 named tests across 94
   packages, vet 0, both socket lengths exit 0.
-- 03:53:45, the documents: `7a804c0` (2/3).
+- 03:53:45, the documents: `36e72aa` (2/3).
 - 03:53:58 to 04:04:54, the remaining evidence: the shipped checks exit 0, the
   release verifier exit 0 with the nineteen suites, the package, and its
   container test, the checksums unchanged by its rebuild; the replay skipped.
-- 04:05, 3/3, the tag, `main`: `4822964`, `karvi-v0.41.0`, `main`
-  fast-forwarded from `3f3eb4a`.
+- 04:05, 3/3, the tag, `main`: `152728a`, `karvi-v0.41.0`, `main`
+  fast-forwarded from `3b2c7d4`.
 - 04:05:32 to 04:12:31, the artifacts: the bundle reproducible byte for byte
   and verified from its own archive; the package reproducible and checked
   against the extraction; 40,207,250 and 6,711,576 bytes.
@@ -22899,7 +22899,7 @@ at 04:15 on 2026-11-08 (UTC; 21:59 to 23:15 on 2026-11-07, EST):
   `karvi-audit --help` exit 0; 22 files under `/usr/share/karvi`. The notes'
   claims executed on the release's build; the mirror fetched to the tag.
 - 04:13:40 to 04:15, the push, the site, the GitHub release: `dev`, `main`, and
-  the tag pushed; `pages.sh` pushed the release's site (`6db4911`), built at
+  the tag pushed; `pages.sh` pushed the release's site (`be04d98`), built at
   04:14:21, its footer `karvi-v0.41.0`; release `karvi-v0.41.0` with the five
   assets, marked latest, its body the notes file; the assets downloaded back
   match the local bytes, and `releases/latest` redirects to the tag.
@@ -23096,7 +23096,7 @@ settled in three parts, where the values come from, how they reach the
 documents, and what checks them, on a mock-up that read every value at each
 pair of tags from 0.30.0 to 0.41.0.
 
-**The executed examples.** The tool on the tree at `87ce6ed`, `VERSION`
+**The executed examples.** The tool on the tree at `22378f4`, `VERSION`
 0.41.0 and the previous release `karvi-v0.40.0` (S1's `tree-0410.out`, byte
 for byte point 4's mock-up):
 
@@ -23218,7 +23218,7 @@ block written in the form capitalizes:
   (twenty more)
 ```
 
-The check, on the tree and on a scratch clone of `87ce6ed` with the tool's
+The check, on the tree and on a scratch clone of `22378f4` with the tool's
 two tables pasted into 0.41.0's CHANGELOG block and BUILD-RESULT, the
 manifest as shipped (S1's `check-tree.out` and `check-pasted.out`; the
 parenthesis says what each run was given). On the tree 0.41.0's block has no
@@ -23277,13 +23277,13 @@ table, the pointer, and Assets, 494 words against the published notes' 946.
 
 **What changed.**
 
-- `2e2080d` (S1): `tools/release-numbers`, of the standard library alone
+- `09a78d9` (S1): `tools/release-numbers`, of the standard library alone
   (`go/parser`, `go/ast`, git through `os/exec`), beside `configgen` and
   `errorcodegen`: the counter list (`numbers.go`), the readers of the tree
   and of a tag, the layout (`table.go`), the comparison (`check.go`), and its
   15 tests; `## Unreleased` opened in the new form, the tool's entry under
   Other notes.
-- `d0a5765` (S2): the CHANGELOG's preamble; `tools/md-to-html/docs.go`'s line
+- `2604f0c` (S2): the CHANGELOG's preamble; `tools/md-to-html/docs.go`'s line
   for CHANGELOG.md ("What each release changed: new features, bugs fixed,
   breaking changes, and its numbers."); README's Release status sentence,
   which said the breaking changes come first in each block, as the old line
@@ -23498,7 +23498,7 @@ job's `commands.jsonl`.
   file. A reader splits a line at the first `: `, not the first colon, for IPv6
   names.
 
-**The executed examples.** The lab build of the tree at `24991c6` (`ex106.sh`,
+**The executed examples.** The lab build of the tree at `5bd9dc0` (`ex106.sh`,
 run twice), in the shape of 0.41.0's runs: two native fakes, core on
 `cisco_ios`'s port and edge on an `edgeios` platform's, under the seven
 inventory names, router09 at 127.0.0.9 refused, every answer of the two alike
@@ -24044,7 +24044,7 @@ that set none, so the registry artifact said 0.2.0 for 104 of 182 keys, 101
 of 0.41.0's 179, every key added since 0.33.0 among them. A value nothing
 reads is removed when found, as the sensitive mark was at registry 32
 ([chapter 84](#84-config-show-refuses---format-beside-keys-2026-10-27)); on
-the operator's word ("Agreed on removing since field"), `6179369` removed
+the operator's word ("Agreed on removing since field"), `3253aeb` removed
 the field and its default, every row's `Since` (78), and a stale comment
 naming it, the registry counter's history line naming it under 35, which this
 body of work moves already; `schema/config-schema.json` regenerated, 182
@@ -24061,11 +24061,11 @@ $ json_get schema-0410.json 'keys.*.since' | grep -c '^0\.2\.0$'
 101
 $ grep -o "101 of 0.41.0's 179" CHANGELOG.md
 101 of 0.41.0's 179
-$ for c in karvi-v0.41.0 98e00fc 6179369 24991c6; do echo $c $(git show $c:schema/config-schema.json | grep -c '"since"'); done
+$ for c in karvi-v0.41.0 59ddc49 3253aeb 5bd9dc0; do echo $c $(git show $c:schema/config-schema.json | grep -c '"since"'); done
 karvi-v0.41.0 179
-98e00fc 182
-6179369 0
-24991c6 0
+59ddc49 182
+3253aeb 0
+5bd9dc0 0
 $ json_get schema/config-schema.json 'keys.*.path' | wc -l
 184
 $ (targets.inventory-only, a key of 0.41.0, before and after; its documentation elided)
@@ -24087,67 +24087,67 @@ $ (targets.inventory-only, a key of 0.41.0, before and after; its documentation 
 **What changed.** Seven sections, each committed on dev; five commits
 between them, each found on the way and agreed with the operator; and S8's:
 
-- `30b24a1` (S1): `matching.Condense` (`internal/matching/condense.go`), its
+- `cabdf6e` (S1): `matching.Condense` (`internal/matching/condense.go`), its
   tests the exact folds of the prototype's 14 sets and the round trip through
   `--tl`'s own split, 3,000 generated sets among them. Nothing called it until
   S3.
-- `98e00fc` (S2): registry 35, `display.run.gather`, `display.run.prefix`,
+- `59ddc49` (S2): registry 35, `display.run.gather`, `display.run.prefix`,
   and `display.gather.header`; `<targets>` and `<count>` in the one
   placeholder set, `<targets>` in the target role; the header checked at load
   as the other templates are. No plan field; the planner's golden draft
   re-pinned for the configuration block's three keys.
-- `6179369`, after S2: the keys' `since` removed (above).
-- `1181526` (S3a): a record's line read back from `commands.jsonl`
+- `3253aeb`, after S2: the keys' `since` removed (above).
+- `98b56c1` (S3a): a record's line read back from `commands.jsonl`
   (`internal/output/readback.go`: `FindLines`, `ReadRecordAt`), its output
   and an exec record's stderr streamed from the file, unescaped and base64
   decoded as they stream, none held whole (an answer whose escaped text is
   under 64 KiB read with its line), the digest checked.
-- `c45e3f5`, after S3a: `Source.bytes`, a spool source's byte count read by
+- `a8850d2`, after S3a: `Source.bytes`, a spool source's byte count read by
   nothing but a test, removed.
-- `6fb8e9f` (S3b): the gatherer (`internal/jobexec/gather.go`): blocks,
+- `442644a` (S3b): the gatherer (`internal/jobexec/gather.go`): blocks,
   groups, keys, each group's first line and each device's name, the layout
   written at the end through S3a; renderer tests over the lab's records
   (`internal/jobexec/testdata/gather/`).
-- `a035e55` (S3c): the paths wired, in process, the daemon's follow, and `job
+- `f42c4cd` (S3c): the paths wired, in process, the daemon's follow, and `job
   follow` through the daemon and from the folder; `display.command.gather`; the
   read-back's failure and the ended line; `openChecked`'s path named once; the
   CHANGELOG's New features entry and three Bugs fixed entries (a followed job's
   display failing at its end says it ended, `crun.after` runs after such a
   failure, a gone `commands.jsonl` named once).
-- `b65f21d`, found at S3c: the store's close closes every file when
+- `3637621`, found at S3c: the store's close closes every file when
   `failed-devices.txt` cannot be written (Bugs fixed).
-- `cc25de8` (S4): the progress line (`internal/jobexec/progress.go`), the
+- `bcf7d73` (S4): the progress line (`internal/jobexec/progress.go`), the
   foreground and width checks (`osutil.ForegroundGroup`), and Ctrl-C on every
   path; `internal/testpty`, the pseudo-terminal pair the tests share; a
   `summary.json` the folder follow cannot open named once (Bugs fixed).
-- `9f5c376`, found at S4: a failed command's record names its error code
+- `cde2cce`, found at S4: a failed command's record names its error code
   once (Bugs fixed).
-- `acc0742` (S5): line mode (`internal/jobexec/prefix.go`),
+- `b7b16b3` (S5): line mode (`internal/jobexec/prefix.go`),
   `display.run.prefix` and `display.command.prefix`.
-- `6623a8d` (S6a): `--gather` and `--prefix` on `run`, `crun`, stream lines,
+- `a3678bb` (S6a): `--gather` and `--prefix` on `run`, `crun`, stream lines,
   and `command`: the parser table, the help and man pages, completion,
   `gather_option_conflict` and `prefix_option_conflict`, `live_option_conflict`
   gaining both options, the `; --of` hint where it works.
-- `d93b741` (S6b): the two options on `job follow`; a job's `commands.jsonl`
+- `9ab7d7b` (S6b): the two options on `job follow`; a job's `commands.jsonl`
   judged by its `summary.json` on every path; the interrupted line naming
   `--gather`.
-- `8be1167`, found at S6: `job follow` refuses `--border` with `--noborder`,
+- `55d7be2`, found at S6: `job follow` refuses `--border` with `--noborder`,
   as `run` does (Bugs fixed).
-- S7, each its own commit: `0de2b3d`, a followed job without a folder names
-  `output.persist-command` in its not-kept warning (Bugs fixed); `71b26e8`,
+- S7, each its own commit: `4e55cdb`, a followed job without a folder names
+  `output.persist-command` in its not-kept warning (Bugs fixed); `a33a2c5`,
   an interrupt before `crun.after` starts runs no hook (Bugs fixed);
-  `777be27`, the in-process read-back takes the store's file when it reads,
-  and two writers' comments; `cf53f03`, the `--exercise` refusal names the
+  `75ef3cc`, the in-process read-back takes the store's file when it reads,
+  and two writers' comments; `79cca87`, the `--exercise` refusal names the
   key's source and gives `; --of` only where it works (Bugs fixed);
-  `630e8cc`, the stream's one-word rule; `24991c6`, the display suite's six
+  `59290ab`, the stream's one-word rule; `5bd9dc0`, the display suite's six
   rows over a fleet answering by address.
 - S8, the documents, each drafted by an agent from the decisions and the
   CHANGELOG and checked against the code by another before it was applied:
-  `3f58db7`, found at S8's start, `karvi-command(1)` naming
+  `e507117`, found at S8's start, `karvi-command(1)` naming
   `display.command.footer` for `command`'s footer where it named
-  `display.run.footer` (Bugs fixed); `ef16015`, `docs/DESIGN.md` section 12's
+  `display.run.footer` (Bugs fixed); `f9dc8b5`, `docs/DESIGN.md` section 12's
   nine entries, the `--live` lists of DESIGN and `docs/COMMAND-SESSION.md`, and
-  six sentences the feature had made wrong; `06c2451`, the operations guide's
+  six sentences the feature had made wrong; `7d7c9c3`, the operations guide's
   "Gathered output and line mode", `docs/DISPLAY-CONFIGURATION.md`'s group
   header and line mode, `docs/SCALE.md`'s figures measured again on the tree,
   the two ROADMAP items, README's display defaults, and the OUTPUT sections of
@@ -24155,14 +24155,14 @@ between them, each found on the way and agreed with the operator; and S8's:
   Unreleased section read whole (its gathered display's fallback now naming
   `output.persist-command`).
 
-The range `1e4bf50..24991c6` also holds `d2e9d43`, the ROADMAP's
+The range `829560c..5bd9dc0` also holds `7064adb`, the ROADMAP's
 "Competitive features to consider for later", committed before the session;
 S1 was built on it. No plan, record, manifest, or IPC schema changed; the
 configuration registry moves 34 to 35.
 
 **Found at S8.** The documents' drafts and their reviews against the code
 found, outside the feature's decisions: `karvi-command(1)` naming the run's
-footer key for `command`'s (fixed, `3f58db7`);
+footer key for `command`'s (fixed, `e507117`);
 `platform.NAME.default-transport`, accepted, validated, and read by no
 transport choice (a platform set to `system` ran native), which the operator
 chose to remove; the one placeholder set every template takes, a placeholder
@@ -24245,7 +24245,7 @@ passed, with gofmt, `go vet ./...`, and `go test ./...` on the whole tree (75
 packages); `make generate` with `make generated-clean` is recorded for every
 section that moved a generated file (the registry, the help, the error codes)
 but S5, whose files the S7 battery's `make generated-clean` checked on the tree
-after it; `777be27` added no test, the existing guards shown by mutants to
+after it; `75ef3cc` added no test, the existing guards shown by mutants to
 catch its change (`S7/m07/`). S1's independent review ran 30,000 round-trip
 sets, 40,000 bracket sets against a brute-force minimum, and 12,000 near-miss
 names through the matcher without a failure over printable ASCII names, and
@@ -24253,7 +24253,7 @@ found one defect outside them, a byte that is not UTF-8 beside an escape, fixed
 before the commit. S3a streamed a 22,574,394-byte line back with 418,048 bytes
 allocated. S3b's review found the ordinary display byte-identical over 10
 record shapes under 16 settings. S3c had two reviews, every finding fixed but
-one (M07, the read-back's file taken when it reads, made at S7 as `777be27`),
+one (M07, the read-back's file taken when it reads, made at S7 as `75ef3cc`),
 its gathered tests run 100 times in `internal/app` and `internal/jobexec` and 5
 times in `internal/cli`, and the client's memory measured at width
 (`output-scale-run.sh`), measured again at S8 on the tree (the figures above).
@@ -24272,7 +24272,7 @@ packages, and the suites in 261 s). S8 is documents, each drafted by an agent
 and checked against the code by another before it was applied (S8a's review 18
 findings, S8b's 10, this chapter's 19, every one fixed, the streamed answer's
 digest check written as built and changed after, above): the runs above, twice
-on the lab build of `24991c6`, the lab removed after each with no process or
+on the lab build of `5bd9dc0`, the lab removed after each with no process or
 socket left; the client's memory measured again (`S8/scale/`); grep checks of
 every key, code, and option named against the tree; `make generated-clean`; and
 the documents' links through `tools/md-to-html`. The evidence is kept beside
@@ -24294,16 +24294,16 @@ naming a password or passcode, `New password:` among them, and judged only the
 first prompt OpenSSH asked, OpenSSH answering every later one empty. A refused
 password ended `Permission denied (password,publickey,keyboard-interactive).`
 over `system` and `attempted methods [none keyboard-interactive password]` over
-`native` (`s3-parity/messages-0.41.0.txt`). `4622da5` made native read the two
+`native` (`s3-parity/messages-0.41.0.txt`). `60648fe` made native read the two
 keys. A first rule, over the prompt's runs of letters, was reviewed and set
 aside: `Login for pin-gw1:`, a PKCS#11 PIN prompt, and `Re-enter PIN:` drew the
 password. The operator settled one function, `askpass.Field`, for both
 transports: any prompt naming `user` gets the username; `PIN:` asks for the
 PIN, the credential's password, and `pin-gw1` is a device; a change prompt
 (new, next, confirm) ends the connection with an error, except in a login,
-where the operator answers it. On S1's tree (`82896cc`) the broker was still
+where the operator answers it. On S1's tree (`e1ba586`) the broker was still
 one-use: `Password:` then `New password:` logged in with an empty new password,
-and `Username:` then `Password:` failed. On S3's (`b84a306`) a login's
+and `Username:` then `Password:` failed. On S3's (`1b5fa7d`) a login's
 `Enter new PIN:` ended it `authentication_change_requested`. The scope, settled
 with the operator: parity between the transports, OpenSSH the benchmark;
 non-interactive activities fail on odd prompts, a second ask is a refusal and
@@ -24326,7 +24326,7 @@ login's broker ends the login.
 4](DESIGN.md#4-credentials), the entries "A prompt gets the username or the
 password by what it asks for" and "In a login the operator answers").
 
-- **The methods** (`4622da5`): the keys, keyboard-interactive, and password, in
+- **The methods** (`60648fe`): the keys, keyboard-interactive, and password, in
   that order, on both transports; `ssh.keyboard-interactive-authentication` or
   `ssh.password-authentication` set false leaves its method out on both, and
   with both false a password credential without keys is `authentication_failed`
@@ -24390,7 +24390,7 @@ password by what it asks for" and "In a login the operator answers").
   answers as `command` does; `command`, `run`, `crun`, and `stream` keep the
   errors above.
 
-**The executed examples.** The lab build of the tree at `a9b6e7e` (`ex107.sh`;
+**The executed examples.** The lab build of the tree at `55d7c03` (`ex107.sh`;
 its second run, `ex107-2.out`, differs from `ex107.out` only in its start time,
 the device's port, the job IDs, and the elapsed times). The device, router01,
 is `karvi-fake-device`, started afresh for each karvi line with the prompts its
@@ -24620,23 +24620,23 @@ ask; karvi had sent it once, at `Password:`.
 **What changed.** Four commits on dev, each with its texts and CHANGELOG
 entries, then the ROADMAP's; no schema counter moved:
 
-- `4622da5`: native reads the two keys (`DialRequest`'s `NoKeyboardInteractive`
+- `60648fe`: native reads the two keys (`DialRequest`'s `NoKeyboardInteractive`
   and `NoPassword`); parity S13e and S13f.
-- `82896cc` (S1): `askpass.Field`; the broker's `user@host`; native answering
+- `e1ba586` (S1): `askpass.Field`; the broker's `user@host`; native answering
   by it; `authentication_change_requested`; the fake device's `-kbd-prompts`;
   `TestField`'s 107 rows; parity S13g and S13h.
-- `b84a306` (S3): the broker serving every request until the login is over;
+- `1b5fa7d` (S3): the broker serving every request until the login is over;
   each field once; the End hook (was Change) ending OpenSSH by SIGTERM, since
   SIGKILL left a login's echo off; the fake's rounds (`KbdPrompt.NewRound`);
   `internal/testprompts`, the rows both transports' tests run; parity S13i to
   S13k.
-- `e970e28` (S4): `TerminalOperator` and the broker's `Operator` hook; the
+- `d312248` (S4): `TerminalOperator` and the broker's `Operator` hook; the
   fake's `other`; two fixes reaching the credential prompts (Bugs fixed):
   osutil's terminal calls through `SyscallConn`, not `Fd()`, so a signal ends a
   prompt at once, and the line editor afresh after a read without a line, so a
   Ctrl-D is not kept; the login end to end over a pseudo-terminal
   (`internal/transport/systemssh/login_operator_test.go`).
-- `a9b6e7e`: the ROADMAP's "Next", the two gaps below. S5: this chapter.
+- `55d7c03`: the ROADMAP's "Next", the two gaps below. S5: this chapter.
 
 **Not taken.**
 
@@ -24688,7 +24688,7 @@ entries, then the ROADMAP's; no schema counter moved:
   lost to OpenSSH, as at the credential prompts.
 
 **Checks.** Each code section ran `go test ./...` (76 packages) and the full
-battery. `4622da5`: three of `TestProviderPasswordMethods`'s cases failing on
+battery. `60648fe`: three of `TestProviderPasswordMethods`'s cases failing on
 the old native code, S13e and S13f failing against the 0.41.0 executable; one
 review (three wording findings); the suites in 261 s. S1: `TestField`, the
 broker's rows, native, and the system transport over the host's OpenSSH and the
@@ -24718,7 +24718,7 @@ Found by reading on 2026-11-11: `daemon stop` waited `daemon.start-timeout`
 plus its own `daemon.forced-grace-seconds` for the daemon's socket to go,
 while the daemon waits for its forced jobs' records up to its start's
 forced-grace, two seconds at least, so at `1s` and `0` the client might give
-up first. On a lab build of dev `f9a86a3`, both transports, twice, it did, and
+up first. On a lab build of dev `5b7d04d`, both transports, twice, it did, and
 two more faults came with it. The daemon was still writing a job's record
 more than a second after the stop only when the job was forced as its device
 session closed: over `system` a `ProxyCommand`'s background child holding
@@ -24826,8 +24826,8 @@ may", and "A stopped or cancelled job's close does not wait").
   the exit commands are still written. The executor, the `platform`
   interface, and the session engine (`devsession`) are unchanged.
 
-**The executed examples.** Lab builds of `f9a86a3`, the tree the reproduction
-ran on, and of `de83e50`, the built tree (`ex108.sh`, from the reproduction's
+**The executed examples.** Lab builds of `5b7d04d`, the tree the reproduction
+ran on, and of `b146694`, the built tree (`ex108.sh`, from the reproduction's
 `stopwait.sh`), each run twice. The blocks are the first runs
 (`ex108-before.out`, `ex108-after.out`), cut by `trim108.sh` to cases 2, 3,
 and 5. The second runs differ in the times, and so in which socket changes
@@ -24865,7 +24865,7 @@ audit `run.end` (outcome and reason); `jsonl_records` is
 `daemon start` as soon as `daemon status` finds the socket refusing, the
 stopping daemon's listeners closed.
 
-The reproduction, on `f9a86a3`:
+The reproduction, on `5b7d04d`:
 
 ```text
 == 2. the daemon started and stopped at start-timeout 1s, forced-grace 0: system, OpenSSH's stderr held, show clock, the stop as the device takes the session's exit
@@ -24980,7 +24980,7 @@ run.end: (none)
 # it ended
 ```
 
-The built tree, `de83e50`, the same three cases:
+The built tree, `b146694`, the same three cases:
 
 ```text
 == 2. the daemon started and stopped at start-timeout 1s, forced-grace 0: system, OpenSSH's stderr held, show clock, the stop as the device takes the session's exit
@@ -25086,7 +25086,7 @@ summary: incomplete 106 ["shutdown:shutdown_forced"]
 run.end: incomplete shutdown_forced
 ```
 
-On `f9a86a3` the stops of cases 2 and 3 gave up at 1.0 s while the daemon
+On `5b7d04d` the stops of cases 2 and 3 gave up at 1.0 s while the daemon
 wrote on (its pid gone at 2.12 s and 1.98 s), and the start right after took
 the socket (in case 2 the poller's `1041 ms: the socket gone` is that start
 removing it as stale, `1066 ms` its own), which the old daemon then removed
@@ -25094,13 +25094,13 @@ with the new one's credential socket and state file: the new daemon ran with
 no file, ended by its pid. Case 2's record was lost; case 3's close took 2 s,
 and its record came within the floor. In case 5 the start, at 57 ms, bound
 the path at once and lost it at 2.06 s, and the stop still gave up at 1.0 s,
-the old daemon running to 2.06 s. On `de83e50` each stop answered `daemon stopped` once the
+the old daemon running to 2.06 s. On `b146694` each stop answered `daemon stopped` once the
 daemon had ended, at 583, 74, and 610 ms; case 5's start waited for the lock
 until the old daemon ended (586 ms) and bound the path at once; every job was
 accounted, `incomplete` 106 `shutdown:shutdown_forced` with its `run.end`, and
 no `shutdown_incomplete` was logged.
 
-The other cases, on `f9a86a3` and then `de83e50`:
+The other cases, on `5b7d04d` and then `b146694`:
 
 - 1, the control at the defaults, the stop in `show slow` over `system`:
   exit 0 at 125 and 109 ms.
@@ -25108,20 +25108,20 @@ The other cases, on `f9a86a3` and then `de83e50`:
   over `system` with the holder exit 0 at 608 and 576 ms (the kill's 0.5 s
   wait), over `native` at 74 and 70 ms.
 - 4 and 4n, the daemon started at forced-grace 10 and the stop at `1s` and
-  `0`: on `f9a86a3` exit 106 at 1.0 s, the daemon gone at 2.38 and 1.95 s,
+  `0`: on `5b7d04d` exit 106 at 1.0 s, the daemon gone at 2.38 and 1.95 s,
   the records kept (the daemon's bound being 10 s), the start's daemon left
-  without its files; on `de83e50` exit 0 at 586 and 71 ms.
-- At the end, after every later daemon's start and stop: on `f9a86a3` the
+  without its files; on `b146694` exit 0 at 586 and 71 ms.
+- At the end, after every later daemon's start and stop: on `5b7d04d` the
   jobs of cases 2 and 5 still had no final status and no `run.end`; on
-  `de83e50` all eight were `incomplete`, each with its `run.end`.
+  `b146694` all eight were `incomplete`, each with its `run.end`.
 
 S2's wait, `start-timeout` plus the wait the daemon names (2 s; 10 s in cases
 4 and 4n), is not needed here: with S3 each forced job accounts within 0.7 s,
-inside the stop's `start-timeout` of 1 s. On S2's tree, before S3 (`dad134d`,
+inside the stop's `start-timeout` of 1 s. On S2's tree, before S3 (`67d33e1`,
 `stopwait-s2b.out`), the stops of cases 2, 3, 4, and 4n answered
 `daemon stopped` at 2083, 1894, 2477, and 1948 ms with the daemon gone, where
-`f9a86a3`'s gave up at 1.0 s; case 2's record was still lost. On S1's tree
-(`7c958c4`: `ex108-s1.out`, cases 2, 3, 4, and 4n, and `ex108-s1-repeat.out`,
+`5b7d04d`'s gave up at 1.0 s; case 2's record was still lost. On S1's tree
+(`4d73157`: `ex108-s1.out`, cases 2, 3, 4, and 4n, and `ex108-s1-repeat.out`,
 case 2 six times more), its client still giving up at 1 s, case 2's start
 landed in the window, and its client failed at its 1 s, at 2.04 to 2.05 s,
 `daemon_start_failed: daemon failed to start; inspect …/daemon.log: context
@@ -25134,7 +25134,7 @@ end and reached their own. No daemon was left running unreachable.
 **What changed.** Three commits on dev, each with its texts and its CHANGELOG
 entry (Bugs fixed); no schema counter moved:
 
-- `7c958c4` (S1): `internal/daemon/lock.go` (`takeLifetimeLock`,
+- `4d73157` (S1): `internal/daemon/lock.go` (`takeLifetimeLock`,
   `LockPath`), taken first in Serve, `removeStaleSocket` under it; the
   client's `waitStopped`; `daemon_already_running`'s text; the `d.lock` row in
   FILES.md; OPERATIONS. Tests: `lock_test.go`'s seven (a start waiting for a
@@ -25142,7 +25142,7 @@ entry (Bugs fixed); no schema counter moved:
   one, the holder beginning to answer, a running daemon whose lock file was
   removed, a signal, a killed daemon's lock), and the client's
   `TestTheStopWaitEndsAtThePidsExit`.
-- `dad134d` (S2): `StopReply.Wait`; `stopDeadline`; `awaitStop`, which waits
+- `67d33e1` (S2): `StopReply.Wait`; `stopDeadline`; `awaitStop`, which waits
   for the connection handlers, a follower among them, and the jobs' records up
   to that deadline, where Serve waited for the handlers without a bound and
   then `awaitAccounting` for the records; the client's bound from the answer;
@@ -25150,7 +25150,7 @@ entry (Bugs fixed); no schema counter moved:
   Tests: `TestTheStopAnswerNamesTheDaemonsWait`,
   `TestAFollowerDoesNotLengthenTheStop`,
   `TestDaemonStopWaitsAsLongAsTheDaemonSays`.
-- `de83e50` (S3): `internal/transport/systemssh` (`stream.go`'s close,
+- `b146694` (S3): `internal/transport/systemssh` (`stream.go`'s close,
   `command_session.go`'s job end, `exec.go`'s master, `systemssh.go`) and
   `internal/transport/native/dial.go`'s close. Tests:
   `TestCloseEndsAtTheJobsEnd` (native and systemssh) and
@@ -25234,7 +25234,7 @@ battery (277 s). The evidence is kept beside the tree
 Both items were chapter 108's Left open: its S3 reviewer read that native
 exec's `Start` waits on the device with no deadline, and its S4 rerun of
 S1's commit met a start that failed while the daemon it launched went on to
-run. Each was reproduced on a lab build of dev `0a72740`. For the first the
+run. Each was reproduced on a lab build of dev `176ea52`. For the first the
 device, lin01, is `karvi-fake-device`'s Linux persona on the exec channel,
 made silent by `kill -STOP`: its connection up, the kernel still
 acknowledging, nothing answered. Over `native` an exec command waited on
@@ -25369,7 +25369,7 @@ stops answering does not hold an exec command", and [section
 
   A start succeeds only on an answer and fails only once the child has ended.
   An interrupt leaves the child, as before, which starts or fails by itself
-  (at `cee2964` an interrupt in the wait after the kill ended that wait with
+  (at `c1431eb` an interrupt in the wait after the kill ended that wait with
   the same message; Left open, below). Under `daemon.launch = "systemd"`
   nothing is launched, and `daemon serve` keeps its own bound. The three
   messages, each `daemon_start_failed` (exit 112), LOG the path of
@@ -25382,8 +25382,8 @@ stops answering does not hold an exec command", and [section
     context canceled` (before, `daemon failed to start; inspect LOG: context
     canceled`).
 
-**The executed examples.** Lab builds of `0a72740`, the tree both
-reproductions ran on, and of `cee2964`, the built tree, its runs made twice
+**The executed examples.** Lab builds of `176ea52`, the tree both
+reproductions ran on, and of `c1431eb`, the built tree, its runs made twice
 (`reruns.sh`). The blocks are the reproduction's runs and the built tree's
 first passes, cut by `trim109.sh`:
 `exstart.sh`'s outputs (`exstart.out`, `exstart-1.out`) to cases 2, 3, and
@@ -25407,7 +25407,7 @@ script sends `kill -STOP` (`Tl` is `ps`'s state of the stopped fake), then
 waits for "the open in flight": bytes queued unread at the stopped fake
 (`ss`'s Recv-Q) with the sleep's 3 s past since record 1's `ended_at`. The 52
 bytes are taken for the opening by size and time, not decrypted; case 3q's
-stack confirmed it on `0a72740`. An `ss` line is Recv-Q, Send-Q, the local
+stack confirmed it on `176ea52`. An `ss` line is Recv-Q, Send-Q, the local
 address, and the peer's; the line with local port `PORT` is the fake's end,
 the other the daemon's (the fake's port there as its number). `(exit N, T ms)`
 is a client's exit and time. Case 2's `# T ms:` lines are a poller's, in ms
@@ -25446,7 +25446,7 @@ pid, or the tries made. `# daemon serve processes` are the lab's by `pgrep`,
 every line since the run's start. A daemon found running is stopped and its
 pid's end confirmed.
 
-The reproduction, on `0a72740`:
+The reproduction, on `176ea52`:
 
 ```text
 == 2. forced stop: native, the fake stopped in the sleep, then daemon stop --force
@@ -25554,7 +25554,7 @@ connections=1 sessions=0
 channels=1
 ```
 
-The built tree, `cee2964`, the same three cases:
+The built tree, `c1431eb`, the same three cases:
 
 ```text
 == 2. forced stop: native, the fake stopped in the sleep, then daemon stop --force
@@ -25665,7 +25665,7 @@ connections=1 sessions=0
 channels=1
 ```
 
-A start beside a held lock, run 7 on `0a72740`:
+A start beside a held lock, run 7 on `176ea52`:
 
 ```text
 == run 7: the release as soon as the client exits
@@ -25684,7 +25684,7 @@ daemon stopped
 # pid 2416173 gone
 ```
 
-And on `cee2964`, with control c1:
+And on `c1431eb`, with control c1:
 
 ```text
 == run 7: the release as soon as the client exits
@@ -25717,8 +25717,8 @@ daemon stopped
 # pid 2727273 gone
 ```
 
-On `0a72740` the block shows faults 1 to 3 as listed, case 2's job the same
-before the fake was continued and after. On `cee2964` the stop answered in
+On `176ea52` the block shows faults 1 to 3 as listed, case 2's job the same
+before the fake was continued and after. On `c1431eb` the stop answered in
 577 ms with the daemon gone and record 2 kept, `shutdown_incomplete`, the
 job `incomplete` 106 `shutdown:shutdown_forced` with its `run.end`, and no
 shutdown line in the log. Case 3's record 2 ended 516 ms after the cancel,
@@ -25727,10 +25727,10 @@ record 2 is `command_timeout` after 5000 ms, counted from before the
 opening, its message saying the command had not started. In all six the
 fake's report has `channels=1`: it never took the second opening.
 
-In the start lab on `0a72740` run 7's client failed at 1015 ms, its own
+In the start lab on `176ea52` run 7's client failed at 1015 ms, its own
 count, and 60 ms later `daemon status` answered, the daemon it had launched
 (the one `daemon serve` process), the log empty (a daemon taking the lock
-logs nothing). On `cee2964` run 7's client failed at 1034 ms, once the
+logs nothing). On `c1431eb` run 7's client failed at 1034 ms, once the
 daemon it launched had been refused (`daemon still stopping`, the pid the
 holder's) and had ended; nothing answered in the second after the release,
 and no `daemon serve` was left. By the rule the client now exits after its
@@ -25738,36 +25738,36 @@ daemon, so a release at its exit can no longer land in the gap. A lock freed
 about where the daemon's count ends is the test's,
 `TestAStartWaitsByItsDaemonsClock`, its releases a second and 0 to 100 ms
 after the start begins: the start succeeds if and only if a daemon then
-answers. Control c1 started in 570 ms, as on `0a72740`.
+answers. Control c1 started in 570 ms, as on `176ea52`.
 
-The other cases, on `0a72740` and then `cee2964`:
+The other cases, on `176ea52` and then `c1431eb`:
 
 - 1, the control, no stop: `complete` 0, both records `success`, on both.
 - 5, case 3 at `native-ssh.keepalive-interval=0s`: no final status 90 s
   after the cancel, 52 bytes still unread at the fake; continued, the fake
   reported `exec: both` (`channels=2`), and record 2, `cancelled`, had run
-  90394 ms. On `cee2964` record 2 ended 514 ms after the cancel and the job
+  90394 ms. On `c1431eb` record 2 ended 514 ms after the cancel and the job
   602 ms after it; continued, the fake reported no `exec: both`
   (`channels=1`).
 - 6a, the fake stopped inside `slow` (`-slow 60s`), then the cancel: the job
   ended 59964 ms after the cancel, and 668 ms. On both the fake, continued,
   reported `signal: KILL`, sent before the connection was closed; on
-  `cee2964` the record ended 514 ms after the cancel, the 0.5 s a stopped
+  `c1431eb` the record ended 514 ms after the cancel, the 0.5 s a stopped
   command's channel has.
 - 6b, case 3 over `system`: the job ended 194 ms after the cancel, and
   74 ms; on both record 2 is `cancelled` with the notice
   `remote_command_not_stopped` (in the kept job files).
-- At the end, after every later daemon's start and stop: on `0a72740` case
-  2's job still had no final status and no `run.end`; on `cee2964` all seven
+- At the end, after every later daemon's start and stop: on `176ea52` case
+  2's job still had no final status and no `run.end`; on `c1431eb` all seven
   had both.
-- The start lab's other runs. On `0a72740`: 10 of 10 exit 112 at 1014 to
+- The start lab's other runs. On `176ea52`: 10 of 10 exit 112 at 1014 to
   1026 ms; in 4 (runs 7 to 10) the launched daemon answered 26 to 60 ms
   after the client's exit, in 6 it had been refused; a repeat of 10 gave 8,
-  at 25 to 82 ms. On `cee2964`: 10 of 10 exit 112 at 1034 to 1046 ms, each
+  at 25 to 82 ms. On `c1431eb`: 10 of 10 exit 112 at 1034 to 1046 ms, each
   daemon refused, none answering, none left. The controls: 10 of 10 exit 0
   on both, at 566 to 603 ms and 567 to 635 ms.
 
-The second passes on `cee2964` (`exstart-2.out`, `startlab-2.out`) differ in
+The second passes on `c1431eb` (`exstart-2.out`, `startlab-2.out`) differ in
 the times, the job IDs, the pids and request IDs, the ports, the key, the
 order and Send-Q of the `ss` lines, and the start lab's counts of tries. The
 forced stop took 621 ms against 577; each given-up record's run is within 7 ms
@@ -25776,7 +25776,7 @@ each job's end as the script saw it, from record 1's `ended_at`, is within 111
 ms. The start lab's ten runs failed at 1036 to 1040 ms, none answering, and
 its ten controls started at 565 to 578 ms.
 
-The unit reproductions on `0a72740`, scratch tests by `go test -overlay`. A
+The unit reproductions on `176ea52`, scratch tests by `go test -overlay`. A
 fake `ExecConn` whose `Start` blocks until its `Close` (case 7): `Execute`
 had not returned at 5 s in 10 of 10 runs, 5 with the context cancelled at
 100 ms and 5 with a command timeout of 200 ms, the session's `Close` waiting
@@ -25784,11 +25784,11 @@ behind it. A start with the lock released as `daemon start` returned: exit
 112, then the launched daemon answering 7 to 137 ms after the release, in 20
 of 20; a control releasing 500 ms into the client's wait started in 20 of
 20. The new tests fail on the commit before each section, its file, and the
-    constants the tests name, laid under them by `-overlay`. On `0a72740`
+    constants the tests name, laid under them by `-overlay`. On `176ea52`
     (`S1/old`) every new test and case fails but the control `timeout, the
     channel closed late`, and so does the changed
     `TestExecTimeoutStopsTheCommand`; `native`'s changed
-    `TestExecTimeoutKillsTheCommand` passes there. On `c6b206e` (`S2/old`)
+    `TestExecTimeoutKillsTheCommand` passes there. On `ae1c15d` (`S2/old`)
     every one fails but the control `freed in time`.
 
 **What changed.** Two commits on dev, each with its texts and its CHANGELOG
@@ -25796,7 +25796,7 @@ entry (Bugs fixed). No schema counter moved and no error code was added:
 `daemon_start_failed`'s registry text changed, and `command_timeout` and
 `output_limit_exceeded` have the new message endings.
 
-- `c6b206e` (S1): `internal/devsession/exec.go` (`execEndGrace`,
+- `ae1c15d` (S1): `internal/devsession/exec.go` (`execEndGrace`,
   `execCutGrace`, `end`, `unstarted`, `gaveUp`; `givenUp` now takes what
   `end` returned), and `internal/fakedevice/linux.go`. Tests, `devsession`:
   `TestExecStartIsBounded` (four cases) and `TestExecGivenUpOnASilentDevice`
@@ -25807,7 +25807,7 @@ entry (Bugs fixed). No schema counter moved and no error code was added:
   `TestExecStartOnASilentDevice`; and `TestExecTimeoutKillsTheCommand` now
   asserting nothing left running. DESIGN's entry, TIMEOUTS.md (the
   silent peer, the fixed waits), COMMAND-SESSION.md, OPERATIONS.md.
-- `cee2964` (S2): `internal/cli/daemon_command.go` (`awaitDaemon`,
+- `c1431eb` (S2): `internal/cli/daemon_command.go` (`awaitDaemon`,
   `startBackstop`; the child no longer released). Tests, the new
   `daemon_start_test.go`: `TestAStartWaitsByItsDaemonsClock` (freed in time,
   never freed, freed at the bound),
@@ -25828,7 +25828,7 @@ S3 is this chapter.
   or the device's); the connection closed at the context's end with no wait,
   as first agreed (a scratch probe, its output not kept, with a cancel landing
   in the opening on a live fake left the command running with no `KILL` in 22
-  and 32 of 300 runs, none on `0a72740`); 2 s at the context's end (a stopping
+  and 32 of 300 runs, none on `176ea52`); 2 s at the context's end (a stopping
   daemon gives its jobs' records 2 s at the least; the review found a held
   stop waiting the 2 s at a cancel); a key for the 2 s (fixed, as
   `shellEndGrace`); waiting for a given-up start's return (x/crypto can hold
@@ -25895,7 +25895,7 @@ the wait after the kill ending at an interrupt, a child that ended as the
 backstop came not reported killed, the registry text's interrupt, and three
 in the tests (the hanging helper's leaked scratch root, "waited for" read in
 `/proc`, a failing test leaving no daemon). Then the full battery on
-`cee2964` (273 s). S3 is this chapter: the runs above, twice on the built
+`c1431eb` (273 s). S3 is this chapter: the runs above, twice on the built
 tree, each script's exit 0, each lab removed with no daemon, socket, or
 holder left; two independent reviews of the chapter, one against the code
 and one against the evidence (17 and 18 findings, every one checked and
@@ -25950,7 +25950,7 @@ operator's identities is no longer used.
   under Bugs fixed.
 - Publish without stopping if no step fails.
 
-**Before the number.** `dev` at `645588c`, pushed, the tree clean; `/tmp`
+**Before the number.** `dev` at `ff403ee`, pushed, the tree clean; `/tmp`
 4.5 GB free, `/` 22 GB, `/dev/shm` 4.9 GB; 192.0.2.1 routed into `dummy0`;
 no karvi process, no lab folder, and no `/etc/karvi`, `/opt/karvi`,
 `~/.config/karvi`, or `~/.local/share/karvi`; the bridge probe reached every
@@ -25968,7 +25968,7 @@ release waited for the operator, by `go get`, `go mod tidy`, and `go mod
 vendor`, with no change to karvi's code: vet, `go test ./...` (76 packages
 with tests), and the battery on a lab copy passed (the nineteen suites, 278
 s). x/term's sources did not change. Once the operator had run `bump-go.sh`,
-the CHANGELOG took Go 1.27.4's entry (`623fe17`). `govulncheck` on the tree,
+the CHANGELOG took Go 1.27.4's entry (`f3e2cfd`). `govulncheck` on the tree,
 at the old modules and Go 1.27.3, then at the new modules and Go 1.27.4:
 
 ```text
@@ -26000,7 +26000,7 @@ transport and said DSA's removal touched nothing, karvi refusing `ssh-dss`
 already. A second reader, independent of the first and given the commit,
 the vendored diff, and karvi's code, then read the entry against them. The
 project's rule is such a reading before a section's commit; this one came
-after it. The commit was not pushed, and was amended (`ed2a523`). The
+after it. The commit was not pushed, and was amended (`e57eb67`). The
 reading found two changes the move makes, one fault older than the move,
 and two errors of wording, each checked in the code:
 
@@ -26046,7 +26046,7 @@ RSA key, wrapped as noteSigner, server without ssh-rsa (SHA-1): ssh: handshake f
 
 The reset's line shows where the reason still is: the client's `Wait`
 returns it at v0.59.0 as before. The three points are the
-[ROADMAP](../ROADMAP.md#next)'s Next (`eb36e02`): an RSA key over `native`
+[ROADMAP](../ROADMAP.md#next)'s Next (`62c4f7a`): an RSA key over `native`
 signs with SHA-2, why a connection ended, and a reason of its own for a DSA
 key.
 
@@ -26082,7 +26082,7 @@ connection's end or the RSA key's algorithms: each is a change to the
 `native` transport with its own tests and review, and the RSA key's signing
 is no change of this release. To file the modules' and Go's entries under
 Other notes: that heading is for what reaches no site, and both change the
-shipped bytes. To run the baseline again after `eb36e02`: the commit changes
+shipped bytes. To run the baseline again after `62c4f7a`: the commit changes
 the ROADMAP alone, and the release verifier ran once more on the release's
 own tree, in the evidence.
 
@@ -26148,30 +26148,30 @@ border_options_conflict: --border and --noborder are mutually exclusive
 check at 14:12 on 2026-11-12 (UTC; 07:44 to 09:12, EST):
 
 - 12:44, the pre-checks; `latest.sh` four behind, the stop; the mirror
-  fetched to `645588c`.
+  fetched to `ff403ee`.
 - To 12:58:24, the modules: the move, vet, the tests, `govulncheck`, the
   battery (12:51:19 to 12:58:14), and the commit, `8297949`.
 - 13:01 to 13:11:45, the second reading and its findings, checked; the
-  commit amended, `ed2a523`.
+  commit amended, `e57eb67`.
 - 13:24:40, after the operator's `bump-go.sh`, `govulncheck` clean; 13:25:03,
-  `623fe17`.
-- 13:25:21 to 13:39:23, the baseline on a clean clone of `623fe17`:
+  `f3e2cfd`.
+- 13:25:21 to 13:39:23, the baseline on a clean clone of `f3e2cfd`:
   `latest.sh`, gofmt, make, and the release verifier with its nineteen
   suites, the package, and its container test, exit 0 each; no daemon left.
   1/3 and the notes drafted meanwhile; at 13:33, on the operator's word,
-  `eb36e02`.
+  `62c4f7a`.
 - 13:39:37 to 13:40:10, the release-identity build, the compatibility
   example, and 1/3: the 0.41.0 daemon drained idle, refusing busy;
-  `e80a202`.
+  `fa8d21f`.
 - 13:40:16 to 13:45:29, the core evidence: 1,560 named tests across 98
   packages, vet 0, both socket lengths exit 0.
-- 13:46:45, the documents: `c3fb922` (2/3).
+- 13:46:45, the documents: `e1f665d` (2/3).
 - 13:46:51 to 13:59:44, the remaining evidence: the numbers' check, the
   shipped checks exit 0, the release verifier exit 0 with the nineteen
   suites, the package, and its container test, the checksums unchanged by
   its rebuild; the replay skipped.
-- 14:00, 3/3, the tag, `main`: `a966092`, `karvi-v0.42.0`, `main`
-  fast-forwarded from `4822964`.
+- 14:00, 3/3, the tag, `main`: `c872ae9`, `karvi-v0.42.0`, `main`
+  fast-forwarded from `152728a`.
 - 14:00:14 to 14:08:07, the artifacts: the bundle reproducible byte for byte
   and verified from its own archive; the package reproducible and checked
   against the extraction; 40,572,959 and 6,871,102 bytes.
@@ -26180,7 +26180,7 @@ check at 14:12 on 2026-11-12 (UTC; 07:44 to 09:12, EST):
   `karvi-audit --help` exit 0; 22 files under `/usr/share/karvi`. The notes'
   check on the release's build; the mirror fetched to the tag.
 - 14:10:57 to 14:12, the push, the site, the GitHub release: `dev`, `main`,
-  and the tag pushed; `pages.sh` pushed the release's site (`7f65859`);
+  and the tag pushed; `pages.sh` pushed the release's site (`500886e`);
   release `karvi-v0.42.0` with the five assets, marked latest, its body the
   notes file; the assets downloaded back match the local bytes, and
   `releases/latest` redirects to the tag. At the check Pages was still
@@ -26372,7 +26372,7 @@ servers, one RSA key, the `--debug` line read for the algorithm:
 On the commit before, the second and third fail `authentication_failed` and
 the others log in and find no line.
 
-**What changed.** One commit on dev, `7afea23`, with its texts (the
+**What changed.** One commit on dev, `4f91fbe`, with its texts (the
 CHANGELOG's entry under Bugs fixed, DESIGN section 4, `docs/SSH-TROUBLE.md`'s
 `--debug` paragraph), the ROADMAP's item removed, and the `system` item
 added to its Next: `noteSigner` and
@@ -26415,7 +26415,7 @@ two findings, both applied (a fifth case, `rsa-sha2-256` ahead of `ssh-rsa`,
 which a mutant order had passed; the wording of what x/crypto does for a
 plain signer); the full battery on the tree with the change, taken before
 the ROADMAP's `system` item was written (build, vet, `make generated-clean`,
-`go test` 76 packages, the suites 273 s); `rsa.sh` on a clone of `7afea23`,
+`go test` 76 packages, the suites 273 s); `rsa.sh` on a clone of `4f91fbe`,
 its last line the host after: no lab folder, no `sshd`, no listener. Then
 one independent reading of this chapter against the code and the evidence,
 seven findings, each checked and applied; it ran the new test on the commit
@@ -26502,7 +26502,7 @@ warning: operator_key_skipped: operator key $LAB/dsa_openssh_locked skipped: not
 warning: operator_key_skipped: operator key $LAB/dsa_pkcs8_plain skipped: not a private key karvi reads
 warning: operator_key_skipped: operator key $LAB/dsa_pkcs8_locked skipped: not a private key karvi reads
 warning: operator_key_skipped: operator key $LAB/dsa_params_first skipped: not a private key karvi reads
-== karvi 0.42.0, the tree's build (0a7f2ba)
+== karvi 0.42.0, the tree's build (2874ea8)
 warning: operator_key_skipped: operator key $LAB/dsa_legacy_plain skipped: a DSA key, no longer used
 warning: operator_key_skipped: operator key $LAB/dsa_legacy_locked skipped: a DSA key, no longer used
 warning: operator_key_skipped: operator key $LAB/dsa_openssh_plain skipped: a DSA key, no longer used
@@ -26519,7 +26519,7 @@ are no DSA key: two with the type's name outside a key file's own places, an
 OpenSSH header that ends before its key, and an X25519 PKCS#8 key. The
 operator-keys test has a DSA file among its ten.
 
-**What changed.** One commit on dev, `0a7f2ba`, with its texts (the
+**What changed.** One commit on dev, `2874ea8`, with its texts (the
 CHANGELOG's entry under Bugs fixed, DESIGN section 4,
 `docs/OPERATIONS.md`, the code's description and the generated
 `docs/ERROR-CODES.md`, `ssh.identities`'s description and the generated
@@ -26565,7 +26565,7 @@ with them (build, vet, `make generated-clean`, `go test` 76 packages, the
 suites 290 s); DESIGN section 6's entry and the ROADMAP's PKCS#8 item were
 written after its copy, and `make generated-clean` and the links through
 `tools/md-to-html` run again with them, their output not kept; `dsa.sh` on
-`0a7f2ba`, its last line the host after; one independent reading of this
+`2874ea8`, its last line the host after; one independent reading of this
 chapter against the code and the evidence, seven findings, each applied.
 
 The evidence is kept beside the tree
@@ -26684,7 +26684,7 @@ line and two scratch files laid over it by `go test -overlay`, one of the
 files in the vendored x/crypto, so that it can send SSH_MSG_DISCONNECT,
 reason 11, `idle timeout`. The tree has no test of a real disconnect: this
 is that test, run once on the tree as built (`disconnect-run/output.txt`)
-beside its run on `c39c761` (`before`, `rerun-c39c761/now.txt`). Each line
+beside its run on `f862c39` (`before`, `rerun-f862c39/now.txt`). Each line
 is the result's `retryable` and its error; one `before` line where the
 three ends read alike, one `after` line likewise:
 
@@ -26788,28 +26788,28 @@ ways.
 
 The wait. The fake's `exit` ends the shell and leaves the connection up, so
 a command that is `exit` waits the whole bound and then reads as before.
-Three runs on `c39c761` and three under the reading's prototype (overlay
+Three runs on `f862c39` and three under the reading's prototype (overlay
 copies of `dial.go` and `exec.go`), whose wait is the same 500 ms
-(`rerun-c39c761/live-*.txt`):
+(`rerun-f862c39/live-*.txt`):
 
 ```text
-c39c761    took 0s to 1ms   command_session_lost: the device session ended
+f862c39    took 0s to 1ms   command_session_lost: the device session ended
 prototype  took 501ms       command_session_lost: the device session ended
 ```
 
 The session's `Close` after it took 0s in all six. The command's wait was
 not timed again on the tree as built, whose bound is the same `endWait`. The
-suites ran twice each way, alternated: 286 and 291 s on `c39c761`, 282 and
+suites ran twice each way, alternated: 286 and 291 s on `f862c39`, 282 and
 281 s under the prototype (`measure-2026-11-12/`).
 
 The wait is one per connection. The session reads its stream throughout, so
 a shell the device ends while the session is idle meets the wait then, and
 what fails later does not wait again. The review's probe of that case, on
-`c39c761`'s `dial.go` and `exec.go` laid over the work and on the work as it
+`f862c39`'s `dial.go` and `exec.go` laid over the work and on the work as it
 was at the review (`review/closing/`), and the same probe on the tree as
 built (`disconnect-run/output-closing.txt`):
 
-| The shell ended 1 s before | `c39c761` | at the review | as built |
+| The shell ended 1 s before | `f862c39` | at the review | as built |
 |---|---|---|---|
 | the next command | 0s | 501ms | 0s |
 | a `Close` in its place | 0s | 501ms | 0s |
@@ -26821,7 +26821,7 @@ x/crypto's `Wait` returned after the shell's `EOF` in 48 to 77 of 150 ends
 per way, at most 4.6 ms later on an idle host (`scout/output-gap.txt`).
 
 A close that reads as a reset. Ten runs of the scratch test under the
-prototype, the fake closing (`rerun-c39c761/close-x10.txt`):
+prototype, the fake closing (`rerun-f862c39/close-x10.txt`):
 
 | The fake closes | reads reset | reads closed |
 |---|---|---|
@@ -26852,7 +26852,7 @@ A disconnect's message is the device's text, up to a packet of it. Under the
 prototype, before the cut, a message of 5025 bytes holding two escape
 sequences and a newline came through x/crypto's quoting with no raw ESC byte
 and no raw newline, as `\x1b[31mbye\x1b[0m\nsecond line …`
-(`rerun-c39c761/msg-proto.txt`). On the tree as built the same message,
+(`rerun-f862c39/msg-proto.txt`). On the tree as built the same message,
 by the same overlay, gives an error of 2095 bytes: the 44 of
 `command_session_lost: the connection ended: `, 2048 of x/crypto's text,
 and `...` (`disconnect-run/output-msg.txt`).
@@ -26862,7 +26862,7 @@ closes the connection with the shell, a command that is `exit` read `the
 device session ended`; it now reads `the connection ended: closed by the
 device`, or the device's disconnect message where it sends one.
 
-**What changed.** One commit on dev, `0cadf99`, with its texts: the
+**What changed.** One commit on dev, `ff40505`, with its texts: the
 CHANGELOG's three entries under Bugs fixed and one under Other notes,
 `docs/COMMAND-SESSION.md`, the code's description and the generated
 `docs/ERROR-CODES.md`, `docs/TIMEOUTS.md`'s row for the fake, and the
@@ -26942,17 +26942,17 @@ the shell's end, and the wait not made once. The new test fails under each
 the tree with the change and those fixes (build, vet, `make
 generated-clean`, `go test` 76 packages, the suites 283 s, S38 among them),
 the host clean after. The disconnect run, the long message, and the probe's
-rerun, each by overlay after the battery, on the working tree `0cadf99` was
+rerun, each by overlay after the battery, on the working tree `ff40505` was
 then committed from. Then one independent reading of this chapter against
 the code and the evidence, 23 findings, each applied; it ran the commit's
-tests on `0cadf99`, laid the block out again with `compare.sh`, and compared
+tests on `ff40505`, laid the block out again with `compare.sh`, and compared
 the two later mutants and the disconnect run's fake with the tree's files.
 The points it left open were then run: the two ends over `system`, and the
 two bounds.
 
 The evidence is kept beside the tree
 (`release-design-evidence/session-lost-2026-11/`: the reading and its
-scratch files, the decisions, the reruns on `c39c761`, the suites' times,
+scratch files, the decisions, the reruns on `f862c39`, the suites' times,
 the build's runs, the review's report and outputs, the battery, the
 disconnect run with the script that lays out its block, the reading of this
 chapter, and this chapter as applied).
@@ -27054,7 +27054,7 @@ warning: operator_key_skipped: operator key $LAB/p12_dump_cert_and_key skipped: 
 warning: operator_key_skipped: operator key $LAB/params_then_locked skipped: not a private key karvi reads
 warning: operator_key_skipped: operator key $LAB/damaged_line_removed skipped: not a private key karvi reads
 warning: operator_key_skipped: operator key $LAB/ossl_ec_params_first skipped: not a private key karvi reads
-== karvi 0.42.0, the tree's build (a939b8f)
+== karvi 0.42.0, the tree's build (e51ed66)
 warning: operator_key_skipped: operator key $LAB/ossl_rsa_locked skipped: protected by a passphrase
 warning: operator_key_skipped: operator key $LAB/ossl_ecdsa_locked skipped: protected by a passphrase
 warning: operator_key_skipped: operator key $LAB/ossl_ed25519_locked skipped: protected by a passphrase
@@ -27093,7 +27093,7 @@ type, a type that ends as it, and the type in small letters, and for a
 block of another type with the words in a header. With a DSA key after it,
 it wants DSA's.
 
-**What changed.** One commit on dev, `a939b8f`, with its texts (the
+**What changed.** One commit on dev, `e51ed66`, with its texts (the
 CHANGELOG's entry under Bugs fixed and the last sentence of the DSA entry
 ahead of it, DESIGN section 4), the ROADMAP's item removed, its Next left
 with none chosen, and the item for a block ahead of the key added last in
@@ -27153,7 +27153,7 @@ judge as it was, on the two that want the passphrase's reason; the tests;
 one independent review of the uncommitted change, with 30 overlay mutants
 and a control and 400,052 inputs, 52 seed files and 400,000 mutated from
 them (no panic; each of the 21,296 files x/crypto reads gave its
-fingerprint; the 67,311 judged otherwise than by `d5de0f1` each went from
+fingerprint; the 67,311 judged otherwise than by `29703e0` each went from
 `not a private key karvi reads` to `protected by a passphrase`, the first
 block `ENCRYPTED PRIVATE KEY`). It found no defect in `Inspect`. Its seven
 findings (`review.md`):
@@ -27184,12 +27184,12 @@ battery on a copy of the tree with the change and the review's fixes
 280 s), the host clean after. The two cases and the ROADMAP's Later item
 were written after its copy; with them `go test` on the whole tree and
 `make generated-clean` ran again before the commit, their output not
-kept. `pkcs8.sh` on `a939b8f`, its last line the host after. One
+kept. `pkcs8.sh` on `e51ed66`, its last line the host after. One
 independent reading of this chapter against the code and the evidence,
 nine findings, each applied.
 
 The evidence is kept beside the tree
 (`release-design-evidence/pkcs8-passphrase-2026-11/`: the reading, the
-decisions, `pkcs8.sh` with `pkcs8.out` and `pkcs8-a939b8f.out`, the key
+decisions, `pkcs8.sh` with `pkcs8.out` and `pkcs8-e51ed66.out`, the key
 files and how each was made, the review with its report, mutants, and
 outputs, the battery, and this chapter as applied).

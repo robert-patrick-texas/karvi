@@ -126,7 +126,7 @@ The release source passed, with Go 1.27.4:
   `scripts/check-deb.sh` against it.
 
 The release verifier had first passed on a clean clone of `dev` at
-`623fe17` before the number was assigned (the maintainer's release tools
+`f3e2cfd` before the number was assigned (the maintainer's release tools
 run it there, since a clone has no shipped bytes to check; the logs are kept
 with the maintainer's release evidence). The must-not-appear checks of the
 suites ran enforced throughout.
