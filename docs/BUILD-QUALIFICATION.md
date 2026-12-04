@@ -67,7 +67,8 @@ smoke suites use `absent PATTERN FILE` (`scripts/lib/lab.sh`) or
   (`release-tools/artifacts.sh` refuses otherwise): the bundle is packaged
   from the tree as it stands.
 - `bin/` MUST hold exactly the files and links that `make build tools-build`
-  writes (`release-tools/artifacts.sh` refuses otherwise): it ships whole.
+  writes, the list `make bin-list` prints (`release-tools/artifacts.sh`
+  refuses otherwise): it ships whole.
 - The published Debian package MUST be built from the bundle's extraction
   after its `verify-bundle.sh` passes, twice to the same bytes, and pass
   `scripts/check-deb.sh` against that extraction; `release-tools/artifacts.sh`

@@ -13,8 +13,9 @@
 # the paths it refuses); and over the tree, no `daemon stop` whose status is
 # ignored outside lab.sh and none in a cleanup, no daemon pid read but
 # through daemon_pid, no copy of absent, no must-not-appear line that cannot
-# stop its script, no recursive rm with a bare variable in its path, and no
-# build, fake start, newest-job lookup, or place key but through lab.sh.
+# stop its script, no recursive rm with a bare variable in its path, no
+# list of the commands that differs from the Makefile's CMDS, and no build,
+# fake start, newest-job lookup, or place key but through lab.sh.
 set -eu
 ROOT=$(CDPATH='' cd -- "$(dirname -- "$0")/../.." && pwd)
 . "$ROOT/scripts/lib/exit.sh"
@@ -359,6 +360,34 @@ unguarded_rm() {
 # quotes, the pid $$, and git rm -r.
 unguarded=$(cd "$ROOT" && for f in $SHELLS Makefile packaging/debian/rules; do unguarded_rm "$f"; done)
 check "no recursive rm with a bare variable" "" "$unguarded"
+
+# Over the tree: the Makefile writes the commands once, as CMDS. Three files
+# still name them all as bin/NAME-linux-amd64: verify-shipped.sh, install.sh,
+# and debian/rules. install.sh names them again in its "for name in" line.
+# Each of these four lists holds the commands of CMDS, no more and no fewer.
+# Unseen: a command that one line of verify-shipped.sh lacks while another
+# line names it, and a name written in another form.
+cmds=$(sed -n 's/^CMDS := //p' "$ROOT/Makefile" || :)
+# cmds_differ LIST NAMES: "LIST lacks NAME" for each command of CMDS that
+# NAMES lacks, and "LIST names NAME, not in CMDS" for each that CMDS lacks.
+cmds_differ() {
+  for cm_name in $cmds; do
+    case " $2 " in *" $cm_name "*) ;; *) echo "$1 lacks $cm_name" ;; esac
+  done
+  for cm_name in $2; do
+    case " $cmds " in *" $cm_name "*) ;; *) echo "$1 names $cm_name, not in CMDS" ;; esac
+  done
+}
+# bin_names FILE: the commands FILE names as bin/NAME-linux-amd64.
+bin_names() { grep -o 'bin/[a-z][-a-z0-9]*-linux-amd64' "$ROOT/$1" | sed 's|^bin/||; s|-linux-amd64$||' | sort -u | tr '\n' ' '; }
+lists=$(
+  if [ -z "$cmds" ]; then echo "Makefile: no CMDS := line"; exit; fi
+  for f in scripts/verify-shipped.sh scripts/install.sh packaging/debian/rules; do
+    if [ -r "$ROOT/$f" ]; then cmds_differ "$f" "$(bin_names "$f")"; else echo "$f: cannot read"; fi
+  done
+  cmds_differ "scripts/install.sh, its for name in line" "$(sed -n 's/^for name in \(.*\); do$/\1/p' "$ROOT/scripts/install.sh")"
+)
+check "each list of the commands as the Makefile's CMDS" "" "$lists"
 
 # Over the tree: the suites and labs build through lab_build, start the fake
 # through fake_start, find their newest job through newest_job, and name a

@@ -10,11 +10,30 @@ HTMLDIR ?= ../html
 GOOS ?= linux
 GOARCH ?= amd64
 
+# What bin/ holds, written once. Each command has an executable named for
+# the platform, and a link to it by the command's name. Each tool is one
+# file, which CHECKSUMS.sha256 does not list. The targets below read these
+# lists. The release's bin/ check, scripts/build-deb.sh, and
+# scripts/check-deb.sh read them through bin-list. Three files keep their
+# own list of the commands, and scripts/lib/lab-test.sh checks each
+# against CMDS: verify-shipped.sh, install.sh, and debian/rules.
+CMDS := karvi karvi-askpass karvi-prune karvi-audit
+TOOLS := secret-scan
+EXES := $(foreach c,$(CMDS),bin/$(c)-$(GOOS)-$(GOARCH))
+
+# A line break: the value between define and endef, less the last newline.
+# A foreach in a recipe ends each command with it, so that make runs, and
+# prints, one command a line.
+define newline
+
+
+endef
+
 MODULE := github.com/robert-patrick-texas/karvi
 LDFLAGS := -s -w \
 	-X $(MODULE)/internal/buildinfo.Commit=$(COMMIT)
 
-.PHONY: all fmt generate generated-clean deps vendor test vet build checksums html deb tools-build clean
+.PHONY: all fmt generate generated-clean deps vendor test vet build checksums html deb tools-build bin-list clean
 
 all: generate test vet build
 
@@ -72,31 +91,26 @@ vet:
 # names, and scripts/lib/suites.sh's run_suites runs them all.
 build:
 	mkdir -p bin
-	CGO_ENABLED=0 GOOS=$(GOOS) GOARCH=$(GOARCH) $(GO) build -buildvcs=false -trimpath -ldflags '$(LDFLAGS)' -o bin/karvi-$(GOOS)-$(GOARCH) ./cmd/karvi
-	CGO_ENABLED=0 GOOS=$(GOOS) GOARCH=$(GOARCH) $(GO) build -buildvcs=false -trimpath -ldflags '$(LDFLAGS)' -o bin/karvi-askpass-$(GOOS)-$(GOARCH) ./cmd/karvi-askpass
-	CGO_ENABLED=0 GOOS=$(GOOS) GOARCH=$(GOARCH) $(GO) build -buildvcs=false -trimpath -ldflags '$(LDFLAGS)' -o bin/karvi-prune-$(GOOS)-$(GOARCH) ./cmd/karvi-prune
-	CGO_ENABLED=0 GOOS=$(GOOS) GOARCH=$(GOARCH) $(GO) build -buildvcs=false -trimpath -ldflags '$(LDFLAGS)' -o bin/karvi-audit-$(GOOS)-$(GOARCH) ./cmd/karvi-audit
-	ln -sfn karvi-$(GOOS)-$(GOARCH) bin/karvi
-	ln -sfn karvi-askpass-$(GOOS)-$(GOARCH) bin/karvi-askpass
-	ln -sfn karvi-prune-$(GOOS)-$(GOARCH) bin/karvi-prune
-	ln -sfn karvi-audit-$(GOOS)-$(GOARCH) bin/karvi-audit
+	$(foreach c,$(CMDS),CGO_ENABLED=0 GOOS=$(GOOS) GOARCH=$(GOARCH) $(GO) build -buildvcs=false -trimpath -ldflags '$(LDFLAGS)' -o bin/$(c)-$(GOOS)-$(GOARCH) ./cmd/$(c)$(newline))
+	$(foreach c,$(CMDS),ln -sfn $(c)-$(GOOS)-$(GOARCH) bin/$(c)$(newline))
 
 checksums:
-	@test -x bin/karvi-$(GOOS)-$(GOARCH)
-	@test -x bin/karvi-askpass-$(GOOS)-$(GOARCH)
-	@test -x bin/karvi-prune-$(GOOS)-$(GOARCH)
-	@test -x bin/karvi-audit-$(GOOS)-$(GOARCH)
-	sha256sum bin/karvi-$(GOOS)-$(GOARCH) \
-		bin/karvi-askpass-$(GOOS)-$(GOARCH) \
-		bin/karvi-prune-$(GOOS)-$(GOARCH) \
-		bin/karvi-audit-$(GOOS)-$(GOARCH) > CHECKSUMS.sha256
+	@$(foreach f,$(EXES),test -x $(f)$(newline))
+	sha256sum $(EXES) > CHECKSUMS.sha256
 
 # The scan the canary suite and device-qualification.sh run,
 # bin/secret-scan, which CHECKSUMS.sha256 does not list.
 tools-build:
 	mkdir -p bin
-	CGO_ENABLED=0 GOTOOLCHAIN=local $(GO) build -buildvcs=false -trimpath -o bin/secret-scan ./tools/secret-scan
+	$(foreach t,$(TOOLS),CGO_ENABLED=0 GOTOOLCHAIN=local $(GO) build -buildvcs=false -trimpath -o bin/$(t) ./tools/$(t)$(newline))
+
+# What bin/ holds after make build tools-build, one entry a line: "f
+# bin/NAME" for a file, "l bin/NAME -> TARGET" for a link. Run it as make
+# -s --no-print-directory bin-list, so that make prints nothing else.
+bin-list:
+	@printf 'f %s\n' $(EXES) $(foreach t,$(TOOLS),bin/$(t))
+	@printf 'l %s\n' $(foreach c,$(CMDS),'bin/$(c) -> $(c)-$(GOOS)-$(GOARCH)')
 
 clean:
-	rm -f bin/karvi bin/karvi-askpass bin/karvi-prune bin/karvi-audit
-	rm -f bin/karvi-$(GOOS)-$(GOARCH) bin/karvi-askpass-$(GOOS)-$(GOARCH) bin/karvi-prune-$(GOOS)-$(GOARCH) bin/karvi-audit-$(GOOS)-$(GOARCH)
+	rm -f $(foreach c,$(CMDS),bin/$(c))
+	rm -f $(EXES)

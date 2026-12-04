@@ -4,7 +4,8 @@
 # (docs/EXAMPLES.md chapter 43). The release verifier runs it on the package
 # of the tree it verifies, and the release's artifact step on the package of
 # the bundle:
-#   - the four executables are TREE's bin/ bytes;
+#   - the executables are TREE's bin/ bytes, one for each command TREE's
+#     `make bin-list` names;
 #   - every document and example configuration packaging/debian/rules
 #     installs is in the package under its own name, the same bytes, so none
 #     was gzipped or left out;
@@ -23,6 +24,7 @@ PKG=$1
 TREE=$(CDPATH='' cd -- "$2" && pwd)
 command -v dpkg-deb >/dev/null 2>&1 || { echo "check-deb: dpkg-deb not found (the dpkg-dev package)" >&2; exit 2; }
 command -v lintian >/dev/null 2>&1 || { echo "check-deb: lintian not found (the lintian package)" >&2; exit 2; }
+command -v make >/dev/null 2>&1 || { echo "check-deb: make not found (the make package)" >&2; exit 2; }
 
 cd_failed=0
 fail() { echo "check-deb: $*" >&2; cd_failed=1; }
@@ -34,7 +36,14 @@ R=$cd_work/root
 dpkg-deb -x "$PKG" "$R"
 DOC=$R/usr/share/doc/karvi
 
-for cd_exe in karvi karvi-askpass karvi-prune karvi-audit; do
+# The commands are the links make bin-list names, "l bin/NAME -> TARGET".
+# The name alone is read: the package carries the linux-amd64 executables,
+# whatever GOOS and GOARCH the environment sets.
+make -s --no-print-directory -C "$TREE" bin-list >"$cd_work/bin-list" ||
+  { echo "check-deb: make bin-list failed in $TREE" >&2; exit 2; }
+cd_cmds=$(sed -n 's|^l bin/\([^ ]*\) -> .*|\1|p' "$cd_work/bin-list")
+[ -n "$cd_cmds" ] || fail "make bin-list in $TREE names no command"
+for cd_exe in $cd_cmds; do
   cmp -s "$TREE/bin/$cd_exe-linux-amd64" "$R/usr/bin/$cd_exe" ||
     fail "usr/bin/$cd_exe is not $TREE/bin/$cd_exe-linux-amd64"
 done

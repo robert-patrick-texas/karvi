@@ -144,6 +144,15 @@ they were published in.
   tree as clean, and the bundle would have carried the entry. `bin/` ships
   whole, so it must hold exactly the files and links that
   `make build tools-build` writes. BUILD-QUALIFICATION states both rules.
+- **What `bin/` holds is written once.** The Makefile lists the commands and
+  the tools once, and `build`, `checksums`, `tools-build`, and `clean` read
+  the list. They run the same commands as before, and a build gives the same
+  bytes. A new target, `make bin-list`, prints what `bin/` holds after
+  `make build tools-build`. The release's `bin/` check, `build-deb.sh`, and
+  `check-deb.sh` read it, so `check-deb.sh` fails a package that lacks a
+  command the Makefile builds. `verify-shipped.sh`, `install.sh`, and
+  `debian/rules` keep their own lists of the commands;
+  `scripts/lib/lab-test.sh` fails when one differs from the Makefile's.
 
 ## 0.42.0 - 2026-11-12
 

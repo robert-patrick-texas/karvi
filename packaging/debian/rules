@@ -19,6 +19,8 @@ override_dh_compress:
 	dh_compress -X.md -X.toml
 
 override_dh_auto_install:
+	# One install for each command the Makefile's bin-list names;
+	# scripts/check-deb.sh fails a package that lacks one.
 	install -D -m 0755 bin/karvi-linux-amd64 debian/karvi/usr/bin/karvi
 	# The three helpers beside karvi: karvi finds karvi-askpass beside its
 	# own executable, and an operator runs karvi-prune and karvi-audit by

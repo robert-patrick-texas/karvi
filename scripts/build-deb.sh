@@ -34,7 +34,13 @@ case $bd_heading in
   *) die "CHANGELOG.md's first heading is \"$bd_heading\"; a package needs \"## $bd_version - YYYY-MM-DD\" or \"## Unreleased\"" ;;
 esac
 
-for bd_exe in karvi karvi-askpass karvi-prune karvi-audit; do
+# The commands are the links make bin-list names, "l bin/NAME -> TARGET".
+# The name alone is read: the package carries the linux-amd64 executables
+# (packaging/debian/rules), whatever GOOS and GOARCH the environment sets.
+bd_list=$(make -s --no-print-directory -C "$ROOT" bin-list) || die "make bin-list failed in $ROOT"
+bd_cmds=$(printf '%s\n' "$bd_list" | sed -n 's|^l bin/\([^ ]*\) -> .*|\1|p')
+[ -n "$bd_cmds" ] || die "make bin-list in $ROOT names no command"
+for bd_exe in $bd_cmds; do
   [ -f "$ROOT/bin/$bd_exe-linux-amd64" ] || die "bin/$bd_exe-linux-amd64 is missing; build the executables first: make build"
 done
 if [ "$bd_release" = yes ]; then
