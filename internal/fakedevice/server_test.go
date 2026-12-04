@@ -65,8 +65,10 @@ func dial(t *testing.T, srv *Server) *client {
 	return c
 }
 
-// expect reads until want has arrived since the last expect, within five
-// seconds, and returns everything read since then.
+// expect reads until want has arrived since the last expect, and returns
+// everything read since then. It fails when five seconds have passed
+// without want, but it checks that only between reads. A read that blocks
+// is not cut short, so want that arrives late in one read still passes.
 func (c *client) expect(want string) string {
 	c.t.Helper()
 	deadline := time.Now().Add(5 * time.Second)
@@ -292,11 +294,13 @@ func TestEndEndsConnectionsAsADevice(t *testing.T) {
 
 // TestShowHoldHoldsThePrompt: "show hold" writes "show big"'s lines at once
 // and its prompt only after "show slow"'s delay. Under a minute's delay the
-// lines come in less than the minute, so they do not wait for it; the test
+// lines must come within five seconds of the command. So a server that
+// waits five seconds or more of the delay before the lines fails. This
+// half asks the host for three short lines within five seconds. The test
 // times them itself, since expect checks its five seconds only between
 // reads and a read can block for the whole delay. Under a short delay the
-// prompt comes no sooner than the delay after the command went. Neither
-// half asks the host to be fast.
+// prompt comes no sooner than the delay after the command went; a slow
+// host only makes that wait longer.
 func TestShowHoldHoldsThePrompt(t *testing.T) {
 	lines := ""
 	for _, n := range []string{"1", "2", "3"} {
@@ -314,8 +318,8 @@ func TestShowHoldHoldsThePrompt(t *testing.T) {
 	if got := c.expect(lines); got != "show hold\r\n"+lines {
 		t.Fatalf("the lines under a held prompt: %q", got)
 	}
-	if took := time.Since(began); took >= time.Minute {
-		t.Fatalf("the lines came after %v, held with the prompt", took)
+	if took := time.Since(began); took >= 5*time.Second {
+		t.Fatalf("the lines came after %v, not within five seconds", took)
 	}
 
 	const delay = 200 * time.Millisecond
