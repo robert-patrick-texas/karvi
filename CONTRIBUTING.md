@@ -103,6 +103,10 @@ hold at its root that git ignores and no release publishes (a tool's
 `.claude/`, and the working notes `STATUS.md`, `CLAUDE.local.md`, and
 `local-notes/`); `scripts/lib/tree-test.sh` bundles a model tree that holds
 each and fails on a script's own `.git` exclude.
+A script writes each variable in a recursive `rm`'s paths as `${name:?}`.
+Then an empty or unset value stops the command: `"$TMP/base"` with `TMP`
+empty is `/base`. `scripts/lib/lab-test.sh` fails on a bare variable there,
+in a script, the `Makefile`, or `packaging/`.
 
 ## Branches and releases
 

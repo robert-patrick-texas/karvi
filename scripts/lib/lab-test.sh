@@ -13,8 +13,8 @@
 # the paths it refuses); and over the tree, no `daemon stop` whose status is
 # ignored outside lab.sh and none in a cleanup, no daemon pid read but
 # through daemon_pid, no copy of absent, no must-not-appear line that cannot
-# stop its script, and no build, fake start, newest-job lookup, or place
-# key but through lab.sh.
+# stop its script, no recursive rm with a bare variable in its path, and no
+# build, fake start, newest-job lookup, or place key but through lab.sh.
 set -eu
 ROOT=$(CDPATH='' cd -- "$(dirname -- "$0")/../.." && pwd)
 . "$ROOT/scripts/lib/exit.sh"
@@ -289,6 +289,76 @@ check "absent defined in lab.sh alone" "" "$copies"
 bare=$(cd "$ROOT" && grep -nE '(^|;|&&|\bthen|\bdo|\belse)[[:space:]]*![[:space:]]' $SHELLS |
   grep -vE '^[^:]+:[0-9]+:[[:space:]]*#' | grep -v '||' || true)
 check "no bare negated pipeline" "" "$bare"
+
+# unguarded_rm FILE: the lines of FILE that hold a recursive rm with a
+# variable in its paths not written ${name:?}, each as FILE:LINE: TEXT.
+# FILE is a path from the current folder. A FILE that cannot be read is
+# named as such. Comments count too.
+unguarded_rm() {
+  if [ ! -r "$1" ]; then echo "$1: cannot read"; return; fi
+  case $1 in Makefile | packaging/debian/rules) ur_make=1 ;; *) ur_make=0 ;; esac
+  awk -v file="$1" -v make="$ur_make" '
+    {
+      text = $0
+      # In a make file, the shell sees $$ as $, $(RM) as rm -f, and a
+      # recipe line without the @, - or + that begins it.
+      if (make) {
+        gsub(/\$\$/, "$", text)
+        gsub(/\$\(RM\)/, "rm -f", text)
+        sub(/^\t[-@+]+/, "\t", text)
+      }
+      # A space first, so that an rm at the line start follows a blank too.
+      text = " " text
+      # Each rm in turn: the word rm and a blank, after a blank or one of
+      # ; & | ( ` " \047 \ /. \047 is the single quote, which this program
+      # cannot hold as written: the shell quotes the program with it.
+      while (match(text, /[ \t;&|(`"\047\\\/]rm[ \t]/)) {
+        before = substr(text, RSTART, 1)
+        # What follows the rm, from the blank after it. The next rm is
+        # looked for there too.
+        text = substr(text, RSTART + 3)
+        words = text
+        # Its words end where its command ends: at ; & | < > or a # that
+        # begins a word. For an rm just inside a quote, they end at the
+        # quote that closes it. An escaped quote is part of a word: drop it
+        # first.
+        gsub(/\\"/, "", words)
+        if (before == "\047" || before == "\"") {
+          stop = index(words, before)
+          if (stop) words = substr(words, 1, stop - 1)
+        }
+        if (match(words, /[;&|<>]|[ \t]#/)) words = substr(words, 1, RSTART - 1)
+        # Before --, a word that begins with - is an option. An r or R in
+        # one, or --recursive, makes the rm recursive. Every other word is
+        # a path, and each $ in it must begin ${name:?.
+        count = split(words, word, /[ \t]+/)
+        recursive = 0; bare = 0; options = 1
+        for (i = 1; i <= count; i++) {
+          if (options && word[i] == "--") options = 0
+          else if (options && word[i] ~ /^-/) {
+            if (word[i] ~ /^-[A-Za-z]*[rR]/ || word[i] == "--recursive") recursive = 1
+          } else {
+            path = word[i]
+            gsub(/\$\{[A-Za-z0-9_]+:\?/, "", path)
+            if (index(path, "$")) bare = 1
+          }
+        }
+        if (recursive && bare) { print file ":" FNR ": " $0; next }
+      }
+    }' "$1"
+}
+
+# Over the tree, the make files too: a script writes each variable in a
+# recursive rm's paths as ${name:?}. Then an empty or unset value stops the
+# command rather than widening it. A $(...) counts as bare: put its value in
+# a variable first. Unseen: a path held in a variable set on another line,
+# an rm whose words go on past its line, and one that eval builds. Unseen
+# too: xargs rm and find -exec rm, whose paths come from their input, and an
+# rm written "rm", 'rm', r\m or $RM. Known false failures: prose that names
+# an rm with a $ after it, in a message or a comment. Also a $ in single
+# quotes, the pid $$, and git rm -r.
+unguarded=$(cd "$ROOT" && for f in $SHELLS Makefile packaging/debian/rules; do unguarded_rm "$f"; done)
+check "no recursive rm with a bare variable" "" "$unguarded"
 
 # Over the tree: the suites and labs build through lab_build, start the fake
 # through fake_start, find their newest job through newest_job, and name a

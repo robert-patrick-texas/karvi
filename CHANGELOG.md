@@ -135,6 +135,9 @@ they were published in.
   `${name:?}`, so an empty or unset value stops the command. No such variable
   was empty where its line ran. `karvi-sysutil daemon remove --purge` does
   what it did: its line stands inside a test that the account's uid is known.
+  `scripts/lib/lab-test.sh` now fails on a recursive `rm` with a bare
+  variable, in a script, the `Makefile`, or `packaging/`, and names the file
+  and line. CONTRIBUTING states the rule.
 - **The release's clean-tree gate reads what git ignores.**
   `release-tools/artifacts.sh` refuses a tree that holds an ignored entry
   other than `bin/` (a `*.test`, `dist/`). `git status` alone showed such a
