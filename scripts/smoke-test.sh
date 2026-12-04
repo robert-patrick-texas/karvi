@@ -16,7 +16,7 @@ FAKE=$TMP/fake-ssh
 cleanup() {
   daemon_stop_force "$BASE/socket/d.sock" "$KARVI" --config "$TMP/places.toml" \
     --set 'platform-resolution.default=""' --set "daemon.sockets=\"$BASE/socket\"" || :
-  rm -rf "$TMP"
+  rm -rf "${TMP:?}"
 }
 . "$ROOT/scripts/lib/exit.sh"; . "$ROOT/scripts/lib/lab.sh"; on_exit cleanup
 

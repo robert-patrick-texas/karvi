@@ -14,7 +14,7 @@ CAP=$BASE/capacity
 FAKE=$TMP/fake-ssh
 THIRD_MARKER=$TMP/third-target-opened
 
-cleanup() { rm -rf "$TMP"; }
+cleanup() { rm -rf "${TMP:?}"; }
 . "$ROOT/scripts/lib/exit.sh"; . "$ROOT/scripts/lib/lab.sh"; on_exit cleanup
 
 install -d -m 700 "$BASE" "$SCORE" "$CAP"

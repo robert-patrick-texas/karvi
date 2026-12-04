@@ -60,7 +60,7 @@ fail() { echo "output scale: FAIL: $*" >&2; exit 1; }
 cleanup() {
   daemon_stop_force "$TMP/base/socket/d.sock" env HOME="$TMP/home" "$KARVI" --config "$TMP/places.toml" --config "$TMP/karvi.toml" --quiet || :
   fake_stop FAKE_PID
-  rm -rf "$TMP"
+  rm -rf "${TMP:?}"
 }
 . "$ROOT/scripts/lib/exit.sh"; . "$ROOT/scripts/lib/lab.sh"; on_exit cleanup
 

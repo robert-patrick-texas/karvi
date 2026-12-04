@@ -89,7 +89,7 @@ case $1 in
   cleanup)
     # A suite whose daemon stays: its cleanup, under set -e, still reaches
     # its removal, and the suite's status is its own ($2).
-    cleanup() { daemon_stop_force "$MODEL_SOCK" env MODEL_DO=ignores "$W/../model" || :; rm -rf "$W/work"; echo removed; }
+    cleanup() { daemon_stop_force "$MODEL_SOCK" env MODEL_DO=ignores "$W/../model" || :; rm -rf "${W:?}/work"; echo removed; }
     on_exit cleanup
     mkdir "$W/work"
     exit "$2" ;;

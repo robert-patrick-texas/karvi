@@ -15,7 +15,7 @@ AUDIT=${KARVI_AUDIT:-$(dirname "$KARVI")/karvi-audit}
 host_config_clean "$KARVI"   # refused on a host whose configuration reaches karvi
 TMP=$(mktemp -d "${TMPDIR:-/tmp}/karvi-completion-smoke-XXXXXX")
 host_trust_store "$TMP"   # the trust store under the work directory, never the operator's
-cleanup() { rm -rf "$TMP"; }
+cleanup() { rm -rf "${TMP:?}"; }
 . "$ROOT/scripts/lib/exit.sh"; . "$ROOT/scripts/lib/lab.sh"; on_exit cleanup
 install -d -m 700 "$TMP/home" "$TMP/state" "$TMP/state/scoreboards" "$TMP/bin"
 lab_places "$TMP/places.toml" "$TMP/state"

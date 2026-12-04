@@ -112,7 +112,7 @@ stop_daemon() { daemon_stop_force "$SOCK" env HOME="$WORK/home" "$KARVI" --confi
 cleanup() {
   stop_daemon || :
   fake_stop FAKE_PID
-  [ -z "${SOCKDIR:-}" ] || rm -rf "$SOCKDIR"
+  [ -z "${SOCKDIR:-}" ] || rm -rf "${SOCKDIR:?}"
 }
 . "$ROOT/scripts/lib/exit.sh"; . "$ROOT/scripts/lib/lab.sh"; on_exit cleanup
 wanted() { [ -z "${ROWS:-}" ] && return 0; for r in $ROWS; do [ "$1" != "$r" ] || return 0; done; return 1; }
@@ -202,14 +202,14 @@ qrun() {
   q_row=$1; q_tag=$2; q_act=$3; q_tr=$4; shift 5
   case $q_act in run) q_sub='run --no-daemon' ;; daemon) q_sub=run ;; *) q_sub=command ;; esac
   q_dir=$EVIDENCE/$q_row; install -d -m 700 "$q_dir"
-  rm -rf "$WORK/base"; install -d -m 700 "$WORK/base"
+  rm -rf "${WORK:?}/base"; install -d -m 700 "$WORK/base"
   OUT=$q_dir/$q_tag.out; ERR=$q_dir/$q_tag.err; CODE=0
   # shellcheck disable=SC2086
   HOME=$WORK/home "$KARVI" --config "$EVIDENCE/places.toml" --config "$WORK/karvi.toml" $q_sub --format "${FORMAT:-jsonl}" --transport "$q_tr" "$@" >"$OUT" 2>"$ERR" </dev/null || CODE=$?
   echo "$CODE" >"$q_dir/$q_tag.exit"
   stop_daemon || result "$q_row" "the daemon stopped after $q_tag" fail "$SOCK remains"
   cp "$WORK/karvi.toml" "$q_dir/$q_tag.karvi.toml"
-  [ ! -d "$WORK/base" ] || { rm -rf "$WORK/base/socket" "$WORK/base/capacity"; mv "$WORK/base" "$q_dir/$q_tag.base"; }
+  [ ! -d "$WORK/base" ] || { rm -rf "${WORK:?}/base/socket" "${WORK:?}/base/capacity"; mv "$WORK/base" "$q_dir/$q_tag.base"; }
 }
 statuses() { jsonl_records "$1" status | paste -sd, -; }  # the command records' statuses, in order
 first_code() { jsonl_records "$1" error.code | grep -m1 .; }  # the first record's error code
@@ -356,7 +356,7 @@ if wanted D7; then
     # system OpenSSH writes the store itself, with no lock, so both may
     # append the same line: a duplicate there is observed, not failed.
     fresh_store
-    rm -rf "$WORK/base"; install -d -m 700 "$WORK/base"
+    rm -rf "${WORK:?}/base"; install -d -m 700 "$WORK/base"
     for k in 1 2; do
       HOME=$WORK/home "$KARVI" --config "$EVIDENCE/places.toml" --config "$WORK/karvi.toml" command --format jsonl --transport "$tr" --target "$DEVICE" --cmd 'show clock' \
         >"$EVIDENCE/D7/h$k.$tr.out" 2>"$EVIDENCE/D7/h$k.$tr.err" </dev/null &
@@ -368,7 +368,7 @@ if wanted D7; then
     if [ "$hc" -eq 0 ] && [ "$dup" -eq 0 ] && [ -s "$KH" ]; then result D7 "h.$tr concurrent first enrollment" pass "$(wc -l <"$KH") entries, none twice"
     elif [ "$hc" -eq 0 ] && [ -s "$KH" ] && [ "$tr" = system ]; then result D7 "h.$tr concurrent first enrollment" observe "$(wc -l <"$KH") entries, $dup duplicated: OpenSSH writes the store without a lock"
     else result D7 "h.$tr concurrent first enrollment" fail "exit $hc, $dup duplicated entries"; fi
-    rm -rf "$WORK/base/socket" "$WORK/base/capacity"; mv "$WORK/base" "$EVIDENCE/D7/h.$tr.base"
+    rm -rf "${WORK:?}/base/socket" "${WORK:?}/base/capacity"; mv "$WORK/base" "$EVIDENCE/D7/h.$tr.base"
     # i: a trust store of mode 0644. secure and
     # accept-new refuse it with the message an operator sees, insecure
     # continues, and none of the three changes the mode.
@@ -506,7 +506,7 @@ else result ALL 'no secret in the evidence' skip "no $SECRET_SCAN (make tools-bu
 [ "$(host_store_digest "$OWN_STORE")" = "$OWN_BEFORE" ] && result ALL "the operator's trust store unchanged" pass '' || result ALL "the operator's trust store unchanged" fail "$OWN_STORE changed"
 
 cleanup
-rm -rf "$WORK"
+rm -rf "${WORK:?}"
 (cd "$EVIDENCE" && find . -type f ! -name SHA256SUMS -exec sha256sum {} + | sort -k2 >SHA256SUMS)
 say "$(cut -f3 "$RESULTS" | sed 1d | sort | uniq -c | tr '\n' ' ')"
 say "evidence: $EVIDENCE"

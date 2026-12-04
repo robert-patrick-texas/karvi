@@ -22,7 +22,7 @@ FAKE_SSH=$TMP/fake-ssh
 MARKER=KARVI_TRANSCRIPT_SMOKE_MARKER
 DAY=$(date +%y%m%d)
 
-cleanup() { rm -rf "$TMP"; }
+cleanup() { rm -rf "${TMP:?}"; }
 . "$ROOT/scripts/lib/exit.sh"; . "$ROOT/scripts/lib/lab.sh"; on_exit cleanup
 
 install -d -m 700 "$HOME_DIR" "$BASE"

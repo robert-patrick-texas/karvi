@@ -380,7 +380,7 @@ version() { x dpkg-query -W -f='${Version}' karvi; }
 # release VERSION [SUM]: the fixture's latest release VERSION, its package
 # the installed one's at that version, its checksum the package's or SUM.
 release() {
-  xsh "set -e; d=$REL/karvi-v$1; rm -rf /root/repack \"\$d\"; mkdir -p \"\$d\"
+  xsh "set -e; d=$REL/karvi-v$1; rm -rf /root/repack \"\${d:?}\"; mkdir -p \"\$d\"
     dpkg-deb -R /root/karvi.deb /root/repack
     sed -i 's/^Version: .*/Version: $1/' /root/repack/DEBIAN/control
     dpkg-deb -b --root-owner-group /root/repack \"\$d/karvi_$1_amd64.deb\" >/dev/null

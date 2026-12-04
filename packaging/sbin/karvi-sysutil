@@ -446,7 +446,7 @@ remove_daemon() {
       n=$((n + $(find "$place" -xdev -uid "$uid" -print -exec chown -h root {} + | wc -l)))
     done
     say given "to root: $n files the account owned in the shared trees and the shared scratch"
-    rm -rf "/tmp/karvi-$uid" "/var/tmp/karvi-$uid"
+    rm -rf "/tmp/karvi-${uid:?}" "/var/tmp/karvi-${uid:?}"
   fi
   if [ "$(record_field home 3)" = made ]; then
     if [ -d "$HOME_DIR" ]; then

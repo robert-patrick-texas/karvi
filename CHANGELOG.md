@@ -130,6 +130,11 @@ they were published in.
   network's style and an operator by a person's name, and the examples and
   two tests carried a real key's fingerprint: made-up ones of the same length
   and shape replace them, so every frame, sort, and cut holds.
+- **A recursive `rm` guards its variable.** Each `rm -r` in the scripts, the
+  Makefile, and `karvi-sysutil` whose path holds a variable writes it
+  `${name:?}`, so an empty or unset value stops the command. No such variable
+  was empty where its line ran. `karvi-sysutil daemon remove --purge` does
+  what it did: its line stands inside a test that the account's uid is known.
 
 ## 0.42.0 - 2026-11-12
 

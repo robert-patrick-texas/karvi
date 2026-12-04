@@ -24,7 +24,7 @@ unset NETUSER NETPASS NETENABLE
 fail() { echo "spool smoke: FAIL: $*" >&2; exit 1; }
 # stop_daemon: the suite's daemon stopped (scripts/lib/lab.sh); 1 when it stays.
 stop_daemon() { daemon_stop_force "$TMP/base/socket/d.sock" env HOME="$TMP/home" "$KARVI" --config "$TMP/places.toml" --config "$TMP/karvi.toml" --quiet; }
-cleanup() { stop_daemon || :; fake_stop FAKE_PID; rm -rf "$TMP"; }
+cleanup() { stop_daemon || :; fake_stop FAKE_PID; rm -rf "${TMP:?}"; }
 . "$ROOT/scripts/lib/exit.sh"; . "$ROOT/scripts/lib/lab.sh"; on_exit cleanup
 
 install -d -m 700 "$TMP" "$TMP/bin" "$TMP/store" "$TMP/home" "$TMP/base" "$SPOOL"

@@ -15,7 +15,7 @@
 # when there was none (nothing run); 1 when it stays, after a line on stderr
 # naming it. It never exits, so a cleanup goes on to its removals:
 #
-#   cleanup() { daemon_stop_force "$SOCK" "$KARVI" ... || :; rm -rf "$TMP"; }
+#   cleanup() { daemon_stop_force "$SOCK" "$KARVI" ... || :; rm -rf "${TMP:?}"; }
 #
 # and a row that needs the daemon gone says `daemon_stop_force ... || fail ...`.
 # --force because a plain stop is refused while a job runs (if_idle), and a

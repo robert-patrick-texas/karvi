@@ -27,7 +27,7 @@ BASE_S1=$TMP/state-s1
 cleanup() {
   daemon_stop_force "$BASE/socket/d.sock" "$KARVI" --config "$TMP/places.toml" --set 'platform-resolution.default=""' --set "daemon.sockets=\"$BASE/socket\"" || :
   daemon_stop_force "$BASE_S1/socket/d.sock" "$KARVI" --config "$TMP/places.toml" --config "$TMP/places-s1.toml" || :
-  rm -rf "$TMP"
+  rm -rf "${TMP:?}"
 }
 . "$ROOT/scripts/lib/exit.sh"; . "$ROOT/scripts/lib/lab.sh"; on_exit cleanup
 install -d -m 700 "$BASE" "$BASE_S1" "$SCORE" "$CAP" "$HOME_DIR" "$TMP/streams"

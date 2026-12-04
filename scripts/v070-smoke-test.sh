@@ -15,7 +15,7 @@ SCORE=$BASE/scoreboards
 CAP=$BASE/capacity
 FAKE=$TMP/fake-ssh
 LOG=$FAKE.log
-cleanup() { rm -rf "$TMP"; }
+cleanup() { rm -rf "${TMP:?}"; }
 . "$ROOT/scripts/lib/exit.sh"; . "$ROOT/scripts/lib/lab.sh"; on_exit cleanup
 install -d -m 700 "$HOME_DIR" "$BASE" "$SCORE" "$CAP"
 lab_places "$TMP/places.toml" "$BASE"

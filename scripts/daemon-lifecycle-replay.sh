@@ -36,7 +36,7 @@ O=("${A[@]}" --set "daemon.socket=\"$BASE/socket/d.sock\"")
 cleanup() {
   daemon_stop_force "$BASE/socket/d.sock" env HOME="$H" "$NEW" "${A[@]}" || :
   daemon_stop_force "$BASE/socket/d.sock" env HOME="$H" "$OLD" "${O[@]}" || :
-  rm -rf "$TMP"
+  rm -rf "${TMP:?}"
 }
 . ./scripts/lib/exit.sh; . ./scripts/lib/lab.sh; on_exit cleanup
 lab_places "$TMP/places.toml" "$BASE"

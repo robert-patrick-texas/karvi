@@ -80,7 +80,7 @@ rs_stop() {
   signal_exits
   if [ -n "$rs_out" ]; then
     for rs_n in 1 2 3; do cat "$rs_out/$rs_n.out" 2>/dev/null || :; done
-    rm -rf "$rs_out"
+    rm -rf "${rs_out:?}"
   fi
   exit "$1"
 }
@@ -121,6 +121,6 @@ run_suites() {
     cat "$rs_out/$rs_n.out"
     [ "$(cat "$rs_out/$rs_n.status" 2>/dev/null)" = 0 ] || { echo "suite lane $rs_n failed" >&2; rs_failed=1; }
   done
-  rm -rf "$rs_out"
+  rm -rf "${rs_out:?}"
   return $rs_failed
 }

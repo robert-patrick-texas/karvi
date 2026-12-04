@@ -68,7 +68,7 @@ for key in config_schema_version config_registry_schema_version \
 done
 
 TMP=$(mktemp -d)
-cleanup() { rm -rf "$TMP"; }
+cleanup() { rm -rf "${TMP:?}"; }
 . "$ROOT/scripts/lib/exit.sh"; on_exit cleanup
 
 # --help and version write nothing: not under a fresh HOME, and nothing

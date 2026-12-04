@@ -28,7 +28,7 @@ k() {
 cleanup() {
   daemon_stop_force "$SOCKET" k --quiet || :
   fake_stop FIXTURE_PID
-  rm -rf "$TMP"
+  rm -rf "${TMP:?}"
 }
 . "$ROOT/scripts/lib/exit.sh"; . "$ROOT/scripts/lib/lab.sh"; on_exit cleanup
 install -d -m 700 "$BASE" "$HOME_DIR" "$TMP/tmp" "$TMP/bin"

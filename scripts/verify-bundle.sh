@@ -37,7 +37,7 @@ GOTOOLCHAIN=local go test -count=1 -mod=vendor ./...
 GOTOOLCHAIN=local go vet -mod=vendor ./...
 
 TMP=$(mktemp -d)
-cleanup() { rm -rf "$TMP"; }
+cleanup() { rm -rf "${TMP:?}"; }
 . "$ROOT/scripts/lib/exit.sh"; on_exit cleanup
 GOTOOLCHAIN=local go run -mod=vendor ./tools/configgen \
   -schema "$TMP/config-schema.json" -reference "$TMP/reference.toml"

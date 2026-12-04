@@ -30,7 +30,7 @@ fail() { echo "audit smoke: FAIL: $*" >&2; exit 1; }
 cleanup() {
   if [ -n "$FOLLOW_PID" ]; then env kill -TERM -- "-$FOLLOW_PID" 2>/dev/null || true; wait "$FOLLOW_PID" 2>/dev/null || true; fi
   fake_stop FAKE_PID
-  rm -rf "$TMP"
+  rm -rf "${TMP:?}"
 }
 . "$ROOT/scripts/lib/exit.sh"; . "$ROOT/scripts/lib/lab.sh"; on_exit cleanup
 

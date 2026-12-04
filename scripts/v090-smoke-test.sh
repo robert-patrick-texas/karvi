@@ -18,7 +18,7 @@ LOG=$FAKE.log
 
 cleanup() {
   daemon_stop_force "$BASE/socket/d.sock" "$KARVI" --config "$TMP/places.toml" --set 'platform-resolution.default=""' || :
-  rm -rf "$TMP"
+  rm -rf "${TMP:?}"
 }
 . "$ROOT/scripts/lib/exit.sh"; . "$ROOT/scripts/lib/lab.sh"; on_exit cleanup
 install -d -m 700 "$HOME_DIR" "$BASE" "$SCORE" "$CAP"

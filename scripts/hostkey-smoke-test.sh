@@ -18,7 +18,7 @@ CAPACITY=$BASE/capacity
 FAKE_SSH=$TMP/fake-ssh
 CAPTURE=$TMP/managed-ssh.conf
 
-cleanup() { rm -rf "$TMP"; }
+cleanup() { rm -rf "${TMP:?}"; }
 . "$ROOT/scripts/lib/exit.sh"; . "$ROOT/scripts/lib/lab.sh"; on_exit cleanup
 
 install -d -m 700 "$HOME_DIR" "$BASE" "$SCORE" "$CAPACITY" "$TMP/bin"

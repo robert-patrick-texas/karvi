@@ -48,7 +48,7 @@ common_args() {
 cleanup() {
   # shellcheck disable=SC2046
   daemon_stop_force "$BASE/socket/d.sock" "$KARVI" $(common_args) --quiet || :
-  rm -rf "$TMP"
+  rm -rf "${TMP:?}"
 }
 . scripts/lib/exit.sh; . scripts/lib/lab.sh; on_exit cleanup
 lab_places "$TMP/places.toml" "$BASE"

@@ -20,7 +20,7 @@ unset NETUSER NETPASS NETENABLE
 fail() { echo "native smoke: FAIL: $*" >&2; exit 1; }
 # stop_daemon: the suite's daemon stopped (scripts/lib/lab.sh); 1 when it stays.
 stop_daemon() { daemon_stop_force "$TMP/base/socket/d.sock" env HOME="$TMP/home" "$KARVI" --config "$TMP/places.toml" --config "$TMP/karvi.toml" --quiet; }
-cleanup() { fake_stop FAKE_PID; stop_daemon || :; rm -rf "$TMP"; }
+cleanup() { fake_stop FAKE_PID; stop_daemon || :; rm -rf "${TMP:?}"; }
 . "$ROOT/scripts/lib/exit.sh"; . "$ROOT/scripts/lib/lab.sh"; on_exit cleanup
 
 install -d -m 700 "$TMP" "$TMP/bin" "$TMP/store"
@@ -74,7 +74,7 @@ EOF_CFG
 run_karvi() {  # tag, activity (command|run|daemon), transport, enable, karvi args...; sets CODE
   tag=$1; act=$2; tr=$3; enable=$4; shift 4
   case $act in run) sub='run --no-daemon' ;; daemon) sub=run ;; *) sub=command ;; esac
-  rm -rf "$TMP/base" "$TMP/home"; install -d -m 700 "$TMP/base" "$TMP/home"
+  rm -rf "${TMP:?}/base" "${TMP:?}/home"; install -d -m 700 "$TMP/base" "$TMP/home"
   CODE=0
   # shellcheck disable=SC2086
   env ${enable:+NETENABLE=$enable} HOME="$TMP/home" NETUSER=netops NETPASS="${PASS:-pw}" \
