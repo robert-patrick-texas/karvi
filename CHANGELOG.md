@@ -114,7 +114,7 @@ they were published in.
   source bundle is a tar of the tree as it stands, and git shows a tree that
   holds an ignored file as clean, so a file git ignores at the tree's root
   would have shipped. `scripts/lib/tree.sh` now names, once, what a copy of
-  the tree leaves out: git's folder, an assistant's (`.claude/`), and the
+  the tree leaves out: git's folder, a tool's (`.claude/`), and the
   notes a developer keeps at the root (`STATUS.md`, `CLAUDE.local.md`,
   `local-notes/`), which `.gitignore` lists too. `package-source-bundle.sh`
   and `build-deb.sh` tar through it, and `scripts/lib/tree-test.sh`, run

@@ -1,6 +1,6 @@
 #!/bin/sh
 # The check of scripts/lib/tree.sh: the source bundle of a model tree that
-# holds git's folder, an assistant's, and the working notes at its root
+# holds git's folder, a tool's, and the working notes at its root
 # leaves each of them out and keeps the rest, bin/ and a file of a note's
 # name below the root among it; and each script that tars the tree does so
 # through TREE_EXCLUDES, none with a .git exclude of its own.

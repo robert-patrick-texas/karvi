@@ -99,7 +99,7 @@ variable) is refused, each one named; `scripts/lib/host-test.sh` fails on a
 script sourcing host.sh, or a suite, that does not call it first.
 A script that copies the tree tars it through `TREE_EXCLUDES` in
 `scripts/lib/tree.sh`, which leaves out git's folder and what a checkout may
-hold at its root that git ignores and no release publishes (an assistant's
+hold at its root that git ignores and no release publishes (a tool's
 `.claude/`, and the working notes `STATUS.md`, `CLAUDE.local.md`, and
 `local-notes/`); `scripts/lib/tree-test.sh` bundles a model tree that holds
 each and fails on a script's own `.git` exclude.

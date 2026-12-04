@@ -4,7 +4,7 @@
 # umask: every mode is set from the owner's execute bit alone (files 0644,
 # executables and folders 0755), and the format is named. Git metadata is
 # excluded, and with it what a checkout may hold at its root that git
-# ignores and no release publishes (scripts/lib/tree.sh): an assistant's
+# ignores and no release publishes (scripts/lib/tree.sh): a tool's
 # folder and the working notes. tar writes a file first and gzip reads it
 # after, so a tar that fails (an unreadable file) stops the script with exit
 # 1 and leaves no bundle.

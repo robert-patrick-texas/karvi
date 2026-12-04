@@ -5,7 +5,7 @@
 #   tar $TREE_EXCLUDES -cf OUT .
 #
 # TREE_EXCLUDES is tar's options for git's own folder and for what a checkout
-# may hold at its root that is never published: an assistant's folder
+# may hold at its root that is never published: a tool's folder
 # (.claude/) and the working notes kept beside the code (STATUS.md,
 # CLAUDE.local.md, local-notes/). git ignores those four, by .gitignore or a
 # clone's own exclude file, so `git status` shows a tree that holds them as
