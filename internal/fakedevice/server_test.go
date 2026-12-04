@@ -20,6 +20,11 @@ func TestStartOnAGivenPort(t *testing.T) {
 		t.Fatal(err)
 	}
 	port := first.Port()
+	// The connection left open keeps the port in use after the close, so no
+	// other process gets it as a free port. The second Start still binds it:
+	// Go's listen sets SO_REUSEADDR, which allows a port whose only other
+	// socket is a connection the first listen accepted.
+	dial(t, first)
 	first.Close()
 	second, err := Start(Options{HostKeySeed: seed, Port: port})
 	if err != nil {
@@ -35,11 +40,17 @@ func TestStartOnAGivenPort(t *testing.T) {
 // it: password authentication, a PTY, the shell; the test types lines and
 // reads until the text it expects has arrived.
 type client struct {
-	t    *testing.T
-	conn *ssh.Client
-	in   io.WriteCloser
-	out  io.Reader
-	seen []byte
+	t     *testing.T
+	conn  *ssh.Client
+	in    io.WriteCloser
+	reads chan chunk // the shell's output, one read at a time, in order
+	seen  []byte
+}
+
+// chunk is one read of the shell's output: its bytes and its error.
+type chunk struct {
+	data []byte
+	err  error
 }
 
 func dial(t *testing.T, srv *Server) *client {
@@ -60,29 +71,46 @@ func dial(t *testing.T, srv *Server) *client {
 	if err := sess.Shell(); err != nil {
 		t.Fatal(err)
 	}
-	c := &client{t: t, conn: conn, in: in, out: out}
-	t.Cleanup(func() { conn.Close() })
+	c := &client{t: t, conn: conn, in: in, reads: make(chan chunk)}
+	// A goroutine reads the output and hands each read to expect, so expect
+	// can stop waiting while a read blocks. At cleanup, done ends a hand-over
+	// that no expect takes, and the closed connection ends a blocked read.
+	done := make(chan struct{})
+	t.Cleanup(func() { close(done); conn.Close() })
+	go func() {
+		for {
+			buf := make([]byte, 4096)
+			n, err := out.Read(buf)
+			select {
+			case c.reads <- chunk{buf[:n], err}:
+			case <-done:
+				return
+			}
+			if err != nil {
+				return
+			}
+		}
+	}()
 	return c
 }
 
-// expect reads until want has arrived since the last expect, and returns
-// everything read since then. It fails when five seconds have passed
-// without want, but it checks that only between reads. A read that blocks
-// is not cut short, so want that arrives late in one read still passes.
+// expect waits until want has arrived since the last expect. It returns the
+// output from where the last expect stopped to the end of the read that
+// brought want. Later reads go to the next expect. It fails if the stream
+// ends first. It also fails five seconds after the call if want has not
+// arrived, even while a read blocks.
 func (c *client) expect(want string) string {
 	c.t.Helper()
-	deadline := time.Now().Add(5 * time.Second)
-	buf := make([]byte, 4096)
+	timeout := time.After(5 * time.Second)
 	for !strings.Contains(string(c.seen), want) {
-		if time.Now().After(deadline) {
+		select {
+		case r := <-c.reads:
+			c.seen = append(c.seen, r.data...)
+			if r.err != nil {
+				c.t.Fatalf("stream ended waiting for %q; read %q: %v", want, c.seen, r.err)
+			}
+		case <-timeout:
 			c.t.Fatalf("waiting for %q; read so far %q", want, c.seen)
-		}
-		n, err := c.out.Read(buf)
-		if n > 0 {
-			c.seen = append(c.seen, buf[:n]...)
-		}
-		if err != nil {
-			c.t.Fatalf("stream ended waiting for %q; read %q: %v", want, c.seen, err)
 		}
 	}
 	got := string(c.seen)
@@ -296,11 +324,10 @@ func TestEndEndsConnectionsAsADevice(t *testing.T) {
 // and its prompt only after "show slow"'s delay. Under a minute's delay the
 // lines must come within five seconds of the command. So a server that
 // waits five seconds or more of the delay before the lines fails. This
-// half asks the host for three short lines within five seconds. The test
-// times them itself, since expect checks its five seconds only between
-// reads and a read can block for the whole delay. Under a short delay the
-// prompt comes no sooner than the delay after the command went; a slow
-// host only makes that wait longer.
+// half asks the host for three short lines within five seconds. The bound
+// is expect's five seconds, which start just after the command is sent.
+// Under a short delay the prompt comes no sooner than the delay after the
+// command went; a slow host only makes that wait longer.
 func TestShowHoldHoldsThePrompt(t *testing.T) {
 	lines := ""
 	for _, n := range []string{"1", "2", "3"} {
@@ -313,13 +340,9 @@ func TestShowHoldHoldsThePrompt(t *testing.T) {
 	defer held.Close()
 	c := dial(t, held)
 	c.expect("Router>")
-	began := time.Now()
 	c.send("show hold\n")
 	if got := c.expect(lines); got != "show hold\r\n"+lines {
 		t.Fatalf("the lines under a held prompt: %q", got)
-	}
-	if took := time.Since(began); took >= 5*time.Second {
-		t.Fatalf("the lines came after %v, not within five seconds", took)
 	}
 
 	const delay = 200 * time.Millisecond

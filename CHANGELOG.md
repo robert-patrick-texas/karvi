@@ -153,6 +153,13 @@ they were published in.
   command the Makefile builds. `verify-shipped.sh`, `install.sh`, and
   `debian/rules` keep their own lists of the commands;
   `scripts/lib/lab-test.sh` fails when one differs from the Makefile's.
+- **The fake device's tests stop on a silent server.** Their helper `expect`
+  fails five seconds after its call, even while a read blocks. A server that
+  goes silent now fails the test at its line; it hung until the test timeout.
+  `TestShowHoldHoldsThePrompt` takes its five-second bound from the helper.
+  `TestStartOnAGivenPort` keeps a connection open on the port while it
+  restarts the server, so no other process is given the port as a free one
+  in between.
 
 ## 0.42.0 - 2026-11-12
 
