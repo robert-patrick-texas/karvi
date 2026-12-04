@@ -159,7 +159,8 @@ they were published in.
   `TestShowHoldHoldsThePrompt` takes its five-second bound from the helper.
   `TestStartOnAGivenPort` keeps a connection open on the port while it
   restarts the server, so no other process is given the port as a free one
-  in between.
+  in between. It also checks that the same seed gives the same host keys,
+  and that another seed gives another key.
 
 ## 0.42.0 - 2026-11-12
 

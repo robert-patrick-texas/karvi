@@ -1,8 +1,10 @@
 package fakedevice
 
 import (
+	"bytes"
 	"errors"
 	"io"
+	"slices"
 	"strings"
 	"syscall"
 	"testing"
@@ -12,14 +14,16 @@ import (
 )
 
 // A server restarted on Options.Port with the same seed is the same device
-// to a trust store: the host-key identity holds the port.
+// to a trust store. The store keys a device by its name and port and holds
+// its host key. So the second server must have the first one's port and
+// host keys. A server with another seed must have another key.
 func TestStartOnAGivenPort(t *testing.T) {
 	seed := make([]byte, 32)
 	first, err := Start(Options{HostKeySeed: seed})
 	if err != nil {
 		t.Fatal(err)
 	}
-	port := first.Port()
+	port, keys := first.Port(), first.HostKeys()
 	// The connection left open keeps the port in use after the close, so no
 	// other process gets it as a free port. The second Start still binds it:
 	// Go's listen sets SO_REUSEADDR, which allows a port whose only other
@@ -33,6 +37,17 @@ func TestStartOnAGivenPort(t *testing.T) {
 	defer second.Close()
 	if second.Port() != port {
 		t.Fatalf("port %d, want %d", second.Port(), port)
+	}
+	if got := second.HostKeys(); !slices.Equal(got, keys) {
+		t.Fatalf("host keys %q, want %q", got, keys)
+	}
+	other, err := Start(Options{HostKeySeed: bytes.Repeat([]byte{1}, 32)})
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer other.Close()
+	if other.HostKeys()[0] == keys[0] {
+		t.Fatalf("another seed gave the same host key %s", keys[0])
 	}
 }
 
