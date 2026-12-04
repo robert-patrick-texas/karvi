@@ -543,6 +543,27 @@ None chosen: the operator names the next item, from "Later" or anew.
   ahead of the key ([`docs/EXAMPLES.md`, chapter
   114](docs/EXAMPLES.md#114-a-pkcs8-key-under-a-passphrase-named-as-one-2026-11-13),
   Left open).
+- **A scan for a known secret, for a site.** The bundle carries
+  `bin/secret-scan`, the tool the canary suite and the device qualification
+  run. Given a secret's value, it reports where the value stands: in files and
+  folders, in an environment, and in a process's command line and
+  environment. It finds the value as plain text, as hex, and as base64 at any
+  place in a longer string. It names the place and the encoding, and never
+  prints the value. It is built for the tests' own secrets, which no escaping
+  changes, and the package does not carry it. The item: a command in the
+  package that an administrator runs to show that a known secret is in none
+  of karvi's places, or in a folder before the folder leaves the host. What it
+  gains: a site checks for a leak itself, with the tool the release is checked
+  with. A lab of 2026-12-04 hid a made-up password holding `#`, `&`, and `!`
+  in a folder. The tool found it as plain text, inside a base64 login string,
+  and in a hex dump, where a recursive `grep` found the plain text alone. It
+  missed the value percent-encoded, JSON-escaped (`\u0026`), in base64 wrapped
+  across lines, and in a gzip file. The questions: the command's name and its
+  place among the commands; the forms of a real password it must find before
+  a clean result means what it says; whether it takes a secret from karvi's
+  credential sources; a file too large to read whole; and the words of its
+  options, which say "canary". It finds only a value it is given: finding a
+  secret no one named is another tool's work.
 
 ## Competitive features to consider for later
 
