@@ -76,6 +76,13 @@ they were published in.
   code. Both now carry the registry's `retry_eligible`, false, on every
   transport, and the first the stream's own message (`the connection ended:
   connection reset by peer`, or `the device session ended`).
+- **The bundle's check reads the scan tool's bytes.** The bundle ships
+  `bin/secret-scan`, the scan that tells a site whether a secret leaked.
+  `CHECKSUMS.sha256` did not list it, so `scripts/verify-shipped.sh` passed
+  a wrong or missing tool. `CHECKSUMS.sha256` now lists every file `bin/`
+  holds. Under a release's heading, `make deb` names each file that fails
+  the sums. `make checksums` first builds the tool from the tree, for the
+  executables' platform.
 
 ### Other notes
 

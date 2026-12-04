@@ -535,7 +535,7 @@ Rebuild with the release identity, which reproduces `CHECKSUMS.sha256` byte
 for byte:
 
 ```bash
-make build COMMIT=source-release-v$(cat VERSION)
+make build tools-build COMMIT=source-release-v$(cat VERSION)
 sha256sum -c CHECKSUMS.sha256
 ```
 

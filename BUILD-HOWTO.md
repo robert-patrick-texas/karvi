@@ -129,7 +129,7 @@ builds the fake device from the tree and runs every case as `command` and
 left running and the operator's trust store is unchanged); then the canary
 suite. `scripts/native-smoke-test.sh` runs the parity suite alone, against
 `bin/` or the executable `KARVI` names (no suite is a make target; only `make
-build` and `make tools-build` write `bin/`); `ONLY=S21
+build` and `make tools-build`, which `make checksums` runs, write `bin/`); `ONLY=S21
 scripts/native-smoke-test.sh` runs one case.
 [`docs/BUILD-QUALIFICATION.md`](docs/BUILD-QUALIFICATION.md) states the gates.
 
@@ -138,8 +138,8 @@ Do not use `go get ...@latest` in a release tree.
 ### 4.2 Verify the shipped executables without rebuilding
 
 The bundle's `bin/` holds the executables of
-[§4.1](#41-official-build), built with the release identity, and
-`CHECKSUMS.sha256` names them:
+[§4.1](#41-official-build), built with the release identity, and the scan
+tool `secret-scan`. `CHECKSUMS.sha256` names each of them:
 
 ```bash
 ./scripts/verify-bundle.sh
@@ -158,7 +158,7 @@ a container with an init (`docker run --init`), then install it. To
 reproduce the shipped bytes, rebuild with the release identity:
 
 ```bash
-make build COMMIT=source-release-v$(cat VERSION)
+make build tools-build COMMIT=source-release-v$(cat VERSION)
 sha256sum -c CHECKSUMS.sha256
 ```
 
@@ -184,7 +184,7 @@ dpkg-deb -c dist/karvi_*_amd64.deb
 ```
 
 In a release bundle the package is the release's, `VERSION`, and `bin/` must
-hold the executables `CHECKSUMS.sha256` lists; on the development line
+hold the files `CHECKSUMS.sha256` lists; on the development line
 (`CHANGELOG.md` headed `## Unreleased`) it is `VERSION+dev`, and `bin/` must
 hold a build of the tree (`make build`), not the release's executables, which
 karvi's identity tells apart (`karvi version`'s commit

@@ -24,7 +24,7 @@ rows of [section 9](#9-a-production-server).
 | A host that reaches the device's management address over SSH, with the released bundle unpacked and `scripts/verify-bundle.sh` passed | every row | The OpenSSH client for `system`; `go` only to build `tools/paritycheck` (without it the comparison is marked skip and is run afterwards over the kept streams) |
 | A host and account where karvi reads no configuration | every row | No `/etc/karvi/config.toml`, `/opt/karvi/config.toml`, or `~/.config/karvi/config.toml`, and no exported `KARVI__` variable: the rows run under the script's own settings alone, and the script names any it finds and stops at its start |
 | `python3` | the script's JSON reads (`scripts/lib/json.sh`: the executable's transports, the records' statuses and error codes) | A prerequisite of [`BUILD-HOWTO.md` §1](../BUILD-HOWTO.md#1-install-operating-system-prerequisites); the script stops at its start without it |
-| `bin/secret-scan` (`make tools-build`) | the final scan | Without it the scan is marked skip and the evidence must not leave the host unreviewed |
+| `bin/secret-scan`, in the bundle | the final scan | Without it the scan is marked skip and the evidence must not leave the host unreviewed |
 | The device's inventory name, management address, and SSH port | every row | `DEVICE`, `ADDRESS`, `PORT` |
 | A laboratory account that reaches privilege 15 by `enable`, and its enable secret | D1–D4, D7–D16 | `NETUSER`, `NETPASS`, `NETENABLE` in the environment. If the account lands at privilege 15 at login, leave `NETENABLE` unset: that is the matrix's "nothing sent" row |
 | A restricted account refused `terminal length 0` (for example privilege 1 with no `terminal` command authorized) | D5 | `RESTRICTED_USER`, `RESTRICTED_PASS`; the row is skipped without them |
@@ -46,8 +46,7 @@ command line or in a file.
 
 ```bash
 cd karvi-v0.42.0
-sha256sum -c CHECKSUMS.sha256          # the released executables
-make tools-build                       # bin/secret-scan
+sha256sum -c CHECKSUMS.sha256          # bin/ against the release's sums
 FAKE=1 CONFIG_ROW=1 RELOAD="system native" scripts/device-qualification.sh
 ```
 

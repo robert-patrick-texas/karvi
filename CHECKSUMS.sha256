@@ -2,3 +2,4 @@ d69ff0398676fb9b4fa28749141ff0f4fb2dc881b05fcc9cf9ffafac1d55dfcc  bin/karvi-linu
 1f22f2938e6b251052acfc36f115d72f0f3db0d7a9d29a8da366cff08f9c58e2  bin/karvi-askpass-linux-amd64
 748f7dacdc72c0051f730ddade7c8795a693ff21d50dd9e00534c0b6fb1c3af5  bin/karvi-prune-linux-amd64
 dc1a7347ea53683b3a2f682949c7cda89dffb1127cc16d4a8937daacd1e02273  bin/karvi-audit-linux-amd64
+e6bca731d95bc720b2f6f6508d6a084971bdccdcf52172c2e1e751e0671202e8  bin/secret-scan

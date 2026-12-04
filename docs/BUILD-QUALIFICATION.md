@@ -6,7 +6,7 @@ Both verifiers run offline from the committed `vendor/` tree:
 
 ```bash
 make build COMMIT=source-release-v$(cat VERSION)
-make checksums tools-build
+make tools-build checksums
 ./scripts/verify-bundle.sh
 COMMIT=source-release-v$(cat VERSION) ./scripts/verify-release.sh
 ```
@@ -68,7 +68,8 @@ smoke suites use `absent PATTERN FILE` (`scripts/lib/lab.sh`) or
   from the tree as it stands.
 - `bin/` MUST hold exactly the files and links that `make build tools-build`
   writes, the list `make bin-list` prints (`release-tools/artifacts.sh`
-  refuses otherwise): it ships whole.
+  refuses otherwise): it ships whole. `CHECKSUMS.sha256` lists each of its
+  files, `secret-scan` among them.
 - The published Debian package MUST be built from the bundle's extraction
   after its `verify-bundle.sh` passes, twice to the same bytes, and pass
   `scripts/check-deb.sh` against that extraction; `release-tools/artifacts.sh`

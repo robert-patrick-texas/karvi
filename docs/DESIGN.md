@@ -4570,7 +4570,7 @@ the commit `git describe --always --dirty` names in a git checkout's root
 (`.git` there), and `development` elsewhere: the one default, which `COMMIT`
 on the command line or in the environment outranks, and `make html`'s footers
 take the same. A release passes `COMMIT=source-release-vVERSION`, and `make
-build COMMIT=source-release-v$(cat VERSION)` reproduces its bytes. No build
+build tools-build COMMIT=source-release-v$(cat VERSION)` reproduces its bytes. No build
 time is stamped. `verify-shipped.sh` and `verify-release.sh` check that `karvi
 version` names a build of 20 characters, and `verify-release.sh` tests the
 package's `karvi-sysutil`, template unit, and maintainer scripts as root in an

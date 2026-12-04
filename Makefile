@@ -12,7 +12,7 @@ GOARCH ?= amd64
 
 # What bin/ holds, written once. Each command has an executable named for
 # the platform, and a link to it by the command's name. Each tool is one
-# file, which CHECKSUMS.sha256 does not list. The targets below read these
+# file. CHECKSUMS.sha256 lists every file. The targets below read these
 # lists. The release's bin/ check, scripts/build-deb.sh, and
 # scripts/check-deb.sh read them through bin-list. Four files keep their
 # own list of the commands, and scripts/lib/lab-test.sh checks each
@@ -24,6 +24,8 @@ TOOLS := secret-scan
 # $(call exe,karvi) is karvi-linux-amd64.
 exe = $(1)-$(GOOS)-$(GOARCH)
 EXES := $(foreach c,$(CMDS),bin/$(call exe,$(c)))
+# Every file bin/ holds: the executables, then the tools.
+FILES := $(EXES) $(foreach t,$(TOOLS),bin/$(t))
 
 # A line break: the value between define and endef, less the last newline.
 # A foreach in a recipe ends each command with it, so that make runs, and
@@ -98,21 +100,24 @@ build:
 	$(foreach c,$(CMDS),CGO_ENABLED=0 GOOS=$(GOOS) GOARCH=$(GOARCH) $(GO) build -buildvcs=false -trimpath -ldflags '$(LDFLAGS)' -o bin/$(call exe,$(c)) ./cmd/$(c)$(newline))
 	$(foreach c,$(CMDS),ln -sfn $(call exe,$(c)) bin/$(c)$(newline))
 
-checksums:
-	@$(foreach f,$(EXES),test -x $(f)$(newline))
-	sha256sum $(EXES) > CHECKSUMS.sha256
+# The sums of every file bin/ holds. The tools are built from the tree first,
+# so no older build of a tool is summed. A missing executable stops it, and
+# CHECKSUMS.sha256 stays as it was.
+checksums: tools-build
+	@$(foreach f,$(FILES),test -x $(f) || { echo '$(f) is missing or not executable; run make build' >&2; exit 1; }$(newline))
+	sha256sum $(FILES) > CHECKSUMS.sha256
 
 # The scan the canary suite and device-qualification.sh run,
-# bin/secret-scan, which CHECKSUMS.sha256 does not list.
+# bin/secret-scan, for the executables' GOOS and GOARCH.
 tools-build:
 	mkdir -p bin
-	$(foreach t,$(TOOLS),CGO_ENABLED=0 GOTOOLCHAIN=local $(GO) build -buildvcs=false -trimpath -o bin/$(t) ./tools/$(t)$(newline))
+	$(foreach t,$(TOOLS),CGO_ENABLED=0 GOOS=$(GOOS) GOARCH=$(GOARCH) GOTOOLCHAIN=local $(GO) build -buildvcs=false -trimpath -o bin/$(t) ./tools/$(t)$(newline))
 
 # What bin/ holds after make build tools-build, one entry a line: "f
 # bin/NAME" for a file, "l bin/NAME -> TARGET" for a link. Run it as make
 # -s --no-print-directory bin-list, so that make prints nothing else.
 bin-list:
-	@printf 'f %s\n' $(EXES) $(foreach t,$(TOOLS),bin/$(t))
+	@printf 'f %s\n' $(FILES)
 	@printf 'l %s\n' $(foreach c,$(CMDS),'bin/$(c) -> $(call exe,$(c))')
 
 clean:

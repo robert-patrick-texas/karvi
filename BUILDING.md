@@ -11,7 +11,7 @@ later and no network:
 ```bash
 ./scripts/verify-shipped.sh     # the shipped executables as bytes, in seconds
 ./scripts/verify-bundle.sh      # the shipped executables and source, not rebuilt
-make build COMMIT=source-release-v$(cat VERSION)
+make build tools-build COMMIT=source-release-v$(cat VERSION)
 sha256sum -c CHECKSUMS.sha256   # the rebuild reproduces the shipped bytes
 ./scripts/verify-release.sh     # build from source, race run, every suite
 ```
