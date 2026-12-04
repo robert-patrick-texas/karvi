@@ -135,6 +135,12 @@ they were published in.
   `${name:?}`, so an empty or unset value stops the command. No such variable
   was empty where its line ran. `karvi-sysutil daemon remove --purge` does
   what it did: its line stands inside a test that the account's uid is known.
+- **The release's clean-tree gate reads what git ignores.**
+  `release-tools/artifacts.sh` refuses a tree that holds an ignored entry
+  other than `bin/` (a `*.test`, `dist/`). `git status` alone showed such a
+  tree as clean, and the bundle would have carried the entry. `bin/` ships
+  whole, so it must hold exactly the files and links that
+  `make build tools-build` writes. BUILD-QUALIFICATION states both rules.
 
 ## 0.42.0 - 2026-11-12
 

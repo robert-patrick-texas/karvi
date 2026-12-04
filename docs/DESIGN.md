@@ -4504,12 +4504,15 @@ running the same tests on both; the list cannot drift between verifiers.
 
 **A release is a source bundle, its checksum, and an aggregate checksum
 file.** The bundle is packaged twice for byte reproducibility and verified from
-its own archive with its own verifier; the release tree is clean at the tag
-(nothing untracked, no empty directory) and the tools refuse otherwise; the tag
-is `karvi-vX.Y.Z` and `main` moves only to a tagged commit. *Why:* every release
-is installed as new from the bundle, and the archive's own verification is the
-claim a site repeats. *Not taken:* a cumulative patch beside the bundle (no
-site built from one, and the diff between two tags is one command).
+its own archive with its own verifier. The release tree is clean at the tag:
+nothing untracked or ignored except `bin/`, and no empty directory. `bin/`
+holds exactly the files and links that `make build tools-build` writes. The
+tools refuse otherwise. The tag is `karvi-vX.Y.Z` and `main` moves only to a
+tagged commit. *Why:* the bundle is packaged from the tree as it stands; every
+release is installed as new from the bundle, and the archive's own
+verification is the claim a site repeats. *Not taken:* a cumulative patch
+beside the bundle (no site built from one, and the diff between two tags is
+one command).
 
 **A release's changes stand under three topics and its numbers in a table.** A
 CHANGELOG block files each entry under New features, Bugs fixed, or Breaking

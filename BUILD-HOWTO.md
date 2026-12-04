@@ -129,7 +129,8 @@ builds the fake device from the tree and runs every case as `command` and
 left running and the operator's trust store is unchanged); then the canary
 suite. `scripts/native-smoke-test.sh` runs the parity suite alone, against
 `bin/` or the executable `KARVI` names (no suite is a make target; only `make
-build` writes `bin/`); `ONLY=S21 scripts/native-smoke-test.sh` runs one case.
+build` and `make tools-build` write `bin/`); `ONLY=S21
+scripts/native-smoke-test.sh` runs one case.
 [`docs/BUILD-QUALIFICATION.md`](docs/BUILD-QUALIFICATION.md) states the gates.
 
 Do not use `go get ...@latest` in a release tree.
