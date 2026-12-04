@@ -58,7 +58,11 @@ bd_src=$bd_work/karvi-$bd_package
 mkdir "$bd_src"
 # tar writes a file first and the copy is extracted after, so a tar that
 # fails (an unreadable file) stops the build instead of packaging part of it.
-(cd "$ROOT" && tar --exclude=./.git --exclude=./dist -cf "$bd_work/tree.tar" .) ||
+# The copy leaves out what scripts/lib/tree.sh names, a checkout's working
+# notes among it, so the *.md that debian/rules installs never holds one.
+. "$ROOT/scripts/lib/tree.sh"
+# shellcheck disable=SC2086  # TREE_EXCLUDES: one option a word
+(cd "$ROOT" && tar $TREE_EXCLUDES --exclude=./dist -cf "$bd_work/tree.tar" .) ||
   die "tar of the tree failed; no package built"
 tar -xf "$bd_work/tree.tar" -C "$bd_src" || die "the tree's copy could not be extracted"
 rm -f "$bd_work/tree.tar"

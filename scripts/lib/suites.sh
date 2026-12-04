@@ -8,8 +8,9 @@
 # The libraries' own tests go first: the suites assert through the JSON
 # reader, clean up through on_exit, stop their daemons and fakes and assert
 # what must not appear through lab.sh, and compare the home's places through
-# host.sh, and run_suites's lanes are the subject of suites-test.sh, which
-# runs them over model suites. Then a host whose configuration reaches karvi
+# host.sh, the bundle and the package copy the tree through tree.sh, and
+# run_suites's lanes are the subject of suites-test.sh, which runs them over
+# model suites. Then a host whose configuration reaches karvi
 # ($KARVI, or bin/'s) is refused once, before the lanes start
 # (host_config_clean in host.sh), rather than by each suite in its lane.
 #
@@ -92,6 +93,7 @@ run_suites() {
   ./scripts/lib/lab-test.sh >/dev/null || return 1
   ./scripts/lib/rows-test.sh >/dev/null || return 1
   ./scripts/lib/host-test.sh >/dev/null || return 1
+  ./scripts/lib/tree-test.sh >/dev/null || return 1
   ./scripts/lib/suites-test.sh >/dev/null || return 1
   . ./scripts/lib/json.sh; . ./scripts/lib/host.sh
   host_config_clean "${KARVI:-./bin/karvi-linux-amd64}" || return 1

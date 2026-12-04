@@ -110,6 +110,16 @@ they were published in.
 - **Debian policy 4.7.4.** `packaging/debian/control` names
   `Standards-Version` 4.7.4 (from 4.7.0); the package needed no change for
   it.
+- **The bundle and the package leave out a checkout's working notes.** The
+  source bundle is a tar of the tree as it stands, and git shows a tree that
+  holds an ignored file as clean, so a file git ignores at the tree's root
+  would have shipped. `scripts/lib/tree.sh` now names, once, what a copy of
+  the tree leaves out: git's folder, an assistant's (`.claude/`), and the
+  notes a developer keeps at the root (`STATUS.md`, `CLAUDE.local.md`,
+  `local-notes/`), which `.gitignore` lists too. `package-source-bundle.sh`
+  and `build-deb.sh` tar through it, and `scripts/lib/tree-test.sh`, run
+  with the other library tests, bundles a model tree that holds each. No
+  released bundle held one.
 
 ## 0.42.0 - 2026-11-12
 
