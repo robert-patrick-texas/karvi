@@ -364,7 +364,9 @@ check "no recursive rm with a bare variable" "" "$unguarded"
 # Over the tree: the Makefile writes the commands once, as CMDS. Three files
 # still name them all as bin/NAME-linux-amd64: verify-shipped.sh, install.sh,
 # and debian/rules. install.sh names them again in its "for name in" line.
-# Each of these four lists holds the commands of CMDS, no more and no fewer.
+# sysutil-smoke-test.sh names them in its bundle's "for name in" line, and
+# in the /usr/local/bin links it expects after install.sh. Each of these six
+# lists holds the commands of CMDS, no more and no fewer.
 # Unseen: a command that one line of verify-shipped.sh lacks while another
 # line names it, and a name written in another form.
 cmds=$(sed -n 's/^CMDS := //p' "$ROOT/Makefile" || :)
@@ -386,6 +388,13 @@ lists=$(
     if [ -r "$ROOT/$f" ]; then cmds_differ "$f" "$(bin_names "$f")"; else echo "$f: cannot read"; fi
   done
   cmds_differ "scripts/install.sh, its for name in line" "$(sed -n 's/^for name in \(.*\); do$/\1/p' "$ROOT/scripts/install.sh")"
+  f=scripts/sysutil-smoke-test.sh
+  if [ -r "$ROOT/$f" ]; then
+    cmds_differ "$f, its for name in line" "$(sed -n 's/^for name in \(.*\); do cp .*/\1/p' "$ROOT/$f")"
+    cmds_differ "$f, its links" "$(grep -o '"/usr/local/bin/[a-z][-a-z0-9]* -> ' "$ROOT/$f" | sed 's|^"/usr/local/bin/||; s| -> $||' | sort -u | tr '\n' ' ')"
+  else
+    echo "$f: cannot read"
+  fi
 )
 check "each list of the commands as the Makefile's CMDS" "" "$lists"
 

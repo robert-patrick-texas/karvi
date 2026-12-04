@@ -14,12 +14,16 @@ GOARCH ?= amd64
 # the platform, and a link to it by the command's name. Each tool is one
 # file, which CHECKSUMS.sha256 does not list. The targets below read these
 # lists. The release's bin/ check, scripts/build-deb.sh, and
-# scripts/check-deb.sh read them through bin-list. Three files keep their
+# scripts/check-deb.sh read them through bin-list. Four files keep their
 # own list of the commands, and scripts/lib/lab-test.sh checks each
-# against CMDS: verify-shipped.sh, install.sh, and debian/rules.
+# against CMDS: verify-shipped.sh, install.sh, debian/rules, and
+# sysutil-smoke-test.sh.
 CMDS := karvi karvi-askpass karvi-prune karvi-audit
 TOOLS := secret-scan
-EXES := $(foreach c,$(CMDS),bin/$(c)-$(GOOS)-$(GOARCH))
+# The name of a command's executable for the platform, once in this file:
+# $(call exe,karvi) is karvi-linux-amd64.
+exe = $(1)-$(GOOS)-$(GOARCH)
+EXES := $(foreach c,$(CMDS),bin/$(call exe,$(c)))
 
 # A line break: the value between define and endef, less the last newline.
 # A foreach in a recipe ends each command with it, so that make runs, and
@@ -91,8 +95,8 @@ vet:
 # names, and scripts/lib/suites.sh's run_suites runs them all.
 build:
 	mkdir -p bin
-	$(foreach c,$(CMDS),CGO_ENABLED=0 GOOS=$(GOOS) GOARCH=$(GOARCH) $(GO) build -buildvcs=false -trimpath -ldflags '$(LDFLAGS)' -o bin/$(c)-$(GOOS)-$(GOARCH) ./cmd/$(c)$(newline))
-	$(foreach c,$(CMDS),ln -sfn $(c)-$(GOOS)-$(GOARCH) bin/$(c)$(newline))
+	$(foreach c,$(CMDS),CGO_ENABLED=0 GOOS=$(GOOS) GOARCH=$(GOARCH) $(GO) build -buildvcs=false -trimpath -ldflags '$(LDFLAGS)' -o bin/$(call exe,$(c)) ./cmd/$(c)$(newline))
+	$(foreach c,$(CMDS),ln -sfn $(call exe,$(c)) bin/$(c)$(newline))
 
 checksums:
 	@$(foreach f,$(EXES),test -x $(f)$(newline))
@@ -109,7 +113,7 @@ tools-build:
 # -s --no-print-directory bin-list, so that make prints nothing else.
 bin-list:
 	@printf 'f %s\n' $(EXES) $(foreach t,$(TOOLS),bin/$(t))
-	@printf 'l %s\n' $(foreach c,$(CMDS),'bin/$(c) -> $(c)-$(GOOS)-$(GOARCH)')
+	@printf 'l %s\n' $(foreach c,$(CMDS),'bin/$(c) -> $(call exe,$(c))')
 
 clean:
 	rm -f $(foreach c,$(CMDS),bin/$(c))

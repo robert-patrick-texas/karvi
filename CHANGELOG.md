@@ -153,6 +153,8 @@ they were published in.
   command the Makefile builds. `verify-shipped.sh`, `install.sh`, and
   `debian/rules` keep their own lists of the commands;
   `scripts/lib/lab-test.sh` fails when one differs from the Makefile's.
+  CONTRIBUTING says where a new command goes and which checks fail without
+  it.
 - **The fake device's tests stop on a silent server.** Their helper `expect`
   fails five seconds after its call, even while a read blocks. A server that
   goes silent now fails the test at its line; it hung until the test timeout.

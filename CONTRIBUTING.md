@@ -108,6 +108,16 @@ Then an empty or unset value stops the command: `"$TMP/base"` with `TMP`
 empty is `/base`. `scripts/lib/lab-test.sh` fails on a bare variable there,
 in a script, the `Makefile`, or `packaging/`.
 
+A new command that ships lives in `cmd/NAME`. Its name goes in the
+Makefile's `CMDS`; the build, the package, and the release read it. Four
+files keep their own lists of the commands: `scripts/verify-shipped.sh`,
+`scripts/install.sh`, `packaging/debian/rules`, and
+`scripts/sysutil-smoke-test.sh`. The new command goes in every one of these
+lists. `scripts/lib/lab-test.sh` fails when one of them differs from `CMDS`.
+The package needs the command's manual page in `packaging/man/` and a
+`statically-linked-binary` line in `packaging/debian/karvi.lintian-overrides`.
+If either is missing, lintian fails the package in `scripts/check-deb.sh`.
+
 ## Branches and releases
 
 Development happens on `dev`; `main` moves only at a release, to the tagged
