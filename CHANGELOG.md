@@ -26,6 +26,12 @@ they were published in.
   lost rows and its S8 row run the fake device's `show hold` where they ran
   `show big`, so the cut and the scoreboard's beats come while the prompt
   is held, however fast the lines went.
+- **`check-deb.sh` leaves out a checkout's working notes.** It compares the
+  tree's root documents with the package's, less the ones a copy of the
+  tree leaves out, through `tree_kept` in `scripts/lib/tree.sh`, so a
+  checkout that holds `STATUS.md` or `CLAUDE.local.md` at its root no longer
+  fails it. `scripts/lib/tree-test.sh` holds `tree_kept` to the bundle, and
+  check-deb's loop to its text.
 
 ## 0.43.0 - 2026-12-05
 

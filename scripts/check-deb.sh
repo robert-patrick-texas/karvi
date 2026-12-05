@@ -52,7 +52,14 @@ done
 same_file() {
   cmp -s "$1" "$2" || fail "${2#"$R"/} is missing or differs from ${1#"$TREE"/}"
 }
-for cd_f in "$TREE"/*.md; do same_file "$cd_f" "$DOC/${cd_f##*/}"; done
+# The package is built from a copy of the tree, which leaves out a
+# checkout's working notes (scripts/lib/tree.sh): the root's documents
+# less those.
+. "$(dirname -- "$0")/lib/tree.sh"
+for cd_f in "$TREE"/*.md; do
+  tree_kept "${cd_f##*/}" || continue
+  same_file "$cd_f" "$DOC/${cd_f##*/}"
+done
 for cd_f in "$TREE"/docs/*.md; do same_file "$cd_f" "$DOC/docs/${cd_f##*/}"; done
 for cd_f in "$TREE"/release/*.md; do same_file "$cd_f" "$DOC/release/${cd_f##*/}"; done
 for cd_f in "$TREE"/examples/*; do same_file "$cd_f" "$DOC/examples/${cd_f##*/}"; done

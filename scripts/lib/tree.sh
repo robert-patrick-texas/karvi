@@ -16,3 +16,18 @@
 # written unquoted.
 # shellcheck disable=SC2034 # read by the scripts that source this file
 TREE_EXCLUDES='--exclude=./.git --exclude=./.claude --exclude=./STATUS.md --exclude=./CLAUDE.local.md --exclude=./local-notes'
+
+# tree_kept NAME: a status, 1 when TREE_EXCLUDES leaves out NAME at the
+# tree's root, else 0. Each pattern is matched as tar matches it at the
+# root: unquoted, so its wildcards work, against ./NAME and NAME.
+# check-deb.sh compares the root's documents a copy keeps through it, and
+# scripts/lib/tree-test.sh checks it against the bundle.
+# POSIX sh: no local; the function's variable carries the tk_ prefix.
+tree_kept() {
+  # shellcheck disable=SC2254 # the pattern's wildcards are tar's
+  for tk_x in $TREE_EXCLUDES; do
+    tk_x=${tk_x#--exclude=}
+    case ./$1 in $tk_x) return 1 ;; esac
+    case $1 in $tk_x) return 1 ;; esac
+  done
+}
