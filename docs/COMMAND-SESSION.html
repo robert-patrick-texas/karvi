@@ -71,8 +71,8 @@
 <li><a href="BUILD-QUALIFICATION.html">Build qualification</a></li>
 <li><a href="CISCO-IOSXE-QUALIFICATION.html">Cisco IOS XE qualification</a></li>
 <li><a href="DEVICE-QUALIFICATION-RUNBOOK.html">Device qualification runbook</a></li>
-<li><a href="../release/BUILD-RESULT.html">karvi v0.42.0 build and qualification result</a></li>
-<li><a href="../release/DOWNLOADS.html">karvi v0.42.0 artifact index</a></li>
+<li><a href="../release/BUILD-RESULT.html">karvi v0.43.0 build and qualification result</a></li>
+<li><a href="../release/DOWNLOADS.html">karvi v0.43.0 artifact index</a></li>
 </ul>
 <p class="group">The project</p>
 <ul>
@@ -145,8 +145,8 @@
 <li><a href="BUILD-QUALIFICATION.html">Build qualification</a></li>
 <li><a href="CISCO-IOSXE-QUALIFICATION.html">Cisco IOS XE qualification</a></li>
 <li><a href="DEVICE-QUALIFICATION-RUNBOOK.html">Device qualification runbook</a></li>
-<li><a href="../release/BUILD-RESULT.html">karvi v0.42.0 build and qualification result</a></li>
-<li><a href="../release/DOWNLOADS.html">karvi v0.42.0 artifact index</a></li>
+<li><a href="../release/BUILD-RESULT.html">karvi v0.43.0 build and qualification result</a></li>
+<li><a href="../release/DOWNLOADS.html">karvi v0.43.0 artifact index</a></li>
 </ul>
 <p class="group">The project</p>
 <ul>
@@ -240,7 +240,11 @@ key, listed with its relations in <a href="TIMEOUTS.html"><code>docs/TIMEOUTS.md
 </code></pre>
 <p>Keepalives prove the peer alive throughout (<code>ssh.server-alive-*</code> on
 <code>system</code>, <code>native-ssh.keepalive-*</code> on <code>native</code>); a device gone silent
-ends as <code>session_keepalive_timeout</code>. A session that has failed (a timeout,
+ends as <code>session_keepalive_timeout</code>. A connection the device or the network
+ended is <code>command_session_lost</code>, over <code>native</code> with why: <code>the connection ended: connection reset by peer</code> (the socket's error), <code>the connection ended: ssh: disconnect, reason 11: &quot;idle timeout&quot;</code> (the device's disconnect
+message), or <code>the connection ended: closed by the device</code> (a close with no
+message). Which of a reset and a close the socket reports can turn on
+karvi's own bytes in flight at that moment. A session that has failed (a timeout,
 a lost read, a write failure, output over the limit before the prompt
 returned) is aborted, not closed: nothing is sent on a desynchronised
 shell, no replacement login is made, and the remaining commands receive
@@ -610,7 +614,7 @@ refused channel or exec request, a lost connection, the device timeout, a
 keepalive expiry, a command timeout before the channel opened, and a channel
 the device does not close within 2 s of a command given up end the session.</p>
 
-<footer>Generated from <code>docs/COMMAND-SESSION.md</code> at <code>karvi-v0.42.0</code>.</footer>
+<footer>Generated from <code>docs/COMMAND-SESSION.md</code> at <code>karvi-v0.43.0</code>.</footer>
 </main>
 </body>
 </html>

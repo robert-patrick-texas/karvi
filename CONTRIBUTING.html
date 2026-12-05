@@ -55,8 +55,8 @@
 <li><a href="docs/BUILD-QUALIFICATION.html">Build qualification</a></li>
 <li><a href="docs/CISCO-IOSXE-QUALIFICATION.html">Cisco IOS XE qualification</a></li>
 <li><a href="docs/DEVICE-QUALIFICATION-RUNBOOK.html">Device qualification runbook</a></li>
-<li><a href="release/BUILD-RESULT.html">karvi v0.42.0 build and qualification result</a></li>
-<li><a href="release/DOWNLOADS.html">karvi v0.42.0 artifact index</a></li>
+<li><a href="release/BUILD-RESULT.html">karvi v0.43.0 build and qualification result</a></li>
+<li><a href="release/DOWNLOADS.html">karvi v0.43.0 artifact index</a></li>
 </ul>
 <p class="group">The project</p>
 <ul>
@@ -119,8 +119,8 @@
 <li><a href="docs/BUILD-QUALIFICATION.html">Build qualification</a></li>
 <li><a href="docs/CISCO-IOSXE-QUALIFICATION.html">Cisco IOS XE qualification</a></li>
 <li><a href="docs/DEVICE-QUALIFICATION-RUNBOOK.html">Device qualification runbook</a></li>
-<li><a href="release/BUILD-RESULT.html">karvi v0.42.0 build and qualification result</a></li>
-<li><a href="release/DOWNLOADS.html">karvi v0.42.0 artifact index</a></li>
+<li><a href="release/BUILD-RESULT.html">karvi v0.43.0 build and qualification result</a></li>
+<li><a href="release/DOWNLOADS.html">karvi v0.43.0 artifact index</a></li>
 </ul>
 <p class="group">The project</p>
 <ul>
@@ -168,8 +168,8 @@ resolve fails it, and a new document waits for its line in the converter's
 table.</p>
 <p>The executable suites live under <code>scripts/</code> and run against a built
 executable named by <code>KARVI</code> (default: the tree's <code>bin/karvi-linux-amd64</code>);
-<code>scripts/lib/suites.sh</code> runs them all in three lanes with <code>run_suites</code>. Every
-suite keeps its state under its own work directory and never touches the
+<code>scripts/lib/suites.sh</code> runs them all in lanes at once with <code>run_suites</code>.
+Every suite keeps its state under its own work directory and never touches the
 host's shared places or the operator's own. <code>scripts/verify-release.sh</code> is the release's verifier
 and <code>scripts/verify-bundle.sh</code> verifies a shipped bundle as bytes.</p>
 <p>Verification is proportionate to the change: gofmt, vet, and build for a
@@ -200,7 +200,14 @@ negated pipeline. A Go test that
 needs a value from a <code>.json</code> file decodes it. A script sets its cleanup
 through <code>on_exit</code> in <code>scripts/lib/exit.sh</code>, which runs it once at any end and
 ends the script at a signal; <code>scripts/lib/exit-test.sh</code> fails on a trap of
-its own on EXIT. A suite or lab stops its daemon through <code>daemon_stop_force</code>
+its own on EXIT. A script makes its folder under the temp root through
+<code>test_tmp NAME</code> there: the test prefix, <code>NAME.</code>, and a random part. The
+prefix is <code>KARVI_TEST_PREFIX</code>, by default <code>karvitest.</code>; <code>test_prefix</code>
+returns it, or refuses it. <code>exit-test.sh</code> fails on another <code>mktemp</code>, on a
+temp path written by hand, or on the default written in a shell file other
+than <code>exit.sh</code>. A Go test names such a folder through <code>testdir.Pattern</code>, and
+<code>TestTempRootNames</code> fails on a literal name, or on the default written
+outside <code>internal/testdir/testdir.go</code>. A suite or lab stops its daemon through <code>daemon_stop_force</code>
 in <code>scripts/lib/lab.sh</code> (<code>daemon stop --force</code>, then the socket's wait; a
 status the caller acts on, never an exit) and its fake through <code>fake_stop</code>,
 and reads its daemon's pid through <code>daemon_pid</code>; it builds its helpers
@@ -223,16 +230,37 @@ Every suite, lab, and verifier calls <code>host_config_clean</code> there before
 makes anything, and <code>run_suites</code> before its lanes, so a host whose
 configuration reaches karvi (a global or user file, an inherited <code>KARVI__</code>
 variable) is refused, each one named; <code>scripts/lib/host-test.sh</code> fails on a
-script sourcing host.sh, or a suite, that does not call it first.</p>
+script sourcing host.sh, or a suite, that does not call it first.
+A script that copies the tree tars it through <code>TREE_EXCLUDES</code> in
+<code>scripts/lib/tree.sh</code>, which leaves out git's folder and what a checkout may
+hold at its root that git ignores and no release publishes (a tool's
+<code>.claude/</code>, and the working notes <code>STATUS.md</code>, <code>CLAUDE.local.md</code>, and
+<code>local-notes/</code>); <code>scripts/lib/tree-test.sh</code> bundles a model tree that holds
+each and fails on a script's own <code>.git</code> exclude.
+A script writes each variable in a recursive <code>rm</code>'s paths as <code>${name:?}</code>.
+Then an empty or unset value stops the command: <code>&quot;$TMP/base&quot;</code> with <code>TMP</code>
+empty is <code>/base</code>. <code>scripts/lib/lab-test.sh</code> fails on a bare variable there,
+in a script, the <code>Makefile</code>, or <code>packaging/</code>.</p>
+<p>A new command that ships lives in <code>cmd/NAME</code>. Its name goes in the
+Makefile's <code>CMDS</code>; the build, the package, and the release read it. Four
+files keep their own lists of the commands: <code>scripts/verify-shipped.sh</code>,
+<code>scripts/install.sh</code>, <code>packaging/debian/rules</code>, and
+<code>scripts/sysutil-smoke-test.sh</code>. The new command goes in every one of these
+lists. <code>scripts/lib/lab-test.sh</code> fails when one of them differs from <code>CMDS</code>.
+The package needs the command's manual page in <code>packaging/man/</code> and a
+<code>statically-linked-binary</code> line in <code>packaging/debian/karvi.lintian-overrides</code>.
+If either is missing, lintian fails the package in <code>scripts/check-deb.sh</code>.</p>
 <h2 id="branches-and-releases">Branches and releases <a class="anchor" href="#branches-and-releases" aria-label="Link to this section">#</a></h2>
 <p>Development happens on <code>dev</code>; <code>main</code> moves only at a release, to the tagged
-commit <code>karvi-vX.Y.Z</code>. A release ships a source bundle, its checksum, and an
-aggregate checksum file, and the release tools refuse a tree that holds
-anything git does not track. Breaking changes are accepted before 1.0: a
+commit <code>karvi-vX.Y.Z</code>. A release ships a source bundle and a Debian package,
+each with its checksum, and an aggregate checksum file. The release tools
+refuse a tree that holds anything git does not track. The one exception is
+<code>bin/</code>: it must hold exactly the files and links that
+<code>make build tools-build</code> writes. Breaking changes are accepted before 1.0: a
 renamed option or removed key is not aliased, and every build replaces the
 daemon. <a href="ROADMAP.html"><code>ROADMAP.md</code></a> lists what is open, in order.</p>
 
-<footer>Generated from <code>CONTRIBUTING.md</code> at <code>karvi-v0.42.0</code>.</footer>
+<footer>Generated from <code>CONTRIBUTING.md</code> at <code>karvi-v0.43.0</code>.</footer>
 </main>
 </body>
 </html>

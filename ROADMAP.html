@@ -61,8 +61,8 @@
 <li><a href="docs/BUILD-QUALIFICATION.html">Build qualification</a></li>
 <li><a href="docs/CISCO-IOSXE-QUALIFICATION.html">Cisco IOS XE qualification</a></li>
 <li><a href="docs/DEVICE-QUALIFICATION-RUNBOOK.html">Device qualification runbook</a></li>
-<li><a href="release/BUILD-RESULT.html">karvi v0.42.0 build and qualification result</a></li>
-<li><a href="release/DOWNLOADS.html">karvi v0.42.0 artifact index</a></li>
+<li><a href="release/BUILD-RESULT.html">karvi v0.43.0 build and qualification result</a></li>
+<li><a href="release/DOWNLOADS.html">karvi v0.43.0 artifact index</a></li>
 </ul>
 <p class="group">The project</p>
 <ul>
@@ -125,8 +125,8 @@
 <li><a href="docs/BUILD-QUALIFICATION.html">Build qualification</a></li>
 <li><a href="docs/CISCO-IOSXE-QUALIFICATION.html">Cisco IOS XE qualification</a></li>
 <li><a href="docs/DEVICE-QUALIFICATION-RUNBOOK.html">Device qualification runbook</a></li>
-<li><a href="release/BUILD-RESULT.html">karvi v0.42.0 build and qualification result</a></li>
-<li><a href="release/DOWNLOADS.html">karvi v0.42.0 artifact index</a></li>
+<li><a href="release/BUILD-RESULT.html">karvi v0.43.0 build and qualification result</a></li>
+<li><a href="release/DOWNLOADS.html">karvi v0.43.0 artifact index</a></li>
 </ul>
 <p class="group">The project</p>
 <ul>
@@ -144,30 +144,91 @@ the operator has set. A settled decision is an entry in
 <a href="docs/DESIGN.html"><code>docs/DESIGN.md</code></a>; a session that builds an item is a chapter
 of <a href="docs/EXAMPLES.html"><code>docs/EXAMPLES.md</code></a>. Nothing here is a promise of a date.</p>
 <h2 id="next">Next <a class="anchor" href="#next" aria-label="Link to this section">#</a></h2>
+<p>One design session takes these four together (the operator, 2026-12-04).
+The direction: <code>native</code> supports what <code>system</code> allows and may support more; a
+strong new method is supported by default; a method is prohibited by name, and
+no list of allowed methods gates one. Refusing a weak method is a position to
+defend. Refusing a strong new one is not.</p>
 <ul>
-<li><strong>An RSA key over <code>native</code> signs with SHA-2.</strong> Over <code>native</code> an RSA key of
-<code>ssh.identities</code> signs with <code>ssh-rsa</code> (SHA-1) alone. karvi hands x/crypto
-each key in a wrapper that notes which method authenticated (<code>noteSigner</code>,
-<code>internal/transport/native/dial.go</code>), and the wrapper offers no choice of
-algorithm, where the key's own signer takes <code>rsa-sha2-512</code> or
-<code>rsa-sha2-256</code> from the server's list. A server without <code>ssh-rsa</code> among its
-public-key algorithms, OpenSSH's default since 8.8, refuses the key
-(<code>unable to authenticate, attempted methods [none publickey]</code>); over
-<code>system</code> OpenSSH signs with SHA-2. Ed25519 and ECDSA keys have one
-algorithm each and are not affected. The item: the wrapper keeps the
-signer's algorithms, with a test against a server that refuses <code>ssh-rsa</code>.</li>
-<li><strong>Why a connection ended, in <code>command_session_lost</code>.</strong> Since x/crypto
-v0.59.0 a command started over <code>native</code> on a connection that has ended
-fails <code>command_session_lost: the connection ended: EOF</code>: x/crypto answers
-the channel's opening with <code>EOF</code> before any write, where its error named
-why the connection ended (a reset, the device's disconnect message). The
-item: karvi keeps the connection's own end (the client's <code>Wait</code>) and the
-message names it.</li>
-<li><strong>A reason of its own for a DSA key in <code>ssh.identities</code>.</strong> x/crypto v0.59.0
-reads no DSA key, so an unencrypted PEM DSA key is skipped
-(<code>operator_key_skipped</code>) as <code>not a private key karvi reads</code>, the reason a
-damaged file gets. The item: the notice says the key is DSA and no longer
-used, and the code's description lists the reason.</li>
+<li><strong>A key judged for each transport.</strong> A key of <code>ssh.identities</code> is used
+today only if it is &quot;of a type both transports sign with&quot;, and the check
+takes &quot;x/crypto parses it&quot; for that. Since x/crypto v0.60.0 an
+<code>ssh-mldsa44-ed25519</code> key, a composite of ML-DSA-44 and Ed25519, passes the
+check. A PKCS#8 ML-DSA-44 key passed it before. A lab of 2026-12-04 ran
+such a key alone, beside OpenSSH 10.2. Over <code>native</code> the run logs in. Over
+<code>system</code> it fails at the device (<code>authentication_failed</code>, exit 108,
+OpenSSH's <code>unknown or unsupported key type</code>), where planning used to skip
+the key (exit 6). Beside an Ed25519 key OpenSSH passes it over without a
+word, and the dry run lists it for <code>system</code>. <code>login</code> runs over <code>system</code> by
+default, and <code>command</code> and <code>run</code> over <code>native</code>, so one key set gives two
+outcomes. The item: the check asks each transport (x/crypto parses and
+signs; the host's OpenSSH loads the key). A key is used wherever its
+transport signs with it. Elsewhere it is skipped at planning, with a reason
+that names the transport. What it gains: a post-quantum key works the day a
+transport reads it, and a failure is at planning. The questions: how
+OpenSSH is asked, and how often (<code>ssh-keygen -y</code> on the file; a key under a
+passphrase); the reason's words; the dry run's key list for each transport;
+and the key type's standing, from an early draft
+(<code>draft-ietf-sshm-composite-sigs</code>) whose format may change.</li>
+<li><strong>The algorithm lists as an order, not a gate.</strong> <code>[ssh-algorithms]</code> holds
+ordered lists, each transport offers the names of them it implements, and a
+name karvi does not know is refused (<code>config_ssh_algorithm_unknown</code>). So a
+method a newer transport brings waits for a karvi release. The item: a
+transport offers what it offers by default, less the names karvi prohibits.
+The names karvi ranks lead, strongest first, post-quantum ahead. The
+transport's other names follow in its own order. A name the device's
+transport offers is accepted in configuration, and a site may prohibit a
+name. The prohibitions rest on a transport's default offer, not on all it
+implements, so a weak method that is off by default stays off though no
+list names it. What it gains: the methods of a newer OpenSSH or x/crypto
+work the day they arrive, and karvi still refuses the weak ones. It takes
+up a choice <a href="docs/EXAMPLES.html#54-the-transports-own-ssh-algorithm-lists-2026-10-10">chapter
+54</a>
+did not take, &quot;the defaults filtered by karvi's refusals&quot;. The questions:
+where each transport's default offer is read (x/crypto's lists; <code>ssh -G</code>);
+the host-key list, where one order serves both transports so that a first
+contact stores the same key type; a host key of a type one transport cannot
+read, in the store both share; how a retired method leaves, when one
+transport drops it from its defaults; and what <code>ssh-algorithms.source = &quot;transport&quot;</code> is for after it.</li>
+<li><strong>More than one key for a device, and keys that change at an upgrade.</strong> As
+post-quantum methods roll out, a device runs in transition, with old and
+new methods both on. It may hold several host keys, and it gains or drops
+one at an upgrade. Today karvi offers a device only the host-key types its
+store already holds for it, so a first contact's key type stays, and a
+device that no longer offers an enrolled type is <code>host_key_changed</code>. Two
+cases follow from the direction above. <code>native</code> may verify a device by a
+newer host key while <code>login</code>, over <code>system</code>, verifies it by an older one the
+device still offers: two keys for one device, by transport. And a fleet
+that reboots into a new release may show a new key type on every device at
+once. The item: the store holds each key a device proves, a transport
+verifies the device by the strongest of them it reads, and a key a device
+adds is learned while an enrolled key still vouches for the device, so the
+old key's later removal is no change of identity. What it gains: a fleet's
+upgrade does not stop its runs, and each transport uses the strongest key
+it can. The questions: how a new key is learned and proved (OpenSSH's
+<code>hostkeys-00@openssh.com</code> proof over a session an enrolled key opened; an
+operator's step; the check below run before and after an upgrade); what
+each policy does with a learned key (<code>secure</code>, <code>accept-new</code>); how OpenSSH
+treats a store line of a type it does not read; the notice an operator
+sees, and the record of when a key was learned and by which key's word; and
+a key that goes, against a key that changes.</li>
+<li><strong>What karvi supports, and what a device offers, in one command each.</strong> An
+operator learns the methods today from <code>--debug</code>, from <code>ssh -Q</code>, and from a
+device's own documents. Vendors now ship releases that drop old methods and
+add post-quantum ones. The item: a command that lists the methods each
+transport supports on this host, in karvi's order, with the prohibited ones
+marked. And a check against one device that names what the device offers,
+what karvi offers it, and what the two chose: the key exchange, the host
+key, the cipher, the MAC, and the keys the device takes. It needs no
+session on the device and answers in a few lines. What it gains: before and
+after a device's upgrade the operator sees what changed, and which side a
+failure is on. The questions: the commands' names and where they sit (a
+command of their own, or a mode of <code>login</code> or of the dry run); whether the
+check authenticates or stops after the key exchange; where the device's
+offer is read from (over <code>system</code>, OpenSSH's <code>peer server KEXINIT</code> lines at
+<code>-vv</code>; over <code>native</code>, x/crypto names its choice and not the device's
+offer); a fleet's check as a job with records; and how the suites test it
+against the fake device.</li>
 </ul>
 <h2 id="later">Later <a class="anchor" href="#later" aria-label="Link to this section">#</a></h2>
 <ul>
@@ -646,7 +707,7 @@ passed in testing for federal data protection, performs in its approved
 mode. An option for it waits until that set holds AES-256-GCM. Go 1.27's
 certified module (<code>v1.0.0-c2097c7c</code>) has an SSH form of AES-GCM
 (<code>NewGCMForSSH</code>, RFC 5647's nonce) inside the standard library alone;
-x/crypto's SSH package (v0.59.0) calls <code>crypto/cipher.NewGCM</code>, which the
+x/crypto's SSH package (v0.60.0) calls <code>crypto/cipher.NewGCM</code>, which the
 module counts as unapproved under <code>GODEBUG=fips140=on</code> and refuses under
 <code>fips140=only</code>. The approved cipher left is AES-CTR, which karvi does not
 lead with. The item opens when a <code>GOFIPS140=certified</code> build negotiates
@@ -683,6 +744,38 @@ a hard stop. What it gains: a mistyped template refused, not drawn blank.
 It changes the rule of every template, the eleven
 <code>internal/configload/validate.go</code> checks, the released ones among them: a
 design of its own.</li>
+<li><strong>A key file with another block ahead of the key.</strong> A file of
+<code>ssh.identities</code> whose key follows another PEM block, an ECDSA key as
+<code>openssl ecparam -genkey</code> writes it (<code>EC PARAMETERS</code>, then <code>EC PRIVATE KEY</code>) or a PKCS#12 file's certificate and key written out, is skipped
+(<code>operator_key_skipped</code>) as <code>not a private key karvi reads</code>, where OpenSSH
+reads the key: x/crypto reads a file's first block alone and refuses its
+type. The item: the judge and <code>native</code> hand x/crypto the file's first key
+block, through one function. What it gains: a key both transports sign
+with is used, not skipped. Until then the operator removes the block
+ahead of the key (<a href="docs/EXAMPLES.html#114-a-pkcs8-key-under-a-passphrase-named-as-one-2026-11-13"><code>docs/EXAMPLES.md</code>, chapter
+114</a>,
+Left open).</li>
+<li><strong>A scan for a known secret, for a site.</strong> The bundle carries
+<code>bin/secret-scan</code>, the tool the canary suite and the device qualification
+run. Given a secret's value, it reports where the value stands: in files and
+folders, in an environment, and in a process's command line and
+environment. It finds the value as plain text, as hex, and as base64 at any
+place in a longer string. It names the place and the encoding, and never
+prints the value. It is built for the tests' own secrets, which no escaping
+changes, and the package does not carry it. The item: a command in the
+package that an administrator runs to show that a known secret is in none
+of karvi's places, or in a folder before the folder leaves the host. What it
+gains: a site checks for a leak itself, with the tool the release is checked
+with. A lab of 2026-12-04 hid a made-up password holding <code>#</code>, <code>&amp;</code>, and <code>!</code>
+in a folder. The tool found it as plain text, inside a base64 login string,
+and in a hex dump, where a recursive <code>grep</code> found the plain text alone. It
+missed the value percent-encoded, JSON-escaped (<code>\u0026</code>), in base64 wrapped
+across lines, and in a gzip file. The questions: the command's name and its
+place among the commands; the forms of a real password it must find before
+a clean result means what it says; whether it takes a secret from karvi's
+credential sources; a file too large to read whole; and the words of its
+options, which say &quot;canary&quot;. It finds only a value it is given: finding a
+secret no one named is another tool's work.</li>
 </ul>
 <h2 id="competitive-features-to-consider-for-later">Competitive features to consider for later <a class="anchor" href="#competitive-features-to-consider-for-later" aria-label="Link to this section">#</a></h2>
 <p>What other network tools do that karvi does not, set down at the operator's
@@ -871,7 +964,7 @@ for it.</li>
 2,500-device accounting gate waits on that run and on review by the network
 operations and security owners.</p>
 
-<footer>Generated from <code>ROADMAP.md</code> at <code>karvi-v0.42.0</code>.</footer>
+<footer>Generated from <code>ROADMAP.md</code> at <code>karvi-v0.43.0</code>.</footer>
 </main>
 </body>
 </html>

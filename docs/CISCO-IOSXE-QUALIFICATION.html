@@ -63,8 +63,8 @@
 <li><a href="#required-evidence">Required evidence</a></li>
 </ul></li>
 <li><a href="DEVICE-QUALIFICATION-RUNBOOK.html">Device qualification runbook</a></li>
-<li><a href="../release/BUILD-RESULT.html">karvi v0.42.0 build and qualification result</a></li>
-<li><a href="../release/DOWNLOADS.html">karvi v0.42.0 artifact index</a></li>
+<li><a href="../release/BUILD-RESULT.html">karvi v0.43.0 build and qualification result</a></li>
+<li><a href="../release/DOWNLOADS.html">karvi v0.43.0 artifact index</a></li>
 </ul>
 <p class="group">The project</p>
 <ul>
@@ -129,8 +129,8 @@
 <li><a href="#required-evidence">Required evidence</a></li>
 </ul></li>
 <li><a href="DEVICE-QUALIFICATION-RUNBOOK.html">Device qualification runbook</a></li>
-<li><a href="../release/BUILD-RESULT.html">karvi v0.42.0 build and qualification result</a></li>
-<li><a href="../release/DOWNLOADS.html">karvi v0.42.0 artifact index</a></li>
+<li><a href="../release/BUILD-RESULT.html">karvi v0.43.0 build and qualification result</a></li>
+<li><a href="../release/DOWNLOADS.html">karvi v0.43.0 artifact index</a></li>
 </ul>
 <p class="group">The project</p>
 <ul>
@@ -169,10 +169,11 @@ the <code>% Invalid input</code> line, delays before the first prompt, the secre
 and a command's answer, a peer gone silent (<code>show mute</code>), the <code>[confirm]</code> of
 <code>reload</code>, the <code>Destination filename</code> value prompt of <code>copy</code>, the <code>Save? [yes/no]:</code> prompt of an unsaved configuration, global configuration mode with
 its <code>(config)#</code> prompt (<code>configure terminal</code>, <code>end</code>; no configuration line is
-modelled), <code>show privilege</code>, <code>show users</code>, a large output (<code>show big</code>), a fixed
-or changed host key, extra key types, a SHA-1-only RSA key, and a restricted
-algorithm offer. It refuses exec requests and records every PTY request and
-every line received; exec belongs to its Linux persona (<code>-persona linux</code>).</p>
+modelled), <code>show privilege</code>, <code>show users</code>, a large output (<code>show big</code>), the
+same with its prompt held after it (<code>show hold</code>), a fixed or changed host key,
+extra key types, a SHA-1-only RSA key, and a restricted algorithm offer. It
+refuses exec requests and records every PTY request and every line received;
+exec belongs to its Linux persona (<code>-persona linux</code>).</p>
 <p>The fixture grows on demand and only as far as the prompt: a command is
 added when a suite or a script
 row sends it, with a unit test, and it models what the session layer
@@ -342,7 +343,7 @@ disposition (the script's evidence directory,
 requires review by the network operations and security owners; the open gates
 are listed in <a href="../ROADMAP.html"><code>ROADMAP.md</code></a>.</p>
 
-<footer>Generated from <code>docs/CISCO-IOSXE-QUALIFICATION.md</code> at <code>karvi-v0.42.0</code>.</footer>
+<footer>Generated from <code>docs/CISCO-IOSXE-QUALIFICATION.md</code> at <code>karvi-v0.43.0</code>.</footer>
 </main>
 </body>
 </html>

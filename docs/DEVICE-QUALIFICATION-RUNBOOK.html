@@ -67,8 +67,8 @@
 <li><a href="#9-a-production-server">9. A production server</a></li>
 <li><a href="#10-on-the-production-network-the-run-at-a-glance">10. On the production network: the run at a glance</a></li>
 </ul></li>
-<li><a href="../release/BUILD-RESULT.html">karvi v0.42.0 build and qualification result</a></li>
-<li><a href="../release/DOWNLOADS.html">karvi v0.42.0 artifact index</a></li>
+<li><a href="../release/BUILD-RESULT.html">karvi v0.43.0 build and qualification result</a></li>
+<li><a href="../release/DOWNLOADS.html">karvi v0.43.0 artifact index</a></li>
 </ul>
 <p class="group">The project</p>
 <ul>
@@ -137,8 +137,8 @@
 <li><a href="#9-a-production-server">9. A production server</a></li>
 <li><a href="#10-on-the-production-network-the-run-at-a-glance">10. On the production network: the run at a glance</a></li>
 </ul></li>
-<li><a href="../release/BUILD-RESULT.html">karvi v0.42.0 build and qualification result</a></li>
-<li><a href="../release/DOWNLOADS.html">karvi v0.42.0 artifact index</a></li>
+<li><a href="../release/BUILD-RESULT.html">karvi v0.43.0 build and qualification result</a></li>
+<li><a href="../release/DOWNLOADS.html">karvi v0.43.0 artifact index</a></li>
 </ul>
 <p class="group">The project</p>
 <ul>
@@ -191,7 +191,7 @@ rows of <a href="#9-a-production-server">section 9</a>.</p>
 <td>A prerequisite of <a href="../BUILD-HOWTO.html#1-install-operating-system-prerequisites"><code>BUILD-HOWTO.md</code> §1</a>; the script stops at its start without it</td>
 </tr>
 <tr>
-<td><code>bin/secret-scan</code> (<code>make tools-build</code>)</td>
+<td><code>bin/secret-scan</code>, in the bundle</td>
 <td>the final scan</td>
 <td>Without it the scan is marked skip and the evidence must not leave the host unreviewed</td>
 </tr>
@@ -249,9 +249,8 @@ operator's own trust store, configuration, or state (all under the
 evidence directory's <code>work/</code> while the run lasts), or a credential on a
 command line or in a file.</p>
 <h2 id="2-before-the-laboratory-the-script-against-the-fake">2. Before the laboratory: the script against the fake <a class="anchor" href="#2-before-the-laboratory-the-script-against-the-fake" aria-label="Link to this section">#</a></h2>
-<pre><code class="language-bash">cd karvi-v0.42.0
-sha256sum -c CHECKSUMS.sha256          # the released executables
-make tools-build                       # bin/secret-scan
+<pre><code class="language-bash">cd karvi-v0.43.0
+sha256sum -c CHECKSUMS.sha256          # bin/ against the release's sums
 FAKE=1 CONFIG_ROW=1 RELOAD=&quot;system native&quot; scripts/device-qualification.sh
 </code></pre>
 <p>The last line must end <code>device qualification: pass</code>. Executed
@@ -641,12 +640,13 @@ sent. The trust store, the private root, and the configuration are under the
 evidence directory's <code>work/</code>; the scratch and the control sockets are in a
 short directory of their own, <code>S</code>, since a socket's path is bounded (the
 control sockets' directory at most 73 bytes), and it is removed at the end; the
-operator's own <code>~/.ssh</code> is never changed.</p>
+operator's own <code>~/.ssh</code> is never changed. Its name takes the default test
+prefix, <code>karvitest.</code>.</p>
 <h3 id="92-the-set-up">9.2 The set-up <a class="anchor" href="#92-the-set-up" aria-label="Link to this section">#</a></h3>
 <pre><code class="language-bash">SERVER=srv-lab1 ADDRESS=192.0.2.20
 E=$PWD/karvi-server-$SERVER-$(date -u +%Y%m%dT%H%M%SZ)
 mkdir -m 700 &quot;$E&quot; &amp;&amp; cd &quot;$E&quot; &amp;&amp; mkdir -m 700 work work/base work/kh L
-S=$(mktemp -d /tmp/karvi-L.XXXXXX)
+S=$(mktemp -d /tmp/karvitest.L.XXXXXX)
 printf 'name,management_address,platform\n%s,%s,linux\n%s-shell,%s,linux_shell\n' \
   &quot;$SERVER&quot; &quot;$ADDRESS&quot; &quot;$SERVER&quot; &quot;$ADDRESS&quot; &gt;work/inv.csv
 cat &gt;work/karvi.toml &lt;&lt;EOF
@@ -840,7 +840,7 @@ otherwise and why, and the account's privilege at login.</li>
 (section 5); the network operations and security owners review it before it
 leaves the production network.</p>
 
-<footer>Generated from <code>docs/DEVICE-QUALIFICATION-RUNBOOK.md</code> at <code>karvi-v0.42.0</code>.</footer>
+<footer>Generated from <code>docs/DEVICE-QUALIFICATION-RUNBOOK.md</code> at <code>karvi-v0.43.0</code>.</footer>
 </main>
 </body>
 </html>

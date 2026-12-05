@@ -47,6 +47,7 @@
 <li><a href="docs/EXAMPLES.html">karvi worked examples</a></li>
 <li><a href="CHANGELOG.html" aria-current="page">Changelog</a>
 <ul class="sections">
+<li><a href="#0430---2026-12-05">0.43.0 - 2026-12-05</a></li>
 <li><a href="#0420---2026-11-12">0.42.0 - 2026-11-12</a></li>
 <li><a href="#0410---2026-11-08">0.41.0 - 2026-11-08</a></li>
 <li><a href="#0400---2026-11-05">0.40.0 - 2026-11-05</a></li>
@@ -82,8 +83,8 @@
 <li><a href="docs/BUILD-QUALIFICATION.html">Build qualification</a></li>
 <li><a href="docs/CISCO-IOSXE-QUALIFICATION.html">Cisco IOS XE qualification</a></li>
 <li><a href="docs/DEVICE-QUALIFICATION-RUNBOOK.html">Device qualification runbook</a></li>
-<li><a href="release/BUILD-RESULT.html">karvi v0.42.0 build and qualification result</a></li>
-<li><a href="release/DOWNLOADS.html">karvi v0.42.0 artifact index</a></li>
+<li><a href="release/BUILD-RESULT.html">karvi v0.43.0 build and qualification result</a></li>
+<li><a href="release/DOWNLOADS.html">karvi v0.43.0 artifact index</a></li>
 </ul>
 <p class="group">The project</p>
 <ul>
@@ -132,6 +133,7 @@
 <li><a href="docs/EXAMPLES.html">karvi worked examples</a></li>
 <li><a href="CHANGELOG.html" aria-current="page">Changelog</a>
 <ul class="sections">
+<li><a href="#0430---2026-12-05">0.43.0 - 2026-12-05</a></li>
 <li><a href="#0420---2026-11-12">0.42.0 - 2026-11-12</a></li>
 <li><a href="#0410---2026-11-08">0.41.0 - 2026-11-08</a></li>
 <li><a href="#0400---2026-11-05">0.40.0 - 2026-11-05</a></li>
@@ -167,8 +169,8 @@
 <li><a href="docs/BUILD-QUALIFICATION.html">Build qualification</a></li>
 <li><a href="docs/CISCO-IOSXE-QUALIFICATION.html">Cisco IOS XE qualification</a></li>
 <li><a href="docs/DEVICE-QUALIFICATION-RUNBOOK.html">Device qualification runbook</a></li>
-<li><a href="release/BUILD-RESULT.html">karvi v0.42.0 build and qualification result</a></li>
-<li><a href="release/DOWNLOADS.html">karvi v0.42.0 artifact index</a></li>
+<li><a href="release/BUILD-RESULT.html">karvi v0.43.0 build and qualification result</a></li>
+<li><a href="release/DOWNLOADS.html">karvi v0.43.0 artifact index</a></li>
 </ul>
 <p class="group">The project</p>
 <ul>
@@ -194,8 +196,260 @@ notes and the release's <code>release/BUILD-RESULT.md</code> show every value. T
 block headed Unreleased takes its table, and &quot;None.&quot; under an empty heading,
 when the release is made. The blocks before the first table keep the form
 they were published in.</p>
-<h2 id="0420---2026-11-12">0.42.0 - 2026-11-12 <a class="anchor" href="#0420---2026-11-12" aria-label="Link to this section">#</a></h2>
+<h2 id="0430---2026-12-05">0.43.0 - 2026-12-05 <a class="anchor" href="#0430---2026-12-05" aria-label="Link to this section">#</a></h2>
 <h3 id="new-features">New features <a class="anchor" href="#new-features" aria-label="Link to this section">#</a></h3>
+<p>None.</p>
+<h3 id="bugs-fixed">Bugs fixed <a class="anchor" href="#bugs-fixed" aria-label="Link to this section">#</a></h3>
+<ul>
+<li><strong>An RSA key over <code>native</code> signs with SHA-2.</strong> Over <code>native</code> an RSA key of
+<code>ssh.identities</code> signed with <code>ssh-rsa</code> (SHA-1) alone, so a server without
+<code>ssh-rsa</code> among its public-key algorithms, OpenSSH's default since 8.8,
+refused it (<code>authentication_failed</code>: <code>unable to authenticate, attempted methods [none publickey]</code>) where <code>system</code> logged in. The key now signs
+with the strongest algorithm the server names, <code>rsa-sha2-512</code>, then
+<code>rsa-sha2-256</code>, and with <code>ssh-rsa</code> only for a device that names neither.
+Under <code>--debug</code> the transport names the key that signs and its algorithm,
+<code>native SSH connection key signs path=… algorithm=…</code>. A key of any other
+type has one algorithm and signs as before.</li>
+<li><strong>A DSA key in <code>ssh.identities</code> is skipped for its own reason.</strong> A DSA
+key, which neither transport signs with, was skipped
+(<code>operator_key_skipped</code>) for a reason that turned on its file's form and
+named DSA in none: <code>not a private key karvi reads</code> (PEM, PKCS#8, or
+OpenSSH's format under a passphrase), <code>protected by a passphrase</code> (PEM
+under one), or <code>a key type neither transport signs with (a hardware-backed key)</code> (OpenSSH's format). Each now reads <code>a DSA key, no longer used</code>, as does a PEM file with the key's parameters in a block
+ahead of it. A PKCS#8 file under a passphrase names no key type and reads
+<code>protected by a passphrase</code>, the next entry.</li>
+<li><strong>A PKCS#8 key under a passphrase is skipped as one.</strong> A PKCS#8 key file
+under a passphrase (<code>BEGIN ENCRYPTED PRIVATE KEY</code>, as <code>openssl genpkey</code>
+with a cipher writes any key and <code>ssh-keygen -m PKCS8</code> with a passphrase
+an RSA or ECDSA key) in <code>ssh.identities</code> was skipped
+(<code>operator_key_skipped</code>) as <code>not a private key karvi reads</code>, a damaged
+file's reason. It now reads <code>protected by a passphrase</code>, as a PEM or
+OpenSSH-format key under one does. The reason follows the type of the
+file's first block, the one read; the key's type is not known until the
+passphrase is removed.</li>
+<li><strong><code>command_session_lost</code> over <code>native</code> names why the connection ended.</strong>
+A command on a connection the device or the network had ended failed
+<code>the connection ended: EOF</code> over exec and <code>the device session ended</code> over
+the shell, whatever ended it. The message now names it: the socket's error
+in the kernel's words (<code>the connection ended: connection reset by peer</code>),
+the device's disconnect message as x/crypto gives it (<code>the connection ended: ssh: disconnect, reason 11: &quot;idle timeout&quot;</code>, its first 2048 bytes),
+or <code>the connection ended: closed by the device</code> for a close with no
+message. A close that met karvi's bytes in flight reads as a reset, and a
+reset whose error a write took before the read did reads as a close: the
+socket's own account either way. A shell the device ends with the connection up
+still reads <code>the device session ended</code>, up to 500 ms later.</li>
+<li><strong>An ended connection is no longer a keepalive timeout.</strong> With keepalives
+on, a command that came more than <code>native-ssh.keepalive-count-max</code> + 1
+intervals after the device had reset or closed the connection failed
+<code>session_keepalive_timeout</code> (<code>the device answered none of …</code>), the failed
+requests on the ended connection counted as unanswered. It is now
+<code>command_session_lost</code> naming the end, <code>retry_eligible</code> false; a device
+gone silent with the connection up is <code>session_keepalive_timeout</code> as
+before.</li>
+<li><strong>A command the shell could not send reports as one whose read failed.</strong>
+A command written to a session that had ended failed <code>command_session_lost</code>
+with <code>retry_eligible</code> true and the message <code>write command to the device session: …</code>, and the command after it the same with <code>the device session ended before the next command; …</code>, against the registry's value for the
+code. Both now carry the registry's <code>retry_eligible</code>, false, on every
+transport, and the first the stream's own message (<code>the connection ended: connection reset by peer</code>, or <code>the device session ended</code>).</li>
+<li><strong>The bundle's check reads the scan tool's bytes.</strong> The bundle ships
+<code>bin/secret-scan</code>, the scan that tells a site whether a secret leaked.
+<code>CHECKSUMS.sha256</code> did not list it, so <code>scripts/verify-shipped.sh</code> passed
+a wrong or missing tool. <code>CHECKSUMS.sha256</code> now lists every file <code>bin/</code>
+holds. Under a release's heading, <code>make deb</code> names each file that fails
+the sums. <code>make checksums</code> first builds the tool from the tree, for the
+executables' platform.</li>
+<li><strong>The newest x/crypto.</strong> <code>golang.org/x/crypto</code> v0.60.0 (from v0.59.0);
+x/sys, x/term, goldmark, and Go 1.27.4 were the newest already. <code>karvi</code>
+links it; <code>karvi-askpass</code>, <code>karvi-audit</code>, and <code>karvi-prune</code> do not.
+x/crypto's SSH client is the <code>native</code> transport's, and it judges the
+operator's keys at planning for both transports. Two of its changes reach a
+site. x/crypto now reads an <code>ssh-mldsa44-ed25519</code> key in OpenSSH's format, a
+composite of ML-DSA-44 and Ed25519. Such a key in <code>ssh.identities</code> was
+skipped (<code>operator_key_skipped</code>) as <code>a key type neither transport signs with (a hardware-backed key)</code>. It is now used, and <code>native</code> signs with it.
+OpenSSH 10.2, Ubuntu 26.04's, cannot read the key. So over <code>system</code> such a
+key alone fails at the device (<code>authentication_failed</code>, exit 108), where
+planning skipped it (exit 6). Beside another key OpenSSH passes it over
+without a word. <code>login</code> runs over <code>system</code> by default, so it fails where
+<code>command</code> and <code>run</code> log in. The ROADMAP's next item judges a key for each
+transport. Under a passphrase the key is skipped as <code>protected by a passphrase</code>, where it read <code>not a private key karvi reads</code>. Over <code>native</code>,
+a re-key that presents the host key already accepted no longer checks it
+against the trust store, as OpenSSH does. So a change to the store during
+a connection no longer ends it at a re-key. The algorithm lists <code>native</code>
+offers are unchanged, and none holds an ML-DSA host-key algorithm.
+<code>govulncheck</code> finds no advisory, before or after the move.</li>
+</ul>
+<h3 id="breaking-changes">Breaking changes <a class="anchor" href="#breaking-changes" aria-label="Link to this section">#</a></h3>
+<p>None.</p>
+<h3 id="other-notes">Other notes <a class="anchor" href="#other-notes" aria-label="Link to this section">#</a></h3>
+<ul>
+<li><strong>The fake device ends a connection as a device does.</strong>
+<code>fakedevice.Server.End</code> resets or closes every open connection, and the
+IOS XE persona's <code>show reset</code> and <code>show close</code> end their own; the native
+transport's tests end connections with them, and <code>native-smoke-test.sh</code>
+S38 reads the two messages from the records of <code>command</code> and <code>run</code>.</li>
+<li><strong>goldmark 2.</strong> <code>github.com/yuin/goldmark/v2</code> v2.1.16 replaces
+<code>github.com/yuin/goldmark</code> v1.8.7, a new major version under a new module
+path; x/crypto, x/sys, x/term, and Go 1.27.4 were the newest already.
+goldmark is vendored for <code>tools/md-to-html</code> alone, and no executable
+contains it. The converter builds its parser and its renderer apart, as
+the new version has them, and reads a heading's id and a link's
+destination as its text values; <code>make html</code> builds the same 40 pages,
+byte for byte. A new major is a ROADMAP item by the release rule
+(<a href="docs/EXAMPLES.html#75-the-release-0341-2026-10-20">chapter 75</a>); the
+operator took this one as it came (2026-12-03), the move reaching two
+files of one tool.</li>
+<li><strong>Four checks no longer lean on the host they run on.</strong>
+<code>TestRunExerciseAgainstADaemon</code> plans IPv4 first (<code>--ipv4</code>), so <code>localhost</code>
+is 127.0.0.1 whichever line of the hosts file names it.
+<code>k03-smoke-test.sh</code> row n2 creates addresses
+(<code>127.0.0.[1-2],127.0.1.[1,10]</code>) where it created names, which a dry run
+resolves too and which passed only where the host's DNS answered a made-up
+name. <code>spool-smoke-test.sh</code>'s S4 timeout row runs the fake device's new
+<code>show hold</code>, <code>show big</code>'s lines and then the prompt held for <code>-slow</code>, so
+the one-second timeout cuts the command however fast the lines went.
+<code>sysutil-smoke-test.sh</code> boots systemd with Docker's <code>writable-cgroups</code>
+option where it remounted the cgroup, a mount that Docker running inside a
+container refuses; the container is as unprivileged as before.</li>
+<li><strong>Debian policy 4.7.4.</strong> <code>packaging/debian/control</code> names
+<code>Standards-Version</code> 4.7.4 (from 4.7.0); the package needed no change for
+it.</li>
+<li><strong>The bundle and the package leave out a checkout's working notes.</strong> The
+source bundle is a tar of the tree as it stands, and git shows a tree that
+holds an ignored file as clean, so a file git ignores at the tree's root
+would have shipped. <code>scripts/lib/tree.sh</code> now names, once, what a copy of
+the tree leaves out: git's folder, a tool's (<code>.claude/</code>), and the
+notes a developer keeps at the root (<code>STATUS.md</code>, <code>CLAUDE.local.md</code>,
+<code>local-notes/</code>), which <code>.gitignore</code> lists too. <code>package-source-bundle.sh</code>
+and <code>build-deb.sh</code> tar through it, and <code>scripts/lib/tree-test.sh</code>, run
+with the other library tests, bundles a model tree that holds each. No
+released bundle held one.</li>
+<li><strong>No real host or device in the documents and tests.</strong> The documents, two
+release logs, the tests that replay a captured shell session, and the
+transcript suite named the host they were written on, its domain, and a
+home folder there. They name a made-up host now, <code>nms</code> (<code>nms.example.net</code>),
+and the home <code>/home/neteng</code>; the short name and the home are as long as the
+ones they replace, so every captured line keeps its width. The watch
+screen's and the job tests and three older suites named devices in a real
+network's style and an operator by a person's name, and the examples and
+two tests carried a real key's fingerprint: made-up ones of the same length
+and shape replace them, so every frame, sort, and cut holds.</li>
+<li><strong>A recursive <code>rm</code> guards its variable.</strong> Each <code>rm -r</code> in the scripts, the
+Makefile, and <code>karvi-sysutil</code> whose path holds a variable writes it
+<code>${name:?}</code>, so an empty or unset value stops the command. No such variable
+was empty where its line ran. <code>karvi-sysutil daemon remove --purge</code> does
+what it did: its line stands inside a test that the account's uid is known.
+<code>scripts/lib/lab-test.sh</code> now fails on a recursive <code>rm</code> with a bare
+variable, in a script, the <code>Makefile</code>, or <code>packaging/</code>, and names the file
+and line. CONTRIBUTING states the rule.</li>
+<li><strong>The release's clean-tree gate reads what git ignores.</strong>
+<code>release-tools/artifacts.sh</code> refuses a tree that holds an ignored entry
+other than <code>bin/</code> (a <code>*.test</code>, <code>dist/</code>). <code>git status</code> alone showed such a
+tree as clean, and the bundle would have carried the entry. <code>bin/</code> ships
+whole, so it must hold exactly the files and links that
+<code>make build tools-build</code> writes. BUILD-QUALIFICATION states both rules.</li>
+<li><strong>What <code>bin/</code> holds is written once.</strong> The Makefile lists the commands and
+the tools once, and <code>build</code>, <code>checksums</code>, <code>tools-build</code>, and <code>clean</code> read
+the list. They run the same commands as before, and a build gives the same
+bytes. A new target, <code>make bin-list</code>, prints what <code>bin/</code> holds after
+<code>make build tools-build</code>. The release's <code>bin/</code> check, <code>build-deb.sh</code>, and
+<code>check-deb.sh</code> read it, so <code>check-deb.sh</code> fails a package that lacks a
+command the Makefile builds. <code>verify-shipped.sh</code>, <code>install.sh</code>, and
+<code>debian/rules</code> keep their own lists of the commands;
+<code>scripts/lib/lab-test.sh</code> fails when one differs from the Makefile's.
+CONTRIBUTING says where a new command goes and which checks fail without
+it.</li>
+<li><strong>The fake device's tests stop on a silent server.</strong> Their helper <code>expect</code>
+fails five seconds after its call, even while a read blocks. A server that
+goes silent now fails the test at its line; it hung until the test timeout.
+<code>TestShowHoldHoldsThePrompt</code> takes its five-second bound from the helper.
+<code>TestStartOnAGivenPort</code> keeps a connection open on the port while it
+restarts the server, so no other process is given the port as a free one
+in between. It also checks that the same seed gives the same host keys,
+and that another seed gives another key.</li>
+<li><strong>The verifiers run their steps beside each other.</strong> Once <code>bin/</code> is built,
+<code>verify-release.sh</code> runs the Go tests, vet, the race run, the suites, and
+the package at once. On the build host it takes about 2 minutes where it
+took 9, and <code>verify-bundle.sh</code> under 2 where it took 5.5. The suites run in
+six lanes, with the parity suite in three parts, chosen by its <code>ONLY</code> and
+<code>SKIP</code> case lists. A library test fails when a suite or a case is in no
+lane or in two. Every check runs once, on the same bytes, with the same
+flags. A failing step no longer stops the others: one run names every
+failure. A verifier stopped by a signal kills, after 30 s, a lane that
+ignores its TERM, and what that lane started. A process that left a lane's
+process tree before the stop, such as a suite's karvi daemon, is not
+stopped: its suite's cleanup stops it, or its idle timer ends it.
+<code>KARVI_SUITE_LANES=1</code> runs everything one after another. Each verifier, and
+<code>run_suites</code>, refuses at its start a <code>TMPDIR</code> longer than 31 bytes, which
+the suites' longest scratch cannot fit. The limit is for the default test
+prefix; see the prefix's note below.</li>
+<li><strong>Test folders under one name.</strong> A folder that a test, a suite, a
+verifier, or a build script makes under the temp root is named
+<code>karvitest.</code>, a short name, and a random part. One fixture's folder has a
+fixed name, <code>/tmp/karvitest.planner.home</code>. Go names its own work folders;
+under a verifier they sit inside the verifier's folder. So <code>rm -rf /tmp/karvitest.* /dev/shm/karvitest.*</code> removes what a stopped run left, and
+nothing of karvi's own <code>/tmp/karvi-&lt;uid&gt;</code>. The verifiers and <code>run_suites</code>
+warn once when such folders are already there. An earlier test left them,
+or another test is running. Each verifier keeps the temporary files of its
+build and its package in a folder of its own. It removes that folder when
+it passes, fails, or is stopped by a signal it can catch.
+<code>scripts/lib/exit-test.sh</code> and a Go test fail on most folders made another
+way; each says what it cannot see.</li>
+<li><strong>The test folders' prefix is a setting.</strong> <code>KARVI_TEST_PREFIX</code> names the
+prefix of the test folders; unset or empty, it is <code>karvitest.</code>. A site or a
+developer sets a shorter one, such as <code>kt.</code>, where paths run long. A prefix
+is two or more of a-z and 0-9, then a dot, and no longer than the default.
+The scripts and the Go tests refuse any other value before they make a
+folder. They also refuse <code>tmp.</code>, <code>sem.</code>, and a value that could match
+karvi's own names, such as <code>karvi-</code>. The verifiers and <code>run_suites</code> pass
+the prefix to every step, and the start warning prints the remove command
+with it. The suites' <code>TMPDIR</code> limit is 41 bytes less the prefix's length:
+31 under the default, 38 under <code>kt.</code>. The default is written once for the
+scripts, in <code>scripts/lib/exit.sh</code>, and once for Go, in <code>internal/testdir</code>.
+A library test fails when the two differ, or when another file writes it.</li>
+<li><strong>A credential helper test no longer fails on its folder's name.</strong>
+<code>TestRunValues</code> looked for <code>S3</code> in a debug line that also holds the
+helper's path. A temporary folder with <code>S3</code> in its name failed it. It takes
+the path out of the line first.</li>
+</ul>
+<table>
+<thead>
+<tr>
+<th></th>
+<th>0.42.0</th>
+<th>0.43.0</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>github.com/yuin/goldmark/v2</code></td>
+<td>—</td>
+<td>v2.1.16</td>
+</tr>
+<tr>
+<td><code>github.com/yuin/goldmark</code></td>
+<td>v1.8.7</td>
+<td>—</td>
+</tr>
+<tr>
+<td><code>golang.org/x/crypto</code></td>
+<td>v0.59.0</td>
+<td>v0.60.0</td>
+</tr>
+<tr>
+<td>Lines of Code: Go</td>
+<td>144,528</td>
+<td>145,854</td>
+</tr>
+<tr>
+<td>Lines of Code: Other</td>
+<td>9,995</td>
+<td>11,286</td>
+</tr>
+</tbody>
+</table>
+<p>Every other value is 0.42.0's.</p>
+<h2 id="0420---2026-11-12">0.42.0 - 2026-11-12 <a class="anchor" href="#0420---2026-11-12" aria-label="Link to this section">#</a></h2>
+<h3 id="new-features-1">New features <a class="anchor" href="#new-features-1" aria-label="Link to this section">#</a></h3>
 <ul>
 <li><strong>A run's text display can be gathered: <code>--gather</code>,
 <code>display.run.gather</code>.</strong> Set true (false by default), a run's text display
@@ -313,7 +567,7 @@ own limit applies. OpenSSH's own questions stay
 refused. Without a controlling terminal, and in <code>command</code>, <code>run</code>, <code>crun</code>,
 and <code>stream</code>, a prompt is answered by the rule alone.</li>
 </ul>
-<h3 id="bugs-fixed">Bugs fixed <a class="anchor" href="#bugs-fixed" aria-label="Link to this section">#</a></h3>
+<h3 id="bugs-fixed-1">Bugs fixed <a class="anchor" href="#bugs-fixed-1" aria-label="Link to this section">#</a></h3>
 <ul>
 <li>
 <p><strong>A followed job's display failing at its end no longer says the job
@@ -596,7 +850,7 @@ Go 1.27.3, GO-2026-6859 (an HTTP/1 server's crash in <code>net/http</code>), and
 names none at Go 1.27.4.</p>
 </li>
 </ul>
-<h3 id="breaking-changes">Breaking changes <a class="anchor" href="#breaking-changes" aria-label="Link to this section">#</a></h3>
+<h3 id="breaking-changes-1">Breaking changes <a class="anchor" href="#breaking-changes-1" aria-label="Link to this section">#</a></h3>
 <ul>
 <li><strong>The registry artifact's keys no longer carry <code>since</code>.</strong> Each key in
 <code>schema/config-schema.json</code> carried a <code>since</code>, meant as the release it first
@@ -656,7 +910,7 @@ and a credential with no other key fails with
 DSA file; a DSA key in OpenSSH's own format, or under a passphrase, was
 skipped before and still is.</li>
 </ul>
-<h3 id="other-notes">Other notes <a class="anchor" href="#other-notes" aria-label="Link to this section">#</a></h3>
+<h3 id="other-notes-1">Other notes <a class="anchor" href="#other-notes-1" aria-label="Link to this section">#</a></h3>
 <ul>
 <li><strong><code>tools/release-numbers</code> prints the release's numbers and checks the
 documents that carry them.</strong> <code>go run ./tools/release-numbers</code> prints a
@@ -3665,7 +3919,7 @@ operator's private archive. Their executables are not installed anywhere
 outside the operator's own environment, and every release is installed as
 new.</p>
 
-<footer>Generated from <code>CHANGELOG.md</code> at <code>karvi-v0.42.0</code>.</footer>
+<footer>Generated from <code>CHANGELOG.md</code> at <code>karvi-v0.43.0</code>.</footer>
 </main>
 </body>
 </html>

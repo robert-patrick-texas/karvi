@@ -61,8 +61,8 @@
 </ul></li>
 <li><a href="CISCO-IOSXE-QUALIFICATION.html">Cisco IOS XE qualification</a></li>
 <li><a href="DEVICE-QUALIFICATION-RUNBOOK.html">Device qualification runbook</a></li>
-<li><a href="../release/BUILD-RESULT.html">karvi v0.42.0 build and qualification result</a></li>
-<li><a href="../release/DOWNLOADS.html">karvi v0.42.0 artifact index</a></li>
+<li><a href="../release/BUILD-RESULT.html">karvi v0.43.0 build and qualification result</a></li>
+<li><a href="../release/DOWNLOADS.html">karvi v0.43.0 artifact index</a></li>
 </ul>
 <p class="group">The project</p>
 <ul>
@@ -125,8 +125,8 @@
 </ul></li>
 <li><a href="CISCO-IOSXE-QUALIFICATION.html">Cisco IOS XE qualification</a></li>
 <li><a href="DEVICE-QUALIFICATION-RUNBOOK.html">Device qualification runbook</a></li>
-<li><a href="../release/BUILD-RESULT.html">karvi v0.42.0 build and qualification result</a></li>
-<li><a href="../release/DOWNLOADS.html">karvi v0.42.0 artifact index</a></li>
+<li><a href="../release/BUILD-RESULT.html">karvi v0.43.0 build and qualification result</a></li>
+<li><a href="../release/DOWNLOADS.html">karvi v0.43.0 artifact index</a></li>
 </ul>
 <p class="group">The project</p>
 <ul>
@@ -141,7 +141,7 @@
 <h2 id="build-gates">Build gates <a class="anchor" href="#build-gates" aria-label="Link to this section">#</a></h2>
 <p>Both verifiers run offline from the committed <code>vendor/</code> tree:</p>
 <pre><code class="language-bash">make build COMMIT=source-release-v$(cat VERSION)
-make checksums tools-build
+make tools-build checksums
 ./scripts/verify-bundle.sh
 COMMIT=source-release-v$(cat VERSION) ./scripts/verify-release.sh
 </code></pre>
@@ -156,15 +156,17 @@ the daemon-upgrade smoke suite, the v0100 suite <code>scripts/v0100-smoke-test.s
 the canary suite <code>scripts/canary-smoke-test.sh</code>, and the parity suite
 <code>scripts/native-smoke-test.sh</code>.</p>
 <p><code>verify-release.sh</code> builds from source: the native transport's source
-assertions (host key, device session, no subprocess), <code>gofmt</code>, <code>go mod verify</code>, the tests, vet, and the race detector in vendor mode, the build, its
-version and build, and the same smoke suites; then the tree's package, which
+assertions (host key, device session, no subprocess), <code>gofmt</code>, <code>go mod verify</code>, the build, its version and build, the tests, vet, and the race
+detector in vendor mode, the same smoke suites, and the tree's package, which
 <code>scripts/check-deb.sh</code> checks against the tree and
 <code>scripts/sysutil-smoke-test.sh</code> tests as root in an Ubuntu 26.04 container
 under Docker (<code>karvi-sysutil</code>, the template unit, the maintainer scripts, the
 service account's daemon, and the bundle's <code>scripts/install.sh</code> on the host
-without the package), never on the build host. It rebuilds <code>bin/</code> and
-rewrites <code>CHECKSUMS.sha256</code>; with the release's <code>COMMIT</code> the bytes do not
-change. A build is stamped with its version and its commit, and no build time.</p>
+without the package), never on the build host. Once the build stands, the
+Go runs, the suites, and the package run at once, each in a lane of its own.
+It rebuilds <code>bin/</code> and rewrites <code>CHECKSUMS.sha256</code>; with the release's
+<code>COMMIT</code> the bytes do not change. A build is stamped with its version and
+its commit, and no build time.</p>
 <p>Both verifiers, every suite and lab, and <code>run_suites</code> before its lanes
 refuse a host whose configuration reaches karvi, before they make
 anything: a global file (<code>/etc/karvi/config.toml</code> or
@@ -187,12 +189,33 @@ smoke suites use <code>absent PATTERN FILE</code> (<code>scripts/lib/lab.sh</cod
 <li>Every unit test that creates a Unix socket, or whose scratch must fit the
 askpass socket's bound, MUST pass regardless of <code>TMPDIR</code> length; release
 evidence uses 25-byte and 145-byte values. Such a test takes its directory
-from <code>internal/testdir</code>, under <code>/tmp</code>, not from <code>t.TempDir()</code>.</li>
+from <code>internal/testdir</code>, under <code>/tmp</code>, not from <code>t.TempDir()</code>. The suites'
+scratch lies under <code>TMPDIR</code>, so <code>TMPDIR</code> may have 41 bytes less the test
+prefix's length: 31 under the default. <code>run_suites</code> refuses a longer one.</li>
+<li>The tree's scripts and Go tests make folders directly under <code>TMPDIR</code>,
+<code>/tmp</code>, or <code>/dev/shm</code>. Each MUST be named by the test prefix, <code>NAME.</code>, and
+a random part. The prefix is <code>KARVI_TEST_PREFIX</code>, by default
+<code>karvitest.</code>: two or more of a-z and 0-9, then a dot, no longer than the
+default. Any other value, <code>tmp.</code>, <code>sem.</code>, and a prefix that could match
+karvi's names MUST be refused before a folder is made. The default MUST be
+written only in <code>scripts/lib/exit.sh</code> and <code>internal/testdir</code>. One
+fixture's folder has a fixed last part, since a test pins its path:
+<code>/tmp/karvitest.planner.home</code> under the default.
+<code>scripts/lib/exit-test.sh</code> and <code>TestTempRootNames</code> in <code>internal/testdir</code>
+fail otherwise. Go's own work folders keep Go's names; under a verifier
+they are in its <code>karvitest.verify.</code> folder. When no test runs, <code>rm -rf /tmp/karvitest.* /dev/shm/karvitest.*</code> removes what a stopped run left,
+never karvi's own <code>/tmp/karvi-&lt;uid&gt;</code>. Under another prefix, the warning
+prints the command with that prefix.</li>
 <li><code>scripts/package-source-bundle.sh</code> MUST name the archive root from <code>VERSION</code>
 regardless of the working-directory name and MUST exclude <code>.git</code>.</li>
-<li>The release tree MUST be clean at the tag, no untracked or modified entry
-and no empty directory (<code>release-tools/artifacts.sh</code> refuses otherwise): the
-bundle is packaged from the tree as it stands.</li>
+<li>The release tree MUST be clean at the tag, no untracked, modified, or
+ignored entry except <code>bin/</code>, and no empty directory
+(<code>release-tools/artifacts.sh</code> refuses otherwise): the bundle is packaged
+from the tree as it stands.</li>
+<li><code>bin/</code> MUST hold exactly the files and links that <code>make build tools-build</code>
+writes, the list <code>make bin-list</code> prints (<code>release-tools/artifacts.sh</code>
+refuses otherwise): it ships whole. <code>CHECKSUMS.sha256</code> lists each of its
+files, <code>secret-scan</code> among them.</li>
 <li>The published Debian package MUST be built from the bundle's extraction
 after its <code>verify-bundle.sh</code> passes, twice to the same bytes, and pass
 <code>scripts/check-deb.sh</code> against that extraction; <code>release-tools/artifacts.sh</code>
@@ -271,7 +294,8 @@ the fake received equal across the four combinations, one connection per
 combination with one shell or a channel per command, the activity's exit
 status, that the operator's trust store is unchanged, and that no fake and
 no daemon is left running. It runs alone by its shebang, against <code>bin/</code> or
-<code>KARVI</code>; <code>ONLY=S21</code> selects one case.</li>
+<code>KARVI</code>; <code>ONLY=S21</code> selects one case, and <code>SKIP=S21</code> every case but it. The
+verifiers run the suite in parts this way.</li>
 <li><strong>The audit suite</strong> (<code>scripts/audit-smoke-test.sh</code>) MUST pass: jobs against
 the fake device, at two devices named for the run alone, read back from the
 host's journal by <code>karvi-audit</code> beside the executable, each row equal to the
@@ -317,7 +341,7 @@ claimed from a host with a method.</li>
 <a href="CISCO-IOSXE-QUALIFICATION.html"><code>docs/CISCO-IOSXE-QUALIFICATION.md</code></a> holds the
 laboratory matrix and <a href="../ROADMAP.html"><code>ROADMAP.md</code></a> the open production gates.</p>
 
-<footer>Generated from <code>docs/BUILD-QUALIFICATION.md</code> at <code>karvi-v0.42.0</code>.</footer>
+<footer>Generated from <code>docs/BUILD-QUALIFICATION.md</code> at <code>karvi-v0.43.0</code>.</footer>
 </main>
 </body>
 </html>

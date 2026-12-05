@@ -68,8 +68,8 @@
 <li><a href="docs/BUILD-QUALIFICATION.html">Build qualification</a></li>
 <li><a href="docs/CISCO-IOSXE-QUALIFICATION.html">Cisco IOS XE qualification</a></li>
 <li><a href="docs/DEVICE-QUALIFICATION-RUNBOOK.html">Device qualification runbook</a></li>
-<li><a href="release/BUILD-RESULT.html">karvi v0.42.0 build and qualification result</a></li>
-<li><a href="release/DOWNLOADS.html">karvi v0.42.0 artifact index</a></li>
+<li><a href="release/BUILD-RESULT.html">karvi v0.43.0 build and qualification result</a></li>
+<li><a href="release/DOWNLOADS.html">karvi v0.43.0 artifact index</a></li>
 </ul>
 <p class="group">The project</p>
 <ul>
@@ -139,8 +139,8 @@
 <li><a href="docs/BUILD-QUALIFICATION.html">Build qualification</a></li>
 <li><a href="docs/CISCO-IOSXE-QUALIFICATION.html">Cisco IOS XE qualification</a></li>
 <li><a href="docs/DEVICE-QUALIFICATION-RUNBOOK.html">Device qualification runbook</a></li>
-<li><a href="release/BUILD-RESULT.html">karvi v0.42.0 build and qualification result</a></li>
-<li><a href="release/DOWNLOADS.html">karvi v0.42.0 artifact index</a></li>
+<li><a href="release/BUILD-RESULT.html">karvi v0.43.0 build and qualification result</a></li>
+<li><a href="release/DOWNLOADS.html">karvi v0.43.0 artifact index</a></li>
 </ul>
 <p class="group">The project</p>
 <ul>
@@ -166,10 +166,10 @@ sudo apt-get install -y \
 </code></pre>
 <p><code>openssh-client</code> supplies system SSH, <code>ssh-keyscan</code>, and <code>ssh-keygen</code>.
 <code>util-linux</code> supplies <code>script(1)</code>, which karvi uses for PTY-backed login
-transcripts, and <code>setsid(1)</code>, which runs each lane of the suites in a session
-of its own. <code>dpkg-dev</code>, <code>debhelper</code>, and <code>lintian</code> build and check the Debian
-package (<a href="#43-build-the-debian-package">§4.3</a>); the release verifier builds
-one and fails without them.</p>
+transcripts, and <code>setsid(1)</code>, which runs each lane of the verifiers in a
+session of its own. <code>dpkg-dev</code>, <code>debhelper</code>, and <code>lintian</code> build and check
+the Debian package (<a href="#43-build-the-debian-package">§4.3</a>); the release
+verifier builds one and fails without them.</p>
 <h2 id="2-install-the-newest-stable-go-release">2. Install the newest stable Go release <a class="anchor" href="#2-install-the-newest-stable-go-release" aria-label="Link to this section">#</a></h2>
 <p>The following sequence asks the official Go download metadata for the newest
 stable release matching the server architecture, verifies the published
@@ -221,10 +221,10 @@ go version
 instead of automatically selecting the newest one. The authoritative minimum
 is the <code>go</code> directive in karvi's <code>go.mod</code>.</p>
 <h2 id="3-verify-and-extract-the-full-source-bundle">3. Verify and extract the full source bundle <a class="anchor" href="#3-verify-and-extract-the-full-source-bundle" aria-label="Link to this section">#</a></h2>
-<pre><code class="language-bash">sha256sum -c karvi-v0.42.0-source-linux-amd64.tar.gz.sha256
-tar -tzf karvi-v0.42.0-source-linux-amd64.tar.gz &gt;/dev/null
-tar -xzf karvi-v0.42.0-source-linux-amd64.tar.gz
-cd karvi-v0.42.0
+<pre><code class="language-bash">sha256sum -c karvi-v0.43.0-source-linux-amd64.tar.gz.sha256
+tar -tzf karvi-v0.43.0-source-linux-amd64.tar.gz &gt;/dev/null
+tar -xzf karvi-v0.43.0-source-linux-amd64.tar.gz
+cd karvi-v0.43.0
 </code></pre>
 <p>Review the release boundary before building:</p>
 <pre><code class="language-bash">cat VERSION
@@ -233,9 +233,9 @@ cat go.mod
 <h2 id="4-choose-the-build-path">4. Choose the build path <a class="anchor" href="#4-choose-the-build-path" aria-label="Link to this section">#</a></h2>
 <h3 id="41-official-build">4.1 Official build <a class="anchor" href="#41-official-build" aria-label="Link to this section">#</a></h3>
 <p>The source carries every module the build needs: <code>go.mod</code> names
-golang.org/x/crypto v0.59.0, golang.org/x/sys v0.50.0, and golang.org/x/term
+golang.org/x/crypto v0.60.0, golang.org/x/sys v0.50.0, and golang.org/x/term
 v0.48.0, <code>go.sum</code> holds their sums, and <code>vendor/</code> holds their sources. goldmark
-v1.8.7 is vendored beside them for <code>tools/md-to-html</code> (<code>make html</code>); no
+v2.1.16 is vendored beside them for <code>tools/md-to-html</code> (<code>make html</code>); no
 executable contains it. A build host needs no network. On a host with an
 approved module proxy, <code>make deps</code> re-downloads the modules and checks them
 against <code>go.sum</code> first:</p>
@@ -249,36 +249,62 @@ make deps            # optional on a connected host: download and verify
 the native transport carries karvi's host-key callback in its handshake and
 opens karvi's device session, and fails if its package references
 <code>ssh-keyscan</code>, <code>os/exec</code>, or the system transport's ssh-keyscan comparison
-(<code>CompareInsecure</code>, and <code>InspectRemote</code> behind it); runs <code>go mod verify</code>, the
-tests, <code>go vet</code>, and the race run under <code>-mod=vendor</code>; builds the executable
-and checks its version, its build, and both transport IDs; runs every historical
-smoke suite; then runs the parity suite <code>scripts/native-smoke-test.sh</code>, which
-builds the fake device from the tree and runs every case as <code>command</code> and
-<code>run</code> over <code>system</code> and <code>native</code> with its own trust store, base directory, and
-<code>HOME</code>, comparing the records path by path (about a minute; no fake or daemon is
-left running and the operator's trust store is unchanged); then the canary
-suite. <code>scripts/native-smoke-test.sh</code> runs the parity suite alone, against
-<code>bin/</code> or the executable <code>KARVI</code> names (no suite is a make target; only <code>make build</code> writes <code>bin/</code>); <code>ONLY=S21 scripts/native-smoke-test.sh</code> runs one case.
+(<code>CompareInsecure</code>, and <code>InspectRemote</code> behind it); runs <code>go mod verify</code>; and
+builds the executable and checks its version, its build, and both transport
+IDs. Then it runs these at once, each in a lane of its own. They are the
+tests, <code>go vet</code>, and the race run under <code>-mod=vendor</code>; every smoke suite; and
+the package with its checks. The parity suite
+<code>scripts/native-smoke-test.sh</code> builds the fake device from the tree. It
+runs every case as <code>command</code> and <code>run</code> over <code>system</code> and <code>native</code>, with its
+own trust store, base directory, and <code>HOME</code>. It compares the records path by
+path; no fake or daemon is left running, and the operator's trust store is
+unchanged.
+<code>scripts/native-smoke-test.sh</code> runs the parity suite alone, against
+<code>bin/</code> or the executable <code>KARVI</code> names (no suite is a make target; only <code>make build</code> and <code>make tools-build</code>, which <code>make checksums</code> runs, write <code>bin/</code>); <code>ONLY=S21 scripts/native-smoke-test.sh</code> runs one case.
 <a href="docs/BUILD-QUALIFICATION.html"><code>docs/BUILD-QUALIFICATION.md</code></a> states the gates.</p>
+<p>The scripts and the Go tests name each folder they make under <code>TMPDIR</code>,
+<code>/tmp</code>, or <code>/dev/shm</code>: the test prefix, a short name, and a random part.
+The prefix is a setting, <code>KARVI_TEST_PREFIX</code>; unset or empty, it is
+<code>karvitest.</code>. A prefix is two or more of a-z and 0-9, then a dot, no longer
+than the default: <code>kt.</code>, for example. Every script and Go test refuses
+another value before it makes a folder. It also refuses <code>tmp.</code> and <code>sem.</code>,
+names of mktemp and of POSIX semaphores, and a prefix that could match
+karvi's names, such as <code>karvi.</code>. The verifiers export the prefix in force
+to every step. The names below are those under the default. One
+fixture's folder has a fixed last part: <code>/tmp/karvitest.planner.home</code>. The
+Go tests make their short folders <code>karvitest.go.*</code> and <code>.scratch.*</code> in <code>/tmp</code>
+itself, for short socket paths. Their <code>karvitest.sock.*</code> go in <code>TMPDIR</code> when
+it has 43 bytes or fewer (53 less the prefix's length), else in <code>/tmp</code>. Go
+names its own work folders
+(<code>go-build*</code>, <code>Test*</code>); outside a verifier, Go removes them unless it is
+killed. Each verifier keeps the temporary files of its build, Go runs, and
+package in a <code>karvitest.verify.</code> folder, removed at its end. The suites keep
+their folders in <code>TMPDIR</code>, which may have 41 bytes less the prefix's length:
+31 under the default, 38 under <code>kt.</code>. The verifiers
+and <code>run_suites</code> warn once when such folders are already there: an earlier
+run left them, or another run is under way. When no test runs, <code>rm -rf /tmp/karvitest.* /dev/shm/karvitest.*</code> removes them and leaves karvi's own
+<code>/tmp/karvi-&lt;uid&gt;</code>. The warning prints this command with the prefix in
+force. A killed suite can leave a folder without permissions:
+run <code>chmod -R u+rwX</code> on it first.</p>
 <p>Do not use <code>go get ...@latest</code> in a release tree.</p>
 <h3 id="42-verify-the-shipped-executables-without-rebuilding">4.2 Verify the shipped executables without rebuilding <a class="anchor" href="#42-verify-the-shipped-executables-without-rebuilding" aria-label="Link to this section">#</a></h3>
 <p>The bundle's <code>bin/</code> holds the executables of
-<a href="#41-official-build">§4.1</a>, built with the release identity, and
-<code>CHECKSUMS.sha256</code> names them:</p>
+<a href="#41-official-build">§4.1</a>, built with the release identity, and the scan
+tool <code>secret-scan</code>. <code>CHECKSUMS.sha256</code> names each of them:</p>
 <pre><code class="language-bash">./scripts/verify-bundle.sh
 </code></pre>
 <p>It checks the checksums, the executable's schema counters against
 <code>release/release-manifest.json</code>, its build, and both transport IDs, refuses Go
-source that <code>gofmt</code> would change, tests and vets offline from <code>vendor/</code>,
-compares the generated files, validates the example configurations, and runs
-every smoke suite, the canary suite, and the parity suite against <code>bin/</code> as
-shipped. On a host where karvi reads a configuration, a global or user file
+source that <code>gofmt</code> would change, compares the generated files, and
+validates the example configurations. Then it tests and vets offline from
+<code>vendor/</code> beside every suite, which runs against <code>bin/</code> as shipped. On a
+host where karvi reads a configuration, a global or user file
 or an exported <code>KARVI__</code> variable, it stops once the checksums pass and
 names each one (<a href="docs/BUILD-QUALIFICATION.html"><code>docs/BUILD-QUALIFICATION.md</code></a>):
 the suites assert karvi's defaults. Verify the bundle on a build host or in
 a container with an init (<code>docker run --init</code>), then install it. To
 reproduce the shipped bytes, rebuild with the release identity:</p>
-<pre><code class="language-bash">make build COMMIT=source-release-v$(cat VERSION)
+<pre><code class="language-bash">make build tools-build COMMIT=source-release-v$(cat VERSION)
 sha256sum -c CHECKSUMS.sha256
 </code></pre>
 <h3 id="43-build-the-debian-package">4.3 Build the Debian package <a class="anchor" href="#43-build-the-debian-package" aria-label="Link to this section">#</a></h3>
@@ -299,7 +325,7 @@ and <code>debhelper</code> packages, and no Go:</p>
 dpkg-deb -c dist/karvi_*_amd64.deb
 </code></pre>
 <p>In a release bundle the package is the release's, <code>VERSION</code>, and <code>bin/</code> must
-hold the executables <code>CHECKSUMS.sha256</code> lists; on the development line
+hold the files <code>CHECKSUMS.sha256</code> lists; on the development line
 (<code>CHANGELOG.md</code> headed <code>## Unreleased</code>) it is <code>VERSION+dev</code>, and <code>bin/</code> must
 hold a build of the tree (<code>make build</code>), not the release's executables, which
 karvi's identity tells apart (<code>karvi version</code>'s commit
@@ -538,7 +564,7 @@ and the <code>go version -m</code> output together as the local release record.<
 <li>a statement of all remaining production gates.</li>
 </ul>
 
-<footer>Generated from <code>BUILD-HOWTO.md</code> at <code>karvi-v0.42.0</code>.</footer>
+<footer>Generated from <code>BUILD-HOWTO.md</code> at <code>karvi-v0.43.0</code>.</footer>
 </main>
 </body>
 </html>

@@ -61,8 +61,8 @@
 <li><a href="BUILD-QUALIFICATION.html">Build qualification</a></li>
 <li><a href="CISCO-IOSXE-QUALIFICATION.html">Cisco IOS XE qualification</a></li>
 <li><a href="DEVICE-QUALIFICATION-RUNBOOK.html">Device qualification runbook</a></li>
-<li><a href="../release/BUILD-RESULT.html">karvi v0.42.0 build and qualification result</a></li>
-<li><a href="../release/DOWNLOADS.html">karvi v0.42.0 artifact index</a></li>
+<li><a href="../release/BUILD-RESULT.html">karvi v0.43.0 build and qualification result</a></li>
+<li><a href="../release/DOWNLOADS.html">karvi v0.43.0 artifact index</a></li>
 </ul>
 <p class="group">The project</p>
 <ul>
@@ -125,8 +125,8 @@
 <li><a href="BUILD-QUALIFICATION.html">Build qualification</a></li>
 <li><a href="CISCO-IOSXE-QUALIFICATION.html">Cisco IOS XE qualification</a></li>
 <li><a href="DEVICE-QUALIFICATION-RUNBOOK.html">Device qualification runbook</a></li>
-<li><a href="../release/BUILD-RESULT.html">karvi v0.42.0 build and qualification result</a></li>
-<li><a href="../release/DOWNLOADS.html">karvi v0.42.0 artifact index</a></li>
+<li><a href="../release/BUILD-RESULT.html">karvi v0.43.0 build and qualification result</a></li>
+<li><a href="../release/DOWNLOADS.html">karvi v0.43.0 artifact index</a></li>
 </ul>
 <p class="group">The project</p>
 <ul>
@@ -261,7 +261,8 @@ the generated configuration's, and a plain <code>ssh -vvv</code> beside <code>ss
 copy of karvi's configuration finds the setting. Under <code>--debug</code>, <code>native</code> names
 what its handshake chose once it completes: <code>native SSH connection negotiated target=… address=… kex=… hostkey=… cipher=… mac=…</code>. A handshake that fails
 names none, but a device chooses the same at every connection, so a completed
-one names what a failed one used. <code>--set 'ssh-algorithms.source=&quot;transport&quot;'</code>
+one names what a failed one used. A key the server takes is named as it signs,
+with its algorithm: <code>native SSH connection key signs path=… algorithm=rsa-sha2-512</code>; a key the server refuses writes no line. <code>--set 'ssh-algorithms.source=&quot;transport&quot;'</code>
 takes karvi's key exchange, cipher, and MAC lists out of the comparison: a
 device that connects under it and fails without is refused by karvi's lists,
 and the failure's <code>karvi offered</code> against <code>the device offered</code> names the list.
@@ -291,7 +292,7 @@ device-group = &quot;iosxe-26-1&quot;   # or name, address-cidr, site, platform
 the session there, and in what state), <code>show ip ssh</code>, <code>show aaa servers</code>, <code>show logging</code>, and <code>debug ip ssh detail</code> during an attempt. They say whether the
 device got past authentication on its side.</p>
 
-<footer>Generated from <code>docs/SSH-TROUBLE.md</code> at <code>karvi-v0.42.0</code>.</footer>
+<footer>Generated from <code>docs/SSH-TROUBLE.md</code> at <code>karvi-v0.43.0</code>.</footer>
 </main>
 </body>
 </html>

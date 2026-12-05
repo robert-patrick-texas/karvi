@@ -74,8 +74,8 @@
 <li><a href="BUILD-QUALIFICATION.html">Build qualification</a></li>
 <li><a href="CISCO-IOSXE-QUALIFICATION.html">Cisco IOS XE qualification</a></li>
 <li><a href="DEVICE-QUALIFICATION-RUNBOOK.html">Device qualification runbook</a></li>
-<li><a href="../release/BUILD-RESULT.html">karvi v0.42.0 build and qualification result</a></li>
-<li><a href="../release/DOWNLOADS.html">karvi v0.42.0 artifact index</a></li>
+<li><a href="../release/BUILD-RESULT.html">karvi v0.43.0 build and qualification result</a></li>
+<li><a href="../release/DOWNLOADS.html">karvi v0.43.0 artifact index</a></li>
 </ul>
 <p class="group">The project</p>
 <ul>
@@ -151,8 +151,8 @@
 <li><a href="BUILD-QUALIFICATION.html">Build qualification</a></li>
 <li><a href="CISCO-IOSXE-QUALIFICATION.html">Cisco IOS XE qualification</a></li>
 <li><a href="DEVICE-QUALIFICATION-RUNBOOK.html">Device qualification runbook</a></li>
-<li><a href="../release/BUILD-RESULT.html">karvi v0.42.0 build and qualification result</a></li>
-<li><a href="../release/DOWNLOADS.html">karvi v0.42.0 artifact index</a></li>
+<li><a href="../release/BUILD-RESULT.html">karvi v0.43.0 build and qualification result</a></li>
+<li><a href="../release/DOWNLOADS.html">karvi v0.43.0 artifact index</a></li>
 </ul>
 <p class="group">The project</p>
 <ul>
@@ -1301,9 +1301,14 @@ file that does not exist is passed over; one that exists is judged in the client
 at planning: the operator's own regular file with no group or other access
 (<code>0600</code> or <code>0400</code>), a symbolic link under the credential file rule, parsed
 without a passphrase, of a type both transports sign with (no hardware-backed
-<code>_sk</code> key). A key that fails is skipped with the notice <code>operator_key_skipped</code>,
-naming the file and the reason and never the contents, on the device's first
-record and in the dry run; with no key left the device fails with
+<code>_sk</code> key, no DSA key). A key that fails is skipped with the notice
+<code>operator_key_skipped</code>, naming the file and the reason and never the contents,
+on the device's first record and in the dry run. A DSA key whose file names
+its type is skipped by a reason of its own, ahead of a passphrase's. A key
+under a passphrase is skipped by the passphrase's in each form (PEM,
+OpenSSH's format, PKCS#8), judged by the file's first block, the one read; a
+PKCS#8 file under a passphrase names no key type. With no key left the
+device fails with
 <code>credential_operator_keys_missing</code> (exit 6), listing the files examined. The
 credential is the operator's login name and the keys' paths, its backend
 <code>builtin-operator-keys</code>; the dry run shows each key's fingerprint as seen at
@@ -1351,6 +1356,27 @@ glob over <code>id_*</code> (it takes <code>id_rsa.old</code>); bare file names 
 order fixed in the code; leaving out the <code>Include</code> of the operator's
 <code>~/.ssh/config</code> for a credential with keys; <code>ssh-agent</code> before the files; a
 fingerprint comparison at the connection (<code>credential_key_changed</code>).</p>
+<p><strong>Over <code>native</code> an RSA key signs with SHA-2, the strongest the server names.</strong>
+An RSA key of the credential signs with <code>rsa-sha2-512</code> where the server's list
+(<code>server-sig-algs</code>) holds it, with <code>rsa-sha2-256</code> where the list holds that and
+not the first, and with <code>ssh-rsa</code> (SHA-1) only for a device that names neither;
+a key of any other type has one algorithm. Under <code>--debug</code> the transport names
+the key that signs and its algorithm, <code>native SSH connection key signs path=… algorithm=…</code>; a key the server refuses signs nothing and writes no line. The
+system transport's choice is OpenSSH's: the same order without <code>ssh-rsa</code>, so an
+RSA key logs in to a device that takes <code>ssh-rsa</code> alone over <code>native</code> and not
+over <code>system</code>. <em>Why:</em> karvi hands x/crypto each key in a wrapper that notes the
+method that authenticated, and through a wrapper that offers no choice of
+algorithm x/crypto signs with the key's format alone, <code>ssh-rsa</code>, which OpenSSH's
+server has refused by default since 8.8; the wrapper names the key's algorithms.
+The order is OpenSSH's client's and <code>ssh-algorithms.host-key</code>'s, strongest
+first, where x/crypto's own leads with <code>rsa-sha2-256</code>; <code>ssh-rsa</code> stays last for
+the older device that sends no list, the device the host-key list keeps its
+<code>ssh-rsa</code> for. <em>Not taken:</em> x/crypto's order; <code>ssh-rsa</code> left out (an older
+device's RSA user key would log in over neither transport); a signer that takes
+no algorithm offered as before (it would sign with SHA-1 unseen: it is passed
+over with its <code>--debug</code> line, and x/crypto parses none); a key for the list (no
+site has asked to shape it) (<a href="EXAMPLES.html#111-an-rsa-key-over-native-signs-with-sha-2-2026-11-12"><code>docs/EXAMPLES.md</code>, chapter
+111</a>).</p>
 <p><strong>The fallback is walked in order; what a source cannot use it passes.</strong>
 <code>netvars</code> fills the fields still empty from <code>NETUSER</code>, <code>NETPASS</code>, and
 <code>NETENABLE</code> and ends the walk only when they make a whole credential (a
@@ -1619,6 +1645,32 @@ after <code>native-ssh.keepalive-interval</code> of silence, and
 into the same code. <em>Why:</em> a slow authentication must not be charged to the
 prompt timeout on one transport only; a server must refuse an unknown global
 request that asks for a reply, so the refusal is proof of life.</p>
+<p><strong>An ended connection names why, and is not a silent device.</strong> The native
+transport keeps its connection's own end, x/crypto's client <code>Wait</code>, and a
+command on a connection the device or the network ended fails
+<code>command_session_lost: the connection ended:</code> and why: the socket's error in
+the kernel's words (<code>connection reset by peer</code>), the device's disconnect
+message as x/crypto quotes it (<code>ssh: disconnect, reason 11: &quot;idle timeout&quot;</code>), or <code>closed by the device</code> for a close with no message; the
+first 2048 bytes of it. One helper serves the exec channel and the shell's
+read and write. A channel shows its end before the connection does, so the
+first failure waits for the connection's end up to 500 ms, once per
+connection; a shell the device ends with the connection up reads <code>the device session ended</code> after that wait, and <code>Close</code> does not wait on it. The
+keepalive stops at the connection's end, so <code>session_keepalive_timeout</code> is a
+device silent with the connection up and nothing else. Which of a reset and
+a close the message names is the socket's account: a close that met karvi's
+bytes in flight reads as a reset, and a reset whose error a write took
+before the read did reads as a close. In the device session, on every
+transport, a command that cannot be written fails as one whose read failed:
+the stream's code and message, with the registry's <code>retry_eligible</code>. The
+system transport names an end in OpenSSH's words, unchanged. <em>Why:</em> since
+x/crypto v0.59.0 a channel opened on an ended connection answers <code>EOF</code>
+alone, and the shell never named why; a request that fails on an ended
+connection is not a request unanswered, and the keepalive's message stated
+what was not so. <em>Not taken:</em> reset and close folded into one text;
+x/crypto's <code>read tcp A-&gt;B:</code> form and <code>EOF</code>; the disconnect's tail kept; no
+wait; a hook in <code>vendor/</code> for the fake's disconnect
+(<a href="EXAMPLES.html#113-why-a-connection-ended-in-command_session_lost-2026-11-12"><code>docs/EXAMPLES.md</code>, chapter
+113</a>).</p>
 <p><strong>Blind sends and expect-and-send.</strong> A command with trailing <code>\r</code> escapes, or
 <code>--blind</code> / <code>--blind-return N</code>, is written with its returns in one write and
 awaited for <code>execution.blind-wait</code>; if no prompt returns the record succeeds
@@ -1948,6 +2000,18 @@ device's offer read from the wire and x/crypto's choice repeated in karvi,
 which would name a failed handshake's; OpenSSH's log level raised under
 <code>--debug</code>, which changes the standard error karvi classifies; the line in the
 command record (<a href="EXAMPLES.html#94-the-negotiated-ssh-algorithms-in---debug-2026-11-03"><code>docs/EXAMPLES.md</code>, chapter 94</a>).</p>
+<p><strong>Legacy cryptography is not an objective.</strong> Support for legacy cryptography is
+not an objective of this project, and we celebrate when outdated math is
+retired. karvi leads each list with the strongest algorithm its transports
+implement, post-quantum first (<code>mlkem768x25519-sha256</code> heads the key
+exchanges), and an algorithm x/crypto or OpenSSH retires is retired here with
+no path kept for it: a DSA key in <code>ssh.identities</code> is named and skipped. What
+an older device still needs stays last in its list, or in a profile the
+operator configured, while the transports carry it and no longer. <em>Why:</em> the
+operator's word: onward to post-quantum cryptography (PQC) and the strongest
+math available. <em>Not taken:</em> effort to keep a retired algorithm working
+(<a href="EXAMPLES.html#112-a-dsa-keys-own-reason-2026-11-12"><code>docs/EXAMPLES.md</code>, chapter
+112</a>).</p>
 <p><strong>No FIPS 140-3 mode until Go's module performs AES-256-GCM for SSH.</strong> karvi
 leads with the strongest algorithms its transports implement, and has no mode
 that holds it to FIPS 140-3: the set one implementation, submitted and passed
@@ -4261,18 +4325,24 @@ it and once shipped the wrong executable.</p>
 from source and runs the tests, the race detector, and every suite; the bundle
 verifier checks the shipped executables as bytes (checksums, counters,
 transports, help, an unknown key) and then the same battery from the vendored
-tree; the suites are one list run in three lanes with separate work
-directories, sockets, and scoreboards, never touching the host's shared
+tree. The suites are one list, run in lanes beside the Go runs; each keeps
+its own work directory, socket, and scoreboards, off the host's shared
 places. <em>Why:</em> the proof that two trees hold the same bytes is stronger than
 running the same tests on both; the list cannot drift between verifiers.</p>
-<p><strong>A release is a source bundle, its checksum, and an aggregate checksum
-file.</strong> The bundle is packaged twice for byte reproducibility and verified from
-its own archive with its own verifier; the release tree is clean at the tag
-(nothing untracked, no empty directory) and the tools refuse otherwise; the tag
-is <code>karvi-vX.Y.Z</code> and <code>main</code> moves only to a tagged commit. <em>Why:</em> every release
-is installed as new from the bundle, and the archive's own verification is the
-claim a site repeats. <em>Not taken:</em> a cumulative patch beside the bundle (no
-site built from one, and the diff between two tags is one command).</p>
+<p><strong>A release is a source bundle and a Debian package, each with its checksum,
+and an aggregate checksum file.</strong> The bundle is packaged twice for byte
+reproducibility and verified from its own archive with its own verifier. The
+release tools build the package twice from the verified bundle, to the same
+bytes, and check it with <code>scripts/check-deb.sh</code>. The release tree is clean at
+the tag: nothing untracked or ignored except <code>bin/</code>, and no empty directory.
+<code>bin/</code> holds exactly the files and links that <code>make build tools-build</code> writes.
+The tools refuse otherwise. The tag is <code>karvi-vX.Y.Z</code> and <code>main</code> moves only to
+a tagged commit. <em>Why:</em> the bundle is packaged from the tree as it stands;
+every release is installed as new from its package or its bundle. The
+archive's own verification is the claim a site repeats. The package built from
+that archive shows that the published bundle yields the published package.
+<em>Not taken:</em> a cumulative patch beside the bundle (no site built from one, and
+the diff between two tags is one command).</p>
 <p><strong>A release's changes stand under three topics and its numbers in a table.</strong> A
 CHANGELOG block files each entry under New features, Bugs fixed, or Breaking
 changes, the three always there and &quot;None.&quot; under one with no entry, and under
@@ -4323,7 +4393,7 @@ bundle's verifier, and its <code>pkill</code> ended every match.</p>
 the commit <code>git describe --always --dirty</code> names in a git checkout's root
 (<code>.git</code> there), and <code>development</code> elsewhere: the one default, which <code>COMMIT</code>
 on the command line or in the environment outranks, and <code>make html</code>'s footers
-take the same. A release passes <code>COMMIT=source-release-vVERSION</code>, and <code>make build COMMIT=source-release-v$(cat VERSION)</code> reproduces its bytes. No build
+take the same. A release passes <code>COMMIT=source-release-vVERSION</code>, and <code>make build tools-build COMMIT=source-release-v$(cat VERSION)</code> reproduces its bytes. No build
 time is stamped. <code>verify-shipped.sh</code> and <code>verify-release.sh</code> check that <code>karvi version</code> names a build of 20 characters, and <code>verify-release.sh</code> tests the
 package's <code>karvi-sysutil</code>, template unit, and maintainer scripts as root in an
 Ubuntu container under Docker (<code>scripts/sysutil-smoke-test.sh</code>). <em>Why:</em> the
@@ -4599,7 +4669,7 @@ requirement identifiers, decision numbers, and worked sessions behind these
 entries are in the operator's private archive; a reader who needs a rule's
 evidence finds it in the code and its tests, which are the reference.</p>
 
-<footer>Generated from <code>docs/DESIGN.md</code> at <code>karvi-v0.42.0</code>.</footer>
+<footer>Generated from <code>docs/DESIGN.md</code> at <code>karvi-v0.43.0</code>.</footer>
 </main>
 </body>
 </html>

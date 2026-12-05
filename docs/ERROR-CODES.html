@@ -63,8 +63,8 @@
 <li><a href="BUILD-QUALIFICATION.html">Build qualification</a></li>
 <li><a href="CISCO-IOSXE-QUALIFICATION.html">Cisco IOS XE qualification</a></li>
 <li><a href="DEVICE-QUALIFICATION-RUNBOOK.html">Device qualification runbook</a></li>
-<li><a href="../release/BUILD-RESULT.html">karvi v0.42.0 build and qualification result</a></li>
-<li><a href="../release/DOWNLOADS.html">karvi v0.42.0 artifact index</a></li>
+<li><a href="../release/BUILD-RESULT.html">karvi v0.43.0 build and qualification result</a></li>
+<li><a href="../release/DOWNLOADS.html">karvi v0.43.0 artifact index</a></li>
 </ul>
 <p class="group">The project</p>
 <ul>
@@ -129,8 +129,8 @@
 <li><a href="BUILD-QUALIFICATION.html">Build qualification</a></li>
 <li><a href="CISCO-IOSXE-QUALIFICATION.html">Cisco IOS XE qualification</a></li>
 <li><a href="DEVICE-QUALIFICATION-RUNBOOK.html">Device qualification runbook</a></li>
-<li><a href="../release/BUILD-RESULT.html">karvi v0.42.0 build and qualification result</a></li>
-<li><a href="../release/DOWNLOADS.html">karvi v0.42.0 artifact index</a></li>
+<li><a href="../release/BUILD-RESULT.html">karvi v0.43.0 build and qualification result</a></li>
+<li><a href="../release/DOWNLOADS.html">karvi v0.43.0 artifact index</a></li>
 </ul>
 <p class="group">The project</p>
 <ul>
@@ -741,7 +741,7 @@ of 111, 106, 113, 114, 102, 103, 104, and 105 is the exit.</p>
 <td>connection</td>
 <td style="text-align:right">110</td>
 <td style="text-align:center">no</td>
-<td>The authenticated direct command session ended or became unusable before the next command; no replacement login is attempted.</td>
+<td>The authenticated direct command session ended or became unusable before the next command; no replacement login is attempted. Over the native transport the message names why a connection ended: the socket's error (<code>connection reset by peer</code>), the device's disconnect message, or <code>closed by the device</code> for a close with no message. Which of a reset and a close the socket reports can turn on karvi's own bytes in flight: a close that met them reads as a reset, and a reset whose error a write took first reads as a close.</td>
 </tr>
 <tr>
 <td><code>command_session_prompt_timeout</code></td>
@@ -4663,7 +4663,7 @@ of 111, 106, 113, 114, 102, 103, 104, and 105 is the exit.</p>
 <td>notice</td>
 <td style="text-align:right">—</td>
 <td style="text-align:center">no</td>
-<td>A file of <code>ssh.identities</code> exists and is not used: a symbolic link where <code>security.allow-credential-symlinks</code> is false, not a regular file, not the operator's, readable by group or others, protected by a passphrase, or of a type neither transport signs with (a hardware-backed key); the notice names the file and the reason, never the contents, on the dry run and the device's first record.</td>
+<td>A file of <code>ssh.identities</code> exists and is not used: a symbolic link where <code>security.allow-credential-symlinks</code> is false, not a regular file, not the operator's, readable by group or others, protected by a passphrase, a DSA key, or of a type neither transport signs with (a hardware-backed key); the notice names the file and the reason, never the contents, on the dry run and the device's first record.</td>
 </tr>
 <tr>
 <td><code>output_text_write_failed</code></td>
@@ -5466,7 +5466,7 @@ of 111, 106, 113, 114, 102, 103, 104, and 105 is the exit.</p>
 </tbody>
 </table>
 
-<footer>Generated from <code>docs/ERROR-CODES.md</code> at <code>karvi-v0.42.0</code>.</footer>
+<footer>Generated from <code>docs/ERROR-CODES.md</code> at <code>karvi-v0.43.0</code>.</footer>
 </main>
 </body>
 </html>
