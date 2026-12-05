@@ -74,10 +74,13 @@ needs a value from a `.json` file decodes it. A script sets its cleanup
 through `on_exit` in `scripts/lib/exit.sh`, which runs it once at any end and
 ends the script at a signal; `scripts/lib/exit-test.sh` fails on a trap of
 its own on EXIT. A script makes its folder under the temp root through
-`test_tmp NAME` there: `karvitest.NAME.` and a random part. `exit-test.sh`
-fails on another `mktemp` or on a temp path written by hand. A Go test names
-such a folder through `testdir.Pattern`, and `TestTempRootNames` fails on a
-literal name. A suite or lab stops its daemon through `daemon_stop_force`
+`test_tmp NAME` there: the test prefix, `NAME.`, and a random part. The
+prefix is `KARVI_TEST_PREFIX`, by default `karvitest.`; `test_prefix`
+returns it, or refuses it. `exit-test.sh` fails on another `mktemp`, on a
+temp path written by hand, or on the default written in a shell file other
+than `exit.sh`. A Go test names such a folder through `testdir.Pattern`, and
+`TestTempRootNames` fails on a literal name, or on the default written
+outside `internal/testdir/testdir.go`. A suite or lab stops its daemon through `daemon_stop_force`
 in `scripts/lib/lab.sh` (`daemon stop --force`, then the socket's wait; a
 status the caller acts on, never an exit) and its fake through `fake_stop`,
 and reads its daemon's pid through `daemon_pid`; it builds its helpers

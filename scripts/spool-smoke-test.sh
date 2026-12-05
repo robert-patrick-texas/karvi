@@ -378,7 +378,7 @@ fi
 SHM_AVAIL=$(df --output=avail -B1 /dev/shm 2>/dev/null | tail -1)
 SHM_FLOOR=$((${SHM_AVAIL:-0} + 1073741824))
 if [ -d /dev/shm ] && [ "$(stat -c %d /dev/shm)" != "$(stat -c %d "$TMP")" ] && [ -n "$SHM_AVAIL" ] && [ "$SHM_FLOOR" -lt "$AVAIL" ] && [ "$SHM_FLOOR" -lt 1099511627776 ]; then
-  # The collection folder on /dev/shm, karvitest.spool. as under TMPDIR;
+  # The collection folder on /dev/shm, named by test_tmp as under TMPDIR;
   # the cleanup removes it.
   CRUN_SHM=$(TMPDIR=/dev/shm; test_tmp spool)
   karvi s10c --set output.min-free-bytes-after-job=$SHM_FLOOR --set "crun.directory=\"$CRUN_SHM\"" crun --no-daemon --target fake-iosxe --format jsonl  # the row's own floor

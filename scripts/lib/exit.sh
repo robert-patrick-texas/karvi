@@ -28,12 +28,26 @@
 # script starts with INT ignored, which no trap can undo, so the tests of a
 # Ctrl-C start their models this way.
 #
+# test_prefix prints the prefix of the test folders: KARVI_TEST_PREFIX, or
+# the default, karvitest., when it is unset or empty. The default is
+# written here alone; internal/testdir holds the same for the Go tests, and
+# scripts/lib/exit-test.sh compares the two. A prefix is two or more of a-z
+# and 0-9, then a dot, at most as long as the default. Refused, status 1
+# and a line on stderr that names it (a control character as ?) and why: a
+# slash (TMPDIR names the folder); a prefix that could take karvi's names,
+# karvi-<uid>, /dev/shm/karvi, or a user's karvi.toml (karvi- and what
+# begins with it, k, ka, kar, karv, karvi, and karvi.); mktemp's default
+# name, tmp.; sem., the POSIX semaphores' name in /dev/shm; any other form.
+# The verifiers and run_suites export the prefix in force, so the Go tests
+# take the same.
+#
 # test_tmp NAME makes a new folder under the temp root, ${TMPDIR:-/tmp},
-# mode 0700, and prints its path: karvitest.NAME. and a random part. NAME
-# says who made it. Every folder that a test or a build step makes there
-# takes this name, so `rm -rf /tmp/karvitest.*` removes what a stopped run
-# left, and nothing of karvi's own (/tmp/karvi-<uid>). The script removes
-# its folder in its cleanup:
+# mode 0700, and prints its path: the prefix, NAME., and a random part.
+# NAME says who made it. Every folder that a test or a build step makes
+# there takes this name, so `rm -rf /tmp/karvitest.*` (under the default)
+# removes what a stopped run left, and nothing of karvi's own
+# (/tmp/karvi-<uid>). A refused prefix makes nothing: status 1. The script
+# removes its folder in its cleanup:
 #
 #   TMP=$(test_tmp native); cleanup() { rm -rf "${TMP:?}"; }; on_exit cleanup
 #
@@ -41,19 +55,20 @@
 # NAME).
 #
 # test_tmp_check, at the start of a run of the verifiers or of run_suites,
-# warns on stderr when karvitest.* entries are already in /tmp, /dev/shm, or
-# TMPDIR: stale ones from an earlier run, or another run's. It leaves out
-# the entry that holds the current folder (a lab named karvitest.lab.X) or
-# TMPDIR. It lists the first five, a control character in a name shown as
-# ?, and prints the command that removes them, each folder in single quotes
-# unless its name is plain (none for a folder whose name holds a control
-# character). It warns once: KARVI_TEST_TMP_CHECKED in the environment marks
-# it done for the lanes and suites the run starts. Its status is 0, warning
-# or not, and whether stderr takes the warning or not. test_tmp_root and
-# test_tmp_shm, when set, stand for /tmp and /dev/shm; the check,
-# scripts/lib/exit-test.sh, sets them.
+# warns on stderr when entries named by the prefix are already in /tmp,
+# /dev/shm, or TMPDIR: stale ones from an earlier run, or another run's. It
+# leaves out the entry that holds the current folder (a lab named
+# PREFIXlab.X) or TMPDIR. It lists the first five, a control character in a
+# name shown as ?, and prints the command that removes them, with the
+# prefix, each folder in single quotes unless its name is plain (none for a
+# folder whose name holds a control character). It warns once:
+# KARVI_TEST_TMP_CHECKED in the environment marks it done for the lanes and
+# suites the run starts. Its status is 0, warning or not, and whether
+# stderr takes the warning or not; 1 when the prefix is refused, with no
+# listing. test_tmp_root and test_tmp_shm, when set, stand for /tmp and
+# /dev/shm; the check, scripts/lib/exit-test.sh, sets them.
 # POSIX sh; scripts/lib/exit-test.sh is its check. The functions' variables
-# carry the ttc_ prefix.
+# carry the tp_, tm_, and ttc_ prefixes.
 
 on_exit() {
   # shellcheck disable=SC2064 # CLEANUP is the trap's text, as given.
@@ -71,11 +86,33 @@ terminal_job() {
   setsid env --default-signal=INT "$@" &
 }
 
+test_prefix() {
+  tp_default=karvitest.
+  tp_p=${KARVI_TEST_PREFIX:-$tp_default}
+  case $tp_p in
+    */*) tp_why='a slash (TMPDIR names the folder)' ;;
+    karvi-* | k | ka | kar | karv | karvi | karvi.) tp_why="could match karvi's names" ;;
+    tmp.) tp_why="mktemp's default name" ;;
+    sem.) tp_why="POSIX semaphores' name" ;;
+    *[!.]) tp_why='no final dot' ;;
+    *[!a-z0-9]*.) tp_why='only a-z and 0-9 before the dot' ;;
+    . | ?.) tp_why='under two characters before the dot' ;;
+    *)
+      if [ "${#tp_p}" -le "${#tp_default}" ]; then printf '%s\n' "$tp_p"; return 0; fi
+      tp_why="longer than the default, $tp_default"
+      ;;
+  esac
+  printf 'KARVI_TEST_PREFIX="%s" refused: %s\n' "$(printf '%s' "$tp_p" | LC_ALL=C tr '[:cntrl:]' '?')" "$tp_why" >&2
+  return 1
+}
+
 test_tmp() {
-  mktemp -d "${TMPDIR:-/tmp}/karvitest.$1.XXXXXX"
+  tm_p=$(test_prefix) || return 1
+  mktemp -d "${TMPDIR:-/tmp}/$tm_p$1.XXXXXX"
 }
 
 test_tmp_check() {
+  ttc_p=$(test_prefix) || return 1
   [ -z "${KARVI_TEST_TMP_CHECKED:-}" ] || return 0
   KARVI_TEST_TMP_CHECKED=1
   export KARVI_TEST_TMP_CHECKED
@@ -129,7 +166,7 @@ $1"
 }$ttc_more"
   case $1 in
     *[[:cntrl:]]*) ttc_odd="$ttc_odd $(printf '%s' "$1" | tr '[:cntrl:]' '?')" ;;
-    *) ttc_rm="$ttc_rm $(ttc_quote "$1")/karvitest.*" ;;
+    *) ttc_rm="$ttc_rm $(ttc_quote "$1")/$ttc_p*" ;;
   esac
 }
 
@@ -142,11 +179,11 @@ ttc_quote() {
   esac
 }
 
-# ttc_list ROOT prints ROOT's karvitest.* entries, a line each, a control
-# character in a path as ?, but the one that holds the current folder or
-# TMPDIR.
+# ttc_list ROOT prints ROOT's entries named by the prefix, a line each, a
+# control character in a path as ?, but the one that holds the current
+# folder or TMPDIR.
 ttc_list() {
-  for ttc_e in "$1"/karvitest.*; do
+  for ttc_e in "$1/$ttc_p"*; do
     [ -e "$ttc_e" ] || [ -L "$ttc_e" ] || continue
     case $ttc_here/ in "$ttc_e"/*) continue ;; esac
     case $ttc_tmp/ in "$ttc_e"/*) continue ;; esac

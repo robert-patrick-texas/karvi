@@ -205,7 +205,8 @@ they were published in.
   stopped: its suite's cleanup stops it, or its idle timer ends it.
   `KARVI_SUITE_LANES=1` runs everything one after another. Each verifier, and
   `run_suites`, refuses at its start a `TMPDIR` longer than 31 bytes, which
-  the suites' longest scratch cannot fit.
+  the suites' longest scratch cannot fit. The limit is for the default test
+  prefix; see the prefix's note below.
 - **Test folders under one name.** A folder that a test, a suite, a
   verifier, or a build script makes under the temp root is named
   `karvitest.`, a short name, and a random part. One fixture's folder has a
@@ -219,6 +220,18 @@ they were published in.
   it passes, fails, or is stopped by a signal it can catch.
   `scripts/lib/exit-test.sh` and a Go test fail on most folders made another
   way; each says what it cannot see.
+- **The test folders' prefix is a setting.** `KARVI_TEST_PREFIX` names the
+  prefix of the test folders; unset or empty, it is `karvitest.`. A site or a
+  developer sets a shorter one, such as `kt.`, where paths run long. A prefix
+  is two or more of a-z and 0-9, then a dot, and no longer than the default.
+  The scripts and the Go tests refuse any other value before they make a
+  folder. They also refuse `tmp.`, `sem.`, and a value that could match
+  karvi's own names, such as `karvi-`. The verifiers and `run_suites` pass
+  the prefix to every step, and the start warning prints the remove command
+  with it. The suites' `TMPDIR` limit is 41 bytes less the prefix's length:
+  31 under the default, 38 under `kt.`. The default is written once for the
+  scripts, in `scripts/lib/exit.sh`, and once for Go, in `internal/testdir`.
+  A library test fails when the two differ, or when another file writes it.
 - **A credential helper test no longer fails on its folder's name.**
   `TestRunValues` looked for `S3` in a debug line that also holds the
   helper's path. A temporary folder with `S3` in its name failed it. It takes

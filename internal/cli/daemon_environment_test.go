@@ -15,6 +15,7 @@ import (
 	"github.com/robert-patrick-texas/karvi/internal/canary/canarytest"
 	"github.com/robert-patrick-texas/karvi/internal/daemon"
 	"github.com/robert-patrick-texas/karvi/internal/osutil/osutiltest"
+	"github.com/robert-patrick-texas/karvi/internal/testdir"
 )
 
 // hangingDaemonMarker is a file in the daemon's TMPDIR that makes the daemon
@@ -33,6 +34,18 @@ func TestMain(m *testing.M) {
 	// root its guard made when it ends.
 	serving := len(os.Args) >= 3 && os.Args[len(os.Args)-2] == "daemon" && os.Args[len(os.Args)-1] == "serve"
 	if serving {
+		// The launcher passes the KARVI__ variables but not the tests'
+		// prefix (testdir.Variable); the scoreboard folder that this
+		// binary's first process made (osutiltest.Isolate) begins with it.
+		// Only that folder's own form counts: a prefix that testdir.Check
+		// accepts, "scoreboards.", and digits. Any other name leaves the
+		// default.
+		if p, rest, ok := strings.Cut(filepath.Base(os.Getenv("KARVI__SCOREBOARDS")), "scoreboards."); ok {
+			_, refusal := testdir.Check(p)
+			if _, err := strconv.ParseUint(rest, 10, 64); p != "" && refusal == "" && err == nil {
+				os.Setenv(testdir.Variable, p)
+			}
+		}
 		if _, err := os.Stat(filepath.Join(os.TempDir(), hangingDaemonMarker)); err == nil {
 			// A daemon that neither answers nor ends, until its launcher
 			// kills it; a minute at the most. Before the guard below, whose

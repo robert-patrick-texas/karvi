@@ -4,10 +4,11 @@
 # drift between them. Source it after scripts/lib/exit.sh (the caller's
 # cleanup set through on_exit), then call run_suites from the tree's root;
 # run_suites refuses a caller that has not sourced exit.sh, before anything
-# runs, where it would fail at the lanes' end. It first warns of test
-# folders already under the temp root (test_tmp_check in exit.sh), unless
-# the verifier that runs it has, and refuses a TMPDIR longer than 31 bytes,
-# which the suites' longest scratch cannot fit.
+# runs, where it would fail at the lanes' end. It first exports the test
+# prefix in force (test_prefix in exit.sh), or stops at a refused one. It
+# warns of test folders already under the temp root (test_tmp_check), unless
+# the verifier that runs it has, and refuses a TMPDIR too long for the
+# suites' longest scratch (suites_tmpdir_fits).
 # The libraries' own tests go first: the suites assert through the JSON
 # reader, clean up through on_exit, stop their daemons and fakes and assert
 # what must not appear through lab.sh, and compare the home's places through
@@ -256,23 +257,30 @@ run_lanes() {
 }
 
 # suites_tmpdir_fits refuses, status 1 and a line on stderr, a TMPDIR (or
-# /tmp) longer than the suites can use. Their longest scratch,
-# TMPDIR/karvitest.transcript.XXXXXX/state/tmp, must fit the askpass
-# socket's bound, osutil.MaxScratchDir's 69 bytes: TMPDIR may have 31
-# bytes. run_suites calls it, and each verifier at its start, before it
-# builds. rs_tmpdir_max, when set, stands for the 31; the check,
+# /tmp) longer than the suites can use, or a refused prefix. Their longest
+# scratch, TMPDIR/PREFIXtranscript.XXXXXX/state/tmp (test_prefix in
+# exit.sh), must fit the askpass socket's bound, osutil.MaxScratchDir's 69
+# bytes: TMPDIR may have 41 bytes less the prefix's length, 31 under the
+# default. run_suites calls it, and each verifier at its start, before it
+# builds. rs_tmpdir_max, when set, stands for that limit; the check,
 # scripts/lib/suites-test.sh, sets it.
 suites_tmpdir_fits() {
+  rs_p=$(test_prefix) || return 1
+  rs_max=${rs_tmpdir_max:-$((41 - ${#rs_p}))}
   rs_len=$(printf '%s' "${TMPDIR:-/tmp}" | wc -c)
-  [ "$rs_len" -le "${rs_tmpdir_max:-31}" ] && return 0
-  printf '%s\n' "TMPDIR is $rs_len bytes; the suites need ${rs_tmpdir_max:-31} or fewer: set TMPDIR to a shorter folder" >&2
+  [ "$rs_len" -le "$rs_max" ] && return 0
+  printf '%s\n' "TMPDIR is $rs_len bytes; the suites need $rs_max or fewer: set TMPDIR to a shorter folder" >&2
   return 1
 }
 
 run_suites() {
   command -v signal_exits >/dev/null 2>&1 \
     || { printf '%s\n' 'run_suites: source scripts/lib/exit.sh before scripts/lib/suites.sh' >&2; return 1; }
-  test_tmp_check
+  # The prefix in force, exported as the verifiers do: a caller's shell
+  # variable alone would reach no suite.
+  KARVI_TEST_PREFIX=$(test_prefix) || return 1
+  export KARVI_TEST_PREFIX
+  test_tmp_check || return 1
   suites_tmpdir_fits || return 1
   ./scripts/lib/json-test.sh >/dev/null || return 1
   ./scripts/lib/exit-test.sh >/dev/null || return 1

@@ -1,6 +1,7 @@
 package planner
 
 import (
+	"bytes"
 	"context"
 	"encoding/json"
 	"fmt"
@@ -23,7 +24,7 @@ import (
 	"github.com/robert-patrick-texas/karvi/platform"
 )
 
-var operator = credentials.Operator{Username: "netops", UID: 1000, PrimaryGID: 1000, Groups: []string{"netops"}, Home: fixtureHome}
+var operator = credentials.Operator{Username: "netops", UID: 1000, PrimaryGID: 1000, Groups: []string{"netops"}, Home: fixtureHome()}
 
 // k03Set is the smoke inventory as the loader assembles it: explicit system
 // transport, default order, the source's provenance.
@@ -182,10 +183,35 @@ func draftOptions(commands []string) DraftOptions {
 // moved. Re-pinned at display.command.gather, and at
 // display.command.prefix: each time the configuration block's new key and
 // its digest; nothing else moved.
-// Re-pinned when the fixture home took the tests' prefix,
-// /tmp/karvitest.planner.home: the output root and the configuration
-// block's paths under the home, and its digest; nothing else moved.
+// Re-pinned when the fixture home took the tests' prefix, pinnedHome:
+// the output root and the configuration block's paths under the home, and
+// its digest; nothing else moved.
+// The pin is taken under the default prefix. Under another, pinnedSum puts
+// pinnedHome back before it sums: the pin then proves the draft is the
+// same but for the fixture home's path.
 const goldenK03Draft = "f619c84521b1a611c566e03d07fb8e9e50cdb80a8c2a4cabed47b43f1b69f2b5"
+
+// pinnedSum is the draft's digest (executionplan.SumPlan) with the fixture
+// home's path, which carries the prefix in force, written as pinnedHome:
+// in the draft, and in the configuration whose digest the draft holds,
+// that digest summed again. Under the default prefix it is SumPlan's own.
+func pinnedSum(draft executionplan.ExecutionPlan, cfg configload.Snapshot) (executionplan.Digest, error) {
+	cfgJSON, err := cfg.CanonicalJSON()
+	if err != nil {
+		return executionplan.Digest{}, err
+	}
+	if executionplan.Sum(cfgJSON).String() != cfg.Digest {
+		return executionplan.Digest{}, fmt.Errorf("config digest %s is not the sum of its canonical form", cfg.Digest)
+	}
+	draft.PlanDigest = executionplan.Digest{}
+	planJSON, err := json.Marshal(draft)
+	if err != nil {
+		return executionplan.Digest{}, err
+	}
+	pinned := func(b []byte) []byte { return bytes.ReplaceAll(b, []byte(fixtureHome()), []byte(pinnedHome)) }
+	cfgSum := executionplan.Sum(pinned(cfgJSON)).String()
+	return executionplan.Sum(bytes.ReplaceAll(pinned(planJSON), []byte(cfg.Digest), []byte(cfgSum))), nil
+}
 
 func TestDraftFromK03PinsDigest(t *testing.T) {
 	cfg := testConfig(t)
@@ -198,7 +224,7 @@ func TestDraftFromK03PinsDigest(t *testing.T) {
 	}
 	data, _ := json.MarshalIndent(draft, "", "  ")
 	t.Logf("draft:\n%s", data)
-	sum, err := executionplan.SumPlan(draft)
+	sum, err := pinnedSum(draft, cfg)
 	if err != nil {
 		t.Fatal(err)
 	}

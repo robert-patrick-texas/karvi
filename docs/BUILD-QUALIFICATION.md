@@ -62,17 +62,23 @@ smoke suites use `absent PATTERN FILE` (`scripts/lib/lab.sh`) or
   askpass socket's bound, MUST pass regardless of `TMPDIR` length; release
   evidence uses 25-byte and 145-byte values. Such a test takes its directory
   from `internal/testdir`, under `/tmp`, not from `t.TempDir()`. The suites'
-  scratch lies under `TMPDIR`, so they need a `TMPDIR` of 31 bytes or fewer:
-  `run_suites` refuses a longer one.
-- Every folder that the tree's scripts and Go tests make directly under
-  `TMPDIR`, `/tmp`, or `/dev/shm` MUST be named `karvitest.NAME.` and a
-  random part. One fixture's folder has a fixed last part, since a test
-  pins its path: `/tmp/karvitest.planner.home`.
+  scratch lies under `TMPDIR`, so `TMPDIR` may have 41 bytes less the test
+  prefix's length: 31 under the default. `run_suites` refuses a longer one.
+- The tree's scripts and Go tests make folders directly under `TMPDIR`,
+  `/tmp`, or `/dev/shm`. Each MUST be named by the test prefix, `NAME.`, and
+  a random part. The prefix is `KARVI_TEST_PREFIX`, by default
+  `karvitest.`: two or more of a-z and 0-9, then a dot, no longer than the
+  default. Any other value, `tmp.`, `sem.`, and a prefix that could match
+  karvi's names MUST be refused before a folder is made. The default MUST be
+  written only in `scripts/lib/exit.sh` and `internal/testdir`. One
+  fixture's folder has a fixed last part, since a test pins its path:
+  `/tmp/karvitest.planner.home` under the default.
   `scripts/lib/exit-test.sh` and `TestTempRootNames` in `internal/testdir`
   fail otherwise. Go's own work folders keep Go's names; under a verifier
   they are in its `karvitest.verify.` folder. When no test runs, `rm -rf
   /tmp/karvitest.* /dev/shm/karvitest.*` removes what a stopped run left,
-  never karvi's own `/tmp/karvi-<uid>`.
+  never karvi's own `/tmp/karvi-<uid>`. Under another prefix, the warning
+  prints the command with that prefix.
 - `scripts/package-source-bundle.sh` MUST name the archive root from `VERSION`
   regardless of the working-directory name and MUST exclude `.git`.
 - The release tree MUST be clean at the tag, no untracked, modified, or

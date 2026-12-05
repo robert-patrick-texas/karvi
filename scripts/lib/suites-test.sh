@@ -23,18 +23,26 @@
 # ends. A process the lanes did not start, working in the lane folder: still
 # running after a stop. rl_signal: no signal under a start that is not the
 # process's own. run_lanes under KARVI_SUITE_LANES=1: its steps in order,
-# the output live, stopped at the first failure, named. A TMPDIR over 31
-# bytes: refused before any suite. A test folder already in the temp root:
+# the output live, stopped at the first failure, named. A TMPDIR over the
+# limit (31 bytes under the default prefix, 38 under kt.): refused before
+# any suite. A refused prefix: refused before any suite. A prefix the
+# verifier set without export: the suites take it. A test folder
+# already in the temp root:
 # one warning, from run_suites or from the verifier that runs it. Every run's environment
 # is the row's own (env -i), never the operator's KARVI__ variables, and
-# its look for test folders sees its own folder, never the host's /tmp.
+# its look for test folders sees its own folder, never the host's /tmp;
+# it takes the prefix in force (P).
 # Over the tree: every suite of scripts/ but the container's in one lane,
-# each case of a suite in parts in one part, and each verifier refusing a
-# long TMPDIR before its folder and its build.
+# each case of a suite in parts in one part, and each verifier exporting
+# the prefix in force, then refusing a long TMPDIR, before its folder and
+# its build.
 set -eu
 ROOT=$(CDPATH='' cd -- "$(dirname -- "$0")/../.." && pwd)
 . "$ROOT/scripts/lib/exit.sh"
 TMP=$(test_tmp suites-test)
+P=$(test_prefix)
+# shellcheck disable=SC2016 # the shell it starts expands it
+DEF=$(env -u KARVI_TEST_PREFIX sh -c '. "$1"; test_prefix' sh "$ROOT/scripts/lib/exit.sh")
 # A model suite ends once its row's folder is gone, so the removal ends any
 # the test leaves running.
 cleanup() { rm -rf "${TMP:?}"; }
@@ -88,6 +96,7 @@ cleanup() {
 on_exit cleanup
 echo "$NAME output"
 echo "$NAME ONLY=[${ONLY:-}] SKIP=[${SKIP:-}]" >>"$STATE/cases"
+test_prefix >"$STATE/$NAME.prefix"
 ps -o pgid= -p $$ | tr -d ' ' >"$STATE/$NAME.group"
 [ "$NAME" != model-x ] || setsid ./stray.sh &
 : >"$STATE/$NAME.ready"
@@ -119,6 +128,19 @@ trap >"$STATE/traps.before"
 . ./lanes.sh
 run_suites
 trap >"$STATE/traps.after"
+echo "verifier passed" >>"$STATE/marks"
+EOF
+# The verifier with the prefix a shell variable of its own, not exported.
+cat >"$TMP/root/verifier-unexported.sh" <<'EOF'
+set -eu
+. ./scripts/lib/exit.sh
+cleanup() { echo "verifier cleanup" >>"$STATE/marks"; }
+on_exit cleanup
+. ./scripts/lib/suites.sh
+. ./lanes.sh
+unset KARVI_TEST_PREFIX
+KARVI_TEST_PREFIX=kvt.
+run_suites
 echo "verifier passed" >>"$STATE/marks"
 EOF
 # The same verifier without exit.sh, which run_suites's lanes need at their end.
@@ -223,7 +245,7 @@ run() {
   : >"$D/marks"
   slow=
   [ "${5:-}" != again ] || slow=1
-  terminal_job env -i PATH="$PATH" TMPDIR="$D/tmp" test_tmp_root="$D/tmp" test_tmp_shm="$D/tmp" rs_tmpdir_max=999 STATE="$D" FAIL="$2" SLOW="$slow" "$1" "./${VERIFIER:-verifier.sh}" >"$D/out" 2>"$D/err"
+  terminal_job env -i PATH="$PATH" KARVI_TEST_PREFIX="$P" TMPDIR="$D/tmp" test_tmp_root="$D/tmp" test_tmp_shm="$D/tmp" rs_tmpdir_max=999 STATE="$D" FAIL="$2" SLOW="$slow" "$1" "./${VERIFIER:-verifier.sh}" >"$D/out" 2>"$D/err"
   pid=$!
   first=$FIRST
   [ "$2" != model-b ] || first=$(echo "$FIRST" | sed 's/\bb //')
@@ -276,7 +298,7 @@ row() {
   : >"$D/marks"; : >"$D/cases"; : >"$D/stop"
   row_sh=$1; row_v=$2; shift 2
   status=0
-  env -i PATH="$PATH" TMPDIR="$D/tmp" test_tmp_root="$D/tmp" test_tmp_shm="$D/tmp" rs_tmpdir_max=999 STATE="$D" FAIL=none SLOW= "$@" "$row_sh" "./$row_v" >"$D/out" 2>"$D/err" || status=$?
+  env -i PATH="$PATH" KARVI_TEST_PREFIX="$P" TMPDIR="$D/tmp" test_tmp_root="$D/tmp" test_tmp_shm="$D/tmp" rs_tmpdir_max=999 STATE="$D" FAIL=none SLOW= "$@" "$row_sh" "./$row_v" >"$D/out" 2>"$D/err" || status=$?
 }
 
 # shellcheck disable=SC2086 # the letters
@@ -290,8 +312,8 @@ row() {
   stopped_out=$(words 'model-%s output' a b $SINGLES)
   again_marks="$(words 'model-%s cleanup model-%s cleanup start' a b $SINGLES) verifier cleanup"
 }
-mkdir -p "$TMP/stale/karvitest.old.ab12CD"
-STALE="warning: test folders already exist:   $TMP/stale/karvitest.old.ab12CD An earlier test left them, or another test is running. When no test runs, remove them:   rm -rf ${TMP:?}/stale/karvitest.*"
+mkdir -p "$TMP/stale/${P}old.ab12CD"
+STALE="warning: test folders already exist:   $TMP/stale/${P}old.ab12CD An earlier test left them, or another test is running. When no test runs, remove them:   rm -rf ${TMP:?}/stale/${P:?}*"
 check "the model runs as many lanes as suites.sh" "$LANES" "$(printf '%s\n' "$MODEL_LANES" | grep -c .)"
 for sh in sh bash; do
   run "$sh" none
@@ -324,7 +346,7 @@ for sh in sh bash; do
   mkdir "$D/tmp"
   : >"$D/marks"
   status=0
-  env -i PATH="$PATH" TMPDIR="$D/tmp" test_tmp_root="$D/tmp" test_tmp_shm="$D/tmp" rs_tmpdir_max=999 STATE="$D" FAIL=none SLOW= CONFIGURED=/etc/karvi/config.toml "$sh" ./verifier.sh >"$D/out" 2>"$D/err" || status=$?
+  env -i PATH="$PATH" KARVI_TEST_PREFIX="$P" TMPDIR="$D/tmp" test_tmp_root="$D/tmp" test_tmp_shm="$D/tmp" rs_tmpdir_max=999 STATE="$D" FAIL=none SLOW= CONFIGURED=/etc/karvi/config.toml "$sh" ./verifier.sh >"$D/out" 2>"$D/err" || status=$?
   check "$sh a configured host: status" 1 "$status"
   check "$sh a configured host: refused, the file named" "karvi reads this host's configuration; run where it reads none (docs/BUILD-QUALIFICATION.md):   file: /etc/karvi/config.toml" "$(lines "$D/err")"
   check "$sh a configured host: no suite run, the verifier's cleanup" 'verifier cleanup' "$(lines "$D/marks")"
@@ -334,7 +356,7 @@ for sh in sh bash; do
   mkdir "$D/tmp"
   : >"$D/marks"
   status=0
-  env -i PATH="$PATH" TMPDIR="$D/tmp" test_tmp_root="$D/tmp" test_tmp_shm="$D/tmp" rs_tmpdir_max=999 STATE="$D" FAIL=none SLOW= "$sh" ./verifier-noexit.sh >"$D/out" 2>"$D/err" || status=$?
+  env -i PATH="$PATH" KARVI_TEST_PREFIX="$P" TMPDIR="$D/tmp" test_tmp_root="$D/tmp" test_tmp_shm="$D/tmp" rs_tmpdir_max=999 STATE="$D" FAIL=none SLOW= "$sh" ./verifier-noexit.sh >"$D/out" 2>"$D/err" || status=$?
   check "$sh no exit.sh: status" 1 "$status"
   check "$sh no exit.sh: refused" 'run_suites: source scripts/lib/exit.sh before scripts/lib/suites.sh' "$(lines "$D/err")"
   check "$sh no exit.sh: no suite run" '' "$(lines "$D/marks")"
@@ -358,6 +380,11 @@ for sh in sh bash; do
   check "$sh one lane: status" 0 "$status"
   check "$sh one lane: each suite whole, once, in order" 'model-a ONLY=[] SKIP=[] model-p ONLY=[] SKIP=[]' "$(lines "$D/cases")"
   check "$sh one lane: no lane folder" '' "$(ls -A "$D/tmp")"
+  # A prefix the verifier set but did not export: run_suites exports it, so
+  # the suite takes it too.
+  printf "RS_LANES='model-a'\n" >"$TMP/root/lanes.sh"
+  row "$sh" verifier-unexported.sh
+  check "$sh a prefix not exported: the suite takes it" "0|kvt." "$status|$(cat "$D/model-a.prefix" 2>/dev/null)"
   printf "RS_LANES='%s'\n" "$MODEL_LANES" >"$TMP/root/lanes.sh"
 
   # A test folder already in the temp root: run_suites warns once, alone and
@@ -398,7 +425,7 @@ for sh in sh bash; do
   D=$(mktemp -d "$TMP/row.XXXXXX")
   mkdir "$D/tmp"
   : >"$D/marks"
-  terminal_job env -i PATH="$PATH" TMPDIR="$D/tmp" test_tmp_root="$D/tmp" test_tmp_shm="$D/tmp" rs_tmpdir_max=999 STATE="$D" rl_stop_tenths=10 rl_sweep_tenths=10 \
+  terminal_job env -i PATH="$PATH" KARVI_TEST_PREFIX="$P" TMPDIR="$D/tmp" test_tmp_root="$D/tmp" test_tmp_shm="$D/tmp" rs_tmpdir_max=999 STATE="$D" rl_stop_tenths=10 rl_sweep_tenths=10 \
     "$sh" ./verifier-stubborn.sh >"$D/out" 2>"$D/err"
   pid=$!
   i=0
@@ -422,7 +449,7 @@ for sh in sh bash; do
   D=$(mktemp -d "$TMP/row.XXXXXX")
   mkdir "$D/tmp"
   : >"$D/marks"
-  env -i PATH="$PATH" TMPDIR="$D/tmp" test_tmp_root="$D/tmp" test_tmp_shm="$D/tmp" rs_tmpdir_max=999 STATE="$D" KARVI_SUITE_LANES=1 "$sh" ./verifier-serial.sh >"$D/out" 2>"$D/err" &
+  env -i PATH="$PATH" KARVI_TEST_PREFIX="$P" TMPDIR="$D/tmp" test_tmp_root="$D/tmp" test_tmp_shm="$D/tmp" rs_tmpdir_max=999 STATE="$D" KARVI_SUITE_LANES=1 "$sh" ./verifier-serial.sh >"$D/out" 2>"$D/err" &
   pid=$!
   i=0
   while ! grep -qx one "$D/out" && [ "$i" -lt 100 ]; do sleep 0.05; i=$((i + 1)); done
@@ -442,12 +469,12 @@ for sh in sh bash; do
   D=$(mktemp -d "$TMP/row.XXXXXX")
   mkdir "$D/tmp"
   : >"$D/marks"
-  terminal_job env -i PATH="$PATH" TMPDIR="$D/tmp" test_tmp_root="$D/tmp" test_tmp_shm="$D/tmp" rs_tmpdir_max=999 STATE="$D" rl_stop_tenths=10 rl_sweep_tenths=10 \
+  terminal_job env -i PATH="$PATH" KARVI_TEST_PREFIX="$P" TMPDIR="$D/tmp" test_tmp_root="$D/tmp" test_tmp_shm="$D/tmp" rs_tmpdir_max=999 STATE="$D" rl_stop_tenths=10 rl_sweep_tenths=10 \
     "$sh" ./verifier-observed.sh >"$D/out" 2>"$D/err"
   pid=$!
   i=0
-  while ! ls -d "$D/tmp"/karvitest.lanes.* >/dev/null 2>&1 && [ "$i" -lt 100 ]; do sleep 0.05; i=$((i + 1)); done
-  lanes=$(ls -d "$D/tmp"/karvitest.lanes.*)
+  while ! ls -d "$D/tmp/${P}lanes."* >/dev/null 2>&1 && [ "$i" -lt 100 ]; do sleep 0.05; i=$((i + 1)); done
+  lanes=$(ls -d "$D/tmp/${P}lanes."*)
   # shellcheck disable=SC2016 # the observer's shell expands them
   (cd "$lanes" && setsid sh -c 'echo $$ >"$2/observer.pid"; i=0; while [ $i -lt 200 ]; do sleep 0.1; i=$((i + 1)); done' observer "$lanes" "$D" </dev/null >/dev/null 2>&1 &)
   i=0
@@ -465,14 +492,25 @@ for sh in sh bash; do
   check "$sh rl_signal: not under another start, under its own" "another start: status 1, running; its own: status 0, gone" \
     "$("$sh" ./signal.sh | sed 's/; tag .*//')"
 
-  # A TMPDIR longer than the suites' 31 bytes: refused, named, no suite
-  # run; at the limit, run. Here rs_tmpdir_max stands for the 31.
-  row "$sh" verifier.sh rs_tmpdir_max=
+  # A TMPDIR longer than the suites can use: refused, named, no suite run;
+  # at the limit, run. The limit is 41 bytes less the prefix's length: 31
+  # under the default, 38 under kt. Here rs_tmpdir_max stands for it, but
+  # where the row sets it empty. A refused prefix: refused, named, no suite
+  # run, no folder.
+  row "$sh" verifier.sh rs_tmpdir_max= KARVI_TEST_PREFIX="$DEF"
   len=$(printf '%s' "$D/tmp" | wc -c)
-  check "$sh a TMPDIR over 31 bytes: refused, no suite run" "1|TMPDIR is $len bytes; the suites need 31 or fewer: set TMPDIR to a shorter folder|verifier cleanup" \
+  check "$sh a TMPDIR over 31 bytes, the default prefix: refused, no suite run" "1|TMPDIR is $len bytes; the suites need 31 or fewer: set TMPDIR to a shorter folder|verifier cleanup" \
+    "$status|$(lines "$D/err")|$(lines "$D/marks")"
+  row "$sh" verifier.sh rs_tmpdir_max= KARVI_TEST_PREFIX=kt.
+  len=$(printf '%s' "$D/tmp" | wc -c)
+  check "$sh a TMPDIR over 38 bytes, the prefix kt.: refused, no suite run" "1|TMPDIR is $len bytes; the suites need 38 or fewer: set TMPDIR to a shorter folder|verifier cleanup" \
     "$status|$(lines "$D/err")|$(lines "$D/marks")"
   row "$sh" verifier.sh rs_tmpdir_max="$len"
   check "$sh a TMPDIR at the limit: the suites run" "0|verifier passed" "$status|$(grep -o 'verifier passed' "$D/marks" || :)"
+  row "$sh" verifier.sh KARVI_TEST_PREFIX=k
+  check "$sh a refused prefix: refused, named, no suite run, no folder" \
+    "1|KARVI_TEST_PREFIX=\"k\" refused: could match karvi's names|verifier cleanup|" \
+    "$status|$(lines "$D/err")|$(lines "$D/marks")|$(ls -A "$D/tmp")"
 done
 
 # Over the tree: the lanes run every suite of scripts/ once, but the
@@ -529,6 +567,17 @@ late=$(cd "$ROOT" && for f in scripts/verify-release.sh scripts/verify-bundle.sh
     END { if (!c || (m && m < c)) print f ": no suites_tmpdir_fits before its folder and its build" }' "$f"
 done)
 check "each verifier refuses a long TMPDIR first" '' "$late"
+
+# Over the tree: each verifier, before that, takes the prefix in force from
+# test_prefix, stops at a refusal, and exports it for what it runs.
+unexported=$(cd "$ROOT" && for f in scripts/verify-release.sh scripts/verify-bundle.sh; do
+  awk -v f="$f" '/^[[:space:]]*#/ { next }
+    !e && /^KARVI_TEST_PREFIX=\$\(test_prefix\) \|\| exit 1$/ { e = NR }
+    !x && e && /^export KARVI_TEST_PREFIX$/ { x = NR }
+    !c && /suites_tmpdir_fits/ { c = NR }
+    END { if (!x || c < x) print f ": no KARVI_TEST_PREFIX=$(test_prefix) || exit 1, then its export, before suites_tmpdir_fits" }' "$f"
+done)
+check "each verifier exports the prefix in force, or stops, first" '' "$unexported"
 
 [ "$failures" -eq 0 ] || { echo "suites lib: $failures failed" >&2; exit 1; }
 echo "suites lib: pass"

@@ -75,7 +75,7 @@ PKG=$(realpath -- "$1")
 command -v docker >/dev/null 2>&1 || { echo "sysutil-smoke: docker not found" >&2; exit 2; }
 
 TAG=karvi-sysutil-test-$$
-. "$ROOT/scripts/lib/exit.sh"; TMP=$(test_tmp sysutil)
+. "$ROOT/scripts/lib/exit.sh"; TMP=$(test_tmp sysutil) || exit 1
 cleanup() {
   docker rm -f "$TAG" >/dev/null 2>&1
   docker rmi -f "$TAG" >/dev/null 2>&1

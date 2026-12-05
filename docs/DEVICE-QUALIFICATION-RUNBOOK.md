@@ -331,7 +331,8 @@ sent. The trust store, the private root, and the configuration are under the
 evidence directory's `work/`; the scratch and the control sockets are in a
 short directory of their own, `S`, since a socket's path is bounded (the
 control sockets' directory at most 73 bytes), and it is removed at the end; the
-operator's own `~/.ssh` is never changed.
+operator's own `~/.ssh` is never changed. Its name takes the default test
+prefix, `karvitest.`.
 
 ### 9.2 The set-up
 

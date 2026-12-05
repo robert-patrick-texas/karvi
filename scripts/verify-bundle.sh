@@ -17,9 +17,13 @@ cd "$ROOT"
 # checks and the Go runs land in it. It is removed at the exit, passed,
 # failed, or interrupted, after the lanes stop. The suites keep the temp
 # root: inside this folder, a suite's scratch would pass the askpass
-# socket's bound. Each suite removes its own folder. A TMPDIR too long for
-# the suites is refused first (suites_tmpdir_fits), before anything else.
+# socket's bound. Each suite removes its own folder. A refused test prefix
+# (test_prefix) and a TMPDIR too long for the suites (suites_tmpdir_fits)
+# are refused first, before anything else. The prefix in force is
+# exported, so every script and Go test of the run takes the same.
 . "$ROOT/scripts/lib/exit.sh"; . "$ROOT/scripts/lib/suites.sh"
+KARVI_TEST_PREFIX=$(test_prefix) || exit 1
+export KARVI_TEST_PREFIX
 suites_tmpdir_fits || exit 1
 test_tmp_check
 TMP=$(test_tmp verify)

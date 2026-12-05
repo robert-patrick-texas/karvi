@@ -136,19 +136,29 @@ scripts/native-smoke-test.sh` runs one case.
 [`docs/BUILD-QUALIFICATION.md`](docs/BUILD-QUALIFICATION.md) states the gates.
 
 The scripts and the Go tests name each folder they make under `TMPDIR`,
-`/tmp`, or `/dev/shm`: `karvitest.`, a short name, and a random part. One
+`/tmp`, or `/dev/shm`: the test prefix, a short name, and a random part.
+The prefix is a setting, `KARVI_TEST_PREFIX`; unset or empty, it is
+`karvitest.`. A prefix is two or more of a-z and 0-9, then a dot, no longer
+than the default: `kt.`, for example. Every script and Go test refuses
+another value before it makes a folder. It also refuses `tmp.` and `sem.`,
+names of mktemp and of POSIX semaphores, and a prefix that could match
+karvi's names, such as `karvi.`. The verifiers export the prefix in force
+to every step. The names below are those under the default. One
 fixture's folder has a fixed last part: `/tmp/karvitest.planner.home`. The
 Go tests make their short folders `karvitest.go.*` and `.scratch.*` in `/tmp`
 itself, for short socket paths. Their `karvitest.sock.*` go in `TMPDIR` when
-it has 43 bytes or fewer, else in `/tmp`. Go names its own work folders
+it has 43 bytes or fewer (53 less the prefix's length), else in `/tmp`. Go
+names its own work folders
 (`go-build*`, `Test*`); outside a verifier, Go removes them unless it is
 killed. Each verifier keeps the temporary files of its build, Go runs, and
 package in a `karvitest.verify.` folder, removed at its end. The suites keep
-their folders in `TMPDIR`, which must have 31 bytes or fewer. The verifiers
+their folders in `TMPDIR`, which may have 41 bytes less the prefix's length:
+31 under the default, 38 under `kt.`. The verifiers
 and `run_suites` warn once when such folders are already there: an earlier
 run left them, or another run is under way. When no test runs, `rm -rf
 /tmp/karvitest.* /dev/shm/karvitest.*` removes them and leaves karvi's own
-`/tmp/karvi-<uid>`. A killed suite can leave a folder without permissions:
+`/tmp/karvi-<uid>`. The warning prints this command with the prefix in
+force. A killed suite can leave a folder without permissions:
 run `chmod -R u+rwX` on it first.
 
 Do not use `go get ...@latest` in a release tree.
