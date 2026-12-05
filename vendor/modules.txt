@@ -8,7 +8,7 @@ github.com/yuin/goldmark/v2/renderer
 github.com/yuin/goldmark/v2/renderer/html
 github.com/yuin/goldmark/v2/text
 github.com/yuin/goldmark/v2/util
-# golang.org/x/crypto v0.59.0
+# golang.org/x/crypto v0.60.0
 ## explicit; go 1.26.0
 golang.org/x/crypto/blowfish
 golang.org/x/crypto/chacha20
