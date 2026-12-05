@@ -27193,3 +27193,102 @@ The evidence is kept beside the tree
 decisions, `pkcs8.sh` with `pkcs8.out` and `pkcs8-e51ed66.out`, the key
 files and how each was made, the review with its report, mutants, and
 outputs, the battery, and this chapter as applied).
+
+## 115. Clean-up before 0.43.0 (2026-12-05)
+
+This chapter covers the 27 commits on the `dev` branch after [chapter
+114](#114-a-pkcs8-key-under-a-passphrase-named-as-one-2026-11-13). They free
+the tests from one host, take out real names, and tighten what a release
+ships. They also speed up the verifiers, the scripts that test a release, and
+update two modules. Only one commit, the x/crypto update, changes how karvi
+itself behaves. The CHANGELOG says what each one does; this chapter says why,
+and what was settled.
+
+**What it gains.**
+
+- **The tests no longer depend on one host.** Four checks failed on some
+  hosts because of the host's own setup: its hosts file, its DNS, its
+  speed, or its Docker (`2a6a14d`). None of the four leans on that setup now.
+- **No real names.** The documents and tests named the host they were
+  written on, a person, devices in a real network's style, and a real key's
+  fingerprint. Made-up ones replace them. A rewrite of the history took the
+  real names out of every commit, so `ae3d322` and `eb507d2` now hold only
+  their CHANGELOG notes. The rewrite also gave each commit a new id, and this
+  file cites the new ids (`683dca6`).
+- **A release ships only what it should.** The bundle and the package now
+  leave out a developer's notes and a tool's folder, such as `STATUS.md`
+  and `.claude/` (`3830788`). Git ignores them, so `git status` shows such
+  a tree as clean, but the bundle's tar would take them. No released bundle
+  held one. `CHECKSUMS.sha256` now lists the scan tool, `bin/secret-scan`,
+  so the bundle's check reads its bytes too (`3565009`).
+- **The Makefile names what `bin/` holds, once** (`84dffaa`, `6e3d73d`).
+  The build, the checksums, and the package scripts read that one list. So
+  `check-deb.sh` fails a package that lacks a command the Makefile builds.
+- **Every recursive `rm` guards its variable** as `${name:?}`, so an empty
+  value stops the command (`f3f68df`). A library test fails on a new one
+  without the guard (`2a6de46`).
+- **The verifiers run their steps side by side** (`4891a87`). On karvi's
+  build host, `verify-release.sh` now takes about 2 minutes where it took 9.
+- **Every test folder starts with one prefix,** `karvitest.` by default
+  (`4891a87`). So one `rm` removes what a stopped run left, and nothing of
+  karvi's own. The prefix is a setting, `KARVI_TEST_PREFIX` (`183bb00`). A
+  shorter one, such as `kt.`, leaves room for a longer `TMPDIR`.
+- **The newest x/crypto and goldmark.** x/crypto v0.60.0 lets `native`,
+  karvi's own SSH client, sign with an `ssh-mldsa44-ed25519` key, a
+  post-quantum composite (`45affa8`). goldmark 2 is a new major version. The
+  release rule puts a new major on the ROADMAP first ([chapter
+  75](#75-the-release-0341-2026-10-20)). The operator took this one on
+  2026-12-03 without that step. It touches two files of one tool, the HTML
+  converter (`d67cfd7`).
+
+**The rules, as built.** CONTRIBUTING.md states the lists and the prefix.
+
+- A made-up name keeps the length, the shape, and the sort order of the name
+  it replaces. So every captured line, screen frame, and sort in the tests
+  still holds.
+- Four files keep their own list of karvi's four executables:
+  `verify-shipped.sh`, `install.sh`, `debian/rules`, and
+  `sysutil-smoke-test.sh`. A library test, `scripts/lib/lab-test.sh`, fails
+  when a list differs from the Makefile's.
+- Scripts and Go tests refuse a prefix that could match karvi's own names,
+  such as `karvi.`. A verifier warns of old test folders and prints a command
+  that removes them. Each path in it is a temp root, the prefix, and `*`, so
+  the prefix must match test folders only.
+- A verifier step that fails lets the others finish, so one run names
+  every failure.
+
+**The executed example.** The runs below used a clone of the tree at
+`183bb00`, shown as `$TREE`. `make bin-list` prints what `bin/` holds after
+`make build tools-build`. A library test refuses a prefix that could match
+karvi's names, before it makes a folder:
+
+```text
+$ cd "$TREE"
+$ make -s --no-print-directory bin-list
+f bin/karvi-linux-amd64
+f bin/karvi-askpass-linux-amd64
+f bin/karvi-prune-linux-amd64
+f bin/karvi-audit-linux-amd64
+f bin/secret-scan
+l bin/karvi -> karvi-linux-amd64
+l bin/karvi-askpass -> karvi-askpass-linux-amd64
+l bin/karvi-prune -> karvi-prune-linux-amd64
+l bin/karvi-audit -> karvi-audit-linux-amd64
+$ KARVI_TEST_PREFIX=karvi- scripts/lib/json-test.sh; echo "exit $?"
+KARVI_TEST_PREFIX="karvi-" refused: could match karvi's names
+exit 1
+```
+
+**Not taken.**
+
+- `verify-shipped.sh` and `install.sh` do not read `make bin-list`, since
+  they run where make may be absent.
+- A stopped verifier never picks the processes to kill by their folder or
+  command line. Such a pick could kill a process that only watches the run.
+
+**Left for later.** The host's OpenSSH 10.2 cannot read an
+`ssh-mldsa44-ed25519` key. So over `system`, a run with only that key now
+fails at the device. Before, karvi skipped the key before it connected. The
+ROADMAP's [Next](../ROADMAP.md#next) holds four items on SSH keys and
+methods, for one design session. The first would skip such a key before
+connecting, over `system` only.
