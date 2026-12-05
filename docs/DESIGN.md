@@ -4497,8 +4497,8 @@ it and once shipped the wrong executable.
 from source and runs the tests, the race detector, and every suite; the bundle
 verifier checks the shipped executables as bytes (checksums, counters,
 transports, help, an unknown key) and then the same battery from the vendored
-tree; the suites are one list run in three lanes with separate work
-directories, sockets, and scoreboards, never touching the host's shared
+tree. The suites are one list, run in lanes beside the Go runs; each keeps
+its own work directory, socket, and scoreboards, off the host's shared
 places. *Why:* the proof that two trees hold the same bytes is stronger than
 running the same tests on both; the list cannot drift between verifiers.
 

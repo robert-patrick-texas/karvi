@@ -64,9 +64,10 @@ generate:
 
 # Every comparison counts: set -e, since the recipe is one shell line and
 # its exit would otherwise be the last command's alone. The scratch folder
-# goes at any end, a Ctrl-C included (scripts/lib/exit.sh).
+# goes at any end, a Ctrl-C included (scripts/lib/exit.sh), and Go's work
+# folders with it (GOTMPDIR).
 generated-clean:
-	@set -e; . ./scripts/lib/exit.sh; tmp=$$(mktemp -d); on_exit 'rm -rf "$${tmp:?}"'; \
+	@set -e; . ./scripts/lib/exit.sh; tmp=$$(test_tmp generated); on_exit 'rm -rf "$${tmp:?}"'; export GOTMPDIR="$$tmp"; \
 	$(GO) run ./tools/configgen -schema "$$tmp/config-schema.json" -reference "$$tmp/reference.toml"; \
 	$(GO) run ./tools/errorcodegen -output "$$tmp/ERROR-CODES.md"; \
 	$(GO) run ./tools/mangen -dir "$$tmp/man"; \

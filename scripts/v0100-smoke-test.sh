@@ -12,7 +12,7 @@ KARVI=${KARVI:-./bin/karvi-linux-amd64}
 . scripts/lib/json.sh; . scripts/lib/host.sh
 [ -x "$KARVI" ] || { echo "build the executable first: make build" >&2; exit 1; }
 host_config_clean "$KARVI"   # refused on a host whose configuration reaches karvi
-TMP=$(mktemp -d "${TMPDIR:-/tmp}/karvi-v0100-smoke-XXXXXX")
+. scripts/lib/exit.sh; TMP=$(test_tmp v0100)
 BASE=$TMP/base; HOME_DIR=$TMP/home; SCORE=$BASE/scoreboards; CAP=$BASE/capacity
 mkdir -p "$BASE" "$HOME_DIR" "$SCORE" "$CAP" "$TMP/streams"
 FAKE=$TMP/fake-ssh
@@ -50,7 +50,7 @@ cleanup() {
   daemon_stop_force "$BASE/socket/d.sock" "$KARVI" $(common_args) --quiet || :
   rm -rf "${TMP:?}"
 }
-. scripts/lib/exit.sh; . scripts/lib/lab.sh; on_exit cleanup
+. scripts/lib/lab.sh; on_exit cleanup
 lab_places "$TMP/places.toml" "$BASE"
 # shellcheck disable=SC2034 # read by scripts/lib/rows.sh
 row_dir=$TMP/streams; . scripts/lib/rows.sh

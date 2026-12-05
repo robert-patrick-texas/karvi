@@ -50,7 +50,7 @@ BIG_LINES=${BIG_LINES:-72000}
 INFLIGHT=${INFLIGHT:-$N}
 FORMAT=${FORMAT:-jsonl}
 GATHER=${GATHER:-0}
-TMP=${TMPDIR:-/tmp}/karvi-output-scale-$$
+. "$ROOT/scripts/lib/exit.sh"; TMP=$(test_tmp scale)
 KH=$TMP/store/known_hosts
 # shellcheck disable=SC2034 # set by fake_start, read by name: fake_stop FAKE_PID (scripts/lib/lab.sh)
 FAKE_PID=
@@ -62,7 +62,7 @@ cleanup() {
   fake_stop FAKE_PID
   rm -rf "${TMP:?}"
 }
-. "$ROOT/scripts/lib/exit.sh"; . "$ROOT/scripts/lib/lab.sh"; on_exit cleanup
+. "$ROOT/scripts/lib/lab.sh"; on_exit cleanup
 
 case $FORMAT in
   jsonl | json | text) ;;

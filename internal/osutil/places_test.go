@@ -133,11 +133,7 @@ func pathOfLength(t *testing.T, parent string, n int) string {
 // lengths are exact and the maker never reaches the host's /tmp/karvi-<uid>.
 func TestScratchBoundedForTheAskpassSocket(t *testing.T) {
 	skipAsRoot(t)
-	dir, err := os.MkdirTemp("", "k")
-	if err != nil {
-		t.Fatal(err)
-	}
-	t.Cleanup(func() { os.RemoveAll(dir) })
+	dir := testdir.Short(t)
 	longest := fmt.Sprintf("askpass-%d-%s.sock", 4194304, strings.Repeat("a", ControlSocketNameLength))
 	if MaxScratchDir != 69 || MaxScratchDir+1+len(longest) != 107 {
 		t.Fatalf("MaxScratchDir %d with the longest name %q", MaxScratchDir, longest)
@@ -550,11 +546,7 @@ func TestDaemonSockets(t *testing.T) {
 // basedir.
 func TestDaemonSocketsBounded(t *testing.T) {
 	skipAsRoot(t)
-	dir, err := os.MkdirTemp("", "k")
-	if err != nil {
-		t.Fatal(err)
-	}
-	t.Cleanup(func() { os.RemoveAll(dir) })
+	dir := testdir.Short(t)
 	if MaxDaemonSocketDir != 100 || MaxDaemonSocketDir+1+len(DaemonSocketName) != 107 || len(CredentialSocketName) != len(DaemonSocketName) {
 		t.Fatalf("MaxDaemonSocketDir %d with %q and %q", MaxDaemonSocketDir, DaemonSocketName, CredentialSocketName)
 	}

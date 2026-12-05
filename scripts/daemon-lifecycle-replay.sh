@@ -21,7 +21,7 @@ NEW=${KARVI:-./bin/karvi-linux-amd64}
 [ -x "$NEW" ] || { echo "build the executable first: make build" >&2; exit 2; }
 . ./scripts/lib/json.sh; . ./scripts/lib/host.sh
 host_config_clean "$NEW"   # refused on a host whose configuration reaches karvi
-TMP=$(mktemp -d); BASE=$TMP/state; H=$TMP/home
+. ./scripts/lib/exit.sh; TMP=$(test_tmp replay); BASE=$TMP/state; H=$TMP/home
 host_trust_store "$TMP"   # the trust store under the work directory, never the operator's
 install -d -m 700 "$BASE" "$H"
 # Both executables take the suite's places file (lab_places, written below):
@@ -38,7 +38,7 @@ cleanup() {
   daemon_stop_force "$BASE/socket/d.sock" env HOME="$H" "$OLD" "${O[@]}" || :
   rm -rf "${TMP:?}"
 }
-. ./scripts/lib/exit.sh; . ./scripts/lib/lab.sh; on_exit cleanup
+. ./scripts/lib/lab.sh; on_exit cleanup
 lab_places "$TMP/places.toml" "$BASE"
 . ./scripts/lib/rows.sh
 pid() { daemon_pid env HOME="$H" "$NEW" "${A[@]}"; }   # scripts/lib/lab.sh

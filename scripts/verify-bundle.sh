@@ -4,10 +4,30 @@
 # run against bin/ as shipped. scripts/verify-release.sh is the verifier that
 # builds from source. The checks of
 # the shipped bytes themselves are scripts/verify-shipped.sh, run first; the
-# suites are scripts/lib/suites.sh, the one list both verifiers run.
+# suites are scripts/lib/suites.sh, the one list both verifiers run. The
+# tests, vet, and the suites run beside each other (run_lanes, in
+# suites.sh); KARVI_SUITE_LANES=1 runs them one after another.
 set -eu
 ROOT=$(CDPATH= cd -- "$(dirname -- "$0")/.." && pwd)
 cd "$ROOT"
+
+# The verifier's own folder under the temp root (test_tmp,
+# scripts/lib/exit.sh), after a look for test folders an earlier run left
+# there. TMPDIR and GOTMPDIR point into it, so the temporary files of the
+# checks and the Go runs land in it. It is removed at the exit, passed,
+# failed, or interrupted, after the lanes stop. The suites keep the temp
+# root: inside this folder, a suite's scratch would pass the askpass
+# socket's bound. Each suite removes its own folder. A TMPDIR too long for
+# the suites is refused first (suites_tmpdir_fits), before anything else.
+. "$ROOT/scripts/lib/exit.sh"; . "$ROOT/scripts/lib/suites.sh"
+suites_tmpdir_fits || exit 1
+test_tmp_check
+TMP=$(test_tmp verify)
+cleanup() { rm -rf "${TMP:?}"; }
+on_exit cleanup
+suites_tmpdir=${TMPDIR:-/tmp}
+TMPDIR=$TMP GOTMPDIR=$TMP
+export suites_tmpdir TMPDIR GOTMPDIR
 
 ./scripts/verify-shipped.sh
 
@@ -33,12 +53,7 @@ unformatted=$(find . -path ./vendor -prune -o -name '*.go' -type f -print | xarg
 host_config_clean ./bin/karvi-linux-amd64
 home=$(host_passwd_home)
 host_before=$(host_places "$home")
-GOTOOLCHAIN=local go test -count=1 -mod=vendor ./...
-GOTOOLCHAIN=local go vet -mod=vendor ./...
 
-TMP=$(mktemp -d)
-cleanup() { rm -rf "${TMP:?}"; }
-. "$ROOT/scripts/lib/exit.sh"; on_exit cleanup
 GOTOOLCHAIN=local go run -mod=vendor ./tools/configgen \
   -schema "$TMP/config-schema.json" -reference "$TMP/reference.toml"
 cmp schema/config-schema.json "$TMP/config-schema.json"
@@ -48,11 +63,17 @@ GOTOOLCHAIN=local go run -mod=vendor ./tools/errorcodegen \
 cmp docs/ERROR-CODES.md "$TMP/ERROR-CODES.md"
 GOTOOLCHAIN=local go run -mod=vendor ./tools/mangen -dir "$TMP/man"
 for f in "$TMP"/man/*; do cmp "packaging/man/${f##*/}" "$f"; done
-# The suites, the one list of scripts/lib/suites.sh (the canary suite needs
-# bin/secret-scan, shipped beside the executables; the parity suite builds the
-# fake device from the tree).
-. "$ROOT/scripts/lib/suites.sh"
-run_suites
+# The lanes, each printed whole in this order once all have ended. None
+# writes what another reads: the Go runs write Go's build cache, and each
+# suite a folder of its own; the tree and bin/ stay as they are. The suites
+# are the one list of scripts/lib/suites.sh (the canary suite needs
+# bin/secret-scan, shipped beside the executables; the parity suite builds
+# the fake device from the tree).
+# shellcheck disable=SC2016 # the lane's shell expands it
+run_lanes \
+  'go test' 'GOTOOLCHAIN=local go test -count=1 -mod=vendor ./...' \
+  'go vet' 'GOTOOLCHAIN=local go vet -mod=vendor ./...' \
+  'the suites' 'export TMPDIR="$suites_tmpdir" && . ./scripts/lib/exit.sh && . ./scripts/lib/suites.sh && run_suites'
 host_places_unchanged "$home" "$host_before"
 
 echo 'bundle verification: pass (the executables as shipped; devices not qualified here)'

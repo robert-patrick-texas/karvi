@@ -182,7 +182,10 @@ func draftOptions(commands []string) DraftOptions {
 // moved. Re-pinned at display.command.gather, and at
 // display.command.prefix: each time the configuration block's new key and
 // its digest; nothing else moved.
-const goldenK03Draft = "7fdbea25cd20d6c368cf7f1e03ff79eff5bdce84d4db3877ada2339a69ec9bd0"
+// Re-pinned when the fixture home took the tests' prefix,
+// /tmp/karvitest.planner.home: the output root and the configuration
+// block's paths under the home, and its digest; nothing else moved.
+const goldenK03Draft = "f619c84521b1a611c566e03d07fb8e9e50cdb80a8c2a4cabed47b43f1b69f2b5"
 
 func TestDraftFromK03PinsDigest(t *testing.T) {
 	cfg := testConfig(t)

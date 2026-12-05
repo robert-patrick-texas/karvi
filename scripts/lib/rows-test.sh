@@ -8,7 +8,7 @@
 set -eu
 ROOT=$(CDPATH='' cd -- "$(dirname -- "$0")/../.." && pwd)
 . "$ROOT/scripts/lib/exit.sh"
-TMP=$(mktemp -d)
+TMP=$(test_tmp rows-test)
 cleanup() { rm -rf "${TMP:?}"; }
 on_exit cleanup
 failures=0

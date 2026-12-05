@@ -1,6 +1,9 @@
 #!/usr/bin/env bash
 # Build and verify an official karvi release, VERSION's number (both
-# transports), from an authenticated vendored dependency tree.
+# transports), from an authenticated vendored dependency tree. Once bin/ is
+# built, the tests, vet, the race run, the suites, and the package run
+# beside each other (run_lanes, scripts/lib/suites.sh); KARVI_SUITE_LANES=1
+# runs them one after another.
 set -euo pipefail
 ROOT=$(CDPATH= cd -- "$(dirname -- "$0")/.." && pwd)
 cd "$ROOT"
@@ -8,6 +11,24 @@ cd "$ROOT"
 command -v go >/dev/null 2>&1 || { echo 'go is required' >&2; exit 1; }
 [[ -s go.sum ]] || { echo 'go.sum is missing; run make deps on an approved connected builder' >&2; exit 1; }
 [[ -s vendor/modules.txt ]] || { echo 'vendor/modules.txt is missing; run make vendor' >&2; exit 1; }
+
+# The verifier's own folder under the temp root (test_tmp,
+# scripts/lib/exit.sh), after a look for test folders an earlier run left
+# there. TMPDIR and GOTMPDIR point into it, so the temporary files of the
+# build, the Go runs, and the package land in it. It is removed at the exit,
+# passed, failed, or interrupted, after the lanes stop. The suites keep the
+# temp root: inside this folder, a suite's scratch would pass the askpass
+# socket's bound. Each suite removes its own folder. A TMPDIR too long for
+# the suites is refused first (suites_tmpdir_fits), before anything else.
+. "$ROOT/scripts/lib/exit.sh"; . "$ROOT/scripts/lib/suites.sh"
+suites_tmpdir_fits || exit 1
+test_tmp_check
+TMP=$(test_tmp verify)
+cleanup() { rm -rf "${TMP:?}"; }
+on_exit cleanup
+suites_tmpdir=${TMPDIR:-/tmp}
+TMPDIR=$TMP GOTMPDIR=$TMP
+export suites_tmpdir TMPDIR GOTMPDIR
 
 # The native transport is karvi's connection with the host-key policy in the
 # handshake, under karvi's device session, with no ssh-keyscan.
@@ -25,13 +46,11 @@ unformatted=$(find . -path ./vendor -prune -o -name '*.go' -type f -print | xarg
 
 go mod verify
 # The host's shared places and karvi's places under the passwd home must be
-# as they were after the tests and the suites (scripts/lib/host.sh).
+# as they were after the tests, the suites, and the package
+# (scripts/lib/host.sh).
 . "$ROOT/scripts/lib/host.sh"
 home=$(host_passwd_home)
 host_before=$(host_places "$home")
-go test -count=1 -mod=vendor ./...
-go vet -mod=vendor ./...
-go test -race -count=1 -mod=vendor ./...
 # The commit is the Makefile's: COMMIT from the environment when set (a
 # release's source-release-vVERSION), else the checkout's.
 make build
@@ -59,28 +78,34 @@ build=$(json_get - build <<<"$version_json")
 for command in login command cmd run daemon config watch version; do
   ./bin/karvi-linux-amd64 "$command" --help >/dev/null
 done
-# The package's directory, removed at the exit, passed, failed, or
-# interrupted (scripts/lib/exit.sh): the tree gains nothing. exit.sh comes
-# before the suites, as scripts/lib/suites.sh asks: once its lanes end, their
-# signal traps are on_exit's again.
-deb_dist=$(mktemp -d "${TMPDIR:-/tmp}/karvi-verify-deb-XXXXXX")
-cleanup() { rm -rf "${deb_dist:?}"; }
-. "$ROOT/scripts/lib/exit.sh"; on_exit cleanup
-# The suites, the one list of scripts/lib/suites.sh: the canary suite needs
-# bin/secret-scan, so the tools build comes first; the parity suite builds
-# the fake device from the tree.
+# The package's directory, in the verifier's folder: the tree gains nothing.
+deb_dist=$TMP/deb
+mkdir "$deb_dist"
+# The canary suite needs bin/secret-scan, so the tools build comes before
+# the lanes.
 make tools-build
-. "$ROOT/scripts/lib/suites.sh"
-run_suites
-host_places_unchanged "$home" "$host_before"
-# The package of this tree (docs/EXAMPLES.md chapter 43), before the checksums
-# are rewritten: under a release's heading bin/ is the build CHECKSUMS.sha256
-# lists, on the dev line a build of its own identity. Built into the directory
+# The lanes, each printed whole in this order once all have ended. None
+# writes what another reads: the Go runs write Go's build cache, each suite
+# and the package step a folder of its own; the tree and bin/ stay as they
+# are.
+# The suites are the one list of scripts/lib/suites.sh; the parity suite
+# builds the fake device from the tree. The package of this tree
+# (docs/EXAMPLES.md chapter 43) comes before the checksums are rewritten:
+# under a release's heading bin/ is the build CHECKSUMS.sha256 lists, on the
+# dev line a build of its own identity. It is built into the directory
 # above, checked against the tree, and tested as root in a container
 # (karvi-sysutil, the template unit, the service account's daemon; chapter
 # 57, issue 16).
-DIST=$deb_dist make deb
-./scripts/check-deb.sh "$deb_dist"/karvi_*_amd64.deb "$ROOT"
-./scripts/sysutil-smoke-test.sh "$deb_dist"/karvi_*_amd64.deb
+export deb_dist
+# shellcheck disable=SC2016 # the lane's shell expands them
+run_lanes \
+  'go test' 'go test -count=1 -mod=vendor ./...' \
+  'go vet' 'go vet -mod=vendor ./...' \
+  'go test -race' 'go test -race -count=1 -mod=vendor ./...' \
+  'the suites' 'export TMPDIR="$suites_tmpdir" && . ./scripts/lib/exit.sh && . ./scripts/lib/suites.sh && run_suites' \
+  'the package' 'DIST="$deb_dist" make deb && ./scripts/check-deb.sh "$deb_dist"/karvi_*_amd64.deb "$PWD" && ./scripts/sysutil-smoke-test.sh "$deb_dist"/karvi_*_amd64.deb'
+host_places_unchanged "$home" "$host_before"
+# The checksums last: make checksums rebuilds bin/secret-scan, which the
+# canary suite runs and the package step reads.
 make checksums
 printf 'karvi native release verification passed\n'

@@ -9,7 +9,7 @@
 set -eu
 ROOT=$(CDPATH='' cd -- "$(dirname -- "$0")/../.." && pwd)
 . "$ROOT/scripts/lib/exit.sh"
-TMP=$(mktemp -d)
+TMP=$(test_tmp host-test)
 cleanup() { rm -rf "${TMP:?}"; }
 on_exit cleanup
 failures=0
@@ -31,13 +31,13 @@ esac
 EOF
 chmod 755 "$TMP/model"
 
-# The caller: sources host.sh under the shell that runs it; the places of
-# the home P before, the model run under another HOME, then the comparison's
-# status, its stderr in P.err. Its diff case: host_entries_diff over two
-# listings, its stderr's lines naming an entry, |-separated.
+# The caller: sources exit.sh and host.sh under the shell that runs it; the
+# places of the home P before, the model run under another HOME, then the
+# comparison's status, its stderr in P.err. Its diff case: host_entries_diff
+# over two listings, its stderr's lines naming an entry, |-separated.
 cat >"$TMP/caller.sh" <<'EOF'
 set -eu
-. "$1/host.sh"; P=$2
+. "$1/exit.sh"; . "$1/host.sh"; P=$2
 case $3 in
   shared)
     if [ "$(host_places "$P")" = "$(host_shared_entries)" ]; then echo same; else echo differs; fi ;;
@@ -71,6 +71,8 @@ for sh in sh bash; do
   check "$sh the diff from an empty listing names the new entry alone" "> /tmp/karvi-1001|" "$("$sh" "$TMP/caller.sh" "$ROOT/scripts/lib" "$TMP" diff "" /tmp/karvi-1001)"
   check "$sh the diff to an empty listing names the entry gone alone" "< /tmp/karvi-1001|" "$("$sh" "$TMP/caller.sh" "$ROOT/scripts/lib" "$TMP" diff /tmp/karvi-1001 "")"
   check "$sh the diff of two empty listings names nothing" "" "$("$sh" "$TMP/caller.sh" "$ROOT/scripts/lib" "$TMP" diff "" "")"
+  mkdir "$TMP/t.$sh"
+  check "$sh the diff leaves nothing in TMPDIR" "> /tmp/karvi-1001||" "$(TMPDIR="$TMP/t.$sh" "$sh" "$TMP/caller.sh" "$ROOT/scripts/lib" "$TMP" diff "" /tmp/karvi-1001)|$(ls -A "$TMP/t.$sh")"
   home
   check "$sh an empty home adds nothing to the shared places" "same" "$(run "$sh" shared)"
   home
@@ -144,19 +146,20 @@ done
 
 # Over the tree: every script sourcing host.sh, and every suite run_suites
 # names, calls host_config_clean before its first line that makes a folder
-# or sets a KARVI__ variable of its own (mktemp, install -d, mkdir,
+# or sets a KARVI__ variable of its own (mktemp, test_tmp, install -d, mkdir,
 # host_trust_store, KARVI__NAME=), comment lines aside; run_suites calls it
-# before its lanes.
-# shellcheck disable=SC2086 # the lanes' words
-lanes=$(. "$ROOT/scripts/lib/suites.sh" && echo $RS_LANE1 $RS_LANE2 $RS_LANE3)
+# before its lanes. A verifier's own folder (test_tmp verify) comes first, so
+# that its build's files land in it; its cleanup removes it at a refusal.
+# shellcheck disable=SC2086 # the lanes' words, a part's as its suite
+lanes=$(. "$ROOT/scripts/lib/suites.sh" && printf '%s\n' $RS_LANES | sed 's/:.*//' | sort -u)
 config_late=$(cd "$ROOT" && { grep -l '^[^#]*\. .*scripts/lib/host\.sh' scripts/*.sh; for s in $lanes; do echo "scripts/$s.sh"; done; } | sort -u | while read -r f; do
   awk -v f="$f" '/^[[:space:]]*#/ { next }
     !c && /host_config_clean/ { c = NR }
-    !m && /mktemp|install -d|mkdir|host_trust_store|KARVI__[A-Z0-9_]*=/ { m = NR }
+    !m && /mktemp|test_tmp |install -d|mkdir|host_trust_store|KARVI__[A-Z0-9_]*=/ && !/test_tmp verify/ { m = NR }
     END { if (!c) print f ": no host_config_clean"; else if (m && m < c) print f ":" m ": makes or exports before host_config_clean (:" c ")" }' "$f"
 done)
 check "every script sourcing host.sh, and every suite, calls host_config_clean first" "" "$config_late"
-check "run_suites calls host_config_clean before its lanes" "" "$(awk '/^run_suites\(\)/ { b = 1 } b && !c && /host_config_clean/ { c = NR } b && !l && /rs_run|rs_start/ { l = NR } END { if (!c || c > l) print "run_suites: no host_config_clean before its lanes" }' "$ROOT/scripts/lib/suites.sh")"
+check "run_suites calls host_config_clean before its lanes" "" "$(awk '/^run_suites\(\)/ { b = 1 } b && !c && /host_config_clean/ { c = NR } b && !l && /rs_run|run_lanes/ { l = NR } END { if (!c || c > l) print "run_suites: no host_config_clean before its lanes" }' "$ROOT/scripts/lib/suites.sh")"
 
 # Over the tree: the stateless check, the completion suite's hidden words,
 # and the bundle and release verifiers around the Go tests and the suites

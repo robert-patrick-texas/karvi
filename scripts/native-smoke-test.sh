@@ -11,7 +11,7 @@ ROOT=$(CDPATH= cd -- "$(dirname -- "$0")/.." && pwd)
 KARVI=${KARVI:-$ROOT/bin/karvi-linux-amd64}
 . "$ROOT/scripts/lib/json.sh"
 . "$ROOT/scripts/lib/host.sh"; host_config_clean "$KARVI"   # refused on a host whose configuration reaches karvi
-TMP=$(mktemp -d "${TMPDIR:-/tmp}/karvi-native-smoke-XXXXXX")
+. "$ROOT/scripts/lib/exit.sh"; TMP=$(test_tmp native)
 KH=$TMP/store/known_hosts
 # shellcheck disable=SC2034 # set by fake_start, read by name: fake_stop FAKE_PID (scripts/lib/lab.sh)
 FAKE_PID=
@@ -21,7 +21,7 @@ fail() { echo "native smoke: FAIL: $*" >&2; exit 1; }
 # stop_daemon: the suite's daemon stopped (scripts/lib/lab.sh); 1 when it stays.
 stop_daemon() { daemon_stop_force "$TMP/base/socket/d.sock" env HOME="$TMP/home" "$KARVI" --config "$TMP/places.toml" --config "$TMP/karvi.toml" --quiet; }
 cleanup() { fake_stop FAKE_PID; stop_daemon || :; rm -rf "${TMP:?}"; }
-. "$ROOT/scripts/lib/exit.sh"; . "$ROOT/scripts/lib/lab.sh"; on_exit cleanup
+. "$ROOT/scripts/lib/lab.sh"; on_exit cleanup
 
 install -d -m 700 "$TMP" "$TMP/bin" "$TMP/store"
 # The places file lives outside the base, which each run removes; no floor,
@@ -83,6 +83,20 @@ run_karvi() {  # tag, activity (command|run|daemon), transport, enable, karvi ar
   [ "$act" != daemon ] || stop_daemon || fail "the daemon socket remains"
 }
 
+# only CASE: whether the case runs. ONLY='S7 S13' runs the cases it names,
+# each with its lettered cases (S13 takes S13b to S13k); SKIP='S7 S13' runs
+# every case but those. The verifiers run the suite in parts this way
+# (scripts/lib/suites.sh).
+only() {
+  for only_w in ${ONLY:-}; do
+    case $1 in "$only_w" | "$only_w"[a-z]) return 0 ;; esac
+  done
+  [ -z "${ONLY:-}" ] || return 1
+  for only_w in ${SKIP:-}; do
+    case $1 in "$only_w" | "$only_w"[a-z]) return 1 ;; esac
+  done
+}
+
 # parity_case LABEL POLICY PLATFORM TABLES ENABLE FAKEFLAGS EXPECT COMMANDEXIT LINES -- karvi args...
 # One fake per combination, so the lines it received and its connection
 # count belong to that combination; all of a case with one host-key file and
@@ -104,9 +118,8 @@ run_karvi() {  # tag, activity (command|run|daemon), transport, enable, karvi ar
 # SHELL_OPENED (a shell that opens and receives no line), CHANNELS (the exec
 # channels the one connection carried, and no shell), PIN (paritycheck's
 # -pin, one per line: a difference between the transports by design).
-# ONLY=S7 runs the cases whose label begins so.
 parity_case() {
-  case $1 in "${ONLY:-}"*) ;; *) return 0 ;; esac
+  only "${1%% *}" || return 0
   label=$1; policy=$2; row=$3; tables=$4; enable=$5; fflags=$6; expect=$7; cexit=$8; lines=$9
   shift 9; [ "$1" = -- ] && shift
   printf 'name,management_address,platform\nfake-iosxe,127.0.0.1,%s\n' "$row" >"$TMP/inv.csv"
@@ -411,7 +424,7 @@ unset OTHERKEY KEYSCAN WARNING
 # record carries host_key_enrolled and the reading stream's none, pinned by
 # transport.
 cross_pair() {  # label, enrolling activity:transport, reading activity:transport, pin
-  case $1 in "${ONLY:-}"*) ;; *) return 0 ;; esac
+  only "${1%% *}" || return 0
   label=$1
   printf 'name,management_address,platform\nfake-iosxe,127.0.0.1,cisco_ios\n' >"$TMP/inv.csv"
   fake_start "$TMP" "$TMP/fake.err" || exit 1
@@ -477,7 +490,7 @@ unset COMMAND_TIMEOUT SSH
 # OpenSSH's words.)
 # s38_case LABEL WORD TEXT
 s38_case() {
-  case $1 in "${ONLY:-}"*) ;; *) return 0 ;; esac
+  only "${1%% *}" || return 0
   COMBOS='command:native run:native'
   parity_case "$1" accept-new cisco_ios "$BUILTIN" en '' \
     "success,connection_error:command_session_lost,$NOT_ATTEMPTED" 110 "$OPEN"'"show clock"|"show '"$2"'"|' \
@@ -584,7 +597,7 @@ WARNING='warning: platform_unknown_fallback: inventory source parity line 2: pla
 parity_case 'S26 an unknown row platform falls back under warn with the notice' accept-new cisco_iosx "$WARN_FALLBACK" en '' \
   'success' 0 "$OPEN"'"show clock"|"exit"|' \
   -- --cmd 'show clock'
-if [ -z "${ONLY:-}" ] || [ "${ONLY}" = S26 ]; then
+if only S26; then
   last=$(newest_job "$TMP/base" 2>/dev/null || :)
   jsonl_records "$last/commands.jsonl" platform 2>/dev/null | grep -qx cisco_ios || fail "S26: the record's platform is not the fallback cisco_ios"
   jsonl_records "$last/commands.jsonl" 'notices.*.code' 2>/dev/null | head -1 | tr , '\n' | grep -qx platform_unknown_fallback || fail "S26: the first record carries no platform_unknown_fallback notice"
@@ -599,7 +612,7 @@ unset WARNING
 parity_case 'S27 promptbefore across a mode change, and a statement with no answer' accept-new cisco_ios "$BUILTIN" en '' \
   'success,success,success,success' 0 "$OPEN"'"configure terminal"|"interface Loopback0"|"end"|"show clock"|"exit"|' \
   -- --cmd 'configure terminal' --cmd 'interface Loopback0' --cmd 'end' --cmd 'show clock'
-if [ -z "${ONLY:-}" ] || [ "${ONLY}" = S27 ]; then
+if only S27; then
   last=$(newest_job "$TMP/base" 2>/dev/null || :)
   # s27_row LINE PROMPTBEFORE PROMPT OUTPUT_BYTES
   s27_row() {
@@ -643,7 +656,7 @@ parity_case 'S28 an echoed enable secret reaches nothing' accept-new cisco_ios "
   "privilege_error:privilege_failed" 107 '"enable"|"<secret>"|' \
   -- --cmd 'show clock'
 unset EXECUTION
-if [ -z "${ONLY:-}" ] || [ "${ONLY}" = S28 ]; then
+if only S28; then
   s28_hits=$(grep -rl -- "$S28_SECRET" "$TMP/base" "$TMP"/out.* "$TMP"/err.* 2>/dev/null || true)
   [ -z "$s28_hits" ] || fail "S28: the echoed enable secret is in $s28_hits"
   s28_text=$(newest_job "$TMP/base")/output.fake-iosxe.txt
@@ -683,7 +696,7 @@ $job_tables"
   JOB_DIR=$(newest_job "$TMP/base" 2>/dev/null || :)
 }
 job_files() { ls "$JOB_DIR" | tr '\n' ' '; }
-if [ -z "${ONLY:-}" ] || [ "${ONLY}" = S29 ]; then
+if only S29; then
   for s29_activity in command run; do
     job_run s29 "$s29_activity" "$S29_NONE" '' --cmd 'show clock'
     [ "$CODE" -eq 0 ] || fail "S29 no output, $s29_activity: exit $CODE"
@@ -745,7 +758,7 @@ fi
 # no folder and the records over the
 # socket; `run --of=PATH` writes the folder under PATH; two keys false reach
 # the daemon's store; `--nof` with `--detach` or `--exercise` is refused.
-if [ -z "${ONLY:-}" ] || [ "${ONLY}" = S32 ]; then
+if only S32; then
   job_run s32 daemon '' '' --nof --cmd 'show clock' --cmd 'show version'
   [ "$CODE" -eq 0 ] || fail "S32 --nof: exit $CODE: $(grep -E '^[a-z_]+:' "$TMP/err.s32" | head -1)"
   [ -z "$JOB_DIR" ] || fail "S32 --nof: a job folder was made: $JOB_DIR"
@@ -785,7 +798,7 @@ fi
 # holds the whole line; the job succeeds. The big record is the device's
 # first, from an emptied store, so host_key_enrolled comes before the follow
 # notice, and is the file's record's one notice.
-if [ -z "${ONLY:-}" ] || [ "${ONLY}" = S31 ]; then
+if only S31; then
   job_run s31 daemon '[daemon]
 max-ipc-frame-bytes = 65536' '' --cmd 'show big' --cmd 'show clock'
   [ "$CODE" -eq 0 ] || fail "S31: exit $CODE: $(grep -E '^[a-z_]+:' "$TMP/err.s31" | head -1)"
@@ -819,7 +832,7 @@ fi
 # built-in's list under its own name) and no output.NAME.txt; the summary and the
 # result line count both; a rejected statement still replaces; --cd=PATH
 # through the daemon; --nof collects.
-if [ -z "${ONLY:-}" ] || [ "${ONLY}" = S33 ]; then
+if only S33; then
   s33_run() {  # tag, activity (run|daemon), karvi args...; sets CODE, JOB_DIR
     s33_tag=$1; s33_act=$2; shift 2
     case $s33_act in daemon) s33_sub=crun ;; *) s33_sub='crun --no-daemon' ;; esac
@@ -999,7 +1012,7 @@ fi
 # the footer and display.collection.footer on standard output; crun.after
 # does not run, a crun's does after the same ending; command --cd and
 # --nof collect; --fs suffixes the file, implying --cd=. on run.
-if [ -z "${ONLY:-}" ] || [ "${ONLY}" = S34 ]; then
+if only S34; then
   s34_run() {  # tag, karvi args...; sets CODE, JOB_DIR
     s34_tag=$1; shift
     rm -rf "${TMP:?}/base" "${TMP:?}/home"; install -d -m 700 "$TMP/base" "$TMP/home"
@@ -1077,7 +1090,7 @@ fi
 # text file is a command's without it. run --no-daemon --live under a
 # parallel default runs serial, each device's header before its session;
 # --echo beside it, and a run without --no-daemon, are refused.
-if [ -z "${ONLY:-}" ] || [ "${ONLY}" = S36 ]; then
+if only S36; then
   S36_SECRET=Zq7-live-SECRET
   s36_run() {  # tag, karvi args...; sets CODE, JOB_DIR
     s36_tag=$1; shift
@@ -1141,7 +1154,7 @@ fi
 # planning, no device contacted: a device without its file, two devices
 # with one file name, and a collection over the run's own --cf folder or
 # file.
-if [ -z "${ONLY:-}" ] || [ "${ONLY}" = S37 ]; then
+if only S37; then
   lab_build "$TMP/bin/schema-check" ./tools/schema-check
   s37_run() {  # tag, karvi args...; sets CODE, JOB_DIR
     s37_tag=$1; shift

@@ -24,15 +24,17 @@ the canary suite `scripts/canary-smoke-test.sh`, and the parity suite
 
 `verify-release.sh` builds from source: the native transport's source
 assertions (host key, device session, no subprocess), `gofmt`, `go mod
-verify`, the tests, vet, and the race detector in vendor mode, the build, its
-version and build, and the same smoke suites; then the tree's package, which
+verify`, the build, its version and build, the tests, vet, and the race
+detector in vendor mode, the same smoke suites, and the tree's package, which
 `scripts/check-deb.sh` checks against the tree and
 `scripts/sysutil-smoke-test.sh` tests as root in an Ubuntu 26.04 container
 under Docker (`karvi-sysutil`, the template unit, the maintainer scripts, the
 service account's daemon, and the bundle's `scripts/install.sh` on the host
-without the package), never on the build host. It rebuilds `bin/` and
-rewrites `CHECKSUMS.sha256`; with the release's `COMMIT` the bytes do not
-change. A build is stamped with its version and its commit, and no build time.
+without the package), never on the build host. Once the build stands, the
+Go runs, the suites, and the package run at once, each in a lane of its own.
+It rebuilds `bin/` and rewrites `CHECKSUMS.sha256`; with the release's
+`COMMIT` the bytes do not change. A build is stamped with its version and
+its commit, and no build time.
 
 Both verifiers, every suite and lab, and `run_suites` before its lanes
 refuse a host whose configuration reaches karvi, before they make
@@ -59,7 +61,18 @@ smoke suites use `absent PATTERN FILE` (`scripts/lib/lab.sh`) or
 - Every unit test that creates a Unix socket, or whose scratch must fit the
   askpass socket's bound, MUST pass regardless of `TMPDIR` length; release
   evidence uses 25-byte and 145-byte values. Such a test takes its directory
-  from `internal/testdir`, under `/tmp`, not from `t.TempDir()`.
+  from `internal/testdir`, under `/tmp`, not from `t.TempDir()`. The suites'
+  scratch lies under `TMPDIR`, so they need a `TMPDIR` of 31 bytes or fewer:
+  `run_suites` refuses a longer one.
+- Every folder that the tree's scripts and Go tests make directly under
+  `TMPDIR`, `/tmp`, or `/dev/shm` MUST be named `karvitest.NAME.` and a
+  random part. One fixture's folder has a fixed last part, since a test
+  pins its path: `/tmp/karvitest.planner.home`.
+  `scripts/lib/exit-test.sh` and `TestTempRootNames` in `internal/testdir`
+  fail otherwise. Go's own work folders keep Go's names; under a verifier
+  they are in its `karvitest.verify.` folder. When no test runs, `rm -rf
+  /tmp/karvitest.* /dev/shm/karvitest.*` removes what a stopped run left,
+  never karvi's own `/tmp/karvi-<uid>`.
 - `scripts/package-source-bundle.sh` MUST name the archive root from `VERSION`
   regardless of the working-directory name and MUST exclude `.git`.
 - The release tree MUST be clean at the tag, no untracked, modified, or
@@ -152,7 +165,8 @@ make deps            # optional on a connected host: download and verify
   combination with one shell or a channel per command, the activity's exit
   status, that the operator's trust store is unchanged, and that no fake and
   no daemon is left running. It runs alone by its shebang, against `bin/` or
-  `KARVI`; `ONLY=S21` selects one case.
+  `KARVI`; `ONLY=S21` selects one case, and `SKIP=S21` every case but it. The
+  verifiers run the suite in parts this way.
 - **The audit suite** (`scripts/audit-smoke-test.sh`) MUST pass: jobs against
   the fake device, at two devices named for the run alone, read back from the
   host's journal by `karvi-audit` beside the executable, each row equal to the

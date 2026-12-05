@@ -27,7 +27,33 @@
 # its default; $! is its pid and its group's id. An asynchronous command of a
 # script starts with INT ignored, which no trap can undo, so the tests of a
 # Ctrl-C start their models this way.
-# POSIX sh; scripts/lib/exit-test.sh is its check.
+#
+# test_tmp NAME makes a new folder under the temp root, ${TMPDIR:-/tmp},
+# mode 0700, and prints its path: karvitest.NAME. and a random part. NAME
+# says who made it. Every folder that a test or a build step makes there
+# takes this name, so `rm -rf /tmp/karvitest.*` removes what a stopped run
+# left, and nothing of karvi's own (/tmp/karvi-<uid>). The script removes
+# its folder in its cleanup:
+#
+#   TMP=$(test_tmp native); cleanup() { rm -rf "${TMP:?}"; }; on_exit cleanup
+#
+# A folder under /dev/shm takes the name too: $(TMPDIR=/dev/shm; test_tmp
+# NAME).
+#
+# test_tmp_check, at the start of a run of the verifiers or of run_suites,
+# warns on stderr when karvitest.* entries are already in /tmp, /dev/shm, or
+# TMPDIR: stale ones from an earlier run, or another run's. It leaves out
+# the entry that holds the current folder (a lab named karvitest.lab.X) or
+# TMPDIR. It lists the first five, a control character in a name shown as
+# ?, and prints the command that removes them, each folder in single quotes
+# unless its name is plain (none for a folder whose name holds a control
+# character). It warns once: KARVI_TEST_TMP_CHECKED in the environment marks
+# it done for the lanes and suites the run starts. Its status is 0, warning
+# or not, and whether stderr takes the warning or not. test_tmp_root and
+# test_tmp_shm, when set, stand for /tmp and /dev/shm; the check,
+# scripts/lib/exit-test.sh, sets them.
+# POSIX sh; scripts/lib/exit-test.sh is its check. The functions' variables
+# carry the ttc_ prefix.
 
 on_exit() {
   # shellcheck disable=SC2064 # CLEANUP is the trap's text, as given.
@@ -43,4 +69,90 @@ signal_exits() {
 
 terminal_job() {
   setsid env --default-signal=INT "$@" &
+}
+
+test_tmp() {
+  mktemp -d "${TMPDIR:-/tmp}/karvitest.$1.XXXXXX"
+}
+
+test_tmp_check() {
+  [ -z "${KARVI_TEST_TMP_CHECKED:-}" ] || return 0
+  KARVI_TEST_TMP_CHECKED=1
+  export KARVI_TEST_TMP_CHECKED
+  ttc_here=$(pwd -P)
+  ttc_tmp=$(cd "${TMPDIR:-/tmp}" 2>/dev/null && pwd -P) || ttc_tmp=
+  ttc_found='' ttc_rm='' ttc_odd='' ttc_done=''
+  ttc_root "${test_tmp_root:-/tmp}"
+  ttc_root "${test_tmp_shm:-/dev/shm}"
+  [ -z "$ttc_tmp" ] || ttc_root "$ttc_tmp"
+  [ -n "$ttc_found" ] || return 0
+  ttc_n=$(printf '%s\n' "$ttc_found" | wc -l)
+  ttc_msg="warning: test folders already exist:
+$(printf '%s\n' "$ttc_found" | sed -n '1,5s/^/  /p')"
+  [ "$ttc_n" -le 5 ] || ttc_msg="$ttc_msg
+  and $((ttc_n - 5)) more"
+  ttc_msg="$ttc_msg
+An earlier test left them, or another test is running."
+  [ -z "$ttc_rm" ] || ttc_msg="$ttc_msg
+When no test runs, remove them:
+  rm -rf$ttc_rm"
+  [ -z "$ttc_odd" ] || ttc_msg="$ttc_msg
+No command for$ttc_odd: a control character in its name."
+  # Orange at a terminal, as karvi's warnings, each line; never in a file
+  # or a pipe, nor under NO_COLOR. A write that fails is let go.
+  ttc_paint=
+  if [ -t 2 ] && [ -z "${NO_COLOR:-}" ]; then ttc_paint=1; fi
+  printf '%s\n' "$ttc_msg" | while IFS= read -r ttc_line; do
+    if [ -n "$ttc_paint" ]; then
+      printf '\033[1;38;5;208m%s\033[0m\n' "$ttc_line" >&2 || :
+    else
+      printf '%s\n' "$ttc_line" >&2 || :
+    fi
+  done
+  return 0
+}
+
+# ttc_root ROOT adds ROOT's entries to ttc_found and its glob to ttc_rm, once
+# for each ROOT: quoted by ttc_quote, or, for a ROOT whose name holds a
+# control character, none: ttc_odd names it, the character as ?.
+ttc_root() {
+  case "
+$ttc_done
+" in *"
+$1
+"*) return 0 ;; esac
+  ttc_done="$ttc_done
+$1"
+  ttc_more=$(ttc_list "$1")
+  [ -n "$ttc_more" ] || return 0
+  ttc_found="${ttc_found:+$ttc_found
+}$ttc_more"
+  case $1 in
+    *[[:cntrl:]]*) ttc_odd="$ttc_odd $(printf '%s' "$1" | tr '[:cntrl:]' '?')" ;;
+    *) ttc_rm="$ttc_rm $(ttc_quote "$1")/karvitest.*" ;;
+  esac
+}
+
+# ttc_quote PATH prints PATH as a shell word: as it is when it holds only
+# plain characters, else in single quotes, each quote in it as '\''.
+ttc_quote() {
+  case $1 in
+    *[!A-Za-z0-9/._+,:@=-]*) printf "'%s'" "$(printf '%s' "$1" | sed "s/'/'\\\\''/g")" ;;
+    *) printf '%s' "$1" ;;
+  esac
+}
+
+# ttc_list ROOT prints ROOT's karvitest.* entries, a line each, a control
+# character in a path as ?, but the one that holds the current folder or
+# TMPDIR.
+ttc_list() {
+  for ttc_e in "$1"/karvitest.*; do
+    [ -e "$ttc_e" ] || [ -L "$ttc_e" ] || continue
+    case $ttc_here/ in "$ttc_e"/*) continue ;; esac
+    case $ttc_tmp/ in "$ttc_e"/*) continue ;; esac
+    case $ttc_e in
+      *[[:cntrl:]]*) printf '%s' "$ttc_e" | tr '[:cntrl:]' '?'; echo ;;
+      *) printf '%s\n' "$ttc_e" ;;
+    esac
+  done
 }

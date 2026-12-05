@@ -13,9 +13,10 @@ ROOT=$(CDPATH= cd -- "$(dirname -- "$0")/.." && pwd)
 NAME="karvi-v$(cat "$ROOT/VERSION")"
 OUT=${1:-$(dirname "$ROOT")/$NAME-source-linux-amd64.tar.gz}
 RELEASE_MTIME=${RELEASE_MTIME:-2026-09-25T00:00:00Z}
-psb_tar=$(mktemp "${TMPDIR:-/tmp}/karvi-bundle.XXXXXX")
-cleanup() { rm -f "${psb_tar:?}"; }
-. "$ROOT/scripts/lib/exit.sh"; on_exit cleanup
+. "$ROOT/scripts/lib/exit.sh"; psb_tmp=$(test_tmp bundle)
+psb_tar=$psb_tmp/bundle.tar
+cleanup() { rm -rf "${psb_tmp:?}"; }
+on_exit cleanup
 . "$ROOT/scripts/lib/tree.sh"
 rm -f -- "$OUT"
 cd "$ROOT"

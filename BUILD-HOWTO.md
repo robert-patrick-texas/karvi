@@ -19,10 +19,10 @@ sudo apt-get install -y \
 
 `openssh-client` supplies system SSH, `ssh-keyscan`, and `ssh-keygen`.
 `util-linux` supplies `script(1)`, which karvi uses for PTY-backed login
-transcripts, and `setsid(1)`, which runs each lane of the suites in a session
-of its own. `dpkg-dev`, `debhelper`, and `lintian` build and check the Debian
-package ([§4.3](#43-build-the-debian-package)); the release verifier builds
-one and fails without them.
+transcripts, and `setsid(1)`, which runs each lane of the verifiers in a
+session of its own. `dpkg-dev`, `debhelper`, and `lintian` build and check
+the Debian package ([§4.3](#43-build-the-debian-package)); the release
+verifier builds one and fails without them.
 
 ## 2. Install the newest stable Go release
 
@@ -100,7 +100,7 @@ cat go.mod
 ### 4.1 Official build
 
 The source carries every module the build needs: `go.mod` names
-golang.org/x/crypto v0.59.0, golang.org/x/sys v0.50.0, and golang.org/x/term
+golang.org/x/crypto v0.60.0, golang.org/x/sys v0.50.0, and golang.org/x/term
 v0.48.0, `go.sum` holds their sums, and `vendor/` holds their sources. goldmark
 v2.1.16 is vendored beside them for `tools/md-to-html` (`make html`); no
 executable contains it. A build host needs no network. On a host with an
@@ -119,19 +119,37 @@ make deps            # optional on a connected host: download and verify
 the native transport carries karvi's host-key callback in its handshake and
 opens karvi's device session, and fails if its package references
 `ssh-keyscan`, `os/exec`, or the system transport's ssh-keyscan comparison
-(`CompareInsecure`, and `InspectRemote` behind it); runs `go mod verify`, the
-tests, `go vet`, and the race run under `-mod=vendor`; builds the executable
-and checks its version, its build, and both transport IDs; runs every historical
-smoke suite; then runs the parity suite `scripts/native-smoke-test.sh`, which
-builds the fake device from the tree and runs every case as `command` and
-`run` over `system` and `native` with its own trust store, base directory, and
-`HOME`, comparing the records path by path (about a minute; no fake or daemon is
-left running and the operator's trust store is unchanged); then the canary
-suite. `scripts/native-smoke-test.sh` runs the parity suite alone, against
+(`CompareInsecure`, and `InspectRemote` behind it); runs `go mod verify`; and
+builds the executable and checks its version, its build, and both transport
+IDs. Then it runs these at once, each in a lane of its own. They are the
+tests, `go vet`, and the race run under `-mod=vendor`; every smoke suite; and
+the package with its checks. The parity suite
+`scripts/native-smoke-test.sh` builds the fake device from the tree. It
+runs every case as `command` and `run` over `system` and `native`, with its
+own trust store, base directory, and `HOME`. It compares the records path by
+path; no fake or daemon is left running, and the operator's trust store is
+unchanged.
+`scripts/native-smoke-test.sh` runs the parity suite alone, against
 `bin/` or the executable `KARVI` names (no suite is a make target; only `make
 build` and `make tools-build`, which `make checksums` runs, write `bin/`); `ONLY=S21
 scripts/native-smoke-test.sh` runs one case.
 [`docs/BUILD-QUALIFICATION.md`](docs/BUILD-QUALIFICATION.md) states the gates.
+
+The scripts and the Go tests name each folder they make under `TMPDIR`,
+`/tmp`, or `/dev/shm`: `karvitest.`, a short name, and a random part. One
+fixture's folder has a fixed last part: `/tmp/karvitest.planner.home`. The
+Go tests make their short folders `karvitest.go.*` and `.scratch.*` in `/tmp`
+itself, for short socket paths. Their `karvitest.sock.*` go in `TMPDIR` when
+it has 43 bytes or fewer, else in `/tmp`. Go names its own work folders
+(`go-build*`, `Test*`); outside a verifier, Go removes them unless it is
+killed. Each verifier keeps the temporary files of its build, Go runs, and
+package in a `karvitest.verify.` folder, removed at its end. The suites keep
+their folders in `TMPDIR`, which must have 31 bytes or fewer. The verifiers
+and `run_suites` warn once when such folders are already there: an earlier
+run left them, or another run is under way. When no test runs, `rm -rf
+/tmp/karvitest.* /dev/shm/karvitest.*` removes them and leaves karvi's own
+`/tmp/karvi-<uid>`. A killed suite can leave a folder without permissions:
+run `chmod -R u+rwX` on it first.
 
 Do not use `go get ...@latest` in a release tree.
 
@@ -147,10 +165,10 @@ tool `secret-scan`. `CHECKSUMS.sha256` names each of them:
 
 It checks the checksums, the executable's schema counters against
 `release/release-manifest.json`, its build, and both transport IDs, refuses Go
-source that `gofmt` would change, tests and vets offline from `vendor/`,
-compares the generated files, validates the example configurations, and runs
-every smoke suite, the canary suite, and the parity suite against `bin/` as
-shipped. On a host where karvi reads a configuration, a global or user file
+source that `gofmt` would change, compares the generated files, and
+validates the example configurations. Then it tests and vets offline from
+`vendor/` beside every suite, which runs against `bin/` as shipped. On a
+host where karvi reads a configuration, a global or user file
 or an exported `KARVI__` variable, it stops once the checksums pass and
 names each one ([`docs/BUILD-QUALIFICATION.md`](docs/BUILD-QUALIFICATION.md)):
 the suites assert karvi's defaults. Verify the bundle on a build host or in

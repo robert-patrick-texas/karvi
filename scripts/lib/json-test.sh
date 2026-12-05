@@ -4,9 +4,9 @@
 set -eu
 ROOT=$(CDPATH= cd -- "$(dirname -- "$0")/../.." && pwd)
 . "$ROOT/scripts/lib/json.sh"
-TMP=$(mktemp -d)
+. "$ROOT/scripts/lib/exit.sh"; TMP=$(test_tmp json-test)
 cleanup() { rm -rf "${TMP:?}"; }
-. "$ROOT/scripts/lib/exit.sh"; on_exit cleanup
+on_exit cleanup
 failures=0
 check() { # check NAME WANT GOT
   if [ "$2" = "$3" ]; then echo "json lib: $1: pass"; else printf '%s\n' "json lib: $1: FAIL: want [$2] got [$3]" >&2; failures=$((failures + 1)); fi

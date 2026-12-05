@@ -19,7 +19,7 @@ KARVI=${KARVI:-$ROOT/bin/karvi-linux-amd64}
 AUDIT=${KARVI_AUDIT:-$(dirname "$KARVI")/karvi-audit}
 . "$ROOT/scripts/lib/json.sh"
 . "$ROOT/scripts/lib/host.sh"; host_config_clean "$KARVI"   # refused on a host whose configuration reaches karvi
-TMP=$(mktemp -d "${TMPDIR:-/tmp}/karvi-audit-smoke-XXXXXX")
+. "$ROOT/scripts/lib/exit.sh"; TMP=$(test_tmp audit)
 host_trust_store "$TMP"   # the trust store under the work directory, never the operator's
 # shellcheck disable=SC2034 # set by fake_start, read by name: fake_stop FAKE_PID (scripts/lib/lab.sh)
 FAKE_PID=
@@ -32,7 +32,7 @@ cleanup() {
   fake_stop FAKE_PID
   rm -rf "${TMP:?}"
 }
-. "$ROOT/scripts/lib/exit.sh"; . "$ROOT/scripts/lib/lab.sh"; on_exit cleanup
+. "$ROOT/scripts/lib/lab.sh"; on_exit cleanup
 
 [ -x "$AUDIT" ] || fail "karvi-audit not found at $AUDIT"
 

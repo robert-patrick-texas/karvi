@@ -20,6 +20,7 @@ import (
 	"syscall"
 
 	"github.com/robert-patrick-texas/karvi/internal/osutil"
+	"github.com/robert-patrick-texas/karvi/internal/testdir"
 )
 
 // Isolate points osutil.SharedRoots at a directory that does not exist,
@@ -36,17 +37,18 @@ import (
 // KARVI__SPOOLDIR at a spool directory of this run. A process the binary
 // re-executes (the cli's `daemon serve`, the daemon package's fake device)
 // inherits the variables and keeps them, so each is set only when absent.
-// The returned function removes the directories this call made; a
-// TestMain calls it after m.Run.
+// Each directory it makes carries the tests' prefix (testdir.Pattern). The
+// returned function removes the directories this call made; a TestMain
+// calls it after m.Run.
 func Isolate() func() {
 	osutil.SharedRoots = []string{filepath.Join(os.TempDir(), "karvi-test-no-shared-root")}
-	scratch, err := os.MkdirTemp("/tmp", "karvi-test-scratch-")
+	scratch, err := os.MkdirTemp("/tmp", testdir.Pattern("scratch"))
 	if err != nil {
 		panic(err)
 	}
 	osutil.ScratchRoot = scratch
 	made := []string{scratch}
-	for name, pattern := range map[string]string{"KARVI__SCOREBOARDS": "karvi-test-scoreboards-", "KARVI__SESSIONS__SHARED_CAPACITY_ROOT": "karvi-test-capacity-"} {
+	for name, pattern := range map[string]string{"KARVI__SCOREBOARDS": testdir.Pattern("scoreboards"), "KARVI__SESSIONS__SHARED_CAPACITY_ROOT": testdir.Pattern("capacity")} {
 		if os.Getenv(name) != "" {
 			continue
 		}
@@ -59,7 +61,7 @@ func Isolate() func() {
 	}
 	spool := os.Getenv("KARVI__SPOOLDIR")
 	if spool == "" {
-		dir, err := os.MkdirTemp("", "karvi-test-spool-")
+		dir, err := os.MkdirTemp("", testdir.Pattern("spool"))
 		if err != nil {
 			panic(err)
 		}

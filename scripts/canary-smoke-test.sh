@@ -16,7 +16,7 @@ KARVI=${KARVI:-$ROOT/bin/karvi-linux-amd64}
 SCAN=${SECRET_SCAN:-$ROOT/bin/secret-scan}
 [ -x "$SCAN" ] || { echo "canary-smoke: $SCAN is missing; run make tools-build" >&2; exit 2; }
 . "$ROOT/scripts/lib/host.sh"; host_config_clean "$KARVI"   # refused on a host whose configuration reaches karvi
-TMP=$(mktemp -d "${TMPDIR:-/tmp}/karvi-canary-smoke-XXXXXX")
+. "$ROOT/scripts/lib/exit.sh"; TMP=$(test_tmp canary)
 host_trust_store "$TMP"   # the trust store under the work directory, never the operator's
 BASE=$TMP/state
 SCORE=$BASE/scoreboards
@@ -29,7 +29,7 @@ cleanup() {
   daemon_stop_force "$BASE_S1/socket/d.sock" "$KARVI" --config "$TMP/places.toml" --config "$TMP/places-s1.toml" || :
   rm -rf "${TMP:?}"
 }
-. "$ROOT/scripts/lib/exit.sh"; . "$ROOT/scripts/lib/lab.sh"; on_exit cleanup
+. "$ROOT/scripts/lib/lab.sh"; on_exit cleanup
 install -d -m 700 "$BASE" "$BASE_S1" "$SCORE" "$CAP" "$HOME_DIR" "$TMP/streams"
 lab_places "$TMP/places.toml" "$BASE"
 lab_places "$TMP/places-s1.toml" "$BASE_S1"   # row s1's daemon, on its own state tree

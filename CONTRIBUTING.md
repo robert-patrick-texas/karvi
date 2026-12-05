@@ -36,8 +36,8 @@ table.
 
 The executable suites live under `scripts/` and run against a built
 executable named by `KARVI` (default: the tree's `bin/karvi-linux-amd64`);
-`scripts/lib/suites.sh` runs them all in three lanes with `run_suites`. Every
-suite keeps its state under its own work directory and never touches the
+`scripts/lib/suites.sh` runs them all in lanes at once with `run_suites`.
+Every suite keeps its state under its own work directory and never touches the
 host's shared places or the operator's own. `scripts/verify-release.sh` is the release's verifier
 and `scripts/verify-bundle.sh` verifies a shipped bundle as bytes.
 
@@ -73,7 +73,11 @@ negated pipeline. A Go test that
 needs a value from a `.json` file decodes it. A script sets its cleanup
 through `on_exit` in `scripts/lib/exit.sh`, which runs it once at any end and
 ends the script at a signal; `scripts/lib/exit-test.sh` fails on a trap of
-its own on EXIT. A suite or lab stops its daemon through `daemon_stop_force`
+its own on EXIT. A script makes its folder under the temp root through
+`test_tmp NAME` there: `karvitest.NAME.` and a random part. `exit-test.sh`
+fails on another `mktemp` or on a temp path written by hand. A Go test names
+such a folder through `testdir.Pattern`, and `TestTempRootNames` fails on a
+literal name. A suite or lab stops its daemon through `daemon_stop_force`
 in `scripts/lib/lab.sh` (`daemon stop --force`, then the socket's wait; a
 status the caller acts on, never an exit) and its fake through `fake_stop`,
 and reads its daemon's pid through `daemon_pid`; it builds its helpers

@@ -67,9 +67,9 @@ for key in config_schema_version config_registry_schema_version \
   }
 done
 
-TMP=$(mktemp -d)
+. "$ROOT/scripts/lib/exit.sh"; TMP=$(test_tmp shipped)
 cleanup() { rm -rf "${TMP:?}"; }
-. "$ROOT/scripts/lib/exit.sh"; on_exit cleanup
+on_exit cleanup
 
 # --help and version write nothing: not under a fresh HOME, and nothing
 # since the first run above in karvi's places or the host's shared places.

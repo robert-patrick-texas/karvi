@@ -339,7 +339,7 @@ operator's own `~/.ssh` is never changed.
 SERVER=srv-lab1 ADDRESS=192.0.2.20
 E=$PWD/karvi-server-$SERVER-$(date -u +%Y%m%dT%H%M%SZ)
 mkdir -m 700 "$E" && cd "$E" && mkdir -m 700 work work/base work/kh L
-S=$(mktemp -d /tmp/karvi-L.XXXXXX)
+S=$(mktemp -d /tmp/karvitest.L.XXXXXX)
 printf 'name,management_address,platform\n%s,%s,linux\n%s-shell,%s,linux_shell\n' \
   "$SERVER" "$ADDRESS" "$SERVER" "$ADDRESS" >work/inv.csv
 cat >work/karvi.toml <<EOF

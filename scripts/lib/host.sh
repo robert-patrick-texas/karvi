@@ -46,10 +46,12 @@ host_shared_entries() {
 # host_entries_diff BEFORE AFTER prints on stderr the lines that went (<)
 # and came (>) between two listings. An empty listing is no line, not an
 # empty one: a host with no shared entry (a container) compared a blank line.
+# BEFORE goes in a folder of test_tmp's: source scripts/lib/exit.sh first.
 host_entries_diff() {
-  { [ -z "$1" ] || printf '%s\n' "$1"; } > "${TMPDIR:-/tmp}/karvi-host-before.$$"
-  { [ -z "$2" ] || printf '%s\n' "$2"; } | diff "${TMPDIR:-/tmp}/karvi-host-before.$$" - >&2 || true
-  rm -f "${TMPDIR:-/tmp}/karvi-host-before.$$"
+  hed_tmp=$(test_tmp host)
+  { [ -z "$1" ] || printf '%s\n' "$1"; } > "$hed_tmp/before"
+  { [ -z "$2" ] || printf '%s\n' "$2"; } | diff "$hed_tmp/before" - >&2 || true
+  rm -rf "${hed_tmp:?}"
 }
 
 # host_passwd_home prints the home of the operator's passwd entry, the one

@@ -83,6 +83,27 @@ they were published in.
   holds. Under a release's heading, `make deb` names each file that fails
   the sums. `make checksums` first builds the tool from the tree, for the
   executables' platform.
+- **The newest x/crypto.** `golang.org/x/crypto` v0.60.0 (from v0.59.0);
+  x/sys, x/term, goldmark, and Go 1.27.4 were the newest already. `karvi`
+  links it; `karvi-askpass`, `karvi-audit`, and `karvi-prune` do not.
+  x/crypto's SSH client is the `native` transport's, and it judges the
+  operator's keys at planning for both transports. Two of its changes reach a
+  site. x/crypto now reads an `ssh-mldsa44-ed25519` key in OpenSSH's format, a
+  composite of ML-DSA-44 and Ed25519. Such a key in `ssh.identities` was
+  skipped (`operator_key_skipped`) as `a key type neither transport signs
+  with (a hardware-backed key)`. It is now used, and `native` signs with it.
+  OpenSSH 10.2, Ubuntu 26.04's, cannot read the key. So over `system` such a
+  key alone fails at the device (`authentication_failed`, exit 108), where
+  planning skipped it (exit 6). Beside another key OpenSSH passes it over
+  without a word. `login` runs over `system` by default, so it fails where
+  `command` and `run` log in. The ROADMAP's next item judges a key for each
+  transport. Under a passphrase the key is skipped as `protected by a
+  passphrase`, where it read `not a private key karvi reads`. Over `native`,
+  a re-key that presents the host key already accepted no longer checks it
+  against the trust store, as OpenSSH does. So a change to the store during
+  a connection no longer ends it at a re-key. The algorithm lists `native`
+  offers are unchanged, and none holds an ML-DSA host-key algorithm.
+  `govulncheck` finds no advisory, before or after the move.
 
 ### Other notes
 
@@ -170,6 +191,38 @@ they were published in.
   restarts the server, so no other process is given the port as a free one
   in between. It also checks that the same seed gives the same host keys,
   and that another seed gives another key.
+- **The verifiers run their steps beside each other.** Once `bin/` is built,
+  `verify-release.sh` runs the Go tests, vet, the race run, the suites, and
+  the package at once. On the build host it takes about 2 minutes where it
+  took 9, and `verify-bundle.sh` under 2 where it took 5.5. The suites run in
+  six lanes, with the parity suite in three parts, chosen by its `ONLY` and
+  `SKIP` case lists. A library test fails when a suite or a case is in no
+  lane or in two. Every check runs once, on the same bytes, with the same
+  flags. A failing step no longer stops the others: one run names every
+  failure. A verifier stopped by a signal kills, after 30 s, a lane that
+  ignores its TERM, and what that lane started. A process that left a lane's
+  process tree before the stop, such as a suite's karvi daemon, is not
+  stopped: its suite's cleanup stops it, or its idle timer ends it.
+  `KARVI_SUITE_LANES=1` runs everything one after another. Each verifier, and
+  `run_suites`, refuses at its start a `TMPDIR` longer than 31 bytes, which
+  the suites' longest scratch cannot fit.
+- **Test folders under one name.** A folder that a test, a suite, a
+  verifier, or a build script makes under the temp root is named
+  `karvitest.`, a short name, and a random part. One fixture's folder has a
+  fixed name, `/tmp/karvitest.planner.home`. Go names its own work folders;
+  under a verifier they sit inside the verifier's folder. So `rm -rf
+  /tmp/karvitest.* /dev/shm/karvitest.*` removes what a stopped run left, and
+  nothing of karvi's own `/tmp/karvi-<uid>`. The verifiers and `run_suites`
+  warn once when such folders are already there. An earlier test left them,
+  or another test is running. Each verifier keeps the temporary files of its
+  build and its package in a folder of its own. It removes that folder when
+  it passes, fails, or is stopped by a signal it can catch.
+  `scripts/lib/exit-test.sh` and a Go test fail on most folders made another
+  way; each says what it cannot see.
+- **A credential helper test no longer fails on its folder's name.**
+  `TestRunValues` looked for `S3` in a debug line that also holds the
+  helper's path. A temporary folder with `S3` in its name failed it. It takes
+  the path out of the line first.
 
 ## 0.42.0 - 2026-11-12
 

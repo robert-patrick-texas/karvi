@@ -7,7 +7,7 @@ ROOT=$(CDPATH= cd -- "$(dirname -- "$0")/.." && pwd)
 KARVI=${KARVI:-$ROOT/bin/karvi-linux-amd64}
 . "$ROOT/scripts/lib/json.sh"
 . "$ROOT/scripts/lib/host.sh"; host_config_clean "$KARVI"   # refused on a host whose configuration reaches karvi
-TMP=$(mktemp -d "${TMPDIR:-/tmp}/karvi-v060-smoke-XXXXXX")
+. "$ROOT/scripts/lib/exit.sh"; TMP=$(test_tmp v060)
 host_trust_store "$TMP"   # the trust store under the work directory, never the operator's
 HOME_DIR=$TMP/home
 BASE=$TMP/state
@@ -16,7 +16,7 @@ CAP=$BASE/capacity
 FAKE=$TMP/fake-ssh
 LOG=$TMP/fake-ssh.log
 cleanup() { rm -rf "${TMP:?}"; }
-. "$ROOT/scripts/lib/exit.sh"; . "$ROOT/scripts/lib/lab.sh"; on_exit cleanup
+. "$ROOT/scripts/lib/lab.sh"; on_exit cleanup
 install -d -m 700 "$HOME_DIR" "$BASE" "$SCORE" "$CAP"
 lab_places "$TMP/places.toml" "$BASE"
 

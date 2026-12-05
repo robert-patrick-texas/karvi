@@ -59,9 +59,9 @@ else
 fi
 
 bd_maintainer=$(sed -n 's/^Maintainer: //p' "$ROOT/packaging/debian/control")
-bd_work=$(mktemp -d "${TMPDIR:-/tmp}/karvi-deb.XXXXXX")
+. "$ROOT/scripts/lib/exit.sh"; bd_work=$(test_tmp deb)
 cleanup() { rm -rf "${bd_work:?}"; }
-. "$ROOT/scripts/lib/exit.sh"; on_exit cleanup
+on_exit cleanup
 bd_src=$bd_work/karvi-$bd_package
 mkdir "$bd_src"
 # tar writes a file first and the copy is extracted after, so a tar that

@@ -96,7 +96,7 @@ KH=$WORK/store/known_hosts
 # daemon row failing with daemon_serve_failed and every system row with
 # askpass_start_failed (bind: invalid argument). The directory is removed
 # at exit; nothing in it is evidence.
-SOCKDIR=$(mktemp -d "${TMPDIR:-/tmp}/karvi-qual-sock.XXXXXX")
+. "$ROOT/scripts/lib/exit.sh"; SOCKDIR=$(test_tmp qual)
 SOCK=$SOCKDIR/d.sock
 RESULTS=$EVIDENCE/results.tsv
 FAILED=0
@@ -114,7 +114,7 @@ cleanup() {
   fake_stop FAKE_PID
   [ -z "${SOCKDIR:-}" ] || rm -rf "${SOCKDIR:?}"
 }
-. "$ROOT/scripts/lib/exit.sh"; . "$ROOT/scripts/lib/lab.sh"; on_exit cleanup
+. "$ROOT/scripts/lib/lab.sh"; on_exit cleanup
 wanted() { [ -z "${ROWS:-}" ] && return 0; for r in $ROWS; do [ "$1" != "$r" ] || return 0; done; return 1; }
 
 [ ! -e "$EVIDENCE" ] || { echo "device qualification: $EVIDENCE exists; name another EVIDENCE" >&2; exit 2; }

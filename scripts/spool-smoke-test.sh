@@ -13,19 +13,20 @@ ROOT=$(CDPATH= cd -- "$(dirname -- "$0")/.." && pwd)
 KARVI=${KARVI:-$ROOT/bin/karvi-linux-amd64}
 . "$ROOT/scripts/lib/json.sh"
 . "$ROOT/scripts/lib/host.sh"; host_config_clean "$KARVI"   # refused on a host whose configuration reaches karvi
-TMP=$(mktemp -d "${TMPDIR:-/tmp}/karvi-spool-smoke-XXXXXX")
+. "$ROOT/scripts/lib/exit.sh"; TMP=$(test_tmp spool)
 KH=$TMP/store/known_hosts
 SPOOL=$TMP/base/spool
 SCORE=$TMP/base/scoreboards
 FAKE_PID=
 PORT=
+CRUN_SHM=
 unset NETUSER NETPASS NETENABLE
 
 fail() { echo "spool smoke: FAIL: $*" >&2; exit 1; }
 # stop_daemon: the suite's daemon stopped (scripts/lib/lab.sh); 1 when it stays.
 stop_daemon() { daemon_stop_force "$TMP/base/socket/d.sock" env HOME="$TMP/home" "$KARVI" --config "$TMP/places.toml" --config "$TMP/karvi.toml" --quiet; }
-cleanup() { stop_daemon || :; fake_stop FAKE_PID; rm -rf "${TMP:?}"; }
-. "$ROOT/scripts/lib/exit.sh"; . "$ROOT/scripts/lib/lab.sh"; on_exit cleanup
+cleanup() { stop_daemon || :; fake_stop FAKE_PID; [ -z "$CRUN_SHM" ] || rm -rf "${CRUN_SHM:?}"; rm -rf "${TMP:?}"; }
+. "$ROOT/scripts/lib/lab.sh"; on_exit cleanup
 
 install -d -m 700 "$TMP" "$TMP/bin" "$TMP/store" "$TMP/home" "$TMP/base" "$SPOOL"
 lab_places "$TMP/places.toml" "$TMP/base"
@@ -377,15 +378,17 @@ fi
 SHM_AVAIL=$(df --output=avail -B1 /dev/shm 2>/dev/null | tail -1)
 SHM_FLOOR=$((${SHM_AVAIL:-0} + 1073741824))
 if [ -d /dev/shm ] && [ "$(stat -c %d /dev/shm)" != "$(stat -c %d "$TMP")" ] && [ -n "$SHM_AVAIL" ] && [ "$SHM_FLOOR" -lt "$AVAIL" ] && [ "$SHM_FLOOR" -lt 1099511627776 ]; then
-  CRUN_SHM=$(mktemp -d /dev/shm/karvi-spool-smoke-XXXXXX)
+  # The collection folder on /dev/shm, karvitest.spool. as under TMPDIR;
+  # the cleanup removes it.
+  CRUN_SHM=$(TMPDIR=/dev/shm; test_tmp spool)
   karvi s10c --set output.min-free-bytes-after-job=$SHM_FLOOR --set "crun.directory=\"$CRUN_SHM\"" crun --no-daemon --target fake-iosxe --format jsonl  # the row's own floor
-  [ "$CODE" -eq 111 ] || { rm -rf "${CRUN_SHM:?}"; fail "S10 crun: exit $CODE, expected 111: $(head -1 "$TMP/err.s10c")"; }
+  [ "$CODE" -eq 111 ] || fail "S10 crun: exit $CODE, expected 111: $(head -1 "$TMP/err.s10c")"
   # The ask is the floor plus the collection's one copy of the device
   # estimate, so the row checks the path alone and the shortfall's shape.
-  grep -q "^output_preflight_space: $CRUN_SHM: need [0-9]* bytes free, only [0-9]* free" "$TMP/err.s10c" || { rm -rf "${CRUN_SHM:?}"; fail "S10 crun: the other volume is named alone: $(head -1 "$TMP/err.s10c")"; }
-  [ "$(ls -A "$CRUN_SHM" | wc -l)" -eq 0 ] || { rm -rf "${CRUN_SHM:?}"; fail "S10 crun: the refused crun wrote into $CRUN_SHM"; }
+  grep -q "^output_preflight_space: $CRUN_SHM: need [0-9]* bytes free, only [0-9]* free" "$TMP/err.s10c" || fail "S10 crun: the other volume is named alone: $(head -1 "$TMP/err.s10c")"
+  [ "$(ls -A "$CRUN_SHM" | wc -l)" -eq 0 ] || fail "S10 crun: the refused crun wrote into $CRUN_SHM"
   karvi s10cn --set 'freecheck="never"' --set output.min-free-bytes-after-job=$SHM_FLOOR --set "crun.directory=\"$CRUN_SHM\"" crun --no-daemon --target fake-iosxe --format jsonl  # the row's own floor
-  [ "$CODE" -eq 0 ] && [ -s "$CRUN_SHM/fake-iosxe" ] || { rm -rf "${CRUN_SHM:?}"; fail "S10 crun never: exit $CODE, file $(ls -A "$CRUN_SHM")"; }
+  [ "$CODE" -eq 0 ] && [ -s "$CRUN_SHM/fake-iosxe" ] || fail "S10 crun never: exit $CODE, file $(ls -A "$CRUN_SHM")"
   rm -rf "${CRUN_SHM:?}"
   echo "spool smoke: S10 the collection directory on /dev/shm refused alone at its floor and written under never"
 else
