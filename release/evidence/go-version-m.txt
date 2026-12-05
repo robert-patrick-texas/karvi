@@ -1,7 +1,7 @@
 bin/karvi-linux-amd64: go1.27.4
 	path	github.com/robert-patrick-texas/karvi/cmd/karvi
 	mod	github.com/robert-patrick-texas/karvi	(devel)	
-	dep	golang.org/x/crypto	v0.59.0	
+	dep	golang.org/x/crypto	v0.60.0	
 	dep	golang.org/x/sys	v0.50.0	
 	dep	golang.org/x/term	v0.48.0	
 	build	-buildmode=exe
