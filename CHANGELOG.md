@@ -15,7 +15,11 @@ block headed Unreleased takes its table, and "None." under an empty heading,
 when the release is made. The blocks before the first table keep the form
 they were published in.
 
-## Unreleased
+## 0.43.0 - 2026-12-05
+
+### New features
+
+None.
 
 ### Bugs fixed
 
@@ -104,6 +108,10 @@ they were published in.
   a connection no longer ends it at a re-key. The algorithm lists `native`
   offers are unchanged, and none holds an ML-DSA host-key algorithm.
   `govulncheck` finds no advisory, before or after the move.
+
+### Breaking changes
+
+None.
 
 ### Other notes
 
@@ -236,6 +244,16 @@ they were published in.
   `TestRunValues` looked for `S3` in a debug line that also holds the
   helper's path. A temporary folder with `S3` in its name failed it. It takes
   the path out of the line first.
+
+|                               | 0.42.0  | 0.43.0  |
+| ----------------------------- | ------- | ------- |
+| `github.com/yuin/goldmark/v2` | —       | v2.1.16 |
+| `github.com/yuin/goldmark`    | v1.8.7  | —       |
+| `golang.org/x/crypto`         | v0.59.0 | v0.60.0 |
+| Lines of Code: Go             | 144,528 | 145,854 |
+| Lines of Code: Other          | 9,995   | 11,286  |
+
+Every other value is 0.42.0's.
 
 ## 0.42.0 - 2026-11-12
 
