@@ -9,7 +9,92 @@ of [`docs/EXAMPLES.md`](docs/EXAMPLES.md). Nothing here is a promise of a date.
 
 ## Next
 
-None chosen: the operator names the next item, from "Later" or anew.
+One design session takes these four together (the operator, 2026-12-04).
+The direction: `native` supports what `system` allows and may support more; a
+strong new method is supported by default; a method is prohibited by name, and
+no list of allowed methods gates one. Refusing a weak method is a position to
+defend. Refusing a strong new one is not.
+
+- **A key judged for each transport.** A key of `ssh.identities` is used
+  today only if it is "of a type both transports sign with", and the check
+  takes "x/crypto parses it" for that. Since x/crypto v0.60.0 an
+  `ssh-mldsa44-ed25519` key, a composite of ML-DSA-44 and Ed25519, passes the
+  check. A PKCS#8 ML-DSA-44 key passed it before. A lab of 2026-12-04 ran
+  such a key alone, beside OpenSSH 10.2. Over `native` the run logs in. Over
+  `system` it fails at the device (`authentication_failed`, exit 108,
+  OpenSSH's `unknown or unsupported key type`), where planning used to skip
+  the key (exit 6). Beside an Ed25519 key OpenSSH passes it over without a
+  word, and the dry run lists it for `system`. `login` runs over `system` by
+  default, and `command` and `run` over `native`, so one key set gives two
+  outcomes. The item: the check asks each transport (x/crypto parses and
+  signs; the host's OpenSSH loads the key). A key is used wherever its
+  transport signs with it. Elsewhere it is skipped at planning, with a reason
+  that names the transport. What it gains: a post-quantum key works the day a
+  transport reads it, and a failure is at planning. The questions: how
+  OpenSSH is asked, and how often (`ssh-keygen -y` on the file; a key under a
+  passphrase); the reason's words; the dry run's key list for each transport;
+  and the key type's standing, from an early draft
+  (`draft-ietf-sshm-composite-sigs`) whose format may change.
+- **The algorithm lists as an order, not a gate.** `[ssh-algorithms]` holds
+  ordered lists, each transport offers the names of them it implements, and a
+  name karvi does not know is refused (`config_ssh_algorithm_unknown`). So a
+  method a newer transport brings waits for a karvi release. The item: a
+  transport offers what it offers by default, less the names karvi prohibits.
+  The names karvi ranks lead, strongest first, post-quantum ahead. The
+  transport's other names follow in its own order. A name the device's
+  transport offers is accepted in configuration, and a site may prohibit a
+  name. The prohibitions rest on a transport's default offer, not on all it
+  implements, so a weak method that is off by default stays off though no
+  list names it. What it gains: the methods of a newer OpenSSH or x/crypto
+  work the day they arrive, and karvi still refuses the weak ones. It takes
+  up a choice [chapter
+  54](docs/EXAMPLES.md#54-the-transports-own-ssh-algorithm-lists-2026-10-10)
+  did not take, "the defaults filtered by karvi's refusals". The questions:
+  where each transport's default offer is read (x/crypto's lists; `ssh -G`);
+  the host-key list, where one order serves both transports so that a first
+  contact stores the same key type; a host key of a type one transport cannot
+  read, in the store both share; how a retired method leaves, when one
+  transport drops it from its defaults; and what `ssh-algorithms.source =
+  "transport"` is for after it.
+- **More than one key for a device, and keys that change at an upgrade.** As
+  post-quantum methods roll out, a device runs in transition, with old and
+  new methods both on. It may hold several host keys, and it gains or drops
+  one at an upgrade. Today karvi offers a device only the host-key types its
+  store already holds for it, so a first contact's key type stays, and a
+  device that no longer offers an enrolled type is `host_key_changed`. Two
+  cases follow from the direction above. `native` may verify a device by a
+  newer host key while `login`, over `system`, verifies it by an older one the
+  device still offers: two keys for one device, by transport. And a fleet
+  that reboots into a new release may show a new key type on every device at
+  once. The item: the store holds each key a device proves, a transport
+  verifies the device by the strongest of them it reads, and a key a device
+  adds is learned while an enrolled key still vouches for the device, so the
+  old key's later removal is no change of identity. What it gains: a fleet's
+  upgrade does not stop its runs, and each transport uses the strongest key
+  it can. The questions: how a new key is learned and proved (OpenSSH's
+  `hostkeys-00@openssh.com` proof over a session an enrolled key opened; an
+  operator's step; the check below run before and after an upgrade); what
+  each policy does with a learned key (`secure`, `accept-new`); how OpenSSH
+  treats a store line of a type it does not read; the notice an operator
+  sees, and the record of when a key was learned and by which key's word; and
+  a key that goes, against a key that changes.
+- **What karvi supports, and what a device offers, in one command each.** An
+  operator learns the methods today from `--debug`, from `ssh -Q`, and from a
+  device's own documents. Vendors now ship releases that drop old methods and
+  add post-quantum ones. The item: a command that lists the methods each
+  transport supports on this host, in karvi's order, with the prohibited ones
+  marked. And a check against one device that names what the device offers,
+  what karvi offers it, and what the two chose: the key exchange, the host
+  key, the cipher, the MAC, and the keys the device takes. It needs no
+  session on the device and answers in a few lines. What it gains: before and
+  after a device's upgrade the operator sees what changed, and which side a
+  failure is on. The questions: the commands' names and where they sit (a
+  command of their own, or a mode of `login` or of the dry run); whether the
+  check authenticates or stops after the key exchange; where the device's
+  offer is read from (over `system`, OpenSSH's `peer server KEXINIT` lines at
+  `-vv`; over `native`, x/crypto names its choice and not the device's
+  offer); a fleet's check as a job with records; and how the suites test it
+  against the fake device.
 
 ## Later
 
@@ -491,7 +576,7 @@ None chosen: the operator names the next item, from "Later" or anew.
   mode. An option for it waits until that set holds AES-256-GCM. Go 1.27's
   certified module (`v1.0.0-c2097c7c`) has an SSH form of AES-GCM
   (`NewGCMForSSH`, RFC 5647's nonce) inside the standard library alone;
-  x/crypto's SSH package (v0.59.0) calls `crypto/cipher.NewGCM`, which the
+  x/crypto's SSH package (v0.60.0) calls `crypto/cipher.NewGCM`, which the
   module counts as unapproved under `GODEBUG=fips140=on` and refuses under
   `fips140=only`. The approved cipher left is AES-CTR, which karvi does not
   lead with. The item opens when a `GOFIPS140=certified` build negotiates
