@@ -89,8 +89,12 @@ func TestRunValues(t *testing.T) {
 	if os.Getenv("NETPASS") != "from-the-environment" || os.Getenv("NETUSER") != "" {
 		t.Error("the helper's values reached the process environment")
 	}
-	if len(r.debug) != 1 || !strings.Contains(r.debug[0], fmt.Sprintf("credential helper ran path=%q names=NETUSER,NETPASS", p)) || strings.Contains(r.debug[0], "S3") {
+	// The path is under TMPDIR and may hold any text: the value's parts are
+	// looked for in the rest of the line.
+	if len(r.debug) != 1 || !strings.Contains(r.debug[0], fmt.Sprintf("credential helper ran path=%q names=NETUSER,NETPASS", p)) {
 		t.Errorf("debug %q", r.debug)
+	} else if rest := strings.Replace(r.debug[0], fmt.Sprintf("path=%q", p), "", 1); strings.Contains(rest, "S3") || strings.Contains(rest, "cr3t") {
+		t.Errorf("debug %q holds the value", r.debug)
 	}
 	held := v.m["NETPASS"]
 	v.Destroy()
