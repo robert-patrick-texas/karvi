@@ -15,6 +15,18 @@ block headed Unreleased takes its table, and "None." under an empty heading,
 when the release is made. The blocks before the first table keep the form
 they were published in.
 
+## Unreleased
+
+### Other notes
+
+- **Two checks no longer lean on the host they run on.**
+  `TestDaemonSockets` resolves its relative `daemon.sockets` in a short
+  working folder of its own and checks the exact path, so it passes in a
+  tree checked out under a long path. `spool-smoke-test.sh`'s S4 cancel and
+  lost rows and its S8 row run the fake device's `show hold` where they ran
+  `show big`, so the cut and the scoreboard's beats come while the prompt
+  is held, however fast the lines went.
+
 ## 0.43.0 - 2026-12-05
 
 ### New features

@@ -529,7 +529,7 @@ defend. Refusing a strong new one is not.
   alone ([`docs/EXAMPLES.md`, chapter
   64](docs/EXAMPLES.md#64-karvi-audit-the-audit-trail-as-a-table-2026-10-17)).
 - **The spool suite's timeout row waiting on a condition.** The spool suite's S4
-  cuts `show big` at a one-second command timeout and needs 1 MiB settled by the
+  cuts `show hold` at a one-second command timeout and needs 1 MiB settled by the
   cut. The fake builds its 65.7 MB answer before it sends it, and what settles
   by the cut follows the disk under the spool: of 48 cuts at the fake with the
   spool on `/var/tmp`, all but one settled 12 to 48 MB and one 141,422 bytes,
@@ -538,8 +538,8 @@ defend. Refusing a strong new one is not.
   79](docs/EXAMPLES.md#79-a-command-file-per-target-2026-10-25)). The item: the
   row asserts the cut's settled bytes whatever the disk's pace. The questions: a
   cut timed from the answer's first byte rather than from the send; and the
-  row's threshold. The cancel and the lost session beside it cut once the
-  scoreboard counts the answer's bytes and check that some settled.
+  row's threshold. The cancel and the lost session beside it cut `show hold`
+  once the scoreboard counts the answer's bytes and check that some settled.
 - **The release's signature.** `karvi-sysutil package update` checks the
   package against its `.sha256`, which comes from the same release over the
   same connection: it finds a damaged download, and proves nothing of where

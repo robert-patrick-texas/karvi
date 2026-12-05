@@ -3,10 +3,10 @@
 # spool and the memory budget against the fake IOS XE device built from the
 # tree, over the native transport, in process and through one daemon. Each
 # row asserts through scripts/lib/json.sh. A response of 65.7 MB is the
-# fake's `show big` at 900,000 lines, a stream long enough that a cancel or a
-# kill lands inside it; `show hold` is those lines with the prompt held three
-# seconds after them, so the one-second timeout cuts it on a host of any
-# speed; the small answers are the fake's usual ones. Needs `go`.
+# fake's `show big` at 900,000 lines. `show hold` is those lines with the
+# prompt held three seconds after them: a cut or a scoreboard beat lands
+# inside it on a host of any speed. The small answers are the fake's usual
+# ones. Needs `go`.
 set -eu
 
 ROOT=$(CDPATH= cd -- "$(dirname -- "$0")/.." && pwd)
@@ -123,7 +123,7 @@ check_record() {
 }
 BIG_BYTES=65700000
 # streaming ROW: wait until a beat of the scoreboard counts bytes for the
-# client's target, the response streaming (each file copied before it is
+# client's target, the response open (each file copied before it is
 # read, as S8 reads it), checking every tenth of a second up to 20 s; the
 # row fails if the client ends first or no beat does.
 streaming() {
@@ -190,11 +190,11 @@ echo "spool smoke: S3 the failure pattern found through the spool"
 
 # S4: the cut endings record the settled bytes:
 # the limit holds exactly the first 20,000 settled bytes and names the
-# settled count observed; the command timeout at one second holds what
-# settled by the cut (`show hold`: the prompt is still held when the cut
-# comes, however fast the lines went); a cancel (SIGINT to the client
-# mid-stream) and a lost session (the fake killed mid-stream, then restarted
-# on its port) hold what settled too. Every spool is gone after.
+# settled count observed; the command timeout at one second, a cancel
+# (SIGINT to the client), and a lost session (the fake killed, then
+# restarted on its port) hold what settled by the cut. These three cut
+# `show hold`: the prompt is still held when the cut comes, however fast
+# the lines went. Every spool is gone after.
 karvi s4l --set output.max-command-bytes=20000 cmd fake-iosxe --format jsonl --transport native --cmd 'show big'
 [ "$CODE" -eq 111 ] || fail "S4 limit: exit $CODE"
 record s4l; check_record "S4 limit" output_limit_exceeded
@@ -208,9 +208,9 @@ json_is "$TMP/rec.json" error.code command_timeout || fail "S4 timeout: $(json_g
 [ "$(json_get "$TMP/rec.json" output_bytes)" -gt 1048576 ] || fail "S4 timeout: only $(json_get "$TMP/rec.json" output_bytes) bytes settled by the cut"
 spool_empty "S4 timeout"
 # The cancel: the client interrupted once the scoreboard counts the
-# response's bytes, inside the stream.
+# response's bytes, inside the response.
 rm -f "$SCORE"/*.json
-HOME=$TMP/home NETUSER=netops NETPASS=pw NETENABLE=en "$KARVI" --config "$TMP/places.toml" --config "$TMP/karvi.toml" cmd fake-iosxe --format jsonl --transport native --cmd 'show big' >"$TMP/out.s4c" 2>"$TMP/err.s4c" &
+HOME=$TMP/home NETUSER=netops NETPASS=pw NETENABLE=en "$KARVI" --config "$TMP/places.toml" --config "$TMP/karvi.toml" cmd fake-iosxe --format jsonl --transport native --cmd 'show hold' >"$TMP/out.s4c" 2>"$TMP/err.s4c" &
 CLIENT=$!
 streaming "S4 cancel"; kill -INT "$CLIENT"
 CODE=0; wait "$CLIENT" || CODE=$?
@@ -221,7 +221,7 @@ spool_empty "S4 cancel"
 # The lost session: the fake killed once the scoreboard counts the
 # response's bytes, then the same device again.
 rm -f "$SCORE"/*.json
-HOME=$TMP/home NETUSER=netops NETPASS=pw NETENABLE=en "$KARVI" --config "$TMP/places.toml" --config "$TMP/karvi.toml" cmd fake-iosxe --format jsonl --transport native --cmd 'show big' >"$TMP/out.s4x" 2>"$TMP/err.s4x" &
+HOME=$TMP/home NETUSER=netops NETPASS=pw NETENABLE=en "$KARVI" --config "$TMP/places.toml" --config "$TMP/karvi.toml" cmd fake-iosxe --format jsonl --transport native --cmd 'show hold' >"$TMP/out.s4x" 2>"$TMP/err.s4x" &
 CLIENT=$!
 streaming "S4 lost"; kill -9 "$FAKE_PID" 2>/dev/null || true; wait "$FAKE_PID" 2>/dev/null || true; FAKE_PID=
 CODE=0; wait "$CLIENT" || CODE=$?
@@ -292,9 +292,10 @@ echo "spool smoke: S7 --nof displayed the spooled answer without a job folder"
 # target row's bytes and the metrics' in_flight_bytes above zero at some
 # beat of the 65.7 MB response, the snapshot at the build's scoreboard
 # schema (`karvi version`), and both back to zero at the end. The file is copied before it is read: the heartbeat
-# rewrites it every 250 ms.
+# rewrites it every 250 ms. `show hold` keeps the response open three
+# seconds after its lines, so beats come inside it on a host of any speed.
 rm -f "$SCORE"/*.json
-HOME=$TMP/home NETUSER=netops NETPASS=pw NETENABLE=en "$KARVI" --config "$TMP/places.toml" --config "$TMP/karvi.toml" cmd fake-iosxe --format jsonl --transport native --cmd 'show big' >"$TMP/out.s8" 2>"$TMP/err.s8" &
+HOME=$TMP/home NETUSER=netops NETPASS=pw NETENABLE=en "$KARVI" --config "$TMP/places.toml" --config "$TMP/karvi.toml" cmd fake-iosxe --format jsonl --transport native --cmd 'show hold' >"$TMP/out.s8" 2>"$TMP/err.s8" &
 CLIENT=$!
 seen=0; inflight=0
 while kill -0 "$CLIENT" 2>/dev/null; do

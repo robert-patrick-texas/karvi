@@ -520,8 +520,8 @@ func TestTreePlaceWritesNothing(t *testing.T) {
 	}
 }
 
-// TestDaemonSockets: auto under basedir, ~ the home, a relative path made
-// absolute, and one under an absent setup place refused.
+// TestDaemonSockets: auto under basedir, ~ the home, a relative path under
+// the working directory, and one under an absent setup place refused.
 func TestDaemonSockets(t *testing.T) {
 	dir := t.TempDir()
 	withSetupPlaces(t, dir)
@@ -531,7 +531,11 @@ func TestDaemonSockets(t *testing.T) {
 	if got, err := DaemonSockets("~/d", "/b", "/h"); err != nil || got != "/h/d" {
 		t.Fatalf("~: %q %v", got, err)
 	}
-	if got, err := DaemonSockets("d", "/b", "/h"); err != nil || !filepath.IsAbs(got) {
+	// A short working directory keeps the relative path under
+	// MaxDaemonSocketDir wherever the tree is checked out.
+	wd := testdir.Short(t)
+	t.Chdir(wd)
+	if got, err := DaemonSockets("d", "/b", "/h"); err != nil || got != filepath.Join(wd, "d") {
 		t.Fatalf("relative: %q %v", got, err)
 	}
 	if _, err := DaemonSockets(filepath.Join(ScratchRoot, "d"), "/b", "/h"); errorcodes.Of(err) != "shared_directory_absent" || !strings.Contains(err.Error(), "daemon.sockets") {
