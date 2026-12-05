@@ -19,6 +19,8 @@ they were published in.
 
 ### Other notes
 
+- **Work happens on `main`.** The `dev` branch is retired; a release tags a
+  commit on `main` (`CONTRIBUTING.md`).
 - **Two checks no longer lean on the host they run on.**
   `TestDaemonSockets` resolves its relative `daemon.sockets` in a short
   working folder of its own and checks the exact path, so it passes in a

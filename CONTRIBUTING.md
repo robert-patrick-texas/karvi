@@ -129,8 +129,8 @@ If either is missing, lintian fails the package in `scripts/check-deb.sh`.
 
 ## Branches and releases
 
-Development happens on `dev`; `main` moves only at a release, to the tagged
-commit `karvi-vX.Y.Z`. A release ships a source bundle and a Debian package,
+Development happens on `main`. A release tags a commit there,
+`karvi-vX.Y.Z`. A release ships a source bundle and a Debian package,
 each with its checksum, and an aggregate checksum file. The release tools
 refuse a tree that holds anything git does not track. The one exception is
 `bin/`: it must hold exactly the files and links that
