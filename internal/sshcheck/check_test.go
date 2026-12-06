@@ -176,7 +176,7 @@ func TestExit(t *testing.T) {
 		}), 110},
 		"one kind": {with(oneKind), 110},
 		"refused":  {with(func(r *Report) { r.Transports[1].Refused = "host_key_changed" }), 109},
-		"no match, refused": {with(func(r *Report) {
+		"refused by the store": {with(func(r *Report) {
 			r.Transports[0].Refused, r.Transports[1].Refused = "host_key_type_prohibited", "host_key_type_prohibited"
 		}), 109},
 		"store": {with(func(r *Report) { r.StoreFailed, r.StoreCode = "permission denied", "host_key_trust_store_unavailable" }), 109},

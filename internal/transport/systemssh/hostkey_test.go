@@ -2,6 +2,7 @@ package systemssh
 
 import (
 	"context"
+	"errors"
 	"os"
 	"path/filepath"
 	"strings"
@@ -251,5 +252,52 @@ func TestFirstContact(t *testing.T) {
 	}
 	if driver(&said).firstContact() != nil {
 		t.Fatal("a check with the store unreadable")
+	}
+}
+
+// TestAcceptNewRefusesAMisreadName: under accept-new OpenSSH writes the
+// store line itself, under HostKeyAlias. A device name a known_hosts host
+// field would misread (router1,* names every host) is refused with
+// host_key_identity_invalid before any OpenSSH runs. Under secure OpenSSH
+// writes nothing, and the name goes on.
+func TestAcceptNewRefusesAMisreadName(t *testing.T) {
+	home := t.TempDir()
+	base := filepath.Join(t.TempDir(), "karvi")
+	if err := os.MkdirAll(base, 0o700); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(base, "known_hosts"), nil, 0o600); err != nil {
+		t.Fatal(err)
+	}
+	// open opens a session for name under policy with a fake OpenSSH of
+	// its own (karvi keeps each binary's answers), which marks that it ran.
+	marker := filepath.Join(t.TempDir(), "ran")
+	ran := func() bool {
+		_, err := os.Stat(marker)
+		os.Remove(marker)
+		return err == nil
+	}
+	open := func(policy, name string) error {
+		bin := filepath.Join(t.TempDir(), "ssh")
+		if err := os.WriteFile(bin, []byte("#!/bin/sh\n: >"+marker+"\nexit 0\n"), 0o700); err != nil {
+			t.Fatal(err)
+		}
+		cfg := loadPolicyConfig(t, home, "ssh.include-user-config=false", "ssh.host-key-policy="+policy)
+		f := Factory{Binary: bin, Config: cfg, Home: home, BaseDir: base, ScratchDir: t.TempDir()}
+		driver, err := f.Open(context.Background(), platform.OpenRequest{Address: "192.0.2.10", Port: 22, Username: "jsmith", Metadata: map[string]string{"canonical_name": name}})
+		if driver != nil {
+			driver.Close()
+		}
+		return err
+	}
+	var coded *hostkey.Error
+	if err := open("accept-new", "router1,*"); !errors.As(err, &coded) || coded.Code != "host_key_identity_invalid" || ran() {
+		t.Fatalf("accept-new router1,*: %v", err)
+	}
+	if err := open("accept-new", "router1"); errors.As(err, &coded) && coded.Code == "host_key_identity_invalid" || !ran() {
+		t.Fatalf("accept-new router1: %v", err)
+	}
+	if err := open("secure", "router1,*"); errors.As(err, &coded) && coded.Code == "host_key_identity_invalid" || !ran() {
+		t.Fatalf("secure router1,*: %v", err)
 	}
 }

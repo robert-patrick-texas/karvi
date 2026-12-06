@@ -23,7 +23,7 @@ import (
 	"github.com/robert-patrick-texas/karvi/internal/transportselect"
 )
 
-// Target is the device as karvi command finds it.
+// Target is a device as a run's draft resolves it.
 type Target struct {
 	// Name is the device's canonical name, the store's name for it.
 	Name    string
@@ -35,11 +35,11 @@ type Target struct {
 	Lists sshalgorithms.Lists
 }
 
-// Options are what Gather takes beside the device.
+// Options are what Read takes beside the device.
 type Options struct {
 	Config   configload.Snapshot
 	Operator credentials.Operator
-	// Policy is the host-key policy's mode and store. Gather reads the
+	// Policy is the host-key policy's mode and store. Judge reads the
 	// store and never writes it.
 	Policy hostkey.Policy
 	// Keys is --keys: ask the device about the operator's keys.
@@ -51,7 +51,7 @@ type Options struct {
 	Probes Probes
 }
 
-// Probes are Gather's reads of the device: Real's in a run, a test's own
+// Probes are Read's reads of the device: Real's in a run, a test's own
 // in a test.
 type Probes struct {
 	ReadOffer    func(ctx context.Context, address string, port int, timeout time.Duration) (Offer, error)
@@ -65,82 +65,88 @@ func Real() Probes {
 	return Probes{ReadOffer: ReadOffer, ScanHostKeys: native.ScanHostKeys, LoginOffer: systemssh.LoginOffer, KeysTaken: native.KeysTaken}
 }
 
-// Gather reads the device in turn: its offer (a failure ends the check
-// there), each transport's offer to it, its host keys against the store,
-// what OpenSSH learns of its login, and with o.Keys its answer for each
-// of the operator's keys. Every read offers every method a transport
-// implements less karvi's and the site's prohibited names; none sends a
-// key's signature or a password.
+// Reading is one device's reads (Read), before the store judges them
+// (Judge). The store can change between the two: --enroll and --replace
+// write it, and Judge reads it again.
+type Reading struct {
+	// target is the device read.
+	target Target
+	// presented are the host keys the device presented, in its order.
+	presented []hostkey.Presented
+	// report is what was read, its store parts empty: each transport's
+	// offer before the store narrows its host keys.
+	report Report
+	// policies are each transport's host-key policy, in report.Transports'
+	// order; a transport with a problem has none.
+	policies []hostkey.Policy
+	policy   hostkey.Policy
+	debug    func(string)
+}
+
+// Gather reads the device (Read) and judges what it read against the
+// store (Judge).
 func Gather(ctx context.Context, t Target, o Options) Report {
+	return Read(ctx, t, o).Judge()
+}
+
+// Read reads the device in turn: its offer (a failure ends the check
+// there), each transport's offer to it, its host keys, what OpenSSH learns
+// of its login, and with o.Keys its answer for each of the operator's
+// keys. Every read offers every method a transport implements less karvi's
+// and the site's prohibited names; none sends a key's signature or a
+// password. The store is not read here.
+func Read(ctx context.Context, t Target, o Options) Reading {
 	debug := o.Debug
 	if debug == nil {
 		debug = func(string) {}
 	}
+	g := Reading{target: t, policy: o.Policy, debug: debug}
 	r := Report{Device: hostkey.Identity(t.Name, t.Port), Address: net.JoinHostPort(t.Address, strconv.Itoa(t.Port)), User: t.User, KeysAsked: o.Keys}
 	debug(fmt.Sprintf("ssh check target=%q address=%s port=%d user=%q host_key_policy=%s known_hosts=%s", t.Name, t.Address, t.Port, t.User, o.Policy.Mode, o.Policy.KnownHostsFile))
 	offer, err := o.Probes.ReadOffer(ctx, t.Address, t.Port, o.Timeout)
 	if err != nil {
-		debug(fmt.Sprintf("ssh check offer error=%q", err.Error()))
+		debug(fmt.Sprintf("ssh check target=%q offer error=%q", t.Name, err.Error()))
 		r.Failed = err.Error()
-		return r
+		g.report = r
+		return g
 	}
 	r.Offer = offer
-	debug(fmt.Sprintf("ssh check offer version=%q %s", offer.Version, offer.Lists.Describe()))
+	debug(fmt.Sprintf("ssh check target=%q offer version=%q %s", t.Name, offer.Version, offer.Lists.Describe()))
 	prohibit := o.Config.SSHAlgorithmsProhibit()
 
-	device := offer.Lists[sshalgorithms.HostKey]
-	nativeT := Transport{Name: "native"}
+	nativeT, nativeP := Transport{Name: "native"}, hostkey.Policy{}
 	if offered, err := native.Offered(t.Lists, prohibit); err != nil {
 		nativeT.Problem = sshmethods.FirstWords("native", err)
 	} else {
-		nativeT.Offered, nativeT.Refused = narrowed(offered, native.HostKeyPolicy(o.Policy, prohibit), r.Device, device)
+		nativeT.Offered, nativeP = offered, native.HostKeyPolicy(o.Policy, prohibit)
 	}
-	systemT, binary := Transport{Name: "system"}, ""
+	systemT, systemP, binary := Transport{Name: "system"}, hostkey.Policy{}, ""
 	if selection, err := transportselect.Resolve(o.Config, "command", transportselect.KindSystem); err != nil {
 		systemT.Problem = sshmethods.Unusable(err)
 	} else {
 		binary = selection.Binary
 		_, offered, failed, err := systemssh.Offered(o.Config, binary, t.Lists)
 		for _, f := range failed {
-			debug(fmt.Sprintf("ssh check system query failed error=%q", f.Error()))
+			debug(fmt.Sprintf("ssh check target=%q system query failed error=%q", t.Name, f.Error()))
 		}
 		if err != nil {
 			systemT.Problem = sshmethods.FirstWords("system", err)
 		} else {
-			systemT.Offered, systemT.Refused = narrowed(offered, systemssh.HostKeyPolicy(o.Policy, o.Config, binary), r.Device, device)
+			systemT.Offered, systemP = offered, systemssh.HostKeyPolicy(o.Policy, o.Config, binary)
 		}
 	}
-	r.Transports = []Transport{nativeT, systemT}
+	r.Transports, g.policies = []Transport{nativeT, systemT}, []hostkey.Policy{nativeP, systemP}
 	for _, tr := range r.Transports {
-		debug(fmt.Sprintf("ssh check %s offer problem=%q refused=%q %s", tr.Name, tr.Problem, tr.Refused, tr.Offered.Describe()))
+		debug(fmt.Sprintf("ssh check target=%q %s offer problem=%q %s", t.Name, tr.Name, tr.Problem, tr.Offered.Describe()))
 	}
 
-	presented, unread := o.Probes.ScanHostKeys(ctx, t.Address, t.Port, device, prohibit, o.Timeout)
-	r.Unread = unread
-	// A store a run would refuse (hostkey.CheckStore) compares no key.
-	var rows []hostkey.KeyRow
-	if err = hostkey.CheckStore(o.Policy); err == nil {
-		rows, err = hostkey.Compare(o.Policy, t.Name, t.Port, presented)
-	}
-	if err != nil {
-		r.StoreCode = errorcodes.Of(errorcodes.Ensure(err, "host_key_trust_store_unavailable"))
-		r.StoreFailed = r.StoreCode + ": " + storeReason(err)
-	} else {
-		// A stored type the device offers but the scan did not read is not
-		// gone: it shows as not read.
-		for _, k := range rows {
-			if k.State != hostkey.KeyGone || !slices.ContainsFunc(unread, func(u native.Unread) bool { return u.Type == k.Type }) {
-				r.HostKeys = append(r.HostKeys, k)
-			}
-		}
-		chosenKeys(&r, o.Policy.Mode)
-	}
-	debug(fmt.Sprintf("ssh check host keys presented=%d unread=%d store_error=%q", len(presented), len(unread), r.StoreFailed))
+	g.presented, r.Unread = o.Probes.ScanHostKeys(ctx, t.Address, t.Port, offer.Lists[sshalgorithms.HostKey], prohibit, o.Timeout)
+	debug(fmt.Sprintf("ssh check target=%q host keys presented=%d unread=%d", t.Name, len(g.presented), len(r.Unread)))
 
 	if binary == "" {
 		r.Login.Problem = "OpenSSH " + systemT.Problem
 	} else if login, err := o.Probes.LoginOffer(ctx, o.Config, binary, t.Address, t.Port, t.User, prohibit, o.Timeout); err != nil {
-		debug(fmt.Sprintf("ssh check login error=%q", err.Error()))
+		debug(fmt.Sprintf("ssh check target=%q login error=%q", t.Name, err.Error()))
 		r.Login.Problem = loginFailure(err)
 	} else {
 		r.Login = Login{Methods: login.Methods, SigAlgs: login.SigAlgs}
@@ -149,6 +155,52 @@ func Gather(ctx context.Context, t Target, o Options) Report {
 	if o.Keys {
 		r.Keys = keys(ctx, t, o, prohibit)
 	}
+	g.report = r
+	return g
+}
+
+// Judge is the report of what g read, judged against the store as it is
+// now: each transport's host-key offer as the store narrows it and the
+// code a run over it would fail with, and the host keys against the
+// store. A store a run would refuse (hostkey.CheckStore), or one that
+// cannot be read, compares no key. A device not read is its failure
+// alone.
+func (g Reading) Judge() Report {
+	r := g.report
+	if r.Failed != "" {
+		return r
+	}
+	device := r.Offer.Lists[sshalgorithms.HostKey]
+	r.Transports = slices.Clone(r.Transports)
+	for i, t := range r.Transports {
+		if t.Problem == "" {
+			r.Transports[i].HostKeyOffer = t.Offered[sshalgorithms.HostKey]
+			r.Transports[i].Offered, r.Transports[i].Refused = narrowed(t.Offered.Clone(), g.policies[i], r.Device, device)
+		}
+	}
+	var rows []hostkey.KeyRow
+	err := hostkey.CheckStore(g.policy)
+	if err == nil {
+		rows, err = hostkey.Compare(g.policy, g.target.Name, g.target.Port, g.presented)
+	}
+	if err != nil {
+		r.StoreCode = errorcodes.Of(errorcodes.Ensure(err, "host_key_trust_store_unavailable"))
+		r.StoreFailed = r.StoreCode + ": " + storeReason(err)
+	} else {
+		// A stored type the device offers but the scan did not read is not
+		// gone: it shows as not read.
+		for _, k := range rows {
+			r.Stored = r.Stored || k.State == hostkey.KeyOK || k.State == hostkey.KeyChanged || k.State == hostkey.KeyGone
+			if k.State != hostkey.KeyGone || !slices.ContainsFunc(r.Unread, func(u native.Unread) bool { return u.Type == k.Type }) {
+				r.HostKeys = append(r.HostKeys, k)
+			}
+		}
+		chosenKeys(&r, g.policy.Mode)
+	}
+	for _, tr := range r.Transports {
+		g.debug(fmt.Sprintf("ssh check target=%q %s host keys refused=%q offered=%s", g.target.Name, tr.Name, tr.Refused, strings.Join(tr.Offered[sshalgorithms.HostKey], ",")))
+	}
+	g.debug(fmt.Sprintf("ssh check target=%q store rows=%d store_error=%q", g.target.Name, len(r.HostKeys), r.StoreFailed))
 	return r
 }
 

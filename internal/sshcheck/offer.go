@@ -37,13 +37,12 @@ const versionLine = "SSH-2.0-Go"
 // The limits: a version line of 255 bytes with its CR LF (RFC 4253 4.2),
 // at most 1024 lines before it (as x/crypto), a packet of 35000 bytes with
 // its length field (RFC 4253 6.1), at most 64 IGNORE and DEBUG messages
-// before the KEXINIT, and a name of 64 bytes (RFC 4251 6).
+// before the KEXINIT. A name's own limits are sshalgorithms.ValidName's.
 const (
 	maxLine        = 255
 	maxLinesBefore = 1024
 	maxPacket      = 35000
 	maxSkipped     = 64
-	maxName        = 64
 )
 
 // The message numbers read (RFC 4253 12).
@@ -201,8 +200,8 @@ func readPacket(r *bufio.Reader) ([]byte, error) {
 }
 
 // parseKexInit reads a KEXINIT payload: the message number, the cookie,
-// and the name-lists. Each name must be printable US-ASCII without a
-// space, of 64 bytes at most (RFC 4251 6), since a report prints it.
+// and the name-lists. Each name must be spelt as SSH spells one
+// (sshalgorithms.ValidName, RFC 4251 6), since a report prints it.
 func parseKexInit(payload []byte) (sshalgorithms.Lists, error) {
 	if len(payload) == 0 || payload[0] != msgKexInit {
 		number := "no message"
@@ -235,11 +234,8 @@ func parseKexInit(payload []byte) (sshalgorithms.Lists, error) {
 		}
 		names[i] = strings.Split(list, ",")
 		for _, name := range names[i] {
-			if !printable(name) {
-				return nil, errors.New("KEXINIT: a name empty or not printable")
-			}
-			if len(name) > maxName {
-				return nil, fmt.Errorf("KEXINIT: name over %d bytes", maxName)
+			if !sshalgorithms.ValidName(name) {
+				return nil, errors.New("KEXINIT: a name not as SSH spells one")
 			}
 		}
 	}
@@ -251,8 +247,8 @@ func parseKexInit(payload []byte) (sshalgorithms.Lists, error) {
 	}, nil
 }
 
-// printable says whether s is one or more bytes of printable US-ASCII
-// without a space.
+// printable says whether s, a version line's software version, is one or
+// more bytes of printable US-ASCII without a space.
 func printable(s string) bool {
 	for i := range len(s) {
 		if s[i] <= ' ' || s[i] > '~' {

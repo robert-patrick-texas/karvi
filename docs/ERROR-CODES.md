@@ -92,7 +92,7 @@ Active failure causes.
 | `cli_command_text_mixed` | usage | 4 | no | Freeform text is combined with more than one command source, a `--cf`, or a `--sleep`, or does not begin right after a lone `--cmd`'s or `--sudo`'s value; the words after the value of a line's one `--cmd` or `--sudo` are its command, and a line of several commands quotes each. |
 | `cli_command_unknown` | usage | 4 | no | The first word is neither a command nor a target: it matches no command and is a pattern rather than a plain name, or, taken as a device (`karvi DEVICE`), DNS says the name does not exist. |
 | `cli_device_empty` | usage | 4 | no | A device name is empty or blank. |
-| `cli_device_missing` | usage | 4 | no | `login` or `command` has no target input (device, `--target`, `--tf`, `--tfr`, `--site`, `--device-group`, or `--all`), or `ssh check` no DEVICE. |
+| `cli_device_missing` | usage | 4 | no | `login`, `command`, or `ssh check` has no target input (DEVICE, `--target`, `--tf`, `--tfr`, `--site`, `--device-group`, or `--all`). |
 | `cli_option_ambiguous` | usage | 4 | no | An option prefix matches more than one option; the message names every candidate. |
 | `cli_option_unavailable` | usage | 4 | no | An option, or a combination of options, that is specified but this executable does not implement yet. |
 | `cli_option_unknown` | usage | 4 | no | An option matches no option valid at its position. |
@@ -393,7 +393,10 @@ Active failure causes.
 | `host_key_enrollment_sync_failed` | output | 109 | no | The enrolled key cannot be flushed to disk. |
 | `host_key_enrollment_write_failed` | output | 109 | no | The enrolled key cannot be written to the trust store. |
 | `host_key_home_unavailable` | dependency | 109 | no | The operator's home directory cannot be determined for the trust store. |
+| `host_key_identity_invalid` | inventory | 5 | no | A device's name would be misread in a known_hosts line: it is empty, holds a space, a comma, or a pattern character (`*`, `?`, `!`, `[`, `]`, `\`), or begins with a marker (`@`, `#`, or a bar). karvi writes no line for it: `accept-new`'s first connection and `ssh check --enroll` or `--replace` refuse the device. Rename the device. |
+| `host_key_line_shared` | connection | 109 | no | `ssh check --replace` would remove a trust-store line for the device whose host field also names another host, or holds a pattern or a negation. The device's lines stay as they were; the line is edited by hand. |
 | `host_key_not_enrolled` | connection | 109 | no | `secure` policy is in effect and no matching key or trust store is enrolled. |
+| `host_key_not_read` | connection | 110 | no | `ssh check --enroll` or `--replace` could not read a host-key type the device offers (its key exchange failed), or the device offers no host key. The device's lines stay as they were. |
 | `host_key_policy_invalid` | config | 109 | no | The host-key policy value is not `accept-new`, `secure`, or `insecure`. |
 | `host_key_revoked` | connection | 109 | no | The presented host key is one the trust store marks `@revoked` for the host. |
 | `host_key_scan_empty` | connection | 109 | yes | `ssh-keyscan` returns no usable host keys. |
@@ -570,7 +573,8 @@ Active failure causes.
 | `ssh_algorithm_negotiation_failed` | connection | 110 | no | The device offers nothing the transport offered for one list (key exchange, cipher, MAC, or an unfiltered host-key list). |
 | `ssh_algorithms_map_ambiguous` | config | 2 | no | Two `ssh-algorithms-map` rules match a device with the same longest address prefix; the device is not contacted. |
 | `ssh_algorithms_unavailable` | config | 2 | no | The selected transport has nothing to offer for one of a device's lists: of the list's names and its own defaults, it implements none that karvi or `ssh-algorithms.prohibit` does not prohibit; the device is not contacted. |
-| `ssh_check_one_device` | usage | 4 | no | `ssh check`'s DEVICE (a pattern, a range, or standard input) names more than one device; it checks one, and the message says how many matched. |
+| `ssh_check_keys_one_device` | usage | 4 | no | `ssh check --keys` is given more than one device; `--keys` checks one, and the message says how many matched. No device is read. |
+| `ssh_check_options_conflict` | usage | 4 | no | `ssh check` is given both `--enroll` and `--replace`. |
 | `ssh_config_write_failed` | permission | 9 | no | The generated OpenSSH configuration file cannot be written to the scratch directory. |
 | `ssh_name_resolution_error` | name_resolution | 7 | no | OpenSSH reports that it could not resolve the host name. |
 | `ssh_process_failed` | connection | 110 | no | Unclassified. OpenSSH exits with an error whose diagnostic matches no specific cause. |

@@ -979,18 +979,9 @@ func (p *parser) parsePlain(cmd *command, args []string) error {
 			return err
 		}
 	}
-	if cmd.path == "login" {
+	if cmd.path == "login" || cmd.path == "ssh check" {
 		if len(inv.Targets) == 0 {
-			return errorcodes.Errorf("cli_device_missing", "login requires a device: DEVICE, --target, or another target input")
-		}
-		return nil
-	}
-	if cmd.path == "ssh check" {
-		switch {
-		case len(inv.Targets) == 0:
-			return errorcodes.Errorf("cli_device_missing", "ssh check requires a device: DEVICE")
-		case len(inv.Targets) > 1:
-			return errorcodes.Errorf("cli_positional_unexpected", "ssh check takes one device, got %q and %q", inv.Targets[0].Value, inv.Targets[1].Value)
+			return errorcodes.Errorf("cli_device_missing", "%s requires a device: DEVICE, --target, or another target input", cmd.path)
 		}
 		return nil
 	}

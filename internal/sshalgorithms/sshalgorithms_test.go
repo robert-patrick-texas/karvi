@@ -433,3 +433,18 @@ func TestSiteProhibitions(t *testing.T) {
 		}
 	}
 }
+
+// TestValidName: a name as SSH spells one (RFC 4251 section 6) is 1 to 64
+// bytes of printable US-ASCII, with no comma and no space.
+func TestValidName(t *testing.T) {
+	for _, name := range []string{"ssh-ed25519", "mlkem768x25519-sha256", "aes256-gcm@openssh.com", "!", "~", strings.Repeat("a", 64)} {
+		if !ValidName(name) {
+			t.Errorf("%q refused", name)
+		}
+	}
+	for _, name := range []string{"", strings.Repeat("a", 65), "ssh-rsa x", "ssh-rsa,ssh-dss", "ssh-rsa\n", "\tssh-rsa", "ssh-rsa\x7f", "ssh-rsa\x00", "ssh-rsaé"} {
+		if ValidName(name) {
+			t.Errorf("%q taken", name)
+		}
+	}
+}

@@ -20,6 +20,14 @@ import (
 // in few words: "prohibited", "x/crypto can't read it", or the handshake's failure.
 type Unread struct{ Type, Why string }
 
+// The reasons a type is unread with no failure: karvi or the site prohibits
+// each of its names, or x/crypto cannot read it. Any other reason is a
+// failure to read it.
+const (
+	UnreadProhibited = "prohibited"
+	UnreadCantRead   = cantRead
+)
+
 // ScanHostKeys reads each host key the device offers (deviceHostKey: its KEXINIT
 // host-key list): one key exchange per key type, each on its own connection,
 // offering that type's algorithms alone (an RSA key's rsa-sha2-512, rsa-sha2-256,
@@ -53,11 +61,11 @@ func ScanHostKeys(ctx context.Context, address string, port int, deviceHostKey, 
 			return !slices.Contains(names[keyType], algorithm)
 		})
 		if len(offered) == 0 {
-			why := cantRead
+			why := UnreadCantRead
 			if !slices.ContainsFunc(names[keyType], func(name string) bool {
 				return !sshalgorithms.ProhibitedWith(sshalgorithms.HostKey, name, prohibit)
 			}) {
-				why = "prohibited"
+				why = UnreadProhibited
 			}
 			unread = append(unread, Unread{keyType, why})
 			continue

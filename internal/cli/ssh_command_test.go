@@ -55,9 +55,8 @@ func sshMethodsSets(t *testing.T, system string) (sets []string, keys, unmade st
 		t.Fatal(err)
 	}
 	ed, _ := sshkeytest.Ed25519(t, "")
-	locked, _ := sshkeytest.Ed25519(t, "sentinel-passphrase")
 	unknown, _ := sshkeytest.OpenSSH(t, "ssh-unknown@example.com", false)
-	for name, data := range map[string][]byte{"id_ed25519": ed, "id_" + testopenssh.Refused: unknown, "id_locked": locked} {
+	for name, data := range map[string][]byte{"id_ed25519": ed, "id_" + testopenssh.Refused: unknown, "id_locked": sshkeytest.Locked(t)} {
 		if err := os.WriteFile(filepath.Join(keys, name), data, 0o600); err != nil {
 			t.Fatal(err)
 		}

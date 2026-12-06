@@ -27,15 +27,22 @@ func sshMethods(inv *Invocation, streams app.IO) int {
 	return 0
 }
 
-// sshCheck checks one device (app.ExecuteSSHCheck), found as command
-// finds it. It reads the configuration as ssh methods does, with the keys
-// its options set, so an OpenSSH that cannot be found shows on system's
-// rows; the exit is the report's.
+// sshCheck checks the devices of its target inputs (app.ExecuteSSHCheck),
+// found as a run's draft finds them. It reads the configuration as ssh
+// methods does, with the keys its options set, so an OpenSSH that cannot
+// be found shows on system's rows; the exit is the check's.
 func sshCheck(ctx context.Context, inv *Invocation, streams app.IO) int {
+	if code, ok := checkExclusive(inv, streams.Stderr, "ssh_check_options_conflict", optEnroll, optReplace); !ok {
+		return code
+	}
 	if code, ok := checkPort(inv, streams.Stderr); !ok {
 		return code
 	}
 	if code, ok := checkTargetSources(inv, streams.Stderr); !ok {
+		return code
+	}
+	authorities, code, ok := addressAuthorities(inv, streams.Stderr)
+	if !ok {
 		return code
 	}
 	snap, op, code, ok := loadConfigSnapshot(inv, streams.Stderr, false)
@@ -47,7 +54,8 @@ func sshCheck(ctx context.Context, inv *Invocation, streams app.IO) int {
 	if !ok {
 		return code
 	}
-	result := app.ExecuteSSHCheck(ctx, app.SSHCheckOptions{CommonOptions: common, Targets: inputs, Address: inv.String(optAddress), Platform: inv.String(optPlatform), Port: inv.Int(optPort), Keys: inv.Flag(optKeys), Probes: sshCheckProbes}, streams)
+	result := app.ExecuteSSHCheck(ctx, app.SSHCheckOptions{CommonOptions: common, Targets: inputs, Excludes: inv.Strings(optExclude), Address: inv.String(optAddress), Platform: inv.String(optPlatform), Port: inv.Int(optPort), AddressAuthorities: authorities,
+		Keys: inv.Flag(optKeys), Enroll: inv.Flag(optEnroll), Replace: inv.Flag(optReplace), Probes: sshCheckProbes}, streams)
 	inv.Global.printResultError(result, streams.Stderr)
 	return result.ExitCode
 }

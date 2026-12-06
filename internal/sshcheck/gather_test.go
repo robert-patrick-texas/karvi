@@ -2,12 +2,6 @@ package sshcheck
 
 import (
 	"context"
-	"crypto"
-	"crypto/ecdsa"
-	"crypto/ed25519"
-	"crypto/elliptic"
-	"crypto/rand"
-	"crypto/rsa"
 	"errors"
 	"fmt"
 	"os"
@@ -49,8 +43,7 @@ func config(t *testing.T, system string, sets ...string) (configload.Snapshot, c
 		t.Fatal(err)
 	}
 	ed, _ := sshkeytest.Ed25519(t, "")
-	locked, _ := sshkeytest.Ed25519(t, "sentinel-passphrase")
-	for name, data := range map[string][]byte{"id_ed25519": ed, "id_locked": locked} {
+	for name, data := range map[string][]byte{"id_ed25519": ed, "id_locked": sshkeytest.Locked(t)} {
 		if err := os.WriteFile(filepath.Join(home, ".ssh", name), data, 0o600); err != nil {
 			t.Fatal(err)
 		}
@@ -121,7 +114,7 @@ func deviceOffer() Offer {
 func TestGatherAsksEachProbe(t *testing.T) {
 	bin := standIn(t)
 	cfg, op := config(t, bin, `ssh-algorithms.prohibit=["hmac-sha1"]`)
-	key := newKey(t, "ed25519")
+	key := sshkeytest.HostKey(t, "ed25519")
 	c := &calls{offer: deviceOffer(), keys: []hostkey.Presented{{Type: key.Type(), Wire: key.Marshal()}}, unread: []native.Unread{{Type: "ssh-rsa", Why: "handshake failed"}},
 		login:   systemssh.Login{Methods: list("publickey password"), SigAlgs: list("ssh-ed25519")},
 		answers: []native.KeyAnswer{{Path: filepath.Join(op.Home, ".ssh", "id_ed25519"), Answer: "takes", Algorithm: "ssh-ed25519"}}}
@@ -244,31 +237,6 @@ func TestGatherLoginFailed(t *testing.T) {
 	}
 }
 
-// newKey is a new host key: ed25519, p256, p384, or rsa.
-func newKey(t *testing.T, kind string) ssh.PublicKey {
-	t.Helper()
-	var private crypto.Signer
-	var err error
-	switch kind {
-	case "ed25519":
-		_, private, err = ed25519.GenerateKey(rand.Reader)
-	case "p256":
-		private, err = ecdsa.GenerateKey(elliptic.P256(), rand.Reader)
-	case "p384":
-		private, err = ecdsa.GenerateKey(elliptic.P384(), rand.Reader)
-	case "rsa":
-		private, err = rsa.GenerateKey(rand.Reader, 2048)
-	}
-	if err != nil {
-		t.Fatal(err)
-	}
-	key, err := ssh.NewPublicKey(private.Public())
-	if err != nil {
-		t.Fatal(err)
-	}
-	return key
-}
-
 // entry is a store line holding key under host.
 func entry(host string, key ssh.PublicKey) string {
 	return host + " " + string(ssh.MarshalAuthorizedKey(key))
@@ -298,7 +266,7 @@ func TestGatherStoreNarrowsHostKeys(t *testing.T) {
 	bin := standIn(t)
 	cfg, op := config(t, bin)
 	c := &calls{offer: deviceOffer()}
-	ed := func(host string) string { return entry(host, newKey(t, "ed25519")) }
+	ed := func(host string) string { return entry(host, sshkeytest.HostKey(t, "ed25519")) }
 	for store, want := range map[string][]string{knownHosts(t, ed("[router1]:2222"), ed("router9")): list("ssh-ed25519"), knownHosts(t, ed("router1"), ed("router9")): nil} {
 		for _, mode := range []hostkey.Mode{hostkey.AcceptNew, hostkey.Insecure} {
 			r := Gather(context.Background(), router1, Options{Config: cfg, Operator: op, Policy: hostkey.Policy{Mode: mode, KnownHostsFile: store}, Probes: c.probes()})
@@ -323,7 +291,7 @@ func TestGatherStoreNarrowsHostKeys(t *testing.T) {
 // in red, and the exit is its code's, 109.
 func TestGatherRefused(t *testing.T) {
 	cfg, op := config(t, standIn(t), `ssh-algorithms.prohibit=["ssh-ed25519"]`)
-	store := knownHosts(t, entry("[router1]:2222", newKey(t, "ed25519")))
+	store := knownHosts(t, entry("[router1]:2222", sshkeytest.HostKey(t, "ed25519")))
 	c := &calls{offer: deviceOffer()}
 	r := Gather(context.Background(), router1, Options{Config: cfg, Operator: op, Policy: hostkey.Policy{Mode: hostkey.AcceptNew, KnownHostsFile: store}, Probes: c.probes()})
 	for _, tr := range r.Transports {
@@ -341,7 +309,7 @@ func TestGatherRefused(t *testing.T) {
 // stored type the device does not offer stays gone.
 func TestGatherGoneOnlyWhenNotOffered(t *testing.T) {
 	cfg, op := config(t, standIn(t))
-	ed, p256, p384 := newKey(t, "ed25519"), newKey(t, "p256"), newKey(t, "p384")
+	ed, p256, p384 := sshkeytest.HostKey(t, "ed25519"), sshkeytest.HostKey(t, "p256"), sshkeytest.HostKey(t, "p384")
 	store := knownHosts(t, entry("[router1]:2222", ed), entry("[router1]:2222", p256), entry("[router1]:2222", p384))
 	c := &calls{offer: deviceOffer(), keys: []hostkey.Presented{{Type: ed.Type(), Wire: ed.Marshal()}}, unread: []native.Unread{{Type: p256.Type(), Why: "handshake failed"}}}
 	r := Gather(context.Background(), router1, Options{Config: cfg, Operator: op, Policy: hostkey.Policy{Mode: hostkey.AcceptNew, KnownHostsFile: store}, Probes: c.probes()})
@@ -442,10 +410,11 @@ func TestGatherStoreFileRules(t *testing.T) {
 // a type the device does not offer: host_key_changed. Under secure, a
 // transport that reads no stored key of the device: host_key_not_enrolled,
 // each transport judged by its own reading (the stand-in OpenSSH reads no
-// ECDSA key). Under accept-new a device new to a transport is no fault.
+// ECDSA key). Under accept-new a device new to a transport is no fault. A
+// refusal is never no match: that is the lists' alone.
 func TestGatherHostKeyRowNamesTheRunsCode(t *testing.T) {
 	cfg, op := config(t, standIn(t))
-	ed, p256 := newKey(t, "ed25519"), newKey(t, "p256")
+	ed, p256 := sshkeytest.HostKey(t, "ed25519"), sshkeytest.HostKey(t, "p256")
 	ecdsaOnly := deviceOffer()
 	ecdsaOnly.Lists = ecdsaOnly.Lists.Clone()
 	ecdsaOnly.Lists[sshalgorithms.HostKey] = list("ecdsa-sha2-nistp256")
@@ -480,6 +449,11 @@ func TestGatherHostKeyRowNamesTheRunsCode(t *testing.T) {
 			t.Errorf("%s: native %q system %q exit %d\n%s", tc.name, r.Transports[0].Refused, r.Transports[1].Refused, r.Exit(), text(r))
 			continue
 		}
+		// A store's refusal is never no match: native's own list matches
+		// the device in each case (choice 12).
+		if r.NoMatch() || !r.Matches(r.Transports[0]) || strings.Contains(text(r), "no match") {
+			t.Errorf("%s: no match\n%s", tc.name, text(r))
+		}
 		for _, tr := range []struct{ name, code string }{{"native", tc.native}, {"system", tc.system}} {
 			if tr.code != "" && !strings.Contains(text(r), "\n  "+tr.name+"   "+tr.code+"\n") {
 				t.Errorf("%s: no %s row\n%s", tc.name, tr.name, text(r))
@@ -496,7 +470,7 @@ func TestGatherHostKeyRowNamesTheRunsCode(t *testing.T) {
 }
 
 // TestGatherDebugsFailedQueries: an ssh -Q that fails is named on a
-// --debug line; system's offer still stands.
+// --debug line, with the device; system's offer still stands.
 func TestGatherDebugsFailedQueries(t *testing.T) {
 	failing := testopenssh.Write(t, t.TempDir(), testopenssh.Options{FailKex: true, Methods: sshalgorithms.Methods{
 		Implemented: lists(list("curve25519-sha256"), list("ssh-ed25519"), list("aes256-gcm@openssh.com"), list("hmac-sha2-512")),
@@ -507,7 +481,7 @@ func TestGatherDebugsFailedQueries(t *testing.T) {
 	c := &calls{offer: deviceOffer()}
 	Gather(context.Background(), router1, Options{Config: cfg, Operator: op, Debug: func(s string) { lines = append(lines, s) }, Probes: c.probes()})
 	if !slices.ContainsFunc(lines, func(l string) bool {
-		return strings.HasPrefix(l, "ssh check system query failed ") && strings.Contains(l, "kex")
+		return strings.HasPrefix(l, `ssh check target="router1" system query failed `) && strings.Contains(l, "kex")
 	}) {
 		t.Fatalf("%q", lines)
 	}
@@ -521,7 +495,7 @@ func TestGatherDebugsFailedQueries(t *testing.T) {
 // revoked key fails under every policy.
 func TestGatherChangedKeyFailsTheRun(t *testing.T) {
 	cfg, op := config(t, standIn(t))
-	stored, presented := newKey(t, "ed25519"), newKey(t, "ed25519")
+	stored, presented := sshkeytest.HostKey(t, "ed25519"), sshkeytest.HostKey(t, "ed25519")
 	c := &calls{offer: deviceOffer(), keys: []hostkey.Presented{{Type: presented.Type(), Wire: presented.Marshal()}}}
 	changed := knownHosts(t, entry("[router1]:2222", stored))
 	revoked := knownHosts(t, "@revoked "+entry("[router1]:2222", presented))
@@ -554,7 +528,7 @@ func TestGatherChangedKeyFailsTheRun(t *testing.T) {
 	}
 	// An RSA key: the transports choose rsa-sha2-512, whose key type is
 	// ssh-rsa.
-	storedRSA, presentedRSA := newKey(t, "rsa"), newKey(t, "rsa")
+	storedRSA, presentedRSA := sshkeytest.HostKey(t, "rsa"), sshkeytest.HostKey(t, "rsa")
 	rsaOnly := deviceOffer()
 	rsaOnly.Lists = rsaOnly.Lists.Clone()
 	rsaOnly.Lists[sshalgorithms.HostKey] = list("rsa-sha2-512")
@@ -567,7 +541,7 @@ func TestGatherChangedKeyFailsTheRun(t *testing.T) {
 	// A changed key of a type no transport chooses fails no run: the
 	// stored ed25519 key matches, and the ECDSA key the device now
 	// presents is another than the stored one.
-	p1, p2 := newKey(t, "p256"), newKey(t, "p256")
+	p1, p2 := sshkeytest.HostKey(t, "p256"), sshkeytest.HostKey(t, "p256")
 	both := deviceOffer()
 	both.Lists = both.Lists.Clone()
 	both.Lists[sshalgorithms.HostKey] = list("ssh-ed25519 ecdsa-sha2-nistp256")
@@ -575,5 +549,42 @@ func TestGatherChangedKeyFailsTheRun(t *testing.T) {
 	r = Gather(context.Background(), router1, Options{Config: cfg, Operator: op, Policy: hostkey.Policy{Mode: hostkey.AcceptNew, KnownHostsFile: knownHosts(t, entry("[router1]:2222", presented), entry("[router1]:2222", p1))}, Probes: c.probes()})
 	if r.Transports[0].Refused != "" || r.Transports[1].Refused != "" || r.Exit() != 0 || len(r.HostKeys) != 2 || r.HostKeys[1].State != hostkey.KeyChanged {
 		t.Fatalf("native %q system %q exit %d\n%s", r.Transports[0].Refused, r.Transports[1].Refused, r.Exit(), text(r))
+	}
+}
+
+// TestJudgeAgain: Judge reads the store each time and no probe, so a store
+// written after the reads, as --enroll writes it, is the one the next
+// Judge sees: under secure the device was not enrolled on either
+// transport, and is ok once its key is stored. Stored counts a stored key
+// of a type the scan did not read, whose row is not gone.
+func TestJudgeAgain(t *testing.T) {
+	cfg, op := config(t, standIn(t))
+	ed, p256 := sshkeytest.HostKey(t, "ed25519"), sshkeytest.HostKey(t, "p256")
+	store := knownHosts(t)
+	both := deviceOffer()
+	both.Lists = both.Lists.Clone()
+	both.Lists[sshalgorithms.HostKey] = list("ssh-ed25519 ecdsa-sha2-nistp256")
+	c := &calls{offer: both, keys: []hostkey.Presented{{Type: ed.Type(), Wire: ed.Marshal()}}, unread: []native.Unread{{Type: p256.Type(), Why: "handshake failed"}}}
+	g := Read(context.Background(), router1, Options{Config: cfg, Operator: op, Policy: hostkey.Policy{Mode: hostkey.Secure, KnownHostsFile: store}, Probes: c.probes()})
+	asked := slices.Clone(c.asked)
+	r := g.Judge()
+	if r.Stored || !reflect.DeepEqual(r.HostKeys, []hostkey.KeyRow{{Type: ed.Type(), Fingerprint: ssh.FingerprintSHA256(ed), State: hostkey.KeyNew}}) || r.Transports[0].Refused != "host_key_not_enrolled" || r.Exit() != 109 {
+		t.Fatalf("before: %+v\n%s", r, text(r))
+	}
+	if err := os.WriteFile(store, []byte(entry("[router1]:2222", ed)+entry("[router1]:2222", p256)), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	r = g.Judge()
+	if !r.Stored || !reflect.DeepEqual(r.HostKeys, []hostkey.KeyRow{{Type: ed.Type(), Fingerprint: ssh.FingerprintSHA256(ed), State: hostkey.KeyOK}}) || r.Transports[0].Refused != "" || r.Exit() != 0 {
+		t.Fatalf("after: %+v\n%s", r, text(r))
+	}
+	if !slices.Equal(c.asked, asked) {
+		t.Fatalf("Judge asked %q", c.asked[len(asked):])
+	}
+	// A device not read judges nothing: its failure alone.
+	c = &calls{offerErr: errors.New("connect: connection refused")}
+	failed := Read(context.Background(), router1, Options{Config: cfg, Operator: op, Policy: hostkey.Policy{Mode: hostkey.Secure, KnownHostsFile: store}, Probes: c.probes()})
+	if r := failed.Judge(); r.Failed != "connect: connection refused" || r.Transports != nil || r.HostKeys != nil || r.Stored {
+		t.Fatalf("%+v", r)
 	}
 }

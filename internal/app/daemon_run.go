@@ -59,22 +59,9 @@ func draftClient(ctx context.Context, opts RunOptions, dryRun bool, streams IO) 
 	cfg, operator := opts.Config, opts.Operator
 	cd := &clientDraft{cfg: cfg, operator: operator}
 	t0 := time.Now()
-	// --platform is checked before the inventory is read, as in command.
-	platformName, err := CheckPlatformOption(cfg, opts.Platform)
+	set, overrides, code, err := runTargetSet(ctx, opts.CommonOptions, opts.Targets, opts.Excludes, opts.Platform, opts.ManagementAddress, opts.AddressAuthorities, streams.Stderr)
 	if err != nil {
-		return nil, "platform_option_unknown", err
-	}
-	set, err := assembleTargets(ctx, opts.CommonOptions, opts.Targets, opts.Excludes, streams.Stderr)
-	if err != nil {
-		return nil, "inventory_load_failed", err
-	}
-	overridePlatform(&set, platformName)
-	if err := applyManagementAddress(&set, opts.ManagementAddress); err != nil {
-		return nil, "management_address_invalid", err
-	}
-	overrides, err := applyAuthorityOverrides(&set, opts.AddressAuthorities)
-	if err != nil {
-		return nil, "address_authority_target_unknown", err
+		return nil, code, err
 	}
 	cd.set = set
 	cd.timing.inventory = time.Since(t0)

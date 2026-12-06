@@ -98,22 +98,9 @@ func ExecuteRunLocal(ctx context.Context, opts RunOptions, streams IO) ActivityR
 		opts.Format = "text"
 	}
 	cfg, operator := opts.Config, opts.Operator
-	// --platform is checked before the inventory is read, as in command.
-	platformName, err := CheckPlatformOption(cfg, opts.Platform)
+	set, overrides, code, err := runTargetSet(ctx, opts.CommonOptions, opts.Targets, opts.Excludes, opts.Platform, opts.ManagementAddress, opts.AddressAuthorities, streams.Stderr)
 	if err != nil {
-		return failedResult("platform_option_unknown", err)
-	}
-	set, err := assembleTargets(ctx, opts.CommonOptions, opts.Targets, opts.Excludes, streams.Stderr)
-	if err != nil {
-		return failedResult("inventory_load_failed", err)
-	}
-	overridePlatform(&set, platformName)
-	if err := applyManagementAddress(&set, opts.ManagementAddress); err != nil {
-		return failedResult("management_address_invalid", err)
-	}
-	overrides, err := applyAuthorityOverrides(&set, opts.AddressAuthorities)
-	if err != nil {
-		return failedResult("address_authority_target_unknown", err)
+		return failedResult(code, err)
 	}
 	// The run's ID is claimed before the draft, with its job directory when
 	// it writes files; the directory is released whatever ends the run: only

@@ -182,7 +182,7 @@ Commands:
   job list|follow|cancel         List the jobs, or follow or cancel one by its ID
   config generate|validate|show|colors
                                  Configuration tools
-  ssh methods|check              This host's SSH methods and keys; check a device
+  ssh methods|check              This host's SSH methods and keys; check devices
   setup shared|tab               Site preparations as root: the shared trees, tab completion
   watch                          Render safe activity scoreboards
   version                        Print build, schema, and SSH transport versions
@@ -725,7 +725,7 @@ keeps only its socket, state, and log under the basedir it started with.
 `
 const sshHelp = `Usage:
   karvi ssh methods
-  karvi ssh check DEVICE [--keys] [options]
+  karvi ssh check [DEVICE...] [target inputs] [options]
 
 ssh methods shows the SSH methods each transport has on this host: native
 (x/crypto) and system (the OpenSSH that ssh.transports.system names). Each
@@ -743,21 +743,28 @@ file planning skips shows skipped and why. OpenSSH is asked through
 ssh-keygen -y, never with a prompt. It reaches no device and writes
 nothing. --help shows this text.
 
-ssh check reads one device's SSH and stops before any key or password is
-tried. It finds the device as command does: the inventory's address, port,
-and platform, and the algorithm lists its profile selects. A DEVICE that
-names more than one device is refused (ssh_check_one_device). The first
-line names the device as the trust store holds it, its address and port,
-and its SSH version. For each kind, device is the device's list. native and
-system are what each transport would choose: the first name of its own
-list that the device offers. Under an AEAD cipher the MAC is implicit. none
-in common means the transport cannot reach the device; no match on the
-first line, that neither can. A host key row names the code a run over the
-transport would fail with: host_key_changed when the store holds only key
-types the device does not offer, or another key of the type the transport
-chooses (insecure accepts it); host_key_revoked when the store marks that
-key revoked; host_key_not_enrolled under secure when the store holds no key
-the transport reads; host_key_type_prohibited when every stored type is
+ssh check reads each device's SSH and stops before any key or password is
+tried. It takes DEVICE and run's target inputs, and finds each device as a
+run does: its address, port, and platform, and the algorithm lists its
+profile selects. A device that does not resolve refuses the check before
+any device is read. It reads dispatch.parallel-workers devices at a time,
+in this process. One device shows its report; more show a line each and a
+count line.
+
+The report's first line names the device as the trust store holds it, its
+address and port, and its SSH version. For each kind, device is the
+device's list. native and system are what each transport would choose: the
+first name of its own list that the device offers. Under an AEAD cipher the
+MAC is implicit. none in common means the transport cannot reach the
+device; no match on the first line, that neither has a method in common
+with it. When the store refuses each transport's host keys, the first line
+shows the key state instead: changed, revoked, prohibited, or new. A host
+key row names the code a run over the transport would fail with:
+host_key_changed when the store holds only key types the device does not
+offer, or another key of the type the transport chooses (insecure accepts
+it); host_key_revoked when the store marks that key revoked;
+host_key_not_enrolled under secure when the store holds no key the
+transport reads; host_key_type_prohibited when every stored type is
 prohibited.
 
 host keys compares each key the device presents with the trust store: ok,
@@ -770,24 +777,88 @@ The check reads no credential source, so a user one maps to the device is
 not used. Then the methods the device allows and the key types it takes
 (server-sig-algs), which OpenSSH reads with no key, agent, or password.
 
+A device's line is its name, its state, and why. failed: the device or the
+store was not read. no match: no transport has a method in common with the
+device, whatever the store holds. revoked: it presents a key the store
+marks revoked. prohibited: the store holds only prohibited key types for it
+(host_key_type_prohibited). new: the store holds no key for it. changed: a
+key changed, or a stored type is gone. Where no key shows a state but the
+store refuses a transport, the refusal names it (host_key_changed changed,
+host_key_not_enrolled new). ok: none of these; new names a type added
+beside stored ones. A type karvi could not read adds not read. The count
+line counts each state.
+
+--enroll adds each key a device presents that the store lacks, and keeps
+the stored ones; a different key of a stored type keeps that device's
+lines: use --replace. --replace removes the device's stored lines of keys
+it did not present, then adds each key it presents that the store lacks;
+it also enrolls a new device. A line it would remove that also names
+another host keeps the device's lines (host_key_line_shared). Both read
+every device first, then rewrite the store once, under its lock, the old
+file kept as known_hosts.old. A device not read, a key type not read for a
+failure, or a device that offers no host key (host_key_not_read) keeps
+its lines. A key x/crypto cannot read, or of a prohibited type, is never
+added, and --replace removes its stored lines. @revoked lines stay, and a
+revoked key is never added. Each change shows on
+the report (store) or the device's line (enrolled, replaced, or store
+unchanged), and goes to the audit log (ssh.enroll, ssh.replace). Both work
+under every policy, and make a missing store as accept-new does.
+
 Red marks a failure: failed, no match, none in common, a host key row's
-code, a store refused, and revoked. Orange marks changed. When anything
-shows red, the first red sets the exit, as the same failure in a run does:
-110 for a connection or no method in common, 109 for a host-key fault. A
-refusal before the device is reached exits as command's does. ssh check
-runs no daemon and writes nothing. Under any policy it stores no key:
+code, a store refused, revoked, prohibited, and a store left unchanged.
+Orange marks changed. For one device, the first red sets the exit, as the
+same failure in a run does: 110 for a connection, no method in common, or a
+key not read, 109 for a host-key fault. More than one device exits 101 when
+any line is red. A refusal before any device is read exits as command's does.
+ssh check runs no daemon. Without --enroll or --replace it writes nothing:
 --ssh-host-key-policy decides only what a run would refuse.
+
+Target inputs (at least one; command-line order is kept):
+  DEVICE                         Positional device, repeatable; - reads stdin
+                                 as --tf - does
+  --target DEVICE, --host, --t   Repeatable inventory or direct target, glob,
+                                 or range; single-quote a pattern (- reads
+                                 stdin, one per line, as --tf - does)
+  --tl LIST                      Targets in one argument, separated by commas
+                                 or whitespace outside brackets; single-quote
+                                 the list; each is a --target at this
+                                 position, - reading stdin
+  --tf FILE|PATH|-               Target file, or the files directly in a
+                                 folder; - reads stdin
+  --tfr PATH                     Target file, or a folder and its subfolders
+                                 (targets.recursion-max-depth, default 3)
+  --site GLOB, --device-group GLOB, --select-platform GLOB, --all
+                                 Inventory selectors, matches at this position
+  --exclude GLOB                 Remove name matches after duplicate removal
+` + inventoryHelp + globHelp + selectPlatformHelp + orderHelp + `  Folder reads skip names beginning with . readme or disabled, and editor
+  backups (~ .bak .swp .orig .rej #name#); an empty source follows
+  targets.empty-source (error or warn).
 
 Options:
   --keys                         Ask whether the device takes each file of
                                  ssh.identities, as NETUSER (else your own
-                                 name); no key signs, nothing logs in
-` + inventoryHelp + platformOptionHelp + `  --management-address IP, --address, --a
-                                 Literal management IP; does not select the
-                                 device
-  --port N                       Destination port
+                                 name); no key signs, nothing logs in; one
+                                 device only
+  --enroll                       Add each key a device presents that the
+                                 store lacks; keep the stored ones
+  --replace                      Replace each device's stored keys with
+                                 those it presents
+  --workers N                    Devices read at a time
+                                 (dispatch.parallel-workers; 0 the host's
+                                 logical CPUs)
+  --address-authority TARGET=client|daemon
+                                 Who selects TARGET's address: the client
+                                 (default) or the daemon's rule, applied in
+                                 this process; repeatable, TARGET names a
+                                 device of the set
+` + platformOptionHelp + `  --management-address IP, --address, --a
+                                 Literal management IP of the one selected
+                                 device; does not select it
+  --port N                       Destination port of every device
 ` + hostKeyPolicyHelp + `  --ssh-known-hosts-file PATH|auto
                                  Unified karvi trust store
+  --ipv4, --4                    Prefer IPv4 when both families are available
+  --ipv6, --6                    Prefer IPv6 when both families are available
   --debug                        What each read found, on standard error
   --help, --h                    Show this help
 `

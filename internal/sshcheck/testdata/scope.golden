@@ -1,0 +1,6 @@
+router1  ok
+router2  changed   ssh-ed25519 new; ecdsa-sha2-nistp256 gone
+router3  new       no stored keys; offers ssh-ed25519, ssh-rsa
+router4  no match  kex: device offers diffie-hellman-group1-sha1
+router5  failed    connect: timed out
+5 devices: 1 ok, 1 changed, 1 new, 1 no match, 1 failed

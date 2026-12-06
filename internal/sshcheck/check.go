@@ -1,8 +1,10 @@
-// Package sshcheck is karvi ssh check: what one device offers in SSH,
-// what each transport would choose from it, its host keys against the
-// trust store, and what it allows at login. It stops before any key or
-// password is tried, and writes nothing. Gather reads the device; Lines
-// lays the answers out.
+// Package sshcheck is karvi ssh check: what a device offers in SSH, what
+// each transport would choose from it, its host keys against the trust
+// store, and what it allows at login. It stops before any key or password
+// is tried, and writes nothing itself. Read reads the device; Judge judges
+// what it read against the store, again after --enroll or --replace
+// writes it (Update, Applied); Lines lays one device's report out,
+// ScopeLines more than one.
 package sshcheck
 
 import (
@@ -34,6 +36,9 @@ type Report struct {
 	// HostKeys are the keys the device presented against the store
 	// (hostkey.Compare), then the stored types it did not present.
 	HostKeys []hostkey.KeyRow
+	// Stored says that the store holds a plain key for the device, of any
+	// type, one the scan did not read among them.
+	Stored bool
 	// Unread are the host-key types the device offers that were not read,
 	// and why.
 	Unread []native.Unread
@@ -47,6 +52,29 @@ type Report struct {
 	// device's answers.
 	KeysAsked bool
 	Keys      []Key
+	// Store is what --enroll or --replace did to the device's lines; nil
+	// without either.
+	Store *StorePart
+}
+
+// StorePart is what --enroll or --replace did to one device's lines in
+// the store: the keys it added and removed, or why it left them as they
+// were.
+type StorePart struct {
+	// Replace says --replace, not --enroll, changed the lines.
+	Replace        bool
+	Added, Removed []hostkey.Change
+	// Code is why the option left the lines as they were, an error code;
+	// "" when it changed them or they needed no change.
+	Code string
+	// Why says it in few words on the store part; Short says a refusal's
+	// reason on the device's line, "" where the line already shows it.
+	Why, Short string
+}
+
+// Changed says that the option changed the device's lines.
+func (s *StorePart) Changed() bool {
+	return s != nil && len(s.Added)+len(s.Removed) > 0
 }
 
 // Transport is one transport's offer to the device.
@@ -58,6 +86,10 @@ type Transport struct {
 	// Offered is its offer by kind, the host-key list as the store
 	// narrows it for the device.
 	Offered sshalgorithms.Lists
+	// HostKeyOffer is its host-key list before the store narrows it:
+	// whether it matches the device is the lists' question, never the
+	// store's. nil: Offered's.
+	HostKeyOffer []string
 	// Refused is the store's refusal of its host-key offer, an error code
 	// such as host_key_changed; "" when none.
 	Refused string
@@ -122,21 +154,50 @@ func (r Report) Choice(t Transport, kind sshalgorithms.Kind) string {
 	return ""
 }
 
-// Matches says whether t can reach the device: it offers, the store takes
-// its host keys, and it has a choice on every kind, so each of its rows
-// shows plain.
+// Matches says whether t matches the device by the algorithm lists: it
+// offers, and it has a choice on every kind, its host keys chosen from its
+// own list (HostKeyOffer). The store never decides it: a store's refusal
+// is a red row of its own, with its code.
 func (r Report) Matches(t Transport) bool {
+	if t.Problem != "" {
+		return false
+	}
 	for _, k := range kinds {
-		if _, role := r.row(t, k.kind); role != "" {
+		if r.listChoice(t, k.kind) == "" {
 			return false
 		}
 	}
 	return true
 }
 
-// NoMatch says that no transport can reach the device.
+// listChoice is t's choice for kind by the lists alone: its host-key list
+// before the store narrows it.
+func (r Report) listChoice(t Transport, kind sshalgorithms.Kind) string {
+	if kind == sshalgorithms.HostKey && t.HostKeyOffer != nil {
+		t.Offered = t.Offered.Clone()
+		t.Offered[sshalgorithms.HostKey] = t.HostKeyOffer
+	}
+	return r.Choice(t, kind)
+}
+
+// NoMatch says that no transport matches the device by the algorithm
+// lists.
 func (r Report) NoMatch() bool {
 	return r.Failed == "" && !slices.ContainsFunc(r.Transports, r.Matches)
+}
+
+// storeState is the device's key state (changed, revoked, prohibited, or
+// new) when each transport that matches it by the lists has its host
+// keys refused by the store, so no run reaches it; "" otherwise.
+func (r Report) storeState() string {
+	if r.Failed != "" || r.StoreFailed != "" || r.NoMatch() || slices.ContainsFunc(r.Transports, func(t Transport) bool { return r.Matches(t) && t.Refused == "" }) {
+		return ""
+	}
+	switch state, _ := r.keyState(); state {
+	case stateChanged, stateRevoked, stateProhibited, stateNew:
+		return state
+	}
+	return ""
 }
 
 // Exit is the check's exit status: 0 when nothing shows red, else the
@@ -151,9 +212,9 @@ func (r Report) Exit() int {
 }
 
 // firstRed is the code of the report's first red, in its order: the
-// device line, each kind's rows, the host keys; "" when nothing is red.
-// A device not read is connection_open_failed. None in common, or no
-// match with no red row (every transport has a problem), is
+// device line, each kind's rows, the host keys, the store part; "" when
+// nothing is red. A device not read is connection_open_failed. None in
+// common, or no match with no red row (every transport has a problem), is
 // ssh_algorithm_negotiation_failed. The store's refusal of a transport's
 // host keys is its own code.
 func (r Report) firstRed() string {
@@ -182,6 +243,9 @@ func (r Report) firstRed() string {
 			return "host_key_revoked"
 		}
 	}
+	if r.Store != nil && r.Store.Code != "" {
+		return r.Store.Code
+	}
 	return ""
 }
 
@@ -203,11 +267,16 @@ func (r Report) row(t Transport, kind sshalgorithms.Kind) (text, role string) {
 // Lines are the report's lines, each trimmed at its right: the device
 // line; for each kind the device's list and each transport's choice; the
 // host keys; the login part, the user asked as first; with --keys the
-// operator's keys. A list
+// operator's keys; with --enroll or --replace the store part. A list
 // wraps at 80 columns under its first name. Every column is as wide as
 // its widest cell. Text from the device is made visible (termtext.Visible)
 // before it is laid out.
 func (r Report) Lines(style display.LineStyle) []string {
+	return append(r.checkLines(style), r.storeLines(style)...)
+}
+
+// checkLines are Lines but the store part.
+func (r Report) checkLines(style display.LineStyle) []string {
 	v := termtext.Visible
 	var out []string
 	render := func(cells ...display.Cell) { out = append(out, style.Cells(cells...)) }
@@ -225,6 +294,8 @@ func (r Report) Lines(style display.LineStyle) []string {
 	}
 	if r.NoMatch() {
 		head = append(head, word(noMatch, "error"))
+	} else if state := r.storeState(); state != "" {
+		head = append(head, word(state, "error"))
 	}
 	render(head...)
 
@@ -233,18 +304,10 @@ func (r Report) Lines(style display.LineStyle) []string {
 		labelW = max(labelW, display.VisibleWidth(t.Name))
 	}
 	labelW += gap
-	// wrapped is a row of words after label in a column width wide,
-	// wrapped at wrapAt under its first word; labelled is one under the
-	// rows' label column, the label plain.
-	wrapped := func(label string, width int, labelRole string, words []string, role string) {
-		for i, line := range display.WrapWords(words, wrapAt-indent-width) {
-			if i > 0 {
-				label = ""
-			}
-			render(display.Cell{Width: indent}, display.Cell{Text: label, Width: width, Role: labelRole}, display.Cell{Text: strings.Join(line, " "), Role: role})
-		}
+	// labelled is a row under the rows' label column, the label plain.
+	labelled := func(label string, words []string, role string) {
+		out = append(out, wrapped(style, label, labelW, "", words, role)...)
 	}
-	labelled := func(label string, words []string, role string) { wrapped(label, labelW, "", words, role) }
 	visible := func(names []string) []string {
 		out := make([]string, len(names))
 		for i, name := range names {
@@ -261,28 +324,11 @@ func (r Report) Lines(style display.LineStyle) []string {
 		}
 	}
 
-	// table lays rows out under a heading: each column as wide as its
-	// widest cell and a gap. A row's last cell is not measured.
-	table := func(rows [][]display.Cell) {
-		widths := map[int]int{}
-		for _, row := range rows {
-			for i, c := range row[:len(row)-1] {
-				widths[i] = max(widths[i], display.VisibleWidth(c.Text))
-			}
-		}
-		for _, row := range rows {
-			for i := range row[:len(row)-1] {
-				row[i].Width = widths[i] + gap
-			}
-			render(append([]display.Cell{{Width: indent}}, row...)...)
-		}
-	}
-
 	render(display.Cell{Text: "host keys", Role: "label"})
 	// A store refused or not read is a line of its own, and compares no
 	// key; the types not read follow it.
 	if r.StoreFailed != "" {
-		wrapped(failedWord, len(failedWord)+gap, "error", strings.Fields(v(r.StoreFailed)), "error")
+		out = append(out, wrapped(style, failedWord, len(failedWord)+gap, "error", strings.Fields(v(r.StoreFailed)), "error")...)
 	}
 	var rows [][]display.Cell
 	for _, k := range r.HostKeys {
@@ -291,7 +337,7 @@ func (r Report) Lines(style display.LineStyle) []string {
 	for _, u := range r.Unread {
 		rows = append(rows, []display.Cell{{Text: v(u.Type)}, {Text: v(u.Why), Role: "warning"}})
 	}
-	table(rows)
+	out = append(out, table(style, rows)...)
 
 	render(display.Cell{Text: "login", Role: "label"})
 	labelled("user", []string{v(r.User)}, "")
@@ -334,8 +380,73 @@ func (r Report) Lines(style display.LineStyle) []string {
 		}
 		keys = append(keys, []display.Cell{{Text: v(k.Shown)}, {Text: k.Answer, Role: role}, {Text: v(detail), Role: role}})
 	}
-	table(keys)
+	return append(out, table(style, keys)...)
+}
+
+// storeLines are the store part, with --enroll or --replace: a row for
+// each key added and removed (the word, the type, the fingerprint), or
+// unchanged and why, red, wrapped at 80 columns, or no change, muted;
+// none without either option.
+func (r Report) storeLines(style display.LineStyle) []string {
+	s := r.Store
+	if s == nil {
+		return nil
+	}
+	out := []string{style.Cells(display.Cell{Text: "store", Role: "label"})}
+	switch {
+	case s.Code != "":
+		const word = "unchanged"
+		return append(out, wrapped(style, word, len(word)+gap, "error", strings.Fields(termtext.Visible(s.Why)), "error")...)
+	case s.Changed():
+		var rows [][]display.Cell
+		for _, c := range s.Added {
+			rows = append(rows, []display.Cell{{Text: "added"}, {Text: termtext.Visible(c.Type)}, {Text: c.Fingerprint}})
+		}
+		for _, c := range s.Removed {
+			rows = append(rows, []display.Cell{{Text: "removed"}, {Text: termtext.Visible(c.Type)}, {Text: c.Fingerprint}})
+		}
+		return append(out, table(style, rows)...)
+	}
+	return append(out, style.Cells(display.Cell{Width: indent}, display.Cell{Text: "no change", Role: "muted"}))
+}
+
+// wrapped is a row, indented: label in a column width wide, then words
+// wrapped at wrapAt under the first.
+func wrapped(style display.LineStyle, label string, width int, labelRole string, words []string, role string) []string {
+	var out []string
+	for i, line := range display.WrapWords(words, wrapAt-indent-width) {
+		if i > 0 {
+			label = ""
+		}
+		out = append(out, style.Cells(display.Cell{Width: indent}, display.Cell{Text: label, Width: width, Role: labelRole}, display.Cell{Text: strings.Join(line, " "), Role: role}))
+	}
 	return out
+}
+
+// table lays rows out under a heading, indented, in columns.
+func table(style display.LineStyle, rows [][]display.Cell) []string {
+	out := make([]string, 0, len(rows))
+	for _, row := range columns(rows) {
+		out = append(out, style.Cells(append([]display.Cell{{Width: indent}}, row...)...))
+	}
+	return out
+}
+
+// columns makes each column of rows as wide as its widest cell and a gap,
+// and returns rows. A row's last cell is not measured.
+func columns(rows [][]display.Cell) [][]display.Cell {
+	widths := map[int]int{}
+	for _, row := range rows {
+		for i, c := range row[:len(row)-1] {
+			widths[i] = max(widths[i], display.VisibleWidth(c.Text))
+		}
+	}
+	for _, row := range rows {
+		for i := range row[:len(row)-1] {
+			row[i].Width = widths[i] + gap
+		}
+	}
+	return rows
 }
 
 // stateRole is a host key state's colour: revoked an error's, changed a

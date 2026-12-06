@@ -56,6 +56,20 @@ func checkTargetSources(inv *Invocation, w io.Writer) (int, bool) {
 	return 0, true
 }
 
+// addressAuthorities are run's and ssh check's --address-authority
+// values, TARGET=client|daemon, each checked before the configuration is
+// read.
+func addressAuthorities(inv *Invocation, w io.Writer) ([]string, int, bool) {
+	authorities := inv.Strings(optAddrAuthorityRun)
+	for _, raw := range authorities {
+		target, value, ok := strings.Cut(raw, "=")
+		if !ok || strings.TrimSpace(target) == "" || (!strings.EqualFold(value, "client") && !strings.EqualFold(value, "daemon")) {
+			return nil, inv.Global.usageError(w, "cli_option_value_invalid", "--address-authority %q must be TARGET=client|daemon", raw), false
+		}
+	}
+	return authorities, 0, true
+}
+
 // targetInputs converts the parsed target inputs into the assembly inputs:
 // each keeps its command-line position, and a --tf or --tfr source is read
 // here, after the read, so the daemon never opens an operator file. The
@@ -870,12 +884,9 @@ func commandRun(ctx context.Context, inv *Invocation, streams app.IO) int {
 			return inv.Global.reportError(streams.Stderr, "management_address_invalid", fmt.Errorf("invalid --management-address %q: %w", address, err))
 		}
 	}
-	authorities := inv.Strings(optAddrAuthorityRun)
-	for _, raw := range authorities {
-		target, value, ok := strings.Cut(raw, "=")
-		if !ok || strings.TrimSpace(target) == "" || (!strings.EqualFold(value, "client") && !strings.EqualFold(value, "daemon")) {
-			return inv.Global.usageError(streams.Stderr, "cli_option_value_invalid", "--address-authority %q must be TARGET=client|daemon", raw)
-		}
+	authorities, code, ok := addressAuthorities(inv, streams.Stderr)
+	if !ok {
+		return code
 	}
 	if len(inv.Targets) == 0 {
 		// run's --platform was once the selector; say where it went.

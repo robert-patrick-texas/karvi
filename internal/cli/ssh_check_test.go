@@ -9,6 +9,7 @@ import (
 	"path/filepath"
 	"slices"
 	"strings"
+	"sync"
 	"testing"
 	"time"
 
@@ -23,10 +24,10 @@ import (
 	"github.com/robert-patrick-texas/karvi/internal/transport/systemssh"
 )
 
-// TestSSHCheckParses: ssh check takes one device, as command's DEVICE,
-// and the options that choose the device and the store; ss ch and ssh c
-// reach it; its help is the ssh word's. A missing device, a second one,
-// and an option that is not its own are refused.
+// TestSSHCheckParses: ssh check takes devices, as run's DEVICE and target
+// inputs, and the options that choose the devices and the store; ss ch and
+// ssh c reach it; its help is the ssh word's. No device, an option that is
+// not its own, and a bad --address-authority are refused.
 func TestSSHCheckParses(t *testing.T) {
 	for _, args := range [][]string{{"ssh", "check", "router1"}, {"ss", "ch", "router1", "--keys"}, {"ssh", "c", "--port", "2222", "router1"}, {"ssh", "check", "--", "router1"}} {
 		inv := mustParse(t, args...)
@@ -37,6 +38,20 @@ func TestSSHCheckParses(t *testing.T) {
 	if inv := mustParse(t, "ssh", "check", "router1", "--keys", "--management-address", "192.0.2.10", "--platform", "linux", "--ssh-host-key-policy", "secure", "--ssh-known-hosts-file", "/srv/kh", "--inventory=inv.csv", "--debug"); !inv.Flag(optKeys) || inv.String(optAddress) != "192.0.2.10" || inv.String(optPlatform) != "linux" {
 		t.Errorf("options %+v", inv)
 	}
+	inv := mustParse(t, "ssh", "check", "router1", "router2", "--site", "austin", "--tl", "router3,router4", "--exclude", "router4", "--all", "--select-platform", "linux", "--device-group", "core", "--order", "sorted", "--workers", "3", "--address-authority", "router1=daemon", "-4", "--replace")
+	var kinds []string
+	for _, in := range inv.Targets {
+		kinds = append(kinds, in.Kind+"="+in.Value)
+	}
+	if want := []string{"target=router1", "target=router2", "site=austin", "target=router3", "target=router4", "all=true", "platform=linux", "device-group=core"}; !slices.Equal(kinds, want) {
+		t.Errorf("targets %q, want %q", kinds, want)
+	}
+	if !inv.Flag(optReplace) || inv.Flag(optEnroll) || !slices.Equal(inv.Strings(optExclude), []string{"router4"}) || !slices.Equal(inv.Strings(optAddrAuthorityRun), []string{"router1=daemon"}) || inv.Int(optWorkers) != 3 {
+		t.Errorf("options %+v", inv)
+	}
+	if f := inv.flags(); f["dispatch.parallel-workers"].Value != int64(3) || f["dispatch.order"].Value != "sorted" || f["name.address-family-preference"].Value != "ipv4" {
+		t.Errorf("flags %+v", f)
+	}
 	for _, args := range [][]string{{"ssh", "check", "--help"}, {"ss", "ch", "-h"}} {
 		if inv := mustParse(t, args...); !inv.Help || inv.helpText() != sshHelp {
 			t.Errorf("%q: help %t", args, inv.Help)
@@ -44,13 +59,25 @@ func TestSSHCheckParses(t *testing.T) {
 	}
 	for args, code := range map[string]string{
 		"ssh check":                            "cli_device_missing",
-		"ssh check router1 router2":            "cli_positional_unexpected",
-		"ssh check router1 --site austin":      "cli_option_unknown",
+		"ssh check --exclude router1":          "cli_device_missing",
 		"ssh check router1 --transport native": "cli_option_unknown",
 		"ssh check router1 --cmd x":            "cli_option_unknown",
+		"ssh check router1 --dispatch serial":  "cli_option_unknown",
+		"ssh check router1 --no-daemon":        "cli_option_unknown",
 	} {
 		if got, _ := parseCode(t, strings.Fields(args)...); got != code {
 			t.Errorf("%q: %s, want %s", args, got, code)
+		}
+	}
+	sets, _, _ := sshCheckSets(t, sshStandIn(t))
+	for args, want := range map[string]string{
+		"ssh check router1 --address-authority router1": "cli_option_value_invalid: --address-authority \"router1\" must be TARGET=client|daemon\n",
+		"ssh check router1 --enroll --replace":          "ssh_check_options_conflict: --enroll and --replace are mutually exclusive\n",
+		// The conflict comes first, before a target file is read.
+		"ssh check --tf /nonexistent/targets --enroll --replace": "ssh_check_options_conflict: --enroll and --replace are mutually exclusive\n",
+	} {
+		if code, out, errText := runMain(append(append([]string{}, sets...), strings.Fields(args)...)...); code != 4 || out != "" || errText != want {
+			t.Errorf("%s: exit %d %q %q", args, code, out, errText)
 		}
 	}
 }
@@ -60,7 +87,9 @@ func TestSSHCheckParses(t *testing.T) {
 // offer every transport matches, unless told to fail.
 type probeCalls struct {
 	offerErr error
+	mu       sync.Mutex
 	asked    map[string][]any
+	offers   []string
 }
 
 func fakeProbes(t *testing.T) *probeCalls {
@@ -70,7 +99,9 @@ func fakeProbes(t *testing.T) *probeCalls {
 	t.Cleanup(func() { sshCheckProbes = saved })
 	sshCheckProbes = sshcheck.Probes{
 		ReadOffer: func(ctx context.Context, address string, port int, timeout time.Duration) (sshcheck.Offer, error) {
-			c.asked["offer"] = []any{address, port, timeout}
+			c.mu.Lock()
+			defer c.mu.Unlock()
+			c.asked["offer"], c.offers = []any{address, port, timeout}, append(c.offers, address)
 			return sshcheck.Offer{Version: "OpenSSH_10.2p1", Lists: sshalgorithms.Lists{
 				sshalgorithms.Kex:     {"mlkem768x25519-sha256", "curve25519-sha256"},
 				sshalgorithms.HostKey: {"ssh-ed25519"},
@@ -79,14 +110,20 @@ func fakeProbes(t *testing.T) *probeCalls {
 			}}, c.offerErr
 		},
 		ScanHostKeys: func(ctx context.Context, address string, port int, deviceHostKey, prohibit []string, timeout time.Duration) ([]hostkey.Presented, []native.Unread) {
+			c.mu.Lock()
+			defer c.mu.Unlock()
 			c.asked["scan"] = []any{address, port}
 			return []hostkey.Presented{{Type: "ssh-ed25519", Wire: []byte("w")}}, nil
 		},
 		LoginOffer: func(ctx context.Context, cfg configload.Snapshot, binary, address string, port int, user string, prohibit []string, timeout time.Duration) (systemssh.Login, error) {
+			c.mu.Lock()
+			defer c.mu.Unlock()
 			c.asked["login"] = []any{binary, address, port, user}
 			return systemssh.Login{Methods: []string{"publickey"}, SigAlgs: []string{"ssh-ed25519"}}, nil
 		},
 		KeysTaken: func(ctx context.Context, address string, port int, user string, paths, prohibit []string, timeout time.Duration) []native.KeyAnswer {
+			c.mu.Lock()
+			defer c.mu.Unlock()
 			c.asked["keys"] = []any{address, port, user, paths}
 			out := make([]native.KeyAnswer, len(paths))
 			for i, p := range paths {
@@ -189,21 +226,24 @@ func TestSSHCheckPlatformPort(t *testing.T) {
 	}
 }
 
-// TestSSHCheckOneDevice: a DEVICE that names more than one device, a
-// pattern or standard input, is refused before any device is reached,
-// the message saying how many matched.
-func TestSSHCheckOneDevice(t *testing.T) {
+// TestSSHCheckScope: a DEVICE that names more than one device, a pattern
+// or standard input, checks each: a line each and the count line, each
+// device read. --keys with more than one is refused before any device is
+// read, the message saying how many matched.
+func TestSSHCheckScope(t *testing.T) {
 	sets, _, _ := sshCheckSets(t, sshStandIn(t))
-	c := fakeProbes(t)
 	for _, tc := range []struct{ device, stdin string }{{"router*", ""}, {"router[1-2]", ""}, {"-", "router1\nrouter2\n"}} {
+		c := fakeProbes(t)
 		var stdout, stderr bytes.Buffer
 		code := Main(append(append([]string{}, sets...), "ssh", "check", tc.device), strings.NewReader(tc.stdin), &stdout, &stderr)
-		if code != 4 || stdout.Len() != 0 || stderr.String() != "ssh_check_one_device: 2 devices match; ssh check takes one\n" {
-			t.Errorf("%s: exit %d %q %q", tc.device, code, stdout.String(), stderr.String())
+		if code != 0 || stderr.Len() != 0 || stdout.String() != "[router1]:2222  new  no stored keys; offers ssh-ed25519\nrouter2         new  no stored keys; offers ssh-ed25519\n2 devices: 2 new\n" || len(c.offers) != 2 {
+			t.Errorf("%s: exit %d %q %q %v", tc.device, code, stdout.String(), stderr.String(), c.offers)
 		}
 	}
-	if len(c.asked) != 0 {
-		t.Fatalf("reached a device: %v", c.asked)
+	c := fakeProbes(t)
+	code, out, errText := runMain(append(sets, "ssh", "check", "router*", "--keys")...)
+	if code != 4 || out != "" || errText != "ssh_check_keys_one_device: --keys checks one device; 2 match\n" || len(c.asked) != 0 {
+		t.Fatalf("exit %d %q %q %v", code, out, errText, c.asked)
 	}
 }
 
@@ -317,8 +357,8 @@ func TestSSHCheckColour(t *testing.T) {
 }
 
 // TestSSHCheckDebug: --debug after the word gives the check's lines on
-// standard error: the device's profile, the policy and store, and what
-// each read found.
+// standard error: the device's profile, the pool, the policy and store,
+// and what each read found, each line naming its device.
 func TestSSHCheckDebug(t *testing.T) {
 	sets, _, unmade := sshCheckSets(t, sshStandIn(t))
 	fakeProbes(t)
@@ -326,10 +366,23 @@ func TestSSHCheckDebug(t *testing.T) {
 	for _, want := range []string{
 		"ssh check device target=\"router1\" platform=\"linux\" ssh algorithms profile=lab rule=ssh-algorithms-map.0 ",
 		"host_key_policy=accept-new known_hosts=" + filepath.Join(unmade, "known_hosts") + "\n",
-		"ssh check offer version=\"OpenSSH_10.2p1\" ",
+		"ssh check target=\"router1\" offer version=\"OpenSSH_10.2p1\" ",
+		"ssh check devices=1 workers=",
 	} {
 		if code != 0 || !strings.Contains(errText, want) {
 			t.Fatalf("exit %d, no %q in\n%s", code, want, errText)
 		}
+	}
+}
+
+// TestSSHCheckExclude: --exclude takes its devices out of the set (M23):
+// router* less router2 is router1 alone, its full report, the other not
+// read.
+func TestSSHCheckExclude(t *testing.T) {
+	sets, _, _ := sshCheckSets(t, sshStandIn(t))
+	c := fakeProbes(t)
+	code, out, errText := runMain(append(sets, "ssh", "check", "router*", "--exclude", "router2")...)
+	if code != 0 || errText != "" || !strings.HasPrefix(out, "[router1]:2222  192.0.2.10:2222  OpenSSH_10.2p1\n") || !slices.Equal(c.offers, []string{"192.0.2.10"}) {
+		t.Fatalf("exit %d %q %v\n%s", code, errText, c.offers, out)
 	}
 }

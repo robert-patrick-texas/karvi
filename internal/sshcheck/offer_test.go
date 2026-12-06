@@ -247,7 +247,7 @@ func TestReadOfferLists(t *testing.T) {
 }
 
 // TestReadOfferPacket: the first packet must be a KEXINIT of 35000 bytes
-// or fewer, whole, and of printable names.
+// or fewer, whole, and of names as SSH spells them (sshalgorithms.ValidName).
 func TestReadOfferPacket(t *testing.T) {
 	init := kexinit("curve25519-sha256", "ssh-ed25519", "aes256-ctr", "aes256-ctr", "hmac-sha1", "hmac-sha1")
 	// The packet's padding brings it to size bytes, its length field included.
@@ -277,9 +277,10 @@ func TestReadOfferPacket(t *testing.T) {
 		{"padding the whole packet", []byte{0, 0, 0, 8, 8, 20, 0, 0, 0, 0, 0, 0}, "padding"},
 		{"truncated list", packet(truncated, 4), "KEXINIT"},
 		{"short", packet(init[:30], 4), "KEXINIT"},
-		{"escape in a name", packet(kexinit("curve25519-sha256\x1b[2J", "ssh-ed25519"), 4), "not printable"},
-		{"space in a name", packet(kexinit("curve25519-sha256", "ssh-ed25519 x"), 4), "not printable"},
-		{"name over 64 bytes", packet(kexinit("curve25519-sha256", strings.Repeat("a", 65)), 4), "KEXINIT: name over 64 bytes"},
+		{"escape in a name", packet(kexinit("curve25519-sha256\x1b[2J", "ssh-ed25519"), 4), "KEXINIT: a name not as SSH spells one"},
+		{"space in a name", packet(kexinit("curve25519-sha256", "ssh-ed25519 x"), 4), "KEXINIT: a name not as SSH spells one"},
+		{"empty name", packet(kexinit("curve25519-sha256,,x", "ssh-ed25519"), 4), "KEXINIT: a name not as SSH spells one"},
+		{"name over 64 bytes", packet(kexinit("curve25519-sha256", strings.Repeat("a", 65)), 4), "KEXINIT: a name not as SSH spells one"},
 		{"closed in the packet", sized(35000)[:100], "closed by the device"},
 	} {
 		t.Run(c.name, func(t *testing.T) {

@@ -10,6 +10,7 @@ import (
 	"encoding/base64"
 	"errors"
 	"fmt"
+	"io"
 	"os"
 	"os/exec"
 	"path"
@@ -18,6 +19,7 @@ import (
 	"strings"
 	"syscall"
 	"time"
+	"unicode"
 
 	"github.com/robert-patrick-texas/karvi/internal/errorcodes"
 )
@@ -247,53 +249,105 @@ func matchingKeys(file string, candidates []string) ([]keyRecord, error) {
 	return enrolled, err
 }
 
-// storeKeys reads the store's lines whose host field matches a candidate:
-// enrolled the keys of plain lines, revoked those of lines marked @revoked.
-// A line marked @cert-authority holds neither (the native transport takes
-// no certificates, and OpenSSH reads such lines itself), nor does a line
-// with any other marker, which OpenSSH reads as invalid.
+// storeKeys reads the store's lines whose host field matches a candidate
+// (readStoreLine): enrolled the keys of plain lines, revoked those of lines
+// marked @revoked, each once, in file order. A line it cannot read (over 4
+// MiB) ends the read: the keys read before it come with the error. A
+// matching line whose key is not base64 gives the error alone.
 func storeKeys(file string, candidates []string) (enrolled, revoked []keyRecord, err error) {
 	f, err := os.Open(file)
 	if err != nil {
 		return nil, nil, err
 	}
 	defer f.Close()
-	scanner := bufio.NewScanner(f)
-	scanner.Buffer(make([]byte, 64*1024), 4<<20)
 	enrolled, revoked = []keyRecord{}, []keyRecord{}
 	seen := map[string]bool{}
-	for scanner.Scan() {
-		line := strings.TrimSpace(scanner.Text())
-		if line == "" || strings.HasPrefix(line, "#") {
-			continue
+	var invalid error
+	err = eachStoreLine(f, func(raw []byte) error {
+		line, ok, err := readStoreLine(raw, candidates)
+		if err != nil {
+			invalid = err
+			return err
 		}
-		fields := strings.Fields(line)
-		marker := ""
-		if strings.HasPrefix(fields[0], "@") {
-			marker, fields = fields[0], fields[1:]
+		if !ok {
+			return nil
 		}
-		if marker != "" && marker != "@revoked" {
-			continue
-		}
-		if len(fields) < 3 || !hostFieldMatches(fields[0], candidates) {
-			continue
-		}
-		rec := keyRecord{Type: fields[1], Blob: fields[2]}
-		if _, decodeErr := base64.StdEncoding.DecodeString(rec.Blob); decodeErr != nil {
-			return nil, nil, errorcodes.Errorf("host_key_trust_store_entry_invalid", "matching known_hosts entry contains invalid key data: %w", decodeErr)
-		}
-		key := marker + " " + rec.Type + " " + rec.Blob
+		key := line.Marker + " " + line.Key.Type + " " + line.Key.Blob
 		if seen[key] {
-			continue
+			return nil
 		}
 		seen[key] = true
-		if marker == "@revoked" {
-			revoked = append(revoked, rec)
+		if line.Marker == "@revoked" {
+			revoked = append(revoked, line.Key)
 		} else {
-			enrolled = append(enrolled, rec)
+			enrolled = append(enrolled, line.Key)
+		}
+		return nil
+	})
+	if invalid != nil {
+		return nil, nil, invalid
+	}
+	return enrolled, revoked, err
+}
+
+// storeLine is a store line whose host field matches a candidate: Marker
+// "" for a plain line or "@revoked", Hosts its host field, Key its key.
+type storeLine struct {
+	Marker string
+	Hosts  string
+	Key    keyRecord
+}
+
+// eachStoreLine calls fn with each line of the store r, its newline
+// included, so that a rewrite gives back the bytes it read. raw is valid
+// only during the call. A line over 4 MiB is an error.
+func eachStoreLine(r io.Reader, fn func(raw []byte) error) error {
+	scanner := bufio.NewScanner(r)
+	scanner.Buffer(make([]byte, 64*1024), 4<<20)
+	scanner.Split(func(data []byte, atEOF bool) (int, []byte, error) {
+		if i := bytes.IndexByte(data, '\n'); i >= 0 {
+			return i + 1, data[:i+1], nil
+		}
+		if atEOF && len(data) > 0 {
+			return len(data), data, nil
+		}
+		return 0, nil, nil
+	})
+	for scanner.Scan() {
+		if err := fn(scanner.Bytes()); err != nil {
+			return err
 		}
 	}
-	return enrolled, revoked, scanner.Err()
+	return scanner.Err()
+}
+
+// readStoreLine reads one line of the store for candidates. ok is false
+// for a blank line, a comment, a line of fewer than three fields, a line
+// whose host field matches no candidate, and a line with a marker other
+// than @revoked: @cert-authority holds no key of the device (the native
+// transport takes no certificates, and OpenSSH reads such lines itself),
+// and OpenSSH reads any other marker as invalid. A matching line whose key
+// is not base64 is an error.
+func readStoreLine(raw []byte, candidates []string) (line storeLine, ok bool, err error) {
+	text := strings.TrimSpace(string(raw))
+	if text == "" || strings.HasPrefix(text, "#") {
+		return storeLine{}, false, nil
+	}
+	fields := strings.Fields(text)
+	if strings.HasPrefix(fields[0], "@") {
+		line.Marker, fields = fields[0], fields[1:]
+	}
+	if line.Marker != "" && line.Marker != "@revoked" {
+		return storeLine{}, false, nil
+	}
+	if len(fields) < 3 || !hostFieldMatches(fields[0], candidates) {
+		return storeLine{}, false, nil
+	}
+	line.Hosts, line.Key = fields[0], keyRecord{Type: fields[1], Blob: fields[2]}
+	if _, err := base64.StdEncoding.DecodeString(line.Key.Blob); err != nil {
+		return storeLine{}, false, errorcodes.Errorf("host_key_trust_store_entry_invalid", "matching known_hosts entry contains invalid key data: %w", err)
+	}
+	return line, true, nil
 }
 
 // revokedError is host_key_revoked for host when any of the presented keys
@@ -396,7 +450,9 @@ func fingerprint(key keyRecord) string {
 // Enroll safely appends presented keys to the store (p.KnownHostsFile)
 // under the device's identity if it remains new to the transport, by the
 // stored keys' rule (known). It rereads the file while holding an
-// exclusive advisory lock, refuses a key the store marks @revoked for the
+// exclusive advisory lock on the file still at the path (openLocked), so
+// that a store Apply renamed into place meanwhile gets the key, not the
+// file it replaced. It refuses a key the store marks @revoked for the
 // device (host_key_revoked), never replaces or rewrites other lines, and
 // ends a last line that lacks its newline before appending. wrote is false
 // when another process enrolled the same key meanwhile: this call stored
@@ -406,14 +462,20 @@ func Enroll(p Policy, host string, port int, presented []keyRecord) (wrote bool,
 	if len(presented) == 0 {
 		return false, &Error{Code: "host_key_enrollment_empty", Host: host, Path: file}
 	}
-	f, err := os.OpenFile(file, os.O_CREATE|os.O_RDWR|os.O_APPEND, 0o600)
+	// The lines first: a name a store line would misread writes nothing.
+	var lines strings.Builder
+	for _, key := range presented {
+		text, err := keyLine(Identity(host, port), key, "karvi-auto-enrolled")
+		if err != nil {
+			return false, err
+		}
+		lines.WriteString(text)
+	}
+	f, err := openLocked(file, host, os.O_CREATE|os.O_RDWR|os.O_APPEND)
 	if err != nil {
-		return false, &Error{Code: "host_key_enrollment_open_failed", Host: host, Path: file, Err: err}
+		return false, err
 	}
 	defer f.Close()
-	if err := syscall.Flock(int(f.Fd()), syscall.LOCK_EX); err != nil {
-		return false, &Error{Code: "host_key_enrollment_lock_failed", Host: host, Path: file, Err: err}
-	}
 	defer syscall.Flock(int(f.Fd()), syscall.LOCK_UN)
 
 	keys, revoked, err := storeKeys(file, []string{Identity(host, port)})
@@ -441,21 +503,75 @@ func Enroll(p Policy, host string, port int, presented []keyRecord) (wrote bool,
 	if err != nil {
 		return false, &Error{Code: "host_key_enrollment_read_failed", Host: host, Path: file, Err: err}
 	}
-	hostField := Identity(host, port)
-	var b strings.Builder
+	text := lines.String()
 	if !ended {
-		b.WriteByte('\n')
+		text = "\n" + text
 	}
-	for _, key := range presented {
-		fmt.Fprintf(&b, "%s %s %s karvi-auto-enrolled\n", hostField, key.Type, key.Blob)
-	}
-	if _, err := f.WriteString(b.String()); err != nil {
+	if _, err := f.WriteString(text); err != nil {
 		return false, &Error{Code: "host_key_enrollment_write_failed", Host: host, Path: file, Err: err}
 	}
 	if err := f.Sync(); err != nil {
 		return false, &Error{Code: "host_key_enrollment_sync_failed", Host: host, Path: file, Err: err}
 	}
 	return true, nil
+}
+
+// keyLine is the store line for key under identity, with comment. An
+// identity a host field would misread (CheckIdentity) writes no line.
+func keyLine(identity string, key keyRecord, comment string) (string, error) {
+	if err := CheckIdentity(identity); err != nil {
+		return "", err
+	}
+	return identity + " " + key.Type + " " + key.Blob + " " + comment + "\n", nil
+}
+
+// CheckIdentity is host_key_identity_invalid for an identity that a
+// known_hosts host field would read as more than one name, a pattern, a
+// negation, a marker, a comment or a hashed name: one that holds a space
+// of any kind, a comma, *, ? or !, or begins with @, # or |. Its name (the
+// identity, or the part between [ and ]:PORT) must not be empty or hold
+// [, ] or \, which karvi's own matcher reads as a pattern (path.Match).
+// The [name]:port form Identity makes stays valid.
+func CheckIdentity(identity string) error {
+	name := identity
+	if rest, ok := strings.CutPrefix(identity, "["); ok {
+		if i := strings.LastIndex(rest, "]:"); i >= 0 {
+			name = rest[:i]
+		}
+	}
+	if name == "" || strings.ContainsAny(name, `[]\`) || strings.ContainsAny(identity, ",*?!") || strings.ContainsFunc(identity, unicode.IsSpace) || strings.ContainsAny(identity[:1], "@#|") {
+		return &Error{Code: "host_key_identity_invalid", Err: fmt.Errorf("device name %q would be misread in known_hosts", identity)}
+	}
+	return nil
+}
+
+// openLocked opens the store with flag and takes its exclusive lock. Then it
+// checks that the open file is still the one at the path (device and
+// inode): while this process waited on the lock, Apply may have renamed a
+// new store over the file it opened. If so, it opens the path again.
+// Closing the file releases the lock.
+func openLocked(file, host string, flag int) (*os.File, error) {
+	for {
+		f, err := os.OpenFile(file, flag, 0o600)
+		if err != nil {
+			return nil, &Error{Code: "host_key_enrollment_open_failed", Host: host, Path: file, Err: err}
+		}
+		if err := syscall.Flock(int(f.Fd()), syscall.LOCK_EX); err != nil {
+			f.Close()
+			return nil, &Error{Code: "host_key_enrollment_lock_failed", Host: host, Path: file, Err: err}
+		}
+		opened, err := f.Stat()
+		if err == nil {
+			var current os.FileInfo
+			if current, err = os.Stat(file); err == nil && os.SameFile(opened, current) {
+				return f, nil
+			}
+		}
+		f.Close()
+		if err != nil && !errors.Is(err, os.ErrNotExist) {
+			return nil, &Error{Code: "host_key_enrollment_open_failed", Host: host, Path: file, Err: err}
+		}
+	}
 }
 
 // endsInNewline says whether f is empty or its last byte is a newline, so

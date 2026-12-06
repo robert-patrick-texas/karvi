@@ -1,0 +1,28 @@
+router1  192.0.2.10:22  OpenSSH_10.2p1
+kex
+  device   mlkem768x25519-sha256
+  native   mlkem768x25519-sha256
+  system   mlkem768x25519-sha256
+host key
+  device   rsa-sha2-512 rsa-sha2-256 ecdsa-sha2-nistp256 ssh-ed25519
+  native   ssh-ed25519
+  system   ssh-ed25519
+cipher
+  device   aes256-gcm@openssh.com
+  native   aes256-gcm@openssh.com
+  system   aes256-gcm@openssh.com
+mac
+  device   hmac-sha2-512-etm@openssh.com
+  native   implicit (GCM)
+  system   implicit (GCM)
+host keys
+  ssh-ed25519          SHA256:feXn+DGd+aQgxfTsxHqBRPNRu5BlPV5nu7ja0NLUXBM  ok
+  ecdsa-sha2-nistp256  SHA256:TXXMEfDzzaU9Qf5KK3klUa3qGQhuvRxxa/Rz5l6P5ZI  ok
+login
+  user     jsmith
+  methods  publickey
+  keys     ssh-ed25519 ecdsa-sha2-nistp256 ecdsa-sha2-nistp384
+           ecdsa-sha2-nistp521 sk-ssh-ed25519@openssh.com
+           sk-ecdsa-sha2-nistp256@openssh.com rsa-sha2-512 rsa-sha2-256
+store
+  no change

@@ -46,17 +46,25 @@ they were published in.
   transport's methods in karvi's order (`on`, `off`, `-`, `weak`), the
   prohibited names, and whether each transport takes each key of
   `ssh.identities`.
-- **`karvi ssh check DEVICE` shows one device's SSH, up to the login.** It
-  finds the device as `command` does. It shows the device's version and
+- **`karvi ssh check` shows each device's SSH, up to the login, and can
+  write its host keys.** It takes `run`'s target inputs, finds each device
+  as a run does, and reads `dispatch.parallel-workers` devices at a time in
+  its own process. One device shows its report: the device's version and
   lists, and what `native` and `system` would choose from each. It reads
   each host key the device offers, one key exchange per type, and compares
   it with the trust store: `ok`, `new`, `changed`, `revoked`, or `gone`.
   OpenSSH, run with no key, agent, or password, reads the login methods and
   `server-sig-algs`; the check names the user it asked as. `--keys` asks
-  whether the device takes each key of `ssh.identities`, and signs with
-  none. It writes nothing, the trust store included. When anything shows
-  red, it exits as a run would for the same failure: 110 or 109. The fake
-  device refuses a version line SSH does not allow.
+  whether one device takes each key of `ssh.identities`, and signs with
+  none. More than one device shows a line each and a count line.
+  `--enroll` adds the keys a device presents that the store lacks;
+  `--replace` replaces its stored keys with those it presents. Both read
+  every device first, then rewrite the store once, keep `known_hosts.old`,
+  print each key added and removed, and write each change to the audit log
+  (`ssh.enroll`, `ssh.replace`; the audit schema takes both). Without them
+  it writes nothing. When anything shows red, one device exits as a run
+  would for the same failure, 110 or 109; more exit 101. The fake device
+  refuses a version line SSH does not allow.
 
 ### Bugs fixed
 
@@ -69,6 +77,9 @@ they were published in.
 - **A dry run judges a stored key as the run does.** It could call a
   device ready that the run then refused. To judge a stored key it may run
   `ssh -Q` and `ssh -G` on this host; it never reaches the device.
+- **`accept-new` refuses a device name a store line would misread.** A name
+  with a space, a comma or a pattern character wrote a line naming other
+  hosts; now the device fails with `host_key_identity_invalid`.
 
 ### Breaking changes
 

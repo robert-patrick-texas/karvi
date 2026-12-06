@@ -113,6 +113,21 @@ func ProhibitedAnyKind(name string) bool {
 	return slices.ContainsFunc(Kinds, func(k Kind) bool { return Prohibited(k, name) })
 }
 
+// ValidName says whether name is spelt as SSH spells an algorithm's or a key
+// type's name (RFC 4251 section 6): 1 to 64 bytes of printable US-ASCII,
+// with no comma and no space.
+func ValidName(name string) bool {
+	if name == "" || len(name) > 64 {
+		return false
+	}
+	for i := range len(name) {
+		if c := name[i]; c <= ' ' || c > '~' || c == ',' {
+			return false
+		}
+	}
+	return true
+}
+
 // Lists is one set of the four lists.
 type Lists map[Kind][]string
 

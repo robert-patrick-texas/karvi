@@ -1,13 +1,16 @@
 // Package sshkeytest makes private key files for tests: an Ed25519 key with
 // and without a passphrase, an RSA key, and the files no transport signs
 // with, a hardware-backed key's and a DSA key's, and keys x/crypto does not
-// read, an ML-DSA key and an OpenSSH key of any type. Only test binaries
-// import it.
+// read, an ML-DSA key and an OpenSSH key of any type. It also makes a
+// device's host key (HostKey). Only test binaries import it.
 package sshkeytest
 
 import (
+	"crypto"
 	"crypto/dsa"
+	"crypto/ecdsa"
 	"crypto/ed25519"
+	"crypto/elliptic"
 	"crypto/rand"
 	"crypto/rsa"
 	"crypto/sha256"
@@ -16,6 +19,7 @@ import (
 	"encoding/base64"
 	"encoding/pem"
 	"math/big"
+	"sync"
 	"testing"
 
 	"golang.org/x/crypto/ssh"
@@ -106,6 +110,47 @@ func Ed25519(t testing.TB, passphrase string) (file []byte, fingerprint string) 
 		t.Fatal(err)
 	}
 	return pem.EncodeToMemory(block), ssh.FingerprintSHA256(signer.PublicKey())
+}
+
+// Locked returns the file of an Ed25519 key under a passphrase, made once
+// for the test binary: its key derivation takes over a second under -race.
+func Locked(t testing.TB) []byte {
+	t.Helper()
+	lockedOnce.Do(func() { locked, _ = Ed25519(t, "sentinel-passphrase") })
+	return locked
+}
+
+var (
+	lockedOnce sync.Once
+	locked     []byte
+)
+
+// HostKey returns a new public key of kind: ed25519, p256, p384, or rsa
+// (2048 bits).
+func HostKey(t testing.TB, kind string) ssh.PublicKey {
+	t.Helper()
+	var private crypto.Signer
+	var err error
+	switch kind {
+	case "ed25519":
+		_, private, err = ed25519.GenerateKey(rand.Reader)
+	case "p256":
+		private, err = ecdsa.GenerateKey(elliptic.P256(), rand.Reader)
+	case "p384":
+		private, err = ecdsa.GenerateKey(elliptic.P384(), rand.Reader)
+	case "rsa":
+		private, err = rsa.GenerateKey(rand.Reader, 2048)
+	default:
+		t.Fatalf("no host key kind %q", kind)
+	}
+	if err != nil {
+		t.Fatal(err)
+	}
+	key, err := ssh.NewPublicKey(private.Public())
+	if err != nil {
+		t.Fatal(err)
+	}
+	return key
 }
 
 // RSA returns a new 2048-bit key's file, without a passphrase, and its

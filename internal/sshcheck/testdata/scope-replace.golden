@@ -1,0 +1,6 @@
+router1  ok
+router2  replaced  added ssh-ed25519; removed ecdsa-sha2-nistp256
+router3  replaced  added ssh-ed25519, ssh-rsa
+router4  no match  kex: device offers diffie-hellman-group1-sha1
+router5  failed    connect: timed out; store unchanged
+5 devices: 1 ok, 2 replaced, 1 no match, 1 failed

@@ -1,0 +1,9 @@
+[router1]:2222  enrolled    added ssh-rsa
+router2         revoked     ssh-rsa revoked; store unchanged
+router3         new         no stored keys; offers ssh-rsa; ssh-ed25519 not read; store unchanged
+router4         changed     ecdsa-sha2-nistp256 changed; store unchanged: use --replace
+router5         ok          ssh-rsa new; sk-ssh-ed25519@openssh.com not read
+router6         failed      host_key_trust_store_permission: file mode is 0644; store unchanged
+router7         prohibited  ssh-ed25519 new; ssh-dss not read
+router8         no match    cipher: device offers 3des-cbc
+8 devices: 1 ok, 1 enrolled, 1 changed, 1 new, 1 revoked, 1 prohibited, 1 no match, 1 failed

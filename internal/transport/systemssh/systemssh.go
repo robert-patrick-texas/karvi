@@ -102,6 +102,13 @@ func (f Factory) Open(ctx context.Context, req platform.OpenRequest) (platform.D
 		}
 	}
 	f.hostKeyIdentity = hostkey.Identity(host, int(req.Port))
+	// Under accept-new OpenSSH writes the store line itself, under
+	// HostKeyAlias: a name the line would misread is refused first.
+	if policy.Mode == hostkey.AcceptNew {
+		if err := hostkey.CheckIdentity(f.hostKeyIdentity); err != nil {
+			return nil, err
+		}
+	}
 	binary := f.Binary
 	if binary == "" {
 		var err error

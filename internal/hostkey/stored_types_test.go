@@ -266,11 +266,6 @@ func TestEnrollHoldsTheLock(t *testing.T) {
 	if err := syscall.Flock(int(holder.Fd()), syscall.LOCK_EX); err != nil {
 		t.Fatal(err)
 	}
-	info, err := holder.Stat()
-	if err != nil {
-		t.Fatal(err)
-	}
-	inode := info.Sys().(*syscall.Stat_t).Ino
 	type result struct {
 		wrote bool
 		err   error
@@ -280,18 +275,7 @@ func TestEnrollHoldsTheLock(t *testing.T) {
 		wrote, err := Enroll(Policy{KnownHostsFile: file}, "router1", 22, []keyRecord{{Type: "ssh-ed25519", Blob: fakeKey(2)}})
 		done <- result{wrote, err}
 	}()
-	deadline := time.Now().Add(10 * time.Second)
-	for !blockedOn(t, inode) {
-		select {
-		case r := <-done:
-			t.Fatalf("Enroll ended while the lock was held: %+v", r)
-		default:
-		}
-		if time.Now().After(deadline) {
-			t.Fatal("Enroll never waited on the lock")
-		}
-		time.Sleep(5 * time.Millisecond)
-	}
+	waitBlocked(t, inodeOf(t, file), func() bool { return len(done) > 0 })
 	if after, _ := os.ReadFile(file); len(after) != 0 {
 		t.Fatalf("written under another's lock: %q", after)
 	}
@@ -303,6 +287,22 @@ func TestEnrollHoldsTheLock(t *testing.T) {
 	}
 	if after, _ := os.ReadFile(file); string(after) != "router1 ssh-ed25519 "+fakeKey(2)+" karvi-auto-enrolled\n" {
 		t.Fatalf("store %q", after)
+	}
+}
+
+// waitBlocked waits until a flock waiter is blocked on the file of inode;
+// ended says the waiter returned early.
+func waitBlocked(t *testing.T, inode uint64, ended func() bool) {
+	t.Helper()
+	deadline := time.Now().Add(10 * time.Second)
+	for !blockedOn(t, inode) {
+		if ended() {
+			t.Fatal("ended while the lock was held")
+		}
+		if time.Now().After(deadline) {
+			t.Fatal("never waited on the lock")
+		}
+		time.Sleep(5 * time.Millisecond)
 	}
 }
 

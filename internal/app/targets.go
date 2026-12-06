@@ -50,6 +50,31 @@ func AssembleTargets(ctx context.Context, common CommonOptions, inputs []records
 	return assembleTargets(ctx, common, inputs, excludes, stderr)
 }
 
+// runTargetSet assembles a run's target set as its draft does: --platform
+// checked before the inventory is read, as in command; the set less its
+// excludes; the platform override; --management-address; and
+// --address-authority, whose overrides it returns for the planner. A
+// failure returns its code.
+func runTargetSet(ctx context.Context, common CommonOptions, inputs []records.TargetInput, excludes []string, platform, address string, authorities []string, stderr io.Writer) (TargetSet, map[string]string, string, error) {
+	platformName, err := CheckPlatformOption(common.Config, platform)
+	if err != nil {
+		return TargetSet{}, nil, "platform_option_unknown", err
+	}
+	set, err := assembleTargets(ctx, common, inputs, excludes, stderr)
+	if err != nil {
+		return TargetSet{}, nil, "inventory_load_failed", err
+	}
+	overridePlatform(&set, platformName)
+	if err := applyManagementAddress(&set, address); err != nil {
+		return TargetSet{}, nil, "management_address_invalid", err
+	}
+	overrides, err := applyAuthorityOverrides(&set, authorities)
+	if err != nil {
+		return TargetSet{}, nil, "address_authority_target_unknown", err
+	}
+	return set, overrides, "", nil
+}
+
 // assembleTargets loads the inventory, the --inventory files in place of
 // the configured sources when given, and assembles the target set.
 func assembleTargets(ctx context.Context, common CommonOptions, inputs []records.TargetInput, excludes []string, stderr io.Writer) (TargetSet, error) {

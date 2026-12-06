@@ -385,7 +385,7 @@ func dispatchSettings(cfg configload.Snapshot, set TargetSet, opts DraftOptions)
 		cpus = osutil.EffectiveCPU().EffectiveCPUs
 	}
 	mode := cfg.String("dispatch.default")
-	width := firstPositive(cfg.Int("dispatch.parallel-workers"), cpus, 1)
+	width := ParallelWorkers(cfg, cpus)
 	startWidth := firstPositive(cfg.Int("dispatch.wave-start-width"), minInt(64, maxInt(16, 4*cpus)))
 	maxWidth := firstPositive(cfg.Int("dispatch.wave-max-width"), minInt(256, maxInt(32, 8*cpus)))
 	if opts.ActivityType == "command" {

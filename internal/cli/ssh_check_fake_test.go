@@ -96,6 +96,14 @@ func TestSSHCheckAgainstTheFakeDevice(t *testing.T) {
 // device, and returns the exit and the report, logged.
 func checkFake(t *testing.T, dev *fakedevice.Server, stored string) (int, string) {
 	t.Helper()
+	code, out, _ := checkFakeStore(t, dev, stored)
+	return code, out
+}
+
+// checkFakeStore is checkFake with args after the device, and the store's
+// path.
+func checkFakeStore(t *testing.T, dev *fakedevice.Server, stored string, args ...string) (int, string, string) {
+	t.Helper()
 	openssh, err := exec.LookPath("ssh")
 	if err != nil {
 		t.Skip("no OpenSSH on PATH")
@@ -113,12 +121,12 @@ func checkFake(t *testing.T, dev *fakedevice.Server, stored string) (int, string
 	}
 	sets = append(sets, "--set", fmt.Sprintf("ssh.known-hosts-file=%q", store))
 	t.Setenv("NETUSER", "jsmith")
-	code, out, errText := runMain(append(sets, "ssh", "check", "--inventory="+inv, "router1")...)
-	t.Logf("karvi ssh check router1 (exit %d):\n%s", code, out)
+	code, out, errText := runMain(append(append(sets, "ssh", "check", "--inventory="+inv, "router1"), args...)...)
+	t.Logf("karvi ssh check router1 %s (exit %d):\n%s", strings.Join(args, " "), code, out)
 	if errText != "" {
 		t.Fatalf("stderr %q", errText)
 	}
-	return code, out
+	return code, out, store
 }
 
 // startFake starts a fake device of opts, stopped when the test ends.
@@ -154,7 +162,9 @@ func otherEd25519(t *testing.T) string {
 // store holds an ed25519 key for router1; the fake device serves only an
 // ECDSA key. Each transport's host-key row says host_key_changed in place
 // of none in common, the key rows keep their states (the ECDSA key new,
-// the stored ed25519 key gone), and the exit is a host-key failure's, 109.
+// the stored ed25519 key gone), the first line says changed (both
+// transports match by their lists), and the exit is a host-key failure's,
+// 109.
 func TestSSHCheckChangedHostKeyAgainstTheFakeDevice(t *testing.T) {
 	dev := startFake(t, fakedevice.Options{HostKeySeed: make([]byte, 32), ExtraHostKeys: []string{"ecdsa256"}, HostKeyAlgorithms: []string{"ecdsa-sha2-nistp256"}, ServerVersion: "SSH-2.0-Cisco-1.25"})
 	stored := otherEd25519(t)
@@ -163,6 +173,7 @@ func TestSSHCheckChangedHostKeyAgainstTheFakeDevice(t *testing.T) {
 		t.Fatalf("exit %d", code)
 	}
 	for _, want := range []string{
+		fmt.Sprintf("[router1]:%d  127.0.0.1:%d  Cisco-1.25  changed\n", dev.Port(), dev.Port()),
 		"\nhost key\n  device   ecdsa-sha2-nistp256\n  native   host_key_changed\n  system   host_key_changed\n",
 		"\n  ecdsa-sha2-nistp256  " + fingerprint(t, dev.HostKeys()[0]) + "  new\n",
 		"\n  ssh-ed25519          " + fingerprint(t, stored) + "  gone\n",
@@ -177,7 +188,8 @@ func TestSSHCheckChangedHostKeyAgainstTheFakeDevice(t *testing.T) {
 // another key of the stored type fails a run with host_key_changed. The
 // store holds an ed25519 key for router1; the fake device serves another.
 // Each transport chooses ssh-ed25519, so its host-key row says
-// host_key_changed, red; the key row says changed; the exit is 109.
+// host_key_changed, red; the key row and the first line say changed; the
+// exit is 109.
 func TestSSHCheckChangedKeyAgainstTheFakeDevice(t *testing.T) {
 	dev := startFake(t, fakedevice.Options{HostKeySeed: make([]byte, 32), ServerVersion: "SSH-2.0-Cisco-1.25"})
 	code, out := checkFake(t, dev, otherEd25519(t))
@@ -185,11 +197,43 @@ func TestSSHCheckChangedKeyAgainstTheFakeDevice(t *testing.T) {
 		t.Fatalf("exit %d", code)
 	}
 	for _, want := range []string{
+		fmt.Sprintf("[router1]:%d  127.0.0.1:%d  Cisco-1.25  changed\n", dev.Port(), dev.Port()),
 		"\nhost key\n  device   ssh-ed25519\n  native   host_key_changed\n  system   host_key_changed\n",
 		"\nhost keys\n  ssh-ed25519  " + fingerprint(t, dev.HostKeys()[0]) + "  changed\n",
 	} {
 		if !strings.Contains(out, want) {
 			t.Errorf("no %q in\n%s", want, out)
 		}
+	}
+}
+
+// TestSSHCheckReplaceAgainstTheFakeDevice: --replace reads the fake
+// device's two keys itself, removes the store's other ed25519 key for
+// router1, and adds both; the report, judged again, shows them ok and a
+// run's choices plain, the exit 0 where the check alone exits 109.
+func TestSSHCheckReplaceAgainstTheFakeDevice(t *testing.T) {
+	dev := startFake(t, fakedevice.Options{HostKeySeed: make([]byte, 32), ExtraHostKeys: []string{"ecdsa256"}, ServerVersion: "SSH-2.0-Cisco-1.25"})
+	stored := otherEd25519(t)
+	code, out, store := checkFakeStore(t, dev, stored, "--replace")
+	ed, ecdsa := dev.HostKeys()[0], dev.HostKeys()[1]
+	if code != 0 {
+		t.Fatalf("exit %d", code)
+	}
+	for _, want := range []string{
+		"\nhost keys\n  ssh-ed25519          " + fingerprint(t, ed) + "  ok\n  ecdsa-sha2-nistp256  " + fingerprint(t, ecdsa) + "  ok\n",
+		"\nhost key\n  device   ",
+		"\n  native   ssh-ed25519\n",
+		"\nstore\n  added    ssh-ed25519          " + fingerprint(t, ed) + "\n  added    ecdsa-sha2-nistp256  " + fingerprint(t, ecdsa) + "\n  removed  ssh-ed25519          " + fingerprint(t, stored) + "\n",
+	} {
+		if !strings.Contains(out, want) {
+			t.Errorf("no %q in\n%s", want, out)
+		}
+	}
+	data, err := os.ReadFile(store)
+	if err != nil || strings.Contains(string(data), strings.Fields(stored)[1]) || strings.Count(string(data), "karvi-ssh-check\n") != 2 {
+		t.Fatalf("store %q %v", data, err)
+	}
+	if n := dev.Sessions(); n != 0 {
+		t.Errorf("%d sessions opened", n)
 	}
 }

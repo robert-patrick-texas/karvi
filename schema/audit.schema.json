@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://robert-patrick-texas.github.io/karvi/schema/audit.json",
   "title": "karvi audit record schema",
-  "description": "One audit event, as journald's KARVI_AUDIT_JSON and a line of audit.file hold it. event_name is <kind>.<event>; a job's events carry job_id, a login's login_id; a start and a cancel carry no outcome.",
+  "description": "One audit event, as journald's KARVI_AUDIT_JSON and a line of audit.file hold it. event_name is <kind>.<event>; a job's events carry job_id, a login's login_id, ssh check's neither; a start and a cancel carry no outcome.",
   "type": "object",
   "additionalProperties": false,
   "required": ["schema_version", "event_id", "event_name", "timestamp",
@@ -12,7 +12,7 @@
     "schema_version": {"const": 4},
     "event_id": {"type": "string"},
     "event_name": {"type": "string",
-      "pattern": "^((cmd|run|crun)\\.(start|command|cancel|end)|crun\\.after|login\\.(start|end))$"},
+      "pattern": "^((cmd|run|crun)\\.(start|command|cancel|end)|crun\\.after|login\\.(start|end)|ssh\\.(enroll|replace))$"},
     "timestamp": {"type": "string", "format": "date-time"},
     "outcome": {"type": "string"},
     "severity": {"enum": ["info", "warning", "error", "critical"]},
@@ -66,7 +66,7 @@
       "additionalProperties": false,
       "required": ["mode"],
       "properties": {
-        "mode": {"enum": ["cmd", "run", "crun", "login"]},
+        "mode": {"enum": ["cmd", "run", "crun", "login", "ssh"]},
         "operation": {"type": "string"},
         "command_count": {"type": "integer"},
         "command_index": {"type": "integer"},
@@ -104,7 +104,23 @@
       "additionalProperties": false,
       "properties": {"client": {"const": "karvi"}}
     },
-    "details": {"type": "object", "additionalProperties": {}}
+    "details": {"type": "object", "additionalProperties": {},
+      "description": "The event's own facts. ssh.enroll and ssh.replace: known_hosts, the store's path, and the host keys added and removed.",
+      "properties": {
+        "known_hosts": {"type": "string"},
+        "added": {"$ref": "#/$defs/host_keys"},
+        "removed": {"$ref": "#/$defs/host_keys"}
+      }}
   },
-  "oneOf": [{"required": ["job_id"]}, {"required": ["login_id"]}]
+  "oneOf": [{"required": ["job_id"]}, {"required": ["login_id"]},
+    {"properties": {"event_name": {"pattern": "^ssh\\."}}, "required": ["event_name"],
+     "not": {"anyOf": [{"required": ["job_id"]}, {"required": ["login_id"]}]}}],
+  "$defs": {
+    "host_keys": {"type": "array", "items": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["type", "fingerprint"],
+      "properties": {"type": {"type": "string"}, "fingerprint": {"type": "string"}}
+    }}
+  }
 }

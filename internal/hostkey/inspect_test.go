@@ -1,8 +1,10 @@
 package hostkey
 
 import (
+	"bufio"
 	"context"
 	"encoding/base64"
+	"errors"
 	"os"
 	"path/filepath"
 	"strings"
@@ -250,4 +252,81 @@ func TestNotComparedCauses(t *testing.T) {
 			t.Errorf("%q: %v, cause %q, want %q", tc.script, err, notComparedCause(err), tc.cause)
 		}
 	}
+}
+
+// TestStoreKeysKeepsTheKeysBeforeALongLine: a line over 4 MiB ends the
+// read with an error, and the keys read before it come back with the
+// error. TypesNotOffered reads past the error and names them.
+func TestStoreKeysKeepsTheKeysBeforeALongLine(t *testing.T) {
+	ed, revokedKey := fakeKey(1), fakeKey(2)
+	file := store(t, "router1 ssh-ed25519 "+ed+"\n@revoked router1 ssh-rsa "+revokedKey+"\n# "+strings.Repeat("x", 4<<20)+"\nrouter1 ssh-rsa "+fakeKey(3)+"\n")
+	enrolled, revoked, err := storeKeys(file, []string{"router1"})
+	if !errors.Is(err, bufio.ErrTooLong) || len(enrolled) != 1 || enrolled[0].Blob != ed || len(revoked) != 1 || revoked[0].Blob != revokedKey {
+		t.Fatalf("enrolled=%v revoked=%v err=%v", enrolled, revoked, err)
+	}
+	if err := TypesNotOffered(Policy{KnownHostsFile: file}, "router1", []string{"ssh-rsa"}); !strings.Contains(err.Error(), "enrolled=ssh-ed25519 "+fingerprintOf(t, ed)+";") {
+		t.Fatalf("%v", err)
+	}
+	// A matching line whose key is not base64 gives the error alone.
+	file = store(t, "router1 ssh-ed25519 "+ed+"\nrouter1 ssh-rsa not-base64\n")
+	if enrolled, revoked, err := storeKeys(file, []string{"router1"}); errorcodes.Of(err) != "host_key_trust_store_entry_invalid" || enrolled != nil || revoked != nil {
+		t.Fatalf("enrolled=%v revoked=%v err=%v", enrolled, revoked, err)
+	}
+}
+
+// TestEnrollRefusesAMisreadName: a device name a known_hosts host field
+// would read as more than one name, or as a pattern, a marker, a comment
+// or a hashed name, or that karvi's own matcher reads as a pattern ([, ]
+// or \ in the name), is host_key_identity_invalid, and nothing is
+// written. The [name]:port form stays valid, whatever the name begins
+// with.
+func TestEnrollRefusesAMisreadName(t *testing.T) {
+	key := []keyRecord{{Type: "ssh-ed25519", Blob: fakeKey(1)}}
+	for _, c := range misreadDevices() {
+		file := store(t, "# store\n")
+		if wrote, err := Enroll(Policy{KnownHostsFile: file}, c.name, c.port, key); wrote || codeOf(err) != "host_key_identity_invalid" {
+			t.Fatalf("%q port %d: wrote=%t %v", c.name, c.port, wrote, err)
+		}
+		if after, _ := os.ReadFile(file); string(after) != "# store\n" {
+			t.Fatalf("%q port %d: store %q", c.name, c.port, after)
+		}
+	}
+	for identity, valid := range map[string]bool{"[router1]:2222": true, "[rtr[1]]:2222": false, "[rtr\\1]:2222": false, "[rtr]1]:2222": false, "[]:2222": false} {
+		if err := CheckIdentity(identity); (err == nil) != valid {
+			t.Fatalf("%q: %v", identity, err)
+		}
+	}
+	file := store(t, "")
+	for _, name := range []string{"#router1", "@router1", "|router1", "router1"} {
+		if wrote, err := Enroll(Policy{KnownHostsFile: file}, name, 2222, key); !wrote || err != nil {
+			t.Fatalf("%q port 2222: wrote=%t %v", name, wrote, err)
+		}
+	}
+	if after, _ := os.ReadFile(file); string(after) != "[#router1]:2222 ssh-ed25519 "+fakeKey(1)+" karvi-auto-enrolled\n[@router1]:2222 ssh-ed25519 "+fakeKey(1)+" karvi-auto-enrolled\n[|router1]:2222 ssh-ed25519 "+fakeKey(1)+" karvi-auto-enrolled\n[router1]:2222 ssh-ed25519 "+fakeKey(1)+" karvi-auto-enrolled\n" {
+		t.Fatalf("store %q", after)
+	}
+}
+
+// misreadNames are device names a known_hosts host field misreads on port
+// 22.
+var misreadNames = []string{"", "router1 x", "router1\tx", "router1\nx", "router1\u00a0x", "router1,router2", "router*", "router?", "!router1", "rout!er1", "@revoked", "#router1", "|1|abc", "rtr[1]", "rtr\\1", "rtr]1", "rtr[1"}
+
+// misreadDevice is a device name and port whose identity a known_hosts
+// host field misreads.
+type misreadDevice struct {
+	name string
+	port int
+}
+
+// misreadDevices are misreadNames on port 22, and the names misread on
+// port 2222 too, inside [name]:2222.
+func misreadDevices() []misreadDevice {
+	var out []misreadDevice
+	for _, name := range misreadNames {
+		out = append(out, misreadDevice{name, 22})
+	}
+	for _, name := range []string{"", "rtr[1]", "rtr\\1", "rtr]1", "rtr]:1", "router1,*"} {
+		out = append(out, misreadDevice{name, 2222})
+	}
+	return out
 }
