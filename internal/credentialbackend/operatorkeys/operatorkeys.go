@@ -2,10 +2,12 @@
 // planning: a file that does not exist is passed over; one that exists is
 // used when it is the operator's own regular file without group or other
 // access (0600 or 0400), a symbolic link only under the credential file
-// rule, parsed without a passphrase, and of a type both transports sign
-// with. Every other is skipped with its reason, never its contents. The
-// credential built from the keys is the operator's login name and the keys'
-// paths, backend builtin-operator-keys.
+// rule, at most 64 KiB, and neither a DSA key nor a key that needs a person
+// (a passphrase, a hardware device). Every other is skipped with its
+// reason, never its contents. The key's type is not judged: each transport
+// takes or passes over a key at the run. The credential built from the
+// keys is the operator's login name and the keys' paths, backend
+// builtin-operator-keys.
 package operatorkeys
 
 import (
@@ -87,7 +89,7 @@ func judgeOne(rules credfile.Rules, path string) (credentials.KeyRef, string, bo
 	}
 	defer clear(data)
 	if len(data) > maxKeyBytes {
-		return credentials.KeyRef{}, sshkey.ReasonUnreadable, false
+		return credentials.KeyRef{}, fmt.Sprintf("over %d KiB", maxKeyBytes>>10), false
 	}
 	fingerprint, reason := sshkey.Inspect(data)
 	if reason != "" {

@@ -115,8 +115,19 @@ func TestPackageValidatesProjectsAndDigestIgnoresSecrets(t *testing.T) {
 func TestEncodeDecodeRoundTripAndWipe(t *testing.T) {
 	seed := canarytest.Seed(t)
 	p := fixturePackage(seed.Raw)
-	// A key credential's keys cross by path and fingerprint.
-	p.Grants[1].Keys = []credentials.KeyRef{{Path: "/home/neteng/.ssh/id_ed25519", Fingerprint: "SHA256:gqWb9XUFl9LR7ILFQuaLvkS1Esy9lHfYs8O1LZE8eDY"}}
+	// A key credential's keys cross by path and fingerprint; a key whose
+	// file shows none (one x/crypto does not read) crosses with it empty,
+	// as the schema allows.
+	p.Grants[1].Keys = []credentials.KeyRef{{Path: "/home/neteng/.ssh/id_ed25519", Fingerprint: "SHA256:gqWb9XUFl9LR7ILFQuaLvkS1Esy9lHfYs8O1LZE8eDY"}, {Path: "/home/neteng/.ssh/id_mldsa"}}
+	for _, k := range p.Grants[1].Keys {
+		canarytest.SchemaParityAt(t, envelopeSchema, "#/$defs/key_ref", k)
+		canarytest.PatternAt(t, envelopeSchema, "#/$defs/key_ref/properties/fingerprint", k.Fingerprint)
+	}
+	rec := &recorder{TB: t}
+	canarytest.PatternAt(rec, envelopeSchema, "#/$defs/key_ref/properties/fingerprint", "SHA256:short")
+	if rec.errors == 0 {
+		t.Error("the fingerprint pattern accepted SHA256:short")
+	}
 	encoded, intermediate, err := encode(p)
 	if err != nil {
 		t.Fatal(err)

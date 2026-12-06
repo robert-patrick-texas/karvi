@@ -15,6 +15,7 @@ import (
 
 	"github.com/robert-patrick-texas/karvi/internal/adapters/sshkey/sshkeytest"
 	"github.com/robert-patrick-texas/karvi/internal/configload"
+	"github.com/robert-patrick-texas/karvi/internal/errorcodes"
 	"github.com/robert-patrick-texas/karvi/internal/fakedevice"
 	"github.com/robert-patrick-texas/karvi/internal/testsocket"
 	"github.com/robert-patrick-texas/karvi/platform"
@@ -426,5 +427,89 @@ func TestMasterDiagnosticsStartAtAuthentication(t *testing.T) {
 	}
 	if code, _, _, _ := classify(diagnostics.String(), nil); code != "session_keepalive_timeout" {
 		t.Fatalf("code %s", code)
+	}
+}
+
+// TestKeysOpenSSHPassesOver: every key planning kept is an IdentityFile in
+// its order, the keys x/crypto does not read among them; OpenSSH passes over
+// a key it cannot load and logs in by the next, on the exec channel and the
+// shell alike. With no key it loads, the device refuses the login
+// (authentication_failed).
+func TestKeysOpenSSHPassesOver(t *testing.T) {
+	ssh, err := exec.LookPath("ssh")
+	if err != nil {
+		t.Skip("no OpenSSH client")
+	}
+	held, heldFP := sshkeytest.Ed25519(t, "")
+	lab, _ := sshkeytest.OpenSSH(t, "lab-key@example.com", false)
+	dir := testsocket.Dir(t)
+	write := func(name string, data []byte) string {
+		t.Helper()
+		path := filepath.Join(dir, name)
+		if err := os.WriteFile(path, data, 0o600); err != nil {
+			t.Fatal(err)
+		}
+		return path
+	}
+	heldPath, mldsaPath, labPath := write("held", held), write("mldsa", sshkeytest.MLDSA(t)), write("lab", lab)
+	for _, tc := range []struct {
+		platform, channel string
+		opts              fakedevice.Options
+	}{
+		{"linux", platform.ChannelExec, fakedevice.Options{Persona: fakedevice.PersonaLinux}},
+		{"cisco_ios", platform.ChannelShell, fakedevice.Options{StartPrivileged: true}},
+	} {
+		t.Run(tc.channel, func(t *testing.T) {
+			tc.opts.AuthorizedKeys = sshkeytest.Authorized(t, held)
+			srv, err := fakedevice.Start(tc.opts)
+			if err != nil {
+				t.Fatal(err)
+			}
+			t.Cleanup(srv.Close)
+			control := filepath.Join(dir, "c-"+tc.channel)
+			if err := os.Mkdir(control, 0o700); err != nil {
+				t.Fatal(err)
+			}
+			home := t.TempDir()
+			cfg, err := configload.Load(configload.Options{HomeDir: home, SkipAuto: true, Environment: []string{}, Sets: []string{"ssh.include-user-config=false", "audit.journald-required=false", "ssh.host-key-policy=accept-new", `ssh.known-hosts-file="` + filepath.Join(dir, "kh-"+tc.channel) + `"`}})
+			if err != nil {
+				t.Fatal(err)
+			}
+			def, _ := platform.Builtin(tc.platform)
+			factory := Factory{Binary: ssh, Config: cfg, Home: home, BaseDir: home, ScratchDir: dir, ControlRoot: control, AskpassPath: "/bin/true"}
+			open := func(keys ...string) *Driver {
+				t.Helper()
+				opened, err := factory.Open(context.Background(), platform.OpenRequest{
+					Address: "127.0.0.1", Port: uint16(srv.Port()), Username: "netops", Keys: keys,
+					Definition: def, Channel: tc.channel,
+					Metadata: map[string]string{"canonical_name": "fake"},
+				})
+				if err != nil {
+					t.Fatal(err)
+				}
+				return opened.(*Driver)
+			}
+			d := open(mldsaPath, labPath, heldPath)
+			rendered, err := os.ReadFile(d.configPath)
+			if err != nil {
+				t.Fatal(err)
+			}
+			want := fmt.Sprintf("  IdentityFile %q\n  IdentityFile %q\n  IdentityFile %q\n", mldsaPath, labPath, heldPath)
+			if !strings.Contains(string(rendered), want) {
+				t.Fatalf("the config lacks %q:\n%s", want, rendered)
+			}
+			if err := d.Prepare(context.Background()); err != nil {
+				t.Fatalf("prepare: %v", err)
+			}
+			d.Close()
+			if got := srv.KeyLogins(); len(got) != 1 || got[0] != heldFP {
+				t.Fatalf("key logins %v, want %s", got, heldFP)
+			}
+			none := open(mldsaPath, labPath)
+			defer none.Close()
+			if err := none.Prepare(context.Background()); errorcodes.Of(err) != "authentication_failed" {
+				t.Fatalf("no key loaded: %v", err)
+			}
+		})
 	}
 }

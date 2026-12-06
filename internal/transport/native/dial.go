@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"io/fs"
 	"net"
 	"os"
 	"slices"
@@ -37,9 +38,10 @@ type DialRequest struct {
 	// time; nil when the credential has none.
 	Password func(func([]byte) error) error
 	// Keys are the private key files offered first, in order, by path:
-	// each is read at authentication, and one that cannot be read or
-	// parsed then is passed over. With keys and no Password, no password
-	// method is offered.
+	// each is read before the dial, and one that cannot be read or parsed
+	// then is passed over, named in an authentication failure's message.
+	// With keys and no Password, no password method is offered: with none
+	// read, nothing is, and the device refuses (authentication_failed).
 	Keys   []string
 	Policy hostkey.Policy
 	// NoKeyboardInteractive and NoPassword leave that password method out
@@ -115,6 +117,9 @@ type connection struct {
 	ctx     context.Context
 	req     DialRequest
 	offered sshalgorithms.Lists
+	// passed names each key file passed over and why (signers), for an
+	// authentication failure's message.
+	passed []string
 
 	mu      sync.Mutex
 	raw     net.Conn
@@ -231,6 +236,8 @@ func (c *connection) open() error {
 		return err
 	}
 	c.offered = offered
+	var signers []ssh.Signer
+	signers, c.passed = c.signers()
 	c.debugf("native SSH connection dialing target=%q address=%s host_key_policy=%s %s etm_macs_dropped_for_aes128_cbc=%t", req.Host, target, req.Policy.Mode, offered.Describe(), etmDropped)
 	dialer := net.Dialer{Timeout: req.ConnectTimeout}
 	raw, err := dialer.DialContext(c.ctx, "tcp", target)
@@ -264,8 +271,8 @@ func (c *connection) open() error {
 	// password, or alone for a credential without keys (whose missing
 	// password the callbacks report), each where its setting leaves it on.
 	var auth []ssh.AuthMethod
-	if len(req.Keys) > 0 {
-		auth = append(auth, ssh.PublicKeysCallback(c.signers))
+	if len(signers) > 0 {
+		auth = append(auth, ssh.PublicKeys(signers...))
 	}
 	if req.Password != nil || len(req.Keys) == 0 {
 		if !req.NoKeyboardInteractive {
@@ -445,31 +452,49 @@ func (c *connection) keepalive(client *ssh.Client) {
 	}
 }
 
-// signers reads the credential's key files as they are at authentication,
-// compared with nothing: a file that can no longer be read or parsed (moved,
-// or given a passphrase since planning) is passed over with a debug line,
-// and the server's refusal of the rest is the authentication failure.
-func (c *connection) signers() ([]ssh.Signer, error) {
-	out := make([]ssh.Signer, 0, len(c.req.Keys))
+// signers reads the credential's key files as they are before the dial,
+// compared with nothing. A file x/crypto cannot read or parse (a type it
+// does not know, or moved or given a passphrase since planning) is passed
+// over with a debug line, x/crypto's error whole, and no warning: planning
+// keeps every key a transport may take. passed names each such file and
+// why, in few words.
+func (c *connection) signers() (out []ssh.Signer, passed []string) {
 	for _, path := range c.req.Keys {
 		data, err := os.ReadFile(path)
-		if err != nil {
-			c.debugf("native SSH connection key passed over path=%q: %v", path, err)
-			continue
+		var signer ssh.Signer
+		if err == nil {
+			signer, err = ssh.ParsePrivateKey(data)
+			clear(data)
 		}
-		signer, err := ssh.ParsePrivateKey(data)
-		clear(data)
 		var named ssh.MultiAlgorithmSigner
 		if err == nil {
 			named, err = algorithmSigner(signer)
 		}
 		if err != nil {
 			c.debugf("native SSH connection key passed over path=%q: %v", path, err)
+			passed = append(passed, path+" ("+passReason(err)+")")
 			continue
 		}
 		out = append(out, noteSigner{MultiAlgorithmSigner: named, c: c, path: path})
 	}
-	return out, nil
+	return out, passed
+}
+
+// passReason is why a key file is passed over, in planning's words where
+// they fit: absent, unreadable, protected by a passphrase, else
+// unsupported (a type or form x/crypto does not read).
+func passReason(err error) string {
+	var pathErr *fs.PathError
+	var locked *ssh.PassphraseMissingError
+	switch {
+	case errors.Is(err, fs.ErrNotExist):
+		return "absent"
+	case errors.As(err, &pathErr):
+		return "unreadable"
+	case errors.As(err, &locked):
+		return "protected by a passphrase"
+	}
+	return "unsupported"
 }
 
 // passwordMethod is the password method's callback: the password, noted,
@@ -682,7 +707,11 @@ func (c *connection) handshakeError(target string, port int, err error) error {
 	text := err.Error()
 	switch {
 	case strings.Contains(text, "unable to authenticate"):
-		return errorcodes.Errorf("authentication_failed", "SSH authentication failed for %s at %s: %v", c.req.Username, target, err)
+		passed := ""
+		if len(c.passed) > 0 {
+			passed = "; native passed over: " + strings.Join(c.passed, ", ")
+		}
+		return errorcodes.Errorf("authentication_failed", "SSH authentication failed for %s at %s: %v%s", c.req.Username, target, err, passed)
 	case errors.Is(err, os.ErrDeadlineExceeded):
 		return errorcodes.Errorf("native_session_open_failed", "SSH handshake with %s did not complete within %s", target, c.req.HandshakeTimeout)
 	}

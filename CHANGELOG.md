@@ -17,6 +17,17 @@ they were published in.
 
 ## Unreleased
 
+### Breaking changes
+
+- **Planning no longer judges the type of the operator's keys.** It still
+  skips a DSA key, a key under a passphrase, and a hardware-backed (`sk-`)
+  key in `ssh.identities`. It keeps every other file, one holding no key
+  too, for both transports. Each passes over a key it cannot read. When
+  either transport reads none of the keys, the device fails with
+  `authentication_failed`; over `native`, the message names each key passed
+  over and why. A key may now carry an empty fingerprint in the credential
+  package and the plan report.
+
 ### Other notes
 
 - **Work happens on `main`.** The `dev` branch is retired; a release tags a

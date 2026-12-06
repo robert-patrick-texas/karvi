@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"testing"
 	"time"
@@ -160,10 +161,11 @@ func TestProviderAlgorithmsAndAdmission(t *testing.T) {
 }
 
 // TestProviderOffersKeys: the credential's keys are offered first, in
-// order, read at authentication: a file that no longer parses is passed
+// order, read before the dial: a file that no longer parses is passed
 // over, a key the device does not hold is refused and the next tried; with
 // keys and no password no password method is offered, so a refused key is
-// authentication_failed; beside a password the password still logs in.
+// authentication_failed; beside a password the password still logs in. Of
+// two keys the device holds, the first offered logs in.
 func TestProviderOffersKeys(t *testing.T) {
 	dir := t.TempDir()
 	write := func(name string, data []byte) string {
@@ -175,7 +177,7 @@ func TestProviderOffersKeys(t *testing.T) {
 		return path
 	}
 	held, heldFP := sshkeytest.Ed25519(t, "")
-	other, _ := sshkeytest.Ed25519(t, "")
+	other, otherFP := sshkeytest.Ed25519(t, "")
 	locked, _ := sshkeytest.Ed25519(t, "lab passphrase")
 	heldPath, otherPath, lockedPath := write("held", held), write("other", other), write("locked", locked)
 	srv := startFake(t, fakedevice.Options{Enable: "en", AuthorizedKeys: sshkeytest.Authorized(t, held)})
@@ -201,8 +203,8 @@ func TestProviderOffersKeys(t *testing.T) {
 		t.Fatal(err)
 	}
 	defer refused.Close()
-	if err := refused.Prepare(context.Background()); errorcodes.Of(err) != "authentication_failed" {
-		t.Fatalf("a refused key and no password: %v", err)
+	if err := refused.Prepare(context.Background()); errorcodes.Of(err) != "authentication_failed" || strings.Contains(err.Error(), "passed over") {
+		t.Fatalf("a refused key and no password, none passed over: %v", err)
 	}
 	both := request(srv, "cisco_ios", "en")
 	both.Keys = []string{otherPath}
@@ -214,6 +216,110 @@ func TestProviderOffersKeys(t *testing.T) {
 		t.Fatalf("after the refused key: method %q", m)
 	}
 	bd.Close()
+	two := startFake(t, fakedevice.Options{Enable: "en", AuthorizedKeys: append(sshkeytest.Authorized(t, held), sshkeytest.Authorized(t, other)...)})
+	for _, keys := range [][]string{{otherPath, heldPath}, {heldPath, otherPath}} {
+		req := request(two, "cisco_ios", "en")
+		req.Password, req.Keys = nil, keys
+		prepared(t, f, req).Close()
+	}
+	if got := two.KeyLogins(); !slices.Equal(got, []string{otherFP, heldFP}) {
+		t.Fatalf("two held keys: logins %v, want %s then %s", got, otherFP, heldFP)
+	}
+}
+
+// TestProviderPassesOverKeysItCannotRead: a key x/crypto does not read,
+// which planning keeps, is passed over with a debug line, and the next key
+// logs in; beside a password the password logs in. With no key read and no
+// password the device is still dialled, on the shell and the exec channel
+// alike, and refuses: authentication_failed, the message naming each key
+// passed over and why.
+func TestProviderPassesOverKeysItCannotRead(t *testing.T) {
+	dir := t.TempDir()
+	write := func(name string, data []byte) string {
+		t.Helper()
+		path := filepath.Join(dir, name)
+		if err := os.WriteFile(path, data, 0o600); err != nil {
+			t.Fatal(err)
+		}
+		return path
+	}
+	held, heldFP := sshkeytest.Ed25519(t, "")
+	other, _ := sshkeytest.Ed25519(t, "")
+	locked, _ := sshkeytest.Ed25519(t, "lab passphrase")
+	lab, _ := sshkeytest.OpenSSH(t, "lab-key@example.com", false)
+	heldPath, mldsaPath, labPath := write("held", held), write("mldsa", sshkeytest.MLDSA(t)), write("lab", lab)
+	otherPath, lockedPath, gonePath := write("other", other), write("locked", locked), filepath.Join(dir, "gone")
+	srv := startFake(t, fakedevice.Options{Enable: "en", AuthorizedKeys: sshkeytest.Authorized(t, held)})
+	f, _ := factory(t, "accept-new")
+	var lines []string
+	f.Debug = func(line string) { lines = append(lines, line) }
+	keyOnly := func(keys ...string) platform.OpenRequest {
+		req := request(srv, "cisco_ios", "en")
+		req.Password, req.Keys = nil, keys
+		return req
+	}
+	d := prepared(t, f, keyOnly(mldsaPath, labPath, heldPath))
+	d.Close()
+	if got := srv.KeyLogins(); len(got) != 1 || got[0] != heldFP {
+		t.Fatalf("key logins %v, want %s", got, heldFP)
+	}
+	var passed []string
+	for _, line := range lines {
+		if strings.Contains(line, "key passed over") {
+			passed = append(passed, line)
+		}
+	}
+	if len(passed) != 2 || !strings.Contains(passed[0], fmt.Sprintf("path=%q", mldsaPath)) || !strings.Contains(passed[1], fmt.Sprintf("path=%q", labPath)) {
+		t.Fatalf("passed-over lines %q", passed)
+	}
+
+	withPassword := request(srv, "cisco_ios", "en")
+	withPassword.Keys = []string{mldsaPath}
+	pd := prepared(t, f, withPassword)
+	if m := pd.(platform.AuthReporter).AuthMethod(); m != "keyboard-interactive" {
+		t.Fatalf("a key not read beside a password: method %q", m)
+	}
+	pd.Close()
+
+	exec := request(srv, "linux", "")
+	exec.Channel, exec.Password, exec.Keys = platform.ChannelExec, nil, []string{mldsaPath}
+	cases := []struct {
+		name string
+		req  platform.OpenRequest
+		want string
+	}{
+		{"no key read", keyOnly(mldsaPath, labPath), "; native passed over: " + mldsaPath + " (unsupported), " + labPath + " (unsupported)"},
+		{"no key read, exec", exec, "; native passed over: " + mldsaPath + " (unsupported)"},
+		{"the rest refused", keyOnly(gonePath, dir, lockedPath, otherPath), "; native passed over: " + gonePath + " (absent), " + dir + " (unreadable), " + lockedPath + " (protected by a passphrase)"},
+	}
+	connections := srv.Connections()
+	for _, c := range cases {
+		d, err := f.Open(context.Background(), c.req)
+		if err != nil {
+			t.Fatal(err)
+		}
+		err = d.Prepare(context.Background())
+		d.Close()
+		if errorcodes.Of(err) != "authentication_failed" || !strings.HasSuffix(err.Error(), c.want) {
+			t.Fatalf("%s: %v", c.name, err)
+		}
+		t.Logf("%s: %v", c.name, err)
+	}
+	if got, want := srv.Connections(), connections+len(cases); got != want {
+		t.Fatalf("connections %d after the failures, want %d: each dialled", got, want)
+	}
+	// With no key read, the host key is still judged before the device
+	// refuses: secure with an empty store stops at the host key.
+	secure, _ := factory(t, "secure")
+	sd, err := secure.Open(context.Background(), keyOnly(mldsaPath))
+	if err != nil {
+		t.Fatal(err)
+	}
+	err = sd.Prepare(context.Background())
+	sd.Close()
+	if errorcodes.Of(err) != "host_key_not_enrolled" {
+		t.Fatalf("no key read, secure, an empty store: %v", err)
+	}
 }
 
 // TestProviderRSAKeySignsWithSHA2: an RSA key signs with the strongest

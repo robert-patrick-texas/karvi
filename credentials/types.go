@@ -74,7 +74,9 @@ type Material interface {
 
 // KeyRef names a private key by its file, never its bytes: the path the
 // connecting process reads and the SHA-256 fingerprint of its public key
-// as seen at planning (SHA256:..., OpenSSH's spelling).
+// as seen at planning (SHA256:..., OpenSSH's spelling), empty when the file
+// does not show it (a key x/crypto does not read, outside OpenSSH's
+// format).
 type KeyRef struct {
 	Path        string `json:"path"`
 	Fingerprint string `json:"fingerprint"`

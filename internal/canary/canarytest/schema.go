@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"regexp"
 	"strings"
 	"testing"
 )
@@ -181,4 +182,36 @@ func SchemaParityAt(t testing.TB, schemaPath, ref string, value any) {
 	loader := &schemaLoader{files: map[string]map[string]any{}}
 	root := loader.load(t, schemaPath)
 	loader.check(t, schemaPath, root, map[string]any{"$ref": ref}, decoded, "$")
+}
+
+// PatternAt checks value against the "pattern" of the schema node at ref
+// (for example "#/$defs/key_ref/properties/fingerprint"), following each
+// "$ref" on the way, into another file too. SchemaParity does not judge
+// patterns: a test names here each one it needs judged.
+func PatternAt(t testing.TB, schemaPath, ref, value string) {
+	t.Helper()
+	loader := &schemaLoader{files: map[string]map[string]any{}}
+	file, doc := schemaPath, loader.load(t, schemaPath)
+	node := doc
+	for _, part := range strings.Split(strings.TrimPrefix(ref, "#/"), "/") {
+		next, ok := node[part].(map[string]any)
+		if !ok {
+			t.Fatalf("%s: %q does not resolve at %q", schemaPath, ref, part)
+		}
+		node = next
+		if r, ok := node["$ref"].(string); ok {
+			node, file, doc = loader.resolve(t, file, doc, r)
+		}
+	}
+	pattern, ok := node["pattern"].(string)
+	if !ok {
+		t.Fatalf("%s: %q holds no pattern", schemaPath, ref)
+	}
+	re, err := regexp.Compile(pattern)
+	if err != nil {
+		t.Fatalf("%s: %q: %v", schemaPath, ref, err)
+	}
+	if !re.MatchString(value) {
+		t.Errorf("%s: %q does not match the pattern %q at %s", schemaPath, value, pattern, ref)
+	}
 }

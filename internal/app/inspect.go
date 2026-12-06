@@ -352,9 +352,14 @@ func renderInspection(out io.Writer, format string, r records.PlanReport, socket
 		}
 		if t.CredentialBinding.Status == records.BindingBound {
 			fmt.Fprintf(&b, "  credential: bound %s (policy=%s backend=%s user=%s; value not displayed)\n", t.CredentialBinding.CredentialID, t.CredentialBinding.Policy, t.CredentialBinding.Backend, t.CredentialBinding.DeviceUsername)
-			// Each key offered, in order, with its fingerprint as read now.
+			// Each key offered, in order, with its fingerprint as read now;
+			// a key whose file shows none, by its path alone.
 			for _, k := range t.CredentialBinding.Keys {
-				fmt.Fprintf(&b, "  key: %s %s\n", k.Path, k.Fingerprint)
+				line := k.Path
+				if k.Fingerprint != "" {
+					line += " " + k.Fingerprint
+				}
+				fmt.Fprintf(&b, "  key: %s\n", line)
 			}
 			if src := t.CredentialBinding.Sudo; src != "" {
 				fmt.Fprintf(&b, "  sudo: %s\n", describeSudoSource(src, t.CredentialBinding.Backend))

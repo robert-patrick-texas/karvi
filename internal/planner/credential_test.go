@@ -513,19 +513,20 @@ func TestCredentialCSVRowSharedByDevicesGivesOneGrant(t *testing.T) {
 
 // TestOperatorKeysBindAndNotify: two linux targets reaching the operator's
 // keys share one grant carrying the keys by path and fingerprint, no
-// password; a skipped key is a notice on each plan target after Bind, the
-// source digest covering it, and in Notices for the dry run.
+// password, a key x/crypto does not read among them without a fingerprint;
+// a skipped key is a notice on each plan target after Bind, the source
+// digest covering it, and in Notices for the dry run.
 func TestOperatorKeysBindAndNotify(t *testing.T) {
 	dir := t.TempDir()
 	key, fingerprint := sshkeytest.Ed25519(t, "")
 	locked, _ := sshkeytest.Ed25519(t, "lab passphrase")
-	good, skipped := filepath.Join(dir, "id_ed25519"), filepath.Join(dir, "id_ecdsa")
-	for path, data := range map[string][]byte{good: key, skipped: locked} {
+	good, skipped, mldsa := filepath.Join(dir, "id_ed25519"), filepath.Join(dir, "id_ecdsa"), filepath.Join(dir, "id_mldsa")
+	for path, data := range map[string][]byte{good: key, skipped: locked, mldsa: sshkeytest.MLDSA(t)} {
 		if err := os.WriteFile(path, data, 0o600); err != nil {
 			t.Fatal(err)
 		}
 	}
-	cfg := testConfig(t, `creds.backend-sequence=[]`, `ssh.identities=["`+skipped+`", "`+good+`"]`)
+	cfg := testConfig(t, `creds.backend-sequence=[]`, `ssh.identities=["`+skipped+`", "`+good+`", "`+mldsa+`"]`)
 	op := operator
 	op.UID = os.Getuid()
 	r, err := credentialbackend.New(cfg, op, nil)
@@ -551,7 +552,7 @@ func TestOperatorKeysBindAndNotify(t *testing.T) {
 	if len(pkg.Grants) != 1 || len(pkg.Grants[0].Scope.TargetIDs) != 2 || pkg.Grants[0].Backend != "builtin-operator-keys" || pkg.Grants[0].Password.IsSet() {
 		t.Fatalf("grants: %d %+v", len(pkg.Grants), pkg.Grants[0].Scope)
 	}
-	want := []credentials.KeyRef{{Path: good, Fingerprint: fingerprint}}
+	want := []credentials.KeyRef{{Path: good, Fingerprint: fingerprint}, {Path: mldsa}}
 	if !reflect.DeepEqual(pkg.Grants[0].Keys, want) {
 		t.Fatalf("keys: %+v", pkg.Grants[0].Keys)
 	}

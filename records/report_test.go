@@ -156,6 +156,18 @@ func TestReportsValidateAndMatchTheSchema(t *testing.T) {
 	}
 }
 
+// TestKeyWithoutFingerprintMatchesTheSchema: a bound target's key whose file
+// shows no fingerprint (one x/crypto does not read) is reported with it
+// empty, beside a key with one, as the schema allows.
+func TestKeyWithoutFingerprintMatchesTheSchema(t *testing.T) {
+	binding := bound(plantest.GrantA)
+	binding.Keys = []credentials.KeyRef{{Path: "/home/jsmith/.ssh/id_ed25519", Fingerprint: "SHA256:gqWb9XUFl9LR7ILFQuaLvkS1Esy9lHfYs8O1LZE8eDY"}, {Path: "/home/jsmith/.ssh/id_mldsa"}}
+	canarytest.SchemaParityAt(t, reportSchema, "#/$defs/credential_binding_report", binding)
+	for _, k := range binding.Keys {
+		canarytest.PatternAt(t, reportSchema, "#/$defs/credential_binding_report/properties/keys/items/properties/fingerprint", k.Fingerprint)
+	}
+}
+
 func TestReportValidationVectors(t *testing.T) {
 	cases := []struct {
 		name  string

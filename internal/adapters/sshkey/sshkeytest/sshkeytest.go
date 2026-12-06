@@ -1,7 +1,8 @@
 // Package sshkeytest makes private key files for tests: an Ed25519 key with
 // and without a passphrase, an RSA key, and the files no transport signs
-// with, a hardware-backed key's and a DSA key's. Only test binaries import
-// it.
+// with, a hardware-backed key's and a DSA key's, and keys x/crypto does not
+// read, an ML-DSA key and an OpenSSH key of any type. Only test binaries
+// import it.
 package sshkeytest
 
 import (
@@ -9,14 +10,79 @@ import (
 	"crypto/ed25519"
 	"crypto/rand"
 	"crypto/rsa"
+	"crypto/sha256"
 	"crypto/x509/pkix"
 	"encoding/asn1"
+	"encoding/base64"
 	"encoding/pem"
 	"math/big"
 	"testing"
 
 	"golang.org/x/crypto/ssh"
 )
+
+// MLDSA returns an ML-DSA-44 key's file in PKCS#8 as openssl genpkey
+// -algorithm ML-DSA-44 writes one by default: the seed and the expanded key
+// both (RFC 9881), here random bytes. Go's x509, and so x/crypto, reads
+// only the seed form and refuses this one.
+func MLDSA(t testing.TB) []byte {
+	t.Helper()
+	seed, expanded := make([]byte, 32), make([]byte, 2560)
+	if _, err := rand.Read(seed); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := rand.Read(expanded); err != nil {
+		t.Fatal(err)
+	}
+	der := func(v any) []byte {
+		t.Helper()
+		out, err := asn1.Marshal(v)
+		if err != nil {
+			t.Fatal(err)
+		}
+		return out
+	}
+	both := der(struct{ Seed, Expanded []byte }{seed, expanded})
+	return pem.EncodeToMemory(&pem.Block{Type: "PRIVATE KEY", Bytes: der(struct {
+		Version   int
+		Algorithm pkix.AlgorithmIdentifier
+		Key       []byte
+	}{0, pkix.AlgorithmIdentifier{Algorithm: asn1.ObjectIdentifier{2, 16, 840, 1, 101, 3, 4, 3, 17}}, both})})
+}
+
+// OpenSSH returns the file of a key of keyType in OpenSSH's format, under a
+// passphrase when locked, and its public key's fingerprint. The key's parts
+// are random bytes: the file stands for a key of a type x/crypto does not
+// know.
+func OpenSSH(t testing.TB, keyType string, locked bool) (file []byte, fingerprint string) {
+	t.Helper()
+	random := make([]byte, 64)
+	if _, err := rand.Read(random); err != nil {
+		t.Fatal(err)
+	}
+	pub := ssh.Marshal(struct{ Type, Key string }{keyType, string(random[:32])})
+	priv := ssh.Marshal(struct {
+		Check1, Check2 uint32
+		Type, Key      string
+		Comment, Pad   string
+	}{1, 1, keyType, string(random), "", "\x01\x02\x03"})
+	cipher, kdf, options := "none", "none", ""
+	if locked {
+		cipher, kdf = "aes256-ctr", "bcrypt"
+		options = string(ssh.Marshal(struct {
+			Salt   string
+			Rounds uint32
+		}{"0123456789abcdef", 16}))
+		priv = random
+	}
+	body := append([]byte("openssh-key-v1\x00"), ssh.Marshal(struct {
+		Cipher, KDF, KDFOptions string
+		Keys                    uint32
+		Public, Private         string
+	}{cipher, kdf, options, 1, string(pub), string(priv)})...)
+	sum := sha256.Sum256(pub)
+	return pem.EncodeToMemory(&pem.Block{Type: "OPENSSH PRIVATE KEY", Bytes: body}), "SHA256:" + base64.RawStdEncoding.EncodeToString(sum[:])
+}
 
 // Ed25519 returns a new key's file, without a passphrase when passphrase
 // is empty, and its public key's fingerprint.
