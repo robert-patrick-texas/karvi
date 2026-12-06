@@ -208,9 +208,12 @@ func TestSSHCheckChangedKeyAgainstTheFakeDevice(t *testing.T) {
 }
 
 // TestSSHCheckReplaceAgainstTheFakeDevice: --replace reads the fake
-// device's two keys itself, removes the store's other ed25519 key for
-// router1, and adds both; the report, judged again, shows them ok and a
-// run's choices plain, the exit 0 where the check alone exits 109.
+// device's two keys itself. The store's other ed25519 key for router1 is
+// replaced in place, as sed s/old/new/ would (the line keeps its form, no
+// karvi-ssh-check comment); the ECDSA key, of a type no line holds, is a
+// new line. The store part counts the in-place change as the old key
+// removed and the new added. The report, judged again, shows both ok and
+// a run's choices plain, the exit 0 where the check alone exits 109.
 func TestSSHCheckReplaceAgainstTheFakeDevice(t *testing.T) {
 	dev := startFake(t, fakedevice.Options{HostKeySeed: make([]byte, 32), ExtraHostKeys: []string{"ecdsa256"}, ServerVersion: "SSH-2.0-Cisco-1.25"})
 	stored := otherEd25519(t)
@@ -230,8 +233,10 @@ func TestSSHCheckReplaceAgainstTheFakeDevice(t *testing.T) {
 		}
 	}
 	data, err := os.ReadFile(store)
-	if err != nil || strings.Contains(string(data), strings.Fields(stored)[1]) || strings.Count(string(data), "karvi-ssh-check\n") != 2 {
-		t.Fatalf("store %q %v", data, err)
+	key := func(authorized string) string { return strings.Join(strings.Fields(authorized)[:2], " ") }
+	want := fmt.Sprintf("[router1]:%d %s\n[router1]:%d %s karvi-ssh-check\n", dev.Port(), key(ed), dev.Port(), key(ecdsa))
+	if err != nil || string(data) != want {
+		t.Fatalf("store %q %v, want %q", data, err, want)
 	}
 	if n := dev.Sessions(); n != 0 {
 		t.Errorf("%d sessions opened", n)

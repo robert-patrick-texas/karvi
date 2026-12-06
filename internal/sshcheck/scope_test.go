@@ -13,9 +13,10 @@ import (
 	"github.com/robert-patrick-texas/karvi/internal/transport/native"
 )
 
-// The store-*.golden and scope*.golden files are laid out by a script
-// from each case's data, not by this package: scope and scope-replace are
-// the mock-up's two scope blocks, byte for byte.
+// Every .golden file is laid out by a script (S7-sshcheck_golden.py) from
+// each case's data, not by this package: scope and scope-replace are the
+// mock-up's two scope blocks, byte for byte, incompatible in place of its
+// no match.
 
 // row is a host-key row.
 func row(keyType, fp string, state hostkey.KeyState) hostkey.KeyRow {
@@ -52,7 +53,7 @@ func storeCases() map[string]Report {
 	nochange := reached("router1", row("ssh-ed25519", fpEd, hostkey.KeyOK), row("ecdsa-sha2-nistp256", fpECDSA, hostkey.KeyOK))
 	nochange.Store = &StorePart{Replace: true}
 	failed := cases()["failed"]
-	failed.Store = &StorePart{Code: "connection_open_failed", Why: "device not read"}
+	failed.Store = &StorePart{Code: "connection_open_failed", Why: "device not read", Failed: true}
 	return map[string]Report{"store-enrolled": enrolled, "store-replaced": replaced, "store-unchanged": unchanged, "store-nochange": nochange, "store-failed": failed}
 }
 
@@ -95,9 +96,9 @@ func TestStoreExit(t *testing.T) {
 		}
 	}
 	notRead := reached("router1", row("ssh-ed25519", fpEd, hostkey.KeyOK))
-	notRead.Store = &StorePart{Code: "host_key_not_read", Why: "host_key_not_read: ssh-rsa not read"}
+	notRead.Store = &StorePart{Code: "host_key_not_read", Why: "host_key_not_read: ssh-rsa not read", Failed: true}
 	shared := reached("router1", row("ssh-ed25519", fpEd, hostkey.KeyOK))
-	shared.Store = &StorePart{Code: "host_key_line_shared"}
+	shared.Store = &StorePart{Code: "host_key_line_pattern"}
 	for r, want := range map[*Report]int{&notRead: 110, &shared: 109} {
 		if got := r.Exit(); got != want {
 			t.Errorf("%s: exit %d, want %d", r.Store.Code, got, want)
@@ -128,20 +129,22 @@ func scopeCases() map[string][]Report {
 		replace(replaced2, StorePart{Added: []hostkey.Change{{Type: "ssh-ed25519", Fingerprint: fpEd}}, Removed: []hostkey.Change{{Type: "ecdsa-sha2-nistp256", Fingerprint: fpECDSA}}}),
 		replace(replaced3, StorePart{Added: []hostkey.Change{{Type: "ssh-ed25519", Fingerprint: fpEd}, {Type: "ssh-rsa", Fingerprint: fpRSA}}}),
 		replace(router4, StorePart{}),
-		replace(router5, StorePart{Code: "connection_open_failed", Why: "device not read"}),
+		replace(router5, StorePart{Code: "connection_open_failed", Why: "device not read", Failed: true}),
 	}
 
 	enrolled := reached("[router1]:2222", row("ssh-ed25519", fpEd, hostkey.KeyOK), row("ssh-rsa", fpRSA, hostkey.KeyOK))
 	enrolled.Store = &StorePart{Added: []hostkey.Change{{Type: "ssh-rsa", Fingerprint: fpRSA}}}
-	// A revoked or changed key of a type no transport chooses: a transport
-	// still reaches the device. (Where each refuses it, the line is no
-	// match, its detail the code.)
+	refusal := func(code, why string) *StorePart {
+		return Applied(hostkey.Outcome{Err: &hostkey.Error{Code: code, Host: "router1", Path: "/srv/karvi/known_hosts", Err: errors.New(why)}}, false)
+	}
+	// The option met a revoked key of a type no transport chooses: a
+	// transport still reaches the device; refused, its own detail.
 	revoked := reached("router2", row("ssh-ed25519", fpEd, hostkey.KeyOK), row("ssh-rsa", fpRSA, hostkey.KeyRevoked))
-	revoked.Store = Applied(hostkey.Outcome{Err: &hostkey.Error{Code: "host_key_revoked", Err: errors.New("presented=ssh-rsa " + fpRSA)}}, false)
+	revoked.Store = refusal("host_key_revoked", "presented=ssh-rsa "+fpRSA)
 	notRead := reached("router3", row("ssh-rsa", fpRSA, hostkey.KeyNew))
 	notRead.Unread = []native.Unread{{Type: "ssh-ed25519", Why: "handshake failed"}}
 	changed := reached("router4", row("ssh-ed25519", fpEd, hostkey.KeyOK), row("ecdsa-sha2-nistp256", fpECDSA, hostkey.KeyChanged))
-	changed.Store = Applied(hostkey.Outcome{Err: &hostkey.Error{Code: "host_key_changed", Err: errors.New("ecdsa-sha2-nistp256 changed; use --replace")}}, false)
+	changed.Store = refusal("host_key_changed", "ecdsa-sha2-nistp256 changed; use --replace")
 	okNew := reached("router5", row("ssh-ed25519", fpEd, hostkey.KeyOK), row("ssh-rsa", fpRSA, hostkey.KeyNew))
 	okNew.Unread = []native.Unread{{Type: "sk-ssh-ed25519@openssh.com", Why: native.UnreadProhibited}}
 	okNew.Store = &StorePart{}
@@ -153,9 +156,21 @@ func scopeCases() map[string][]Report {
 	noCipher.Offer.Lists = noCipher.Offer.Lists.Clone()
 	noCipher.Offer.Lists[sshalgorithms.Ciphers] = list("3des-cbc")
 	noCipher.Store = &StorePart{}
-	states := []Report{enrolled, revoked, notRead, changed, okNew, storeFailed, prohibited, noCipher}
+	misread := reached("router9", row("ssh-ed25519", fpEd, hostkey.KeyNew))
+	misread.Store = refusal("host_key_identity_invalid", `device name "router9" would be misread in known_hosts`)
+	pattern := reached("router10", row("ssh-ed25519", fpEd, hostkey.KeyChanged))
+	pattern.Store = refusal("host_key_line_pattern", "line 5 holds a pattern")
+	pattern.Store.Replace = true
+	noHostKey := reached("router11")
+	unwritten := reached("router12", row("ssh-ed25519", fpEd, hostkey.KeyNew))
+	unwritten.Store = StoreError(&hostkey.Error{Code: "host_key_enrollment_write_failed", Path: "/srv/karvi/known_hosts", Err: errors.New("no space left on device")})
+	// Without an option nothing changes.
+	gone := reached("router13", row("ssh-ed25519", fpEd, hostkey.KeyNew), row("ecdsa-sha2-nistp256", fpECDSA, hostkey.KeyGone))
+	fresh := reached("router14", row("ssh-ed25519", fpEd, hostkey.KeyNew))
+	plainRevoked := reached("router15", row("ssh-rsa", fpRSA, hostkey.KeyRevoked))
+	states := []Report{enrolled, revoked, notRead, changed, okNew, storeFailed, prohibited, noCipher, misread, pattern, noHostKey, unwritten, gone, fresh, plainRevoked}
 	// The parts --enroll gives a device it does not update.
-	for _, i := range []int{2, 5} {
+	for _, i := range []int{2, 5, 10} {
 		_, part := Reading{}.Update(states[i], false)
 		states[i].Store = part
 	}
@@ -190,7 +205,7 @@ func TestScopeState(t *testing.T) {
 	storedUnread.Stored = true
 	twoRevoked := reached("router1", row("ssh-rsa", fpRSA, hostkey.KeyRevoked), row("ssh-ed25519", fpEd, hostkey.KeyRevoked))
 	failedFirst := cases()["failed"]
-	// No match: the first kind no transport has a choice on, past a
+	// Incompatible: the first kind no transport has a choice on, past a
 	// transport that offers nothing.
 	cipher := reached("router1", ed)
 	cipher.Offer.Lists = cipher.Offer.Lists.Clone()
@@ -208,8 +223,8 @@ func TestScopeState(t *testing.T) {
 		{storedUnread, "ok", "ssh-rsa new"},
 		{twoRevoked, "revoked", "ssh-rsa revoked; ssh-ed25519 revoked"},
 		{failedFirst, "failed", "connect: timed out"},
-		{cipher, "no match", "cipher: device offers 3des-cbc, blowfish-cbc"},
-		{neither, "no match", "kex: x"},
+		{cipher, "incompatible", "cipher: device offers 3des-cbc, blowfish-cbc"},
+		{neither, "incompatible", "kex: x"},
 	} {
 		if state, detail := c.r.scopeState(); state != c.state || detail != c.detail {
 			t.Errorf("%q %q, want %q %q", state, detail, c.state, c.detail)
@@ -246,7 +261,7 @@ func TestScopeLinesColoured(t *testing.T) {
 			}
 		}
 	}
-	if last := coloured[len(coloured)-1]; strings.Contains(last, "\x1b") || !strings.HasPrefix(last, "9 devices: ") {
+	if last := coloured[len(coloured)-1]; strings.Contains(last, "\x1b") || !strings.HasPrefix(last, "16 devices: ") {
 		t.Errorf("count line %q", last)
 	}
 }
@@ -261,19 +276,19 @@ func TestScopeDeviceTextVisible(t *testing.T) {
 	for _, name := range []string{"a\x1b", "b", "c", "d", "e", strings.Repeat("x", 100)} {
 		many.Unread = append(many.Unread, native.Unread{Type: name, Why: native.UnreadCantRead})
 	}
-	nomatch := reached("router3", row("ssh-ed25519", fpEd, hostkey.KeyOK))
-	nomatch.Offer.Lists = nomatch.Offer.Lists.Clone()
-	nomatch.Offer.Lists[sshalgorithms.Kex] = list("k1 k2 k3 k4 k5")
-	lines := ScopeLines([]Report{failed, many, nomatch}, display.LineStyle{})
+	incompatible := reached("router3", row("ssh-ed25519", fpEd, hostkey.KeyOK))
+	incompatible.Offer.Lists = incompatible.Offer.Lists.Clone()
+	incompatible.Offer.Lists[sshalgorithms.Kex] = list("k1 k2 k3 k4 k5")
+	lines := ScopeLines([]Report{failed, many, incompatible}, display.LineStyle{})
 	for _, line := range lines {
 		if strings.ContainsFunc(line, func(c rune) bool { return c < 0x20 || c == 0x7f }) {
 			t.Errorf("%q", line)
 		}
 	}
 	for i, want := range []string{
-		`router1  failed    version line: SSH-2.0-\x1b[2J`,
-		`router2  new       no stored keys; a\x1b not read; b not read; c not read; d not read; …`,
-		"router3  no match  kex: device offers k1, k2, k3, k4, …",
+		`router1  failed        version line: SSH-2.0-\x1b[2J`,
+		`router2  new           no stored keys; a\x1b not read; b not read; c not read; d not read; …`,
+		"router3  incompatible  kex: device offers k1, k2, k3, k4, …",
 	} {
 		if lines[i] != want {
 			t.Errorf("line %d: %q, want %q", i, lines[i], want)
@@ -288,8 +303,9 @@ func TestScopeDeviceTextVisible(t *testing.T) {
 // the store keys it, every key it presented, and --replace or not; no
 // type is kept (choice 6, revised: --replace removes every stored line of
 // the device, a type x/crypto cannot read included). A device whose offer
-// or store was not read, a type not read for a failure, or a device whose
-// scan read no key and left no type unread asks none: the part says why.
+// or store was not read, a type not read for a failure, or a device that
+// offers no host key asks none: the part says why, a failure (state
+// failed), its words for the device's line.
 func TestUpdate(t *testing.T) {
 	presented := []hostkey.Presented{{Type: "ssh-ed25519", Wire: []byte("e")}}
 	g := Reading{target: router1, presented: presented}
@@ -319,10 +335,10 @@ func TestUpdate(t *testing.T) {
 		r    Report
 		want StorePart
 	}{
-		{g, cases()["failed"], StorePart{Code: "connection_open_failed", Why: "device not read"}},
-		{g, storeFailed, StorePart{Code: "host_key_trust_store_permission", Why: "store failed"}},
-		{g, notRead, StorePart{Code: "host_key_not_read", Why: "host_key_not_read: ssh-rsa, ecdsa-sha2-nistp256 not read"}},
-		{Reading{target: router1}, noKey, StorePart{Code: "host_key_not_read", Why: "no key read"}},
+		{g, cases()["failed"], StorePart{Code: "connection_open_failed", Why: "device not read", Failed: true}},
+		{g, storeFailed, StorePart{Code: "host_key_trust_store_permission", Why: "store failed", Failed: true}},
+		{g, notRead, StorePart{Code: "host_key_not_read", Why: "host_key_not_read: ssh-rsa, ecdsa-sha2-nistp256 not read", Failed: true, Line: "ssh-rsa, ecdsa-sha2-nistp256 not read"}},
+		{Reading{target: router1}, noKey, StorePart{Code: "host_key_not_read", Why: "offers no host key", Failed: true, Line: "offers no host key"}},
 	} {
 		if u, part := c.g.Update(c.r, true); part == nil || !reflect.DeepEqual(*part, c.want) || !reflect.DeepEqual(u, hostkey.Update{}) {
 			t.Errorf("%+v %+v, want %+v", u, part, c.want)
@@ -332,8 +348,9 @@ func TestUpdate(t *testing.T) {
 
 // TestApplied: what Apply did is the store part: the keys added and
 // removed; a refusal its code, the reason without the store's path, and
-// on the line a few words; a store Apply could not make, read, or write
-// is every device's code alone (the error prints once).
+// the line's reason (refused, reason first); a store Apply could not
+// make, read, or write is a failure, every device's code alone (the error
+// prints once).
 func TestApplied(t *testing.T) {
 	added := []hostkey.Change{{Type: "ssh-rsa", Fingerprint: fpRSA}}
 	if part := Applied(hostkey.Outcome{Added: added}, true); !reflect.DeepEqual(*part, StorePart{Replace: true, Added: added}) || !part.Changed() {
@@ -342,32 +359,40 @@ func TestApplied(t *testing.T) {
 	if part := Applied(hostkey.Outcome{}, false); !reflect.DeepEqual(*part, StorePart{}) || part.Changed() {
 		t.Errorf("%+v", part)
 	}
-	for code, short := range map[string]string{"host_key_changed": "use --replace", "host_key_line_shared": "shared line", "host_key_revoked": "", "host_key_enrollment_empty": "host_key_enrollment_empty"} {
-		part := Applied(hostkey.Outcome{Err: &hostkey.Error{Code: code, Host: "router1", Path: "/srv/karvi/known_hosts", Err: errors.New("why")}}, false)
-		if !reflect.DeepEqual(*part, StorePart{Code: code, Why: code + ": why", Short: short}) {
+	for code, c := range map[string]struct{ why, line string }{
+		"host_key_changed":          {"ssh-ed25519 changed; use --replace", "ssh-ed25519 changed: use --replace"},
+		"host_key_line_pattern":     {"line 5 holds a pattern", "line 5 holds a pattern"},
+		"host_key_line_conflict":    {"line 1 was changed for another device in this command", "line 1 was changed for another device in this command"},
+		"host_key_revoked":          {"presented=ssh-ed25519 " + fpEd, ""},
+		"host_key_identity_invalid": {`device name "r*" would be misread in known_hosts`, "host_key_identity_invalid"},
+		"host_key_enrollment_empty": {"why", "host_key_enrollment_empty"},
+	} {
+		part := Applied(hostkey.Outcome{Err: &hostkey.Error{Code: code, Host: "router1", Path: "/srv/karvi/known_hosts", Err: errors.New(c.why)}}, false)
+		if !reflect.DeepEqual(*part, StorePart{Code: code, Why: code + ": " + c.why, Line: c.line}) {
 			t.Errorf("%s: %+v", code, part)
 		}
 	}
 	err := &hostkey.Error{Code: "host_key_trust_store_permission", Path: "/srv/karvi/known_hosts", Err: errors.New("file mode is 0644")}
-	if part := StoreError(err); !reflect.DeepEqual(*part, StorePart{Code: "host_key_trust_store_permission", Why: "host_key_trust_store_permission"}) {
+	if part := StoreError(err); !reflect.DeepEqual(*part, StorePart{Code: "host_key_trust_store_permission", Why: "host_key_trust_store_permission", Failed: true, Line: "host_key_trust_store_permission"}) {
 		t.Errorf("%+v", part)
 	}
 	if part := StoreError(errors.New("plain")); part.Code != "host_key_trust_store_unavailable" {
 		t.Errorf("%+v", part)
 	}
-	for _, code := range []string{"host_key_line_shared", "host_key_not_read", "connection_open_failed"} {
+	for _, code := range []string{"host_key_line_pattern", "host_key_line_conflict", "host_key_not_read", "connection_open_failed", "host_key_identity_invalid"} {
 		if _, ok := errorcodes.Lookup(code); !ok {
 			t.Errorf("%s not registered", code)
 		}
 	}
 }
 
-// TestNoMatchIsTheLists: no match means the algorithm lists, never the
-// store (choice 12). A device whose host keys every transport's store
-// refuses still matches by its lists: the refusal stays a red row with its
-// code and exit, and the device line shows the key state, red: on the one
-// device's first line in place of no match, and on the scope line.
-func TestNoMatchIsTheLists(t *testing.T) {
+// TestIncompatibleIsTheLists: incompatible means the algorithm lists,
+// never the store (choice 12). A device whose host keys every transport's
+// store refuses still matches by its lists: the refusal stays a red row
+// with its code and exit, and the device line shows the key state, red:
+// on the one device's first line in place of incompatible, and on the
+// scope line.
+func TestIncompatibleIsTheLists(t *testing.T) {
 	for _, c := range []struct {
 		code, state string
 		rows        []hostkey.KeyRow
@@ -389,8 +414,8 @@ func TestNoMatchIsTheLists(t *testing.T) {
 			{Name: "native", Offered: offered("ecdsa-sha2-nistp256"), HostKeyOffer: list("ssh-ed25519 ecdsa-sha2-nistp256"), Refused: c.code},
 			{Name: "system", Offered: offered("ecdsa-sha2-nistp256"), HostKeyOffer: list("ssh-ed25519 ecdsa-sha2-nistp256"), Refused: c.code},
 		}
-		if !r.Matches(r.Transports[0]) || r.NoMatch() || r.Exit() != 109 {
-			t.Errorf("%s: matches %t, no match %t, exit %d", c.code, r.Matches(r.Transports[0]), r.NoMatch(), r.Exit())
+		if !r.Matches(r.Transports[0]) || r.Incompatible() || r.Exit() != 109 {
+			t.Errorf("%s: matches %t, incompatible %t, exit %d", c.code, r.Matches(r.Transports[0]), r.Incompatible(), r.Exit())
 		}
 		lines := r.Lines(colours)
 		if want := display.ANSIStyle("router1", "cyan", true, true) + "  " + display.ANSIStyle("192.0.2.10:22", "green", true, true) + "  OpenSSH_10.2p1  " + display.ANSIStyle(c.state, "red", true, true); lines[0] != want {
@@ -428,13 +453,13 @@ func TestNoMatchIsTheLists(t *testing.T) {
 	if head := r.Lines(display.LineStyle{})[0]; head != "router1  192.0.2.10:22  OpenSSH_10.2p1" {
 		t.Errorf("head %q", head)
 	}
-	// No match by the lists still is: the device offers no cipher either
+	// Incompatible by the lists still is: the device offers no cipher either
 	// transport has, whatever the store says.
 	r = reached("router1", row("ssh-ed25519", fpEd, hostkey.KeyOK))
 	r.Offer.Lists = r.Offer.Lists.Clone()
 	r.Offer.Lists[sshalgorithms.Ciphers] = list("3des-cbc")
-	if !r.NoMatch() || r.Lines(display.LineStyle{})[0] != "router1  192.0.2.10:22  OpenSSH_10.2p1  no match" {
-		t.Errorf("no match %t %q", r.NoMatch(), r.Lines(display.LineStyle{})[0])
+	if !r.Incompatible() || r.Lines(display.LineStyle{})[0] != "router1  192.0.2.10:22  OpenSSH_10.2p1  incompatible" {
+		t.Errorf("incompatible %t %q", r.Incompatible(), r.Lines(display.LineStyle{})[0])
 	}
 }
 
@@ -482,5 +507,35 @@ func TestBoundedFour(t *testing.T) {
 	}
 	if got := bounded(list("a b c d e"), ", "); got != "a, b, c, d, …" {
 		t.Errorf("%q", got)
+	}
+}
+
+// TestRefusedNamesEachChangedType: --enroll meeting two changed types:
+// the reason names both, and neither TYPE changed item repeats after it;
+// the device's other items follow.
+func TestRefusedNamesEachChangedType(t *testing.T) {
+	r := reached("router1", row("ssh-ed25519", fpEd, hostkey.KeyChanged), row("ecdsa-sha2-nistp256", fpECDSA, hostkey.KeyChanged), row("ssh-rsa", fpRSA, hostkey.KeyNew))
+	r.Store = Applied(hostkey.Outcome{Err: &hostkey.Error{Code: "host_key_changed", Host: "router1", Path: "/srv/karvi/known_hosts", Err: errors.New("ssh-ed25519, ecdsa-sha2-nistp256 changed; use --replace")}}, false)
+	if state, detail := r.scopeState(); state != "refused" || detail != "ssh-ed25519, ecdsa-sha2-nistp256 changed: use --replace; ssh-rsa new" {
+		t.Errorf("%q %q", state, detail)
+	}
+}
+
+// TestIncompatibleAndRefused: one device both incompatible and refused:
+// its first line says refused, as its scope line does, the reason first,
+// then its own detail.
+func TestIncompatibleAndRefused(t *testing.T) {
+	r := reached("router1", row("ssh-ed25519", fpEd, hostkey.KeyChanged))
+	r.Offer.Lists = r.Offer.Lists.Clone()
+	r.Offer.Lists[sshalgorithms.Ciphers] = list("3des-cbc")
+	r.Store = Applied(hostkey.Outcome{Err: &hostkey.Error{Code: "host_key_line_pattern", Host: "router1", Path: "/srv/karvi/known_hosts", Err: errors.New("line 5 holds a pattern")}}, true)
+	if !r.Incompatible() {
+		t.Fatal("not incompatible")
+	}
+	if head := r.Lines(display.LineStyle{})[0]; head != "router1  192.0.2.10:22  OpenSSH_10.2p1  refused" {
+		t.Errorf("head %q", head)
+	}
+	if state, detail := r.scopeState(); state != "refused" || detail != "line 5 holds a pattern; cipher: device offers 3des-cbc" {
+		t.Errorf("%q %q", state, detail)
 	}
 }

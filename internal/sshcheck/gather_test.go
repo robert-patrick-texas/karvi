@@ -411,7 +411,7 @@ func TestGatherStoreFileRules(t *testing.T) {
 // transport that reads no stored key of the device: host_key_not_enrolled,
 // each transport judged by its own reading (the stand-in OpenSSH reads no
 // ECDSA key). Under accept-new a device new to a transport is no fault. A
-// refusal is never no match: that is the lists' alone.
+// refusal is never incompatible: that is the lists' alone.
 func TestGatherHostKeyRowNamesTheRunsCode(t *testing.T) {
 	cfg, op := config(t, standIn(t))
 	ed, p256 := sshkeytest.HostKey(t, "ed25519"), sshkeytest.HostKey(t, "p256")
@@ -449,10 +449,10 @@ func TestGatherHostKeyRowNamesTheRunsCode(t *testing.T) {
 			t.Errorf("%s: native %q system %q exit %d\n%s", tc.name, r.Transports[0].Refused, r.Transports[1].Refused, r.Exit(), text(r))
 			continue
 		}
-		// A store's refusal is never no match: native's own list matches
+		// A store's refusal is never incompatible: native's own list matches
 		// the device in each case (choice 12).
-		if r.NoMatch() || !r.Matches(r.Transports[0]) || strings.Contains(text(r), "no match") {
-			t.Errorf("%s: no match\n%s", tc.name, text(r))
+		if r.Incompatible() || !r.Matches(r.Transports[0]) || strings.Contains(text(r), "incompatible") {
+			t.Errorf("%s: incompatible\n%s", tc.name, text(r))
 		}
 		for _, tr := range []struct{ name, code string }{{"native", tc.native}, {"system", tc.system}} {
 			if tr.code != "" && !strings.Contains(text(r), "\n  "+tr.name+"   "+tr.code+"\n") {

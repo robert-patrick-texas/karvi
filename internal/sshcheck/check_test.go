@@ -72,7 +72,7 @@ func cases() map[string]Report {
 			},
 		},
 		"failed": {Device: "router3", Address: "192.0.2.30:22", Failed: "connect: timed out"},
-		"nomatch": {
+		"incompatible": {
 			Device: "router4", Address: "[2001:db8::4]:22",
 			Offer: Offer{Version: "Cisco-1.25", Lists: lists(list("diffie-hellman-group1-sha1"), list("ssh-rsa"), list("aes128-cbc aes256-ctr"), list("hmac-sha1"))},
 			Transports: []Transport{
@@ -144,8 +144,8 @@ func TestChoiceRule(t *testing.T) {
 // decides the exit, karvi's for the same failure in a run: a device not
 // read 110 (a connection's failure); none in common 110
 // (ssh_algorithm_negotiation_failed); a store that refuses a transport's
-// host keys its code's, 109; a store not read and a revoked key 109. No
-// match takes its first red row's exit, else 110.
+// host keys its code's, 109; a store not read and a revoked key 109. An
+// incompatible device takes its first red row's exit, else 110.
 // changed, new, gone, a key type not read, a transport not found beside
 // one that matches, and a login part not read exit 0.
 func TestExit(t *testing.T) {
@@ -171,7 +171,7 @@ func TestExit(t *testing.T) {
 		"login":     {with(func(r *Report) { r.Login = Login{Problem: "OpenSSH not found"} }), 0},
 		"keys":      {with(func(r *Report) { r.KeysAsked, r.Keys = true, []Key{{Shown: "k", Answer: "failed", Why: "timed out"}} }), 0},
 		"failed":    {cases()["failed"], 110},
-		"no match": {with(func(r *Report) {
+		"incompatible, every transport a problem": {with(func(r *Report) {
 			r.Transports = []Transport{{Name: "native", Problem: "x"}, {Name: "system", Problem: "not found"}}
 		}), 110},
 		"one kind": {with(oneKind), 110},
@@ -187,7 +187,7 @@ func TestExit(t *testing.T) {
 		"revoked":      {with(revoked), 109},
 		// The first red decides: a kind's row comes before the host keys.
 		"kind, then revoked": {with(func(r *Report) { oneKind(r); revoked(r) }), 110},
-		"nomatch":            {cases()["nomatch"], 110},
+		"incompatible":       {cases()["incompatible"], 110},
 		"wide":               {cases()["wide"], 109},
 	} {
 		if got := c.r.Exit(); got != c.want {
@@ -205,7 +205,7 @@ func TestExit(t *testing.T) {
 // colours is the style the colour tests read.
 var colours = display.LineStyle{Enabled: true, Label: "blue", Warning: "orange", Error: "red", Muted: "gray", Target: "cyan", Address: "green"}
 
-// TestLinesColoured: each colour rule. Red, bold: no match, failed and
+// TestLinesColoured: each colour rule. Red, bold: incompatible, failed and
 // its reason, none in common, a store's refusal of a transport's host
 // keys, revoked, and a store that could not be read. Orange, bold:
 // changed, a transport's problem, the login part's, a key type not read,
@@ -223,11 +223,11 @@ func TestLinesColoured(t *testing.T) {
 	red := func(s string) string { return display.ANSIStyle(s, "red", true, true) }
 	orange := func(s string) string { return display.ANSIStyle(s, "orange", true, true) }
 	wants := map[string][]string{
-		"mock":    {display.ANSIStyle("router1", "cyan", true, true), display.ANSIStyle("192.0.2.10:22", "green", true, true), display.ANSIStyle("kex", "blue", true, true), display.ANSIStyle("host keys", "blue", true, true), display.ANSIStyle("login", "blue", true, true)},
-		"failed":  {red("failed"), red("connect: timed out")},
-		"nomatch": {red("no match"), red("none in common"), red("failed"), red("host_key_trust_store_permission: file mode is 0644"), orange("prohibited"), display.ANSIStyle("not sent", "gray", true, false), display.ANSIStyle("your keys", "blue", true, true)},
-		"wide":    {orange("changed"), red("revoked"), orange("not found"), orange("OpenSSH not found"), display.ANSIStyle("not read", "gray", true, false), orange("prohibited"), orange("skipped"), orange("protected by a passphrase"), orange("failed"), orange("closed by the device")},
-		"refused": {red("host_key_changed")},
+		"mock":         {display.ANSIStyle("router1", "cyan", true, true), display.ANSIStyle("192.0.2.10:22", "green", true, true), display.ANSIStyle("kex", "blue", true, true), display.ANSIStyle("host keys", "blue", true, true), display.ANSIStyle("login", "blue", true, true)},
+		"failed":       {red("failed"), red("connect: timed out")},
+		"incompatible": {red("incompatible"), red("none in common"), red("failed"), red("host_key_trust_store_permission: file mode is 0644"), orange("prohibited"), display.ANSIStyle("not sent", "gray", true, false), display.ANSIStyle("your keys", "blue", true, true)},
+		"wide":         {orange("changed"), red("revoked"), orange("not found"), orange("OpenSSH not found"), display.ANSIStyle("not read", "gray", true, false), orange("prohibited"), orange("skipped"), orange("protected by a passphrase"), orange("failed"), orange("closed by the device")},
+		"refused":      {red("host_key_changed")},
 	}
 	for name, r := range all {
 		coloured, plain := r.Lines(colours), r.Lines(display.LineStyle{})

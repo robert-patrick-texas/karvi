@@ -54,7 +54,7 @@ func applyOne(t *testing.T, file string, u Update) Outcome {
 }
 
 // codeOf is the code of err's hostkey.Error, read from the error itself:
-// C registers host_key_line_shared, and errorcodes.Of names only registered
+// C registers host_key_line_pattern, and errorcodes.Of names only registered
 // codes.
 func codeOf(err error) string {
 	var e *Error
@@ -172,15 +172,16 @@ func TestApplyEnrollRefusesAChangedKey(t *testing.T) {
 		"host_key_changed", ": ssh-ed25519 changed; use --replace")
 }
 
-// TestApplyReplaceRemovesAndAdds: --replace removes each plain line of the
-// device whose key it did not present (each key once, in file order),
-// keeps the lines of keys it presented, and adds the rest.
+// TestApplyReplaceRemovesAndAdds: --replace puts a presented key in place of
+// the old key of its type, removes each line of a type the device did not
+// present (each key once, in file order), keeps the lines of keys it
+// presented, and adds a presented key of a type no line holds.
 func TestApplyReplaceRemovesAndAdds(t *testing.T) {
-	oldEd, newEd, p256, rsa, other := sshKey("ssh-ed25519", 1), sshKey("ssh-ed25519", 2), sshKey("ecdsa-sha2-nistp256", 3), sshKey("ssh-rsa", 4), sshKey("ssh-ed25519", 5)
+	oldEd, newEd, p256, rsa, other, p384 := sshKey("ssh-ed25519", 1), sshKey("ssh-ed25519", 2), sshKey("ecdsa-sha2-nistp256", 3), sshKey("ssh-rsa", 4), sshKey("ssh-ed25519", 5), sshKey("ecdsa-sha2-nistp384", 6)
 	before := line("router1", oldEd) + "\n" + line("router1", p256) + "\n" + line("router2", other) + "\n" + line("router1", rsa) + "\n" + line("ROUTER1", p256) + "\n"
-	wrote(t, before, Update{Host: "router1", Presented: []Presented{newEd, rsa}, Replace: true},
-		Outcome{Added: changesOf(t, newEd), Removed: changesOf(t, oldEd, p256)},
-		line("router2", other)+"\n"+line("router1", rsa)+"\n"+added("router1", newEd))
+	wrote(t, before, Update{Host: "router1", Presented: []Presented{newEd, rsa, p384}, Replace: true},
+		Outcome{Added: changesOf(t, newEd, p384), Removed: changesOf(t, oldEd, p256)},
+		line("router1", newEd)+"\n"+line("router2", other)+"\n"+line("router1", rsa)+"\n"+added("router1", p384))
 }
 
 // TestApplyReplaceOnAnotherPort: a device on port 2222 is
@@ -188,7 +189,7 @@ func TestApplyReplaceRemovesAndAdds(t *testing.T) {
 func TestApplyReplaceOnAnotherPort(t *testing.T) {
 	a, b, c := sshKey("ssh-ed25519", 1), sshKey("ssh-ed25519", 2), sshKey("ssh-ed25519", 3)
 	wrote(t, line("router1", a)+"\n"+line("[router1]:2222", b)+"\n", Update{Host: "router1", Port: 2222, Presented: []Presented{c}, Replace: true},
-		Outcome{Added: changesOf(t, c), Removed: changesOf(t, b)}, line("router1", a)+"\n"+added("[router1]:2222", c))
+		Outcome{Added: changesOf(t, c), Removed: changesOf(t, b)}, line("router1", a)+"\n"+line("[router1]:2222", c)+"\n")
 }
 
 // TestApplyNothingToChangeWritesNothing: a device whose presented keys are
@@ -208,31 +209,97 @@ func TestApplyNothingToChangeWritesNothing(t *testing.T) {
 func TestApplyReplaceRemovesUnreadTypes(t *testing.T) {
 	mldsa, oldEd, newEd := sshKey("ssh-mldsa-65", 1), sshKey("ssh-ed25519", 2), sshKey("ssh-ed25519", 3)
 	wrote(t, line("router1", mldsa)+"\n"+line("router1", oldEd)+"\n", Update{Host: "router1", Presented: []Presented{newEd}, Replace: true},
-		Outcome{Added: changesOf(t, newEd), Removed: changesOf(t, mldsa, oldEd)}, added("router1", newEd))
+		Outcome{Added: changesOf(t, newEd), Removed: changesOf(t, mldsa, oldEd)}, line("router1", newEd)+"\n")
 }
 
-// TestApplySharedLines: --replace removes a line only when its host field
-// names the device alone, one name or one hashed name. A line to remove
-// that names another host, holds a pattern or a negation stops the device
-// with host_key_line_shared, naming its line. A shared line whose key the
-// device presented stays, and --enroll removes nothing, so neither stops.
-func TestApplySharedLines(t *testing.T) {
+// TestApplyReplaceEditsInPlace: --replace edits every plain line whose host
+// field matches the device: one for it alone, one that lists it beside
+// other names (its aliases), and a hashed one. The old key of a presented
+// type becomes the presented key in place: only the base64 changes, the
+// host field, the type, the comment and the spacing stay byte for byte. A
+// line of a type the device no longer presents goes, aliases and all. An
+// in-place change is one key removed and one added.
+func TestApplyReplaceEditsInPlace(t *testing.T) {
 	oldEd, newEd, rsa, p256 := sshKey("ssh-ed25519", 1), sshKey("ssh-ed25519", 2), sshKey("ssh-rsa", 3), sshKey("ecdsa-sha2-nistp256", 4)
 	replace := Update{Host: "router1", Presented: []Presented{newEd}, Replace: true}
-	for _, hosts := range []string{"router1,192.0.2.10", "router*", "router1,!router2", "*.example.com,router1", "router?", hashed("router1") + ",192.0.2.10"} {
+	aliases := "router1,router1.example.net,192.0.2.10"
+	wrote(t, "# routers\n"+line(aliases, oldEd)+" comment\n", replace,
+		Outcome{Added: changesOf(t, newEd), Removed: changesOf(t, oldEd)}, "# routers\n"+line(aliases, newEd)+" comment\n")
+	hashedLine := func(key Presented) string {
+		return hashed("router1") + "\t ssh-ed25519\t" + blobOf(key) + "  # by ssh-keygen -H\r\n"
+	}
+	wrote(t, hashedLine(oldEd), replace, Outcome{Added: changesOf(t, newEd), Removed: changesOf(t, oldEd)}, hashedLine(newEd))
+	for _, hosts := range []string{"router1,192.0.2.10", "192.0.2.10,ROUTER1", hashed("router1") + ",192.0.2.10"} {
 		t.Run(hosts, func(t *testing.T) {
-			refused(t, "# shared\n"+line(hosts, oldEd)+"\n", replace, "host_key_line_shared", "line 2 names other hosts too")
+			wrote(t, "# x\n"+line(hosts, oldEd)+"\n", replace,
+				Outcome{Added: changesOf(t, newEd), Removed: changesOf(t, oldEd)}, "# x\n"+line(hosts, newEd)+"\n")
 		})
 	}
-	refused(t, line("router1", oldEd)+"\n# x\n"+line("router1,router2", rsa)+"\n"+line("r*", p256)+"\n", replace,
-		"host_key_line_shared", "lines 3, 4 name other hosts too")
-	wrote(t, "# hashed\n"+line(hashed("router1"), oldEd)+"\n", replace,
-		Outcome{Added: changesOf(t, newEd), Removed: changesOf(t, oldEd)}, "# hashed\n"+added("router1", newEd))
 
-	before := line("router1,192.0.2.10", newEd) + "\n"
+	// A type no longer presented goes from an alias line; two lines of one
+	// type are both replaced.
+	before := line(aliases, rsa) + "\n" + line("router1", oldEd) + "\n" + line("router2", p256) + "\n" + line("router1.example.net,router1", oldEd) + " second\n"
+	wrote(t, before, replace, Outcome{Added: changesOf(t, newEd), Removed: changesOf(t, rsa, oldEd)},
+		line("router1", newEd)+"\n"+line("router2", p256)+"\n"+line("router1.example.net,router1", newEd)+" second\n")
+
+	// Each line takes the presented key of its own type, whatever the
+	// order presented.
+	before = line("router1", oldEd) + "\n"
+	wrote(t, before, Update{Host: "router1", Presented: []Presented{rsa, newEd}, Replace: true},
+		Outcome{Added: changesOf(t, rsa, newEd), Removed: changesOf(t, oldEd)}, line("router1", newEd)+"\n"+added("router1", rsa))
+
+	// The presented key stored on one line already: the other line of its
+	// type is replaced, a key removed and none added.
+	before = line(aliases, newEd) + "\n" + line("router1", oldEd) + "\n"
+	wrote(t, before, replace, Outcome{Removed: changesOf(t, oldEd)}, line(aliases, newEd)+"\n"+line("router1", newEd)+"\n")
+
+	// --enroll never edits a line: a presented key of a new type is added.
+	before = line(aliases, newEd) + "\n"
 	for _, replace := range []bool{false, true} {
 		wrote(t, before, Update{Host: "router1", Presented: []Presented{newEd, rsa}, Replace: replace}, Outcome{Added: changesOf(t, rsa)}, before+added("router1", rsa))
 	}
+}
+
+// TestApplyReplaceRefusesAPatternLine: a line --replace would change whose
+// host field holds a pattern (*, ?, or [ or \ outside OpenSSH's [name]:port
+// form) or a negation (!) refuses the device
+// with host_key_line_pattern, naming each such line, and the store stays.
+// A pattern line that holds the presented key changes nothing and refuses
+// nothing; a hashed token is no pattern.
+func TestApplyReplaceRefusesAPatternLine(t *testing.T) {
+	oldEd, newEd, rsa, p256 := sshKey("ssh-ed25519", 1), sshKey("ssh-ed25519", 2), sshKey("ssh-rsa", 3), sshKey("ecdsa-sha2-nistp256", 4)
+	replace := Update{Host: "router1", Presented: []Presented{newEd}, Replace: true}
+	for _, hosts := range []string{"router*", "router?", "*.example.com,router1", "router1,*.example.net", "router1,!router2", "router1,192.0.2.1?",
+		"router1,rtr[1]", "router1,rtr\\1", "router1,[rtr[1]]:2222", "router1,[rtr\\1]:2222", "router1,[router1]", "router1,rtr[1", "router1,rtr]1"} {
+		t.Run(hosts, func(t *testing.T) {
+			refused(t, "# pattern\n"+line(hosts, oldEd)+"\n", replace, "host_key_line_pattern", "line 2 holds a pattern")
+			refused(t, "# pattern\n"+line(hosts, rsa)+"\n", replace, "host_key_line_pattern", "line 2 holds a pattern")
+		})
+	}
+	refused(t, line("router1", oldEd)+"\n# x\n"+line("router1,!router2", rsa)+"\n"+line("r*", p256)+"\n", replace,
+		"host_key_line_pattern", "lines 3, 4 hold a pattern")
+
+	// karvi's matcher reads [ and \ as pattern characters: a token holding
+	// them matches the device it names no more than *.
+	for _, hosts := range []string{"rtr[1]", "rtr\\1", "rtr[0-9]"} {
+		refused(t, line(hosts, oldEd)+"\n", Update{Host: "rtr1", Presented: []Presented{newEd}, Replace: true}, "host_key_line_pattern", "line 1 holds a pattern")
+	}
+	// OpenSSH's port form wraps a plain name in brackets.
+	for _, aliases := range []string{"[router1]:2222,[192.0.2.10]:2222", "[router1]:2222,[router1.example.net]:2222"} {
+		wrote(t, line(aliases, oldEd)+"\n", Update{Host: "router1", Port: 2222, Presented: []Presented{newEd}, Replace: true},
+			Outcome{Added: changesOf(t, newEd), Removed: changesOf(t, oldEd)}, line(aliases, newEd)+"\n")
+	}
+	// A line the device matches only through karvi's pattern reading of a
+	// token (path.Match reads [router1]:2222 as a class: r:2222 matches) is
+	// not the device's own: it holds a pattern for it.
+	refused(t, line("[router1]:2222", oldEd)+"\n", Update{Host: "r:2222", Presented: []Presented{newEd}, Replace: true}, "host_key_line_pattern", "line 1 holds a pattern")
+	refused(t, line("[router1]:2222", rsa)+"\n", Update{Host: "r:2222", Presented: []Presented{newEd}, Replace: true}, "host_key_line_pattern", "line 1 holds a pattern")
+	wrote(t, line("router1,[router1]:2222", oldEd)+"\n", replace,
+		Outcome{Added: changesOf(t, newEd), Removed: changesOf(t, oldEd)}, line("router1,[router1]:2222", newEd)+"\n")
+
+	before := line("router*", newEd) + "\n" + line("router1", oldEd) + "\n"
+	wrote(t, before, replace, Outcome{Removed: changesOf(t, oldEd)}, line("router*", newEd)+"\n"+line("router1", newEd)+"\n")
+	sameOutcome(t, unchanged(t, line("router*,!router2", newEd)+"\n", replace), Outcome{})
 }
 
 // TestApplyRevoked: a presented key a matching @revoked line marks stops
@@ -247,7 +314,7 @@ func TestApplyRevoked(t *testing.T) {
 
 	revoked := "@revoked  router1\tssh-ed25519 " + blobOf(oldEd) + "  retired key\n"
 	wrote(t, revoked+line("router1", oldEd)+"\n", Update{Host: "router1", Presented: []Presented{newEd}, Replace: true},
-		Outcome{Added: changesOf(t, newEd), Removed: changesOf(t, oldEd)}, revoked+added("router1", newEd))
+		Outcome{Added: changesOf(t, newEd), Removed: changesOf(t, oldEd)}, revoked+line("router1", newEd)+"\n")
 }
 
 // TestApplyKeepsOtherLinesByteForByte: comments, blank lines, CRLF ends,
@@ -264,7 +331,7 @@ func TestApplyKeepsOtherLinesByteForByte(t *testing.T) {
 	tail := "[router1]:2222 " + keyText(x) + "\n" +
 		"192.0.2.10 " + keyText(y) + "\n"
 	wrote(t, head+line("router1", oldEd)+" old comment\r\n"+tail, Update{Host: "router1", Presented: []Presented{newEd}, Replace: true},
-		Outcome{Added: changesOf(t, newEd), Removed: changesOf(t, oldEd)}, head+tail+added("router1", newEd))
+		Outcome{Added: changesOf(t, newEd), Removed: changesOf(t, oldEd)}, head+line("router1", newEd)+" old comment\r\n"+tail)
 }
 
 // TestApplyMakesAMissingStore: a missing store and its folder are made as
@@ -356,9 +423,73 @@ func TestApplyAfterALastLineWithoutNewline(t *testing.T) {
 	wrote(t, router2, Update{Host: "router1", Presented: []Presented{ed}},
 		Outcome{Added: changesOf(t, ed)}, router2+"\n"+added("router1", ed))
 	wrote(t, router2+"\n"+line("router1", oldEd), Update{Host: "router1", Presented: []Presented{ed}, Replace: true},
-		Outcome{Added: changesOf(t, ed), Removed: changesOf(t, oldEd)}, router2+"\n"+added("router1", ed))
-	wrote(t, line("router1", ed)+"\n"+router2, Update{Host: "router1", Presented: []Presented{oldEd}, Replace: true},
-		Outcome{Added: changesOf(t, oldEd), Removed: changesOf(t, ed)}, router2+"\n"+added("router1", oldEd))
+		Outcome{Added: changesOf(t, ed), Removed: changesOf(t, oldEd)}, router2+"\n"+line("router1", ed))
+	wrote(t, line("router1", sshKey("ssh-rsa", 4))+"\n"+router2, Update{Host: "router1", Presented: []Presented{oldEd}, Replace: true},
+		Outcome{Added: changesOf(t, oldEd), Removed: changesOf(t, sshKey("ssh-rsa", 4))}, router2+"\n"+added("router1", oldEd))
+}
+
+// TestApplyTwoUpdatesShareALine: an update of one call may not change a
+// line an earlier update changed or added: a later device whose own lines
+// include it, and that would change it again, is refused with
+// host_key_line_conflict, its lines as they were, so that each Outcome is
+// what the store holds. A later device presenting the key the earlier one
+// put there changes nothing and is not refused.
+func TestApplyTwoUpdatesShareALine(t *testing.T) {
+	oldEd, k1, k2, p256, p256b := sshKey("ssh-ed25519", 1), sshKey("ssh-ed25519", 2), sshKey("ssh-ed25519", 3), sshKey("ecdsa-sha2-nistp256", 4), sshKey("ecdsa-sha2-nistp256", 5)
+	apply := func(before string, updates ...Update) ([]Outcome, string) {
+		t.Helper()
+		file := store(t, before)
+		outcomes, err := Apply(Policy{KnownHostsFile: file}, updates)
+		if err != nil || len(outcomes) != len(updates) {
+			t.Fatalf("Apply: %v %+v", err, outcomes)
+		}
+		data, err := os.ReadFile(file)
+		if err != nil {
+			t.Fatal(err)
+		}
+		return outcomes, string(data)
+	}
+	conflict := func(got Outcome, text string) {
+		t.Helper()
+		if codeOf(got.Err) != "host_key_line_conflict" || !strings.Contains(got.Err.Error(), text) || got.Added != nil || got.Removed != nil {
+			t.Fatalf("outcome %+v, want host_key_line_conflict %q", got, text)
+		}
+	}
+	aliases := "router1,router1.example.net"
+	outcomes, after := apply(line(aliases, oldEd)+"\n",
+		Update{Host: "router1", Presented: []Presented{k1}, Replace: true},
+		Update{Host: "router1.example.net", Presented: []Presented{k2}, Replace: true})
+	sameOutcome(t, outcomes[0], Outcome{Added: changesOf(t, k1), Removed: changesOf(t, oldEd)})
+	conflict(outcomes[1], "line 1 was changed for another device in this command")
+	if after != line(aliases, k1)+"\n" {
+		t.Fatalf("store %q", after)
+	}
+
+	outcomes, after = apply(line(aliases, oldEd)+"\n",
+		Update{Host: "router1", Presented: []Presented{k1}, Replace: true},
+		Update{Host: "router1.example.net", Presented: []Presented{k1}, Replace: true})
+	sameOutcome(t, outcomes[1], Outcome{})
+	if after != line(aliases, k1)+"\n" {
+		t.Fatalf("same key: store %q", after)
+	}
+
+	outcomes, after = apply("# x\n"+line(aliases, oldEd)+"\n"+line(aliases, p256)+"\n",
+		Update{Host: "router1", Presented: []Presented{k1, p256b}, Replace: true},
+		Update{Host: "router1.example.net", Presented: []Presented{k2}, Replace: true})
+	conflict(outcomes[1], "lines 2, 3 were changed for another device in this command")
+	if after != "# x\n"+line(aliases, k1)+"\n"+line(aliases, p256b)+"\n" {
+		t.Fatalf("two lines: store %q", after)
+	}
+
+	// A line an earlier update added is changed for it too: it is numbered
+	// after the store's last line.
+	outcomes, after = apply("# x\n",
+		Update{Host: "router1", Presented: []Presented{k1}},
+		Update{Host: "ROUTER1", Presented: []Presented{k2}, Replace: true})
+	conflict(outcomes[1], "line 2 was changed for another device in this command")
+	if after != "# x\n"+added("router1", k1) {
+		t.Fatalf("added line: store %q", after)
+	}
 }
 
 // TestApplyTwoUpdatesOneRefused: one rewrite makes every update in order,
@@ -396,15 +527,16 @@ func TestApplyNoPresentedKeys(t *testing.T) {
 	wrote(t, before, Update{Host: "router1", Replace: true},
 		Outcome{Removed: changesOf(t, mldsa, ed)}, line("router2", other)+"\n")
 	sameOutcome(t, unchanged(t, line("router2", other)+"\n", Update{Host: "router1", Replace: true}), Outcome{})
-	refused(t, line("router1,router2", ed)+"\n", Update{Host: "router1", Replace: true}, "host_key_line_shared", "line 1 names other hosts too")
+	wrote(t, line("router1,router2", ed)+"\n", Update{Host: "router1", Replace: true}, Outcome{Removed: changesOf(t, ed)}, "")
+	refused(t, line("router*", ed)+"\n", Update{Host: "router1", Replace: true}, "host_key_line_pattern", "line 1 holds a pattern")
 }
 
-// TestApplyRefusalsThenAWrite: a device refused for a shared line, a
+// TestApplyRefusalsThenAWrite: a device refused for a pattern line, a
 // revoked key, a prohibited type or a misread name keeps its lines as they
 // were when a later update in the same call writes the store.
 func TestApplyRefusalsThenAWrite(t *testing.T) {
 	ed, newEd, rsa, revokedKey, ed2 := sshKey("ssh-ed25519", 1), sshKey("ssh-ed25519", 2), sshKey("ssh-rsa", 3), sshKey("ssh-ed25519", 4), sshKey("ssh-ed25519", 5)
-	before := line("router1", ed) + "\n" + line("router1,192.0.2.10", rsa) + "\n" +
+	before := line("router1", ed) + "\n" + line("router1,*.example.net", rsa) + "\n" +
 		"@revoked " + line("router3", revokedKey) + "\n" + line("router3", ed) + "\n" +
 		line("router4", ed) + "\n" + line("core*", ed) + "\n"
 	file := store(t, before)
@@ -418,7 +550,7 @@ func TestApplyRefusalsThenAWrite(t *testing.T) {
 	if err != nil || len(outcomes) != 5 {
 		t.Fatalf("Apply: %v %+v", err, outcomes)
 	}
-	for i, code := range []string{"host_key_line_shared", "host_key_revoked", "host_key_type_prohibited", "host_key_identity_invalid"} {
+	for i, code := range []string{"host_key_line_pattern", "host_key_revoked", "host_key_type_prohibited", "host_key_identity_invalid"} {
 		if got := outcomes[i]; codeOf(got.Err) != code || got.Added != nil || got.Removed != nil {
 			t.Fatalf("update %d: %+v, want %s", i, got, code)
 		}

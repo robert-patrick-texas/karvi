@@ -1,4 +1,4 @@
-router1  192.0.2.10:22  OpenSSH_10.2p1  changed
+router1  192.0.2.10:22  OpenSSH_10.2p1  refused
 kex
   device   mlkem768x25519-sha256
   native   mlkem768x25519-sha256

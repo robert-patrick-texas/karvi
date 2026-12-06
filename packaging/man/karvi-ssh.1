@@ -46,9 +46,10 @@ address and port, and its SSH version. For each kind, device is the
 device's list. native and system are what each transport would choose: the
 first name of its own list that the device offers. Under an AEAD cipher the
 MAC is implicit. none in common means the transport cannot reach the
-device; no match on the first line, that neither has a method in common
-with it. When the store refuses each transport's host keys, the first line
-shows the key state instead: changed, revoked, prohibited, or new. A host
+device; incompatible on the first line, that neither has a method in
+common with it. When the store refuses each transport's host keys, the
+first line shows the key state instead: changed, revoked, prohibited, or
+new; and refused when \-\-enroll or \-\-replace refused the change. A host
 key row names the code a run over the transport would fail with:
 host_key_changed when the store holds only key types the device does not
 offer, or another key of the type the transport chooses (insecure accepts
@@ -68,8 +69,8 @@ not used. Then the methods the device allows and the key types it takes
 (server\-sig\-algs), which OpenSSH reads with no key, agent, or password.
 .PP
 A device's line is its name, its state, and why. failed: the device or the
-store was not read. no match: no transport has a method in common with the
-device, whatever the store holds. revoked: it presents a key the store
+store was not read. incompatible: no transport has a method in common with
+the device, whatever the store holds. revoked: it presents a key the store
 marks revoked. prohibited: the store holds only prohibited key types for it
 (host_key_type_prohibited). new: the store holds no key for it. changed: a
 key changed, or a stored type is gone. Where no key shows a state but the
@@ -80,22 +81,30 @@ line counts each state.
 .PP
 \-\-enroll adds each key a device presents that the store lacks, and keeps
 the stored ones; a different key of a stored type keeps that device's
-lines: use \-\-replace. \-\-replace removes the device's stored lines of keys
-it did not present, then adds each key it presents that the store lacks;
-it also enrolls a new device. A line it would remove that also names
-another host keeps the device's lines (host_key_line_shared). Both read
-every device first, then rewrite the store once, under its lock, the old
-file kept as known_hosts.old. A device not read, a key type not read for a
-failure, or a device that offers no host key (host_key_not_read) keeps
-its lines. A key x/crypto cannot read, or of a prohibited type, is never
-added, and \-\-replace removes its stored lines. @revoked lines stay, and a
-revoked key is never added. Each change shows on
-the report (store) or the device's line (enrolled, replaced, or store
-unchanged), and goes to the audit log (ssh.enroll, ssh.replace). Both work
-under every policy, and make a missing store as accept\-new does.
+lines: use \-\-replace. \-\-replace edits every plain line that names the
+device, alone or beside other names (an alias, a long name, an address),
+as sed s/old/new/ would: a stored key of a type the device presents
+becomes the presented key on that line, the rest of the line kept; a line
+of a type it does not present goes; a presented key no line holds is
+added. It also enrolls a new device. A line it would change that holds a
+pattern or a negation refuses the device (host_key_line_pattern). Both
+read every device first, then rewrite the store once, under its lock, the
+old file kept as known_hosts.old. A key x/crypto cannot read, or of a
+prohibited type, is never added, and \-\-replace removes its stored lines.
+@revoked lines stay, and a revoked key is never added. Each change shows
+on the report (store) and the device's line (enrolled or replaced), and
+goes to the audit log (ssh.enroll, ssh.replace). A change karvi refuses (a
+pattern line, a line already changed for another device of the command, a
+name a line would misread, a revoked key, \-\-enroll meeting a changed key)
+keeps the device's lines: refused, the reason first. A device not read in
+full (its offer, the store, a key type not read for a failure, no host key
+offered: host_key_not_read), or a store not written, keeps its lines:
+failed, store unchanged. Both work under every policy, and make a missing
+store as accept\-new does.
 .PP
-Red marks a failure: failed, no match, none in common, a host key row's
-code, a store refused, revoked, prohibited, and a store left unchanged.
+Red marks a failure: failed, incompatible, none in common, a host key
+row's code, a store refused, revoked, prohibited, refused, and a store
+left unchanged.
 Orange marks changed. For one device, the first red sets the exit, as the
 same failure in a run does: 110 for a connection, no method in common, or a
 key not read, 109 for a host\-key fault. More than one device exits 101 when

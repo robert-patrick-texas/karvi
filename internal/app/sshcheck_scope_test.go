@@ -289,7 +289,7 @@ func TestSSHCheckEnroll(t *testing.T) {
 		"192.0.2.13": {hostKeys: []string{"ssh-ed25519", "rsa-sha2-512"}, keys: []ssh.PublicKey{ed3, rsa3}},
 	}}
 	result, out, errText := e.check(t, f, SSHCheckOptions{Enroll: true}, "router1", "router2", "router3")
-	want := "router1  ok\nrouter2  changed   ecdsa-sha2-nistp256 changed; store unchanged: use --replace\nrouter3  enrolled  added ssh-ed25519, ssh-rsa\n3 devices: 1 ok, 1 enrolled, 1 changed\n"
+	want := "router1  ok\nrouter2  refused   ecdsa-sha2-nistp256 changed: use --replace\nrouter3  enrolled  added ssh-ed25519, ssh-rsa\n3 devices: 1 ok, 1 enrolled, 1 refused\n"
 	if result.ExitCode != exitcode.ExitPartialFailure || out != want || errText != "" || result.Error != "" {
 		t.Fatalf("exit %d %q %q\n%s", result.ExitCode, errText, result.Error, out)
 	}
@@ -404,8 +404,8 @@ func TestSSHCheckOptionLeavesLinesUnchanged(t *testing.T) {
 
 // TestSSHCheckStoreError: a store Apply cannot write (insecure passes a
 // store of mode 0644 that the write refuses) leaves every device as it
-// was: each line says store unchanged, the error prints once, and the
-// store and its bytes stay.
+// was: each line says failed, the code, store unchanged; the error prints
+// once, and the store and its bytes stay.
 func TestSSHCheckStoreError(t *testing.T) {
 	e := newCheckEnv(t, `ssh.host-key-policy="insecure"`)
 	e.writeStore(t, "# kept\n")
@@ -414,7 +414,7 @@ func TestSSHCheckStoreError(t *testing.T) {
 	}
 	f := &fleet{devices: map[string]fleetDevice{"192.0.2.11": {keys: []ssh.PublicKey{sshkeytest.HostKey(t, "ed25519")}}, "192.0.2.12": {keys: []ssh.PublicKey{sshkeytest.HostKey(t, "ed25519")}}}}
 	result, out, _ := e.check(t, f, SSHCheckOptions{Enroll: true}, "router1", "router2")
-	want := "router1  new  no stored keys; offers ssh-ed25519; store unchanged\nrouter2  new  no stored keys; offers ssh-ed25519; store unchanged\n2 devices: 2 new\n"
+	want := "router1  failed  host_key_trust_store_permission; store unchanged\nrouter2  failed  host_key_trust_store_permission; store unchanged\n2 devices: 2 failed\n"
 	if result.ExitCode != exitcode.ExitPartialFailure || out != want || !strings.HasPrefix(result.Error, "host_key_trust_store_permission: ") || strings.Count(result.Error, "\n") != 0 {
 		t.Fatalf("exit %d %q\n%s", result.ExitCode, result.Error, out)
 	}
@@ -614,22 +614,23 @@ func TestSSHCheckAddressAuthority(t *testing.T) {
 	}
 }
 
-// TestSSHCheckReplaceSharedLine: --replace keeps a device's lines when one
-// it would remove also names another host: the store part names the code
-// and the line, red, exit 109; the line of more than one device says
-// shared line; the store is as it was.
-func TestSSHCheckReplaceSharedLine(t *testing.T) {
+// TestSSHCheckReplacePatternLine: --replace refuses a device when a line
+// it would change holds a pattern: the store part names the code and the
+// line, red, exit 109, and the first line says refused; the line of more
+// than one device is refused, the reason first; a device whose key the
+// pattern line holds needs no change; the store is as it was.
+func TestSSHCheckReplacePatternLine(t *testing.T) {
 	e := newCheckEnv(t)
 	old, ed := sshkeytest.HostKey(t, "ed25519"), sshkeytest.HostKey(t, "ed25519")
-	before := "router1,router2 " + string(ssh.MarshalAuthorizedKey(old))
+	before := "router* " + string(ssh.MarshalAuthorizedKey(old))
 	e.writeStore(t, before)
 	f := &fleet{devices: map[string]fleetDevice{"192.0.2.11": {keys: []ssh.PublicKey{ed}}, "192.0.2.12": {keys: []ssh.PublicKey{old}}}}
 	result, out, _ := e.check(t, f, SSHCheckOptions{Replace: true}, "router1")
-	if result.ExitCode != 109 || !strings.HasSuffix(out, "\nstore\n  unchanged  host_key_line_shared: line 1 names other hosts too\n") {
+	if result.ExitCode != 109 || !strings.HasPrefix(out, "router1  192.0.2.11:22  OpenSSH_10.2p1  refused\n") || !strings.HasSuffix(out, "\nstore\n  unchanged  host_key_line_pattern: line 1 holds a pattern\n") {
 		t.Fatalf("exit %d\n%s", result.ExitCode, out)
 	}
 	result, out, _ = e.check(t, f, SSHCheckOptions{Replace: true}, "router1", "router2")
-	if result.ExitCode != exitcode.ExitPartialFailure || !strings.HasPrefix(out, "router1  changed  ssh-ed25519 changed; store unchanged: shared line\nrouter2  ok\n") {
+	if result.ExitCode != exitcode.ExitPartialFailure || out != "router1  refused  line 1 holds a pattern; ssh-ed25519 changed\nrouter2  ok\n2 devices: 1 ok, 1 refused\n" {
 		t.Fatalf("exit %d\n%s", result.ExitCode, out)
 	}
 	if e.readStore(t) != before || e.auditLines(t) != nil {
@@ -650,7 +651,7 @@ func TestSSHCheckEnrollRefusesAMisreadName(t *testing.T) {
 	e.common.Inventory = []string{inv}
 	f := &fleet{devices: map[string]fleetDevice{"192.0.2.19": {keys: []ssh.PublicKey{sshkeytest.HostKey(t, "ed25519")}}}}
 	result, out, _ := e.check(t, f, SSHCheckOptions{Enroll: true}, "site=lab")
-	if result.ExitCode != exitcode.ExitInventoryError || !strings.HasPrefix(out, "rtr?9  192.0.2.19:22  ") || !strings.HasSuffix(out, "\nstore\n  unchanged  host_key_identity_invalid: device name \"rtr?9\" would be misread in\n             known_hosts\n") {
+	if result.ExitCode != exitcode.ExitInventoryError || !strings.HasPrefix(out, "rtr?9  192.0.2.19:22  OpenSSH_10.2p1  refused\n") || !strings.HasSuffix(out, "\nstore\n  unchanged  host_key_identity_invalid: device name \"rtr?9\" would be misread in\n             known_hosts\n") {
 		t.Fatalf("exit %d %q\n%s", result.ExitCode, result.Error, out)
 	}
 	if _, err := os.Stat(e.store); err == nil {
@@ -764,16 +765,16 @@ func TestSSHCheckPortForEveryDevice(t *testing.T) {
 	}
 }
 
-// TestSSHCheckReplaceNoKeyRead: a device whose scan read no key and left
-// no type unread (an empty host-key list) asks no change: its lines stay,
-// and its store part says no key read (Reviewer 1, finding 2).
+// TestSSHCheckReplaceNoKeyRead: a device that offers no host key (an
+// empty host-key list) asks no change: its lines stay, and its store part
+// says so (Reviewer 1, finding 2).
 func TestSSHCheckReplaceNoKeyRead(t *testing.T) {
 	e := newCheckEnv(t)
 	before := storeLine("router1", sshkeytest.HostKey(t, "ed25519"))
 	e.writeStore(t, before)
 	f := &fleet{devices: map[string]fleetDevice{"192.0.2.11": {hostKeys: []string{}}}}
 	result, out, _ := e.check(t, f, SSHCheckOptions{Replace: true}, "router1")
-	if result.ExitCode == 0 || !strings.HasSuffix(out, "\nstore\n  unchanged  no key read\n") || e.readStore(t) != before || e.auditLines(t) != nil {
+	if result.ExitCode == 0 || !strings.HasSuffix(out, "\nstore\n  unchanged  offers no host key\n") || e.readStore(t) != before || e.auditLines(t) != nil {
 		t.Fatalf("exit %d\n%s", result.ExitCode, out)
 	}
 }
@@ -790,5 +791,56 @@ func TestSSHCheckReplaceRemovesUnreadTypes(t *testing.T) {
 	result, out, _ := e.check(t, f, SSHCheckOptions{Replace: true}, "router1")
 	if result.ExitCode != 0 || !strings.Contains(out, "\n  removed  ssh-mldsa-44 ") || strings.Contains(e.readStore(t), "ssh-mldsa-44") {
 		t.Fatalf("exit %d\n%s\nstore %q", result.ExitCode, out, e.readStore(t))
+	}
+}
+
+// TestSSHCheckReplaceEditsInPlace: --replace edits a line that names the
+// device beside another name (its long name) in place, as sed s/old/new/
+// would: the key's base64 changes, the names, the type and the comment
+// stay; the line says replaced, the old key removed and the new added;
+// one audit event.
+func TestSSHCheckReplaceEditsInPlace(t *testing.T) {
+	e := newCheckEnv(t)
+	old, ed := sshkeytest.HostKey(t, "ed25519"), sshkeytest.HostKey(t, "ed25519")
+	base64 := func(k ssh.PublicKey) string { return strings.Fields(string(ssh.MarshalAuthorizedKey(k)))[1] }
+	e.writeStore(t, "router1,router1.example.net ssh-ed25519 "+base64(old)+" site key\n")
+	f := &fleet{devices: map[string]fleetDevice{"192.0.2.11": {keys: []ssh.PublicKey{ed}}, "192.0.2.12": {keys: []ssh.PublicKey{ed}}}}
+	result, out, _ := e.check(t, f, SSHCheckOptions{Replace: true}, "router1", "router2")
+	if result.ExitCode != 0 || !strings.HasPrefix(out, "router1  replaced  added ssh-ed25519; removed ssh-ed25519\n") {
+		t.Fatalf("exit %d\n%s", result.ExitCode, out)
+	}
+	if got := e.readStore(t); got != "router1,router1.example.net ssh-ed25519 "+base64(ed)+" site key\n"+addedLine("router2", ed) {
+		t.Fatalf("store %q", got)
+	}
+	if events := e.auditLines(t); len(events) != 2 || events[0].Details["removed"] == nil {
+		t.Fatalf("%+v", events)
+	}
+}
+
+// TestSSHCheckReplaceConflictingLine: two devices of one command that
+// would change the same store line, router1 and its long name on one
+// line: the first is replaced, the line edited in place with its key; the
+// later is refused, the reason first; one audit event.
+func TestSSHCheckReplaceConflictingLine(t *testing.T) {
+	e := newCheckEnv(t)
+	inv := filepath.Join(e.dir, "alias.csv")
+	if err := os.WriteFile(inv, []byte("name,management_address,platform\nrouter1,192.0.2.11,linux\nrouter1.example.net,192.0.2.21,linux\n"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	e.common.Inventory = []string{inv}
+	old, ed1, ed2 := sshkeytest.HostKey(t, "ed25519"), sshkeytest.HostKey(t, "ed25519"), sshkeytest.HostKey(t, "ed25519")
+	base64 := func(k ssh.PublicKey) string { return strings.Fields(string(ssh.MarshalAuthorizedKey(k)))[1] }
+	e.writeStore(t, "router1,router1.example.net ssh-ed25519 "+base64(old)+"\n")
+	f := &fleet{devices: map[string]fleetDevice{"192.0.2.11": {keys: []ssh.PublicKey{ed1}}, "192.0.2.21": {keys: []ssh.PublicKey{ed2}}}}
+	result, out, _ := e.check(t, f, SSHCheckOptions{Replace: true}, "router1", "router1.example.net")
+	want := "router1              replaced  added ssh-ed25519; removed ssh-ed25519\nrouter1.example.net  refused   line 1 was changed for another device in this command; ssh-ed25519 changed\n2 devices: 1 replaced, 1 refused\n"
+	if result.ExitCode != exitcode.ExitPartialFailure || out != want {
+		t.Fatalf("exit %d\n%s", result.ExitCode, out)
+	}
+	if got := e.readStore(t); got != "router1,router1.example.net ssh-ed25519 "+base64(ed1)+"\n" {
+		t.Fatalf("store %q", got)
+	}
+	if events := e.auditLines(t); len(events) != 1 || events[0].Device.CanonicalName != "router1" {
+		t.Fatalf("%+v", events)
 	}
 }

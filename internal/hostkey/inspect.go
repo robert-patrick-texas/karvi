@@ -291,11 +291,13 @@ func storeKeys(file string, candidates []string) (enrolled, revoked []keyRecord,
 }
 
 // storeLine is a store line whose host field matches a candidate: Marker
-// "" for a plain line or "@revoked", Hosts its host field, Key its key.
+// "" for a plain line or "@revoked", Hosts its host field, Key its key, and
+// KeyAt where the key's base64 starts and ends in the line's bytes.
 type storeLine struct {
 	Marker string
 	Hosts  string
 	Key    keyRecord
+	KeyAt  [2]int
 }
 
 // eachStoreLine calls fn with each line of the store r, its newline
@@ -329,25 +331,46 @@ func eachStoreLine(r io.Reader, fn func(raw []byte) error) error {
 // and OpenSSH reads any other marker as invalid. A matching line whose key
 // is not base64 is an error.
 func readStoreLine(raw []byte, candidates []string) (line storeLine, ok bool, err error) {
-	text := strings.TrimSpace(string(raw))
-	if text == "" || strings.HasPrefix(text, "#") {
+	text := string(raw)
+	spans := fieldSpans(text)
+	field := func(i int) string { return text[spans[i][0]:spans[i][1]] }
+	if len(spans) == 0 || strings.HasPrefix(field(0), "#") {
 		return storeLine{}, false, nil
 	}
-	fields := strings.Fields(text)
-	if strings.HasPrefix(fields[0], "@") {
-		line.Marker, fields = fields[0], fields[1:]
+	if strings.HasPrefix(field(0), "@") {
+		line.Marker, spans = field(0), spans[1:]
 	}
 	if line.Marker != "" && line.Marker != "@revoked" {
 		return storeLine{}, false, nil
 	}
-	if len(fields) < 3 || !hostFieldMatches(fields[0], candidates) {
+	if len(spans) < 3 || !hostFieldMatches(field(0), candidates) {
 		return storeLine{}, false, nil
 	}
-	line.Hosts, line.Key = fields[0], keyRecord{Type: fields[1], Blob: fields[2]}
+	line.Hosts, line.Key, line.KeyAt = field(0), keyRecord{Type: field(1), Blob: field(2)}, spans[2]
 	if _, err := base64.StdEncoding.DecodeString(line.Key.Blob); err != nil {
 		return storeLine{}, false, errorcodes.Errorf("host_key_trust_store_entry_invalid", "matching known_hosts entry contains invalid key data: %w", err)
 	}
 	return line, true, nil
+}
+
+// fieldSpans are where each field of s starts and ends: the runs of
+// characters other than space that strings.Fields gives.
+func fieldSpans(s string) [][2]int {
+	var spans [][2]int
+	start := -1
+	for i, r := range s {
+		switch {
+		case unicode.IsSpace(r) && start >= 0:
+			spans = append(spans, [2]int{start, i})
+			start = -1
+		case !unicode.IsSpace(r) && start < 0:
+			start = i
+		}
+	}
+	if start >= 0 {
+		spans = append(spans, [2]int{start, len(s)})
+	}
+	return spans
 }
 
 // revokedError is host_key_revoked for host when any of the presented keys
@@ -390,6 +413,19 @@ func hostFieldMatches(field string, candidates []string) bool {
 }
 
 func hostTokenMatches(token, candidate string) bool {
+	if tokenNames(token, candidate) {
+		return true
+	}
+	if strings.HasPrefix(token, "|1|") {
+		return false
+	}
+	ok, err := path.Match(strings.ToLower(token), strings.ToLower(candidate))
+	return err == nil && ok
+}
+
+// tokenNames says whether a host field's token names candidate itself: the
+// same name, case aside, or its hash (OpenSSH's HashKnownHosts, |1|).
+func tokenNames(token, candidate string) bool {
 	if strings.EqualFold(token, candidate) {
 		return true
 	}
@@ -407,8 +443,7 @@ func hostTokenMatches(token, candidate string) bool {
 		_, _ = mac.Write([]byte(candidate))
 		return hmac.Equal(mac.Sum(nil), expected)
 	}
-	ok, err := path.Match(strings.ToLower(token), strings.ToLower(candidate))
-	return err == nil && ok
+	return false
 }
 
 // Identity is the name a device's host key is enrolled and checked under on
@@ -533,16 +568,22 @@ func keyLine(identity string, key keyRecord, comment string) (string, error) {
 // [, ] or \, which karvi's own matcher reads as a pattern (path.Match).
 // The [name]:port form Identity makes stays valid.
 func CheckIdentity(identity string) error {
-	name := identity
-	if rest, ok := strings.CutPrefix(identity, "["); ok {
-		if i := strings.LastIndex(rest, "]:"); i >= 0 {
-			name = rest[:i]
-		}
-	}
+	name := portFormName(identity)
 	if name == "" || strings.ContainsAny(name, `[]\`) || strings.ContainsAny(identity, ",*?!") || strings.ContainsFunc(identity, unicode.IsSpace) || strings.ContainsAny(identity[:1], "@#|") {
 		return &Error{Code: "host_key_identity_invalid", Err: fmt.Errorf("device name %q would be misread in known_hosts", identity)}
 	}
 	return nil
+}
+
+// portFormName is the name inside OpenSSH's port form, [name]:PORT (the
+// part between [ and the last ]:), or token itself in any other form.
+func portFormName(token string) string {
+	if rest, ok := strings.CutPrefix(token, "["); ok {
+		if i := strings.LastIndex(rest, "]:"); i >= 0 {
+			return rest[:i]
+		}
+	}
+	return token
 }
 
 // openLocked opens the store with flag and takes its exclusive lock. Then it

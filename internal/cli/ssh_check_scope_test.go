@@ -80,7 +80,7 @@ func scopeProbes(t *testing.T, devices map[string]scopeDevice) {
 // is stored and presents its key; router2 presents an ed25519 key where
 // the store holds an ECDSA one, which both transports read (the stand-in
 // OpenSSH reads ECDSA keys, as a real one does), so each refuses it with
-// host_key_changed: its line is changed, not no match, and red; router3 is
+// host_key_changed: its line is changed, not incompatible, and red; router3 is
 // new with two keys; router4 offers only a key exchange neither transport
 // offers, its key stored; router5 is not read. Both exit 101: a line is
 // red. --replace rewrites the store once: router2's ECDSA line goes, its

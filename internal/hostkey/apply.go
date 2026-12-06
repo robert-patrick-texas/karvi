@@ -54,10 +54,12 @@ const maxRedo = 3
 const maxKeyWire = 16 << 10
 
 // fileLine is one line of the store: raw its bytes, newline included;
-// number its line number in the store as read, 0 for a line Apply added.
+// number its line number in the store as read, a line Apply added numbered
+// after the last; changed says an update of this call edited or added it.
 type fileLine struct {
-	raw    []byte
-	number int
+	raw     []byte
+	number  int
+	changed bool
 }
 
 // Apply makes every update in one rewrite of p.KnownHostsFile under its
@@ -71,10 +73,15 @@ type fileLine struct {
 // may present no key. Under both options, a presented key that a matching
 // @revoked line marks refuses the device (host_key_revoked). --enroll adds
 // each presented key not stored, and refuses a presented type stored with
-// another key (host_key_changed). --replace removes every plain line of the device
-// whose key it did not present, and adds each presented key not stored. It
-// refuses a line to remove that names more than the device
-// (host_key_line_shared). Every other line stays byte for byte. With no
+// another key (host_key_changed). --replace edits every plain line of the
+// device, whether it names the device alone, beside other names, or
+// hashed: the presented key of the line's type takes the old key's place
+// (only the base64 changes, as sed s/OLD/NEW/), a line of a type not
+// presented goes, and a presented key no line holds is added. A line it
+// would change that holds a pattern or a negation, or that names the
+// device only as a pattern, refuses the device (host_key_line_pattern); so
+// does a line an earlier update of this call changed or added
+// (host_key_line_conflict). Every other line stays byte for byte. With no
 // change, nothing is written.
 //
 // OpenSSH appends to the store without karvi's lock. Just before the
@@ -103,9 +110,16 @@ func Apply(p Policy, updates []Update) ([]Outcome, error) {
 		}
 		outcomes := make([]Outcome, len(updates))
 		changed := false
+		last := len(lines)
 		for i, u := range updates {
 			lines, outcomes[i] = applyUpdate(p, lines, u)
 			changed = changed || len(outcomes[i].Added)+len(outcomes[i].Removed) > 0
+			for j := range lines {
+				if lines[j].number == 0 {
+					last++
+					lines[j].number = last
+				}
+			}
 		}
 		if !changed {
 			return outcomes, nil
@@ -189,23 +203,44 @@ func applyUpdate(p Policy, lines []fileLine, u Update) ([]fileLine, Outcome) {
 		return lines, Outcome{Err: err}
 	}
 
+	// An edit puts key in place of the base64 at at in a line's bytes.
+	type edit struct {
+		at  [2]int
+		key keyRecord
+	}
 	var out Outcome
-	remove := map[int]bool{}
+	remove, edits := map[int]bool{}, map[int]edit{}
 	if u.Replace {
-		var shared []int
+		// Each line of the device that holds no presented key: the first
+		// presented key of its type takes the old key's place, only the
+		// base64 changing; a line of a type not presented goes.
+		var patterned, conflicts []int
 		for _, d := range device {
 			if sameKey(presented, d.Key) {
 				continue
 			}
-			if !alone(d.Hosts, identity) {
-				shared = append(shared, lines[d.index].number)
+			if holdsPattern(d.Hosts) || !namesItself(d.Hosts, identity) {
+				patterned = append(patterned, lines[d.index].number)
 				continue
 			}
-			remove[d.index] = true
+			if lines[d.index].changed {
+				conflicts = append(conflicts, lines[d.index].number)
+				continue
+			}
 			out.Removed = appendChange(out.Removed, d.Key)
+			if to := slices.IndexFunc(presented, func(key keyRecord) bool { return key.Type == d.Key.Type }); to >= 0 {
+				edits[d.index] = edit{d.KeyAt, presented[to]}
+			} else {
+				remove[d.index] = true
+			}
 		}
-		if len(shared) > 0 {
-			return lines, Outcome{Err: &Error{Code: "host_key_line_shared", Host: identity, Path: file, Err: errors.New(sharedPhrase(shared))}}
+		if len(patterned) > 0 {
+			return lines, Outcome{Err: &Error{Code: "host_key_line_pattern", Host: identity, Path: file, Err: errors.New(linesPhrase(patterned, "holds a pattern", "hold a pattern"))}}
+		}
+		// Each Outcome says what the store holds: a line changed for an
+		// earlier device of this call is not changed again.
+		if len(conflicts) > 0 {
+			return lines, Outcome{Err: &Error{Code: "host_key_line_conflict", Host: identity, Path: file, Err: errors.New(linesPhrase(conflicts, "was changed for another device in this command", "were changed for another device in this command"))}}
 		}
 	} else {
 		var changed []string
@@ -218,20 +253,36 @@ func applyUpdate(p Policy, lines []fileLine, u Update) ([]fileLine, Outcome) {
 			return lines, Outcome{Err: &Error{Code: "host_key_changed", Host: identity, Path: file, Err: fmt.Errorf("%s changed; use --replace", strings.Join(changed, ", "))}}
 		}
 	}
-	var adding []keyRecord
-	for _, key := range presented {
-		if !sameKey(plain, key) {
-			adding = append(adding, key)
-			out.Added = appendChange(out.Added, key)
+	// held are the device's keys after the edits: a presented key none
+	// holds is a new line.
+	var held, adding []keyRecord
+	for _, d := range device {
+		switch e, ok := edits[d.index]; {
+		case ok:
+			held = append(held, e.key)
+		case !remove[d.index]:
+			held = append(held, d.Key)
 		}
 	}
-	if len(adding) == 0 && len(remove) == 0 {
+	for _, key := range presented {
+		if !sameKey(plain, key) {
+			out.Added = appendChange(out.Added, key)
+		}
+		if !sameKey(held, key) {
+			adding = append(adding, key)
+		}
+	}
+	if len(adding) == 0 && len(remove) == 0 && len(edits) == 0 {
 		return lines, out
 	}
 
 	next := make([]fileLine, 0, len(lines)+len(adding))
 	for i, l := range lines {
-		if !remove[i] {
+		switch e, ok := edits[i]; {
+		case remove[i]:
+		case ok:
+			next = append(next, fileLine{raw: slices.Concat(l.raw[:e.at[0]], []byte(e.key.Blob), l.raw[e.at[1]:]), number: l.number, changed: true})
+		default:
 			next = append(next, l)
 		}
 	}
@@ -243,7 +294,7 @@ func applyUpdate(p Policy, lines []fileLine, u Update) ([]fileLine, Outcome) {
 		if err != nil {
 			return lines, Outcome{Err: err}
 		}
-		next = append(next, fileLine{raw: []byte(text)})
+		next = append(next, fileLine{raw: []byte(text), changed: true})
 	}
 	return next, out
 }
@@ -270,24 +321,37 @@ func presentedKeys(p Policy, identity string, keys []Presented) ([]keyRecord, er
 	return out, nil
 }
 
-// alone says whether a matching host field names the device alone: one
-// name, or one hashed name. A field of several names, a pattern, or a
-// negation names more.
-func alone(hosts, identity string) bool {
-	return !strings.Contains(hosts, ",") && (strings.HasPrefix(hosts, "|1|") || strings.EqualFold(hosts, identity))
+// holdsPattern says whether a host field holds a pattern or a negation:
+// editing its line would change the key of hosts the device does not name.
+// A token is one when it holds *, ? or !, or, outside the brackets of
+// OpenSSH's port form [name]:PORT (portFormName), [, ] or \, which karvi's
+// matcher (path.Match) also reads as pattern characters. A hashed name
+// holds none of them (base64 has none).
+func holdsPattern(hosts string) bool {
+	return slices.ContainsFunc(strings.Split(hosts, ","), func(token string) bool {
+		return strings.ContainsAny(token, "*?!") || strings.ContainsAny(portFormName(token), `[]\`)
+	})
 }
 
-// sharedPhrase names the shared lines: "line 3 names other hosts too", or
-// "lines 3, 7 name other hosts too".
-func sharedPhrase(numbers []int) string {
+// namesItself says whether a host field names identity itself in a token:
+// the same name, case aside, or its hash (tokenNames). A line the device
+// matches only through karvi's pattern reading of a token (path.Match reads
+// [router1]:2222 as a class that r:2222 matches) is not its own.
+func namesItself(hosts, identity string) bool {
+	return slices.ContainsFunc(strings.Split(hosts, ","), func(token string) bool { return tokenNames(token, identity) })
+}
+
+// linesPhrase names lines by number and says one thing of them, as one or
+// many: "line 5 holds a pattern", "lines 3, 7 hold a pattern".
+func linesPhrase(numbers []int, one, many string) string {
 	if len(numbers) == 1 {
-		return "line " + strconv.Itoa(numbers[0]) + " names other hosts too"
+		return "line " + strconv.Itoa(numbers[0]) + " " + one
 	}
 	var text []string
 	for _, n := range numbers {
 		text = append(text, strconv.Itoa(n))
 	}
-	return "lines " + strings.Join(text, ", ") + " name other hosts too"
+	return "lines " + strings.Join(text, ", ") + " " + many
 }
 
 // appendChange adds key to changes unless it is there.

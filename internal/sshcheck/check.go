@@ -67,14 +67,27 @@ type StorePart struct {
 	// Code is why the option left the lines as they were, an error code;
 	// "" when it changed them or they needed no change.
 	Code string
-	// Why says it in few words on the store part; Short says a refusal's
-	// reason on the device's line, "" where the line already shows it.
-	Why, Short string
+	// Why says it in few words on the store part.
+	Why string
+	// Failed says that the device or the store was not read or written in
+	// full: the device's line is failed, Line then store unchanged. Else
+	// Code is karvi's refusal of the change: the line is refused, Line
+	// (the reason) first.
+	Failed bool
+	// Line is the reason's words on the device's line; "" where the
+	// device's own detail says it.
+	Line string
 }
 
 // Changed says that the option changed the device's lines.
 func (s *StorePart) Changed() bool {
 	return s != nil && len(s.Added)+len(s.Removed) > 0
+}
+
+// Refused says that karvi refused the device's change: the lines stay,
+// for a reason of the store or the device's name, not a failure.
+func (s *StorePart) Refused() bool {
+	return s != nil && s.Code != "" && !s.Failed
 }
 
 // Transport is one transport's offer to the device.
@@ -120,7 +133,7 @@ var kinds = []struct {
 // The words the report shows of its own.
 const (
 	noneInCommon = "none in common"
-	noMatch      = "no match"
+	incompatible = "incompatible"
 	failedWord   = "failed"
 	notSent      = "not sent"
 	notRead      = "not read"
@@ -180,9 +193,9 @@ func (r Report) listChoice(t Transport, kind sshalgorithms.Kind) string {
 	return r.Choice(t, kind)
 }
 
-// NoMatch says that no transport matches the device by the algorithm
-// lists.
-func (r Report) NoMatch() bool {
+// Incompatible says that no transport matches the device by the algorithm
+// lists: no transport and the device have the methods of a run in common.
+func (r Report) Incompatible() bool {
 	return r.Failed == "" && !slices.ContainsFunc(r.Transports, r.Matches)
 }
 
@@ -190,7 +203,7 @@ func (r Report) NoMatch() bool {
 // new) when each transport that matches it by the lists has its host
 // keys refused by the store, so no run reaches it; "" otherwise.
 func (r Report) storeState() string {
-	if r.Failed != "" || r.StoreFailed != "" || r.NoMatch() || slices.ContainsFunc(r.Transports, func(t Transport) bool { return r.Matches(t) && t.Refused == "" }) {
+	if r.Failed != "" || r.StoreFailed != "" || r.Incompatible() || slices.ContainsFunc(r.Transports, func(t Transport) bool { return r.Matches(t) && t.Refused == "" }) {
 		return ""
 	}
 	switch state, _ := r.keyState(); state {
@@ -214,7 +227,7 @@ func (r Report) Exit() int {
 // firstRed is the code of the report's first red, in its order: the
 // device line, each kind's rows, the host keys, the store part; "" when
 // nothing is red. A device not read is connection_open_failed. None in
-// common, or no match with no red row (every transport has a problem), is
+// common, or incompatible with no red row (every transport has a problem), is
 // ssh_algorithm_negotiation_failed. The store's refusal of a transport's
 // host keys is its own code.
 func (r Report) firstRed() string {
@@ -232,7 +245,7 @@ func (r Report) firstRed() string {
 			}
 		}
 	}
-	if r.NoMatch() {
+	if r.Incompatible() {
 		return "ssh_algorithm_negotiation_failed"
 	}
 	if r.StoreFailed != "" {
@@ -292,10 +305,15 @@ func (r Report) checkLines(style display.LineStyle) []string {
 	if version := v(r.Offer.Version); version != "" {
 		head = append(head, word(version, ""))
 	}
-	if r.NoMatch() {
-		head = append(head, word(noMatch, "error"))
-	} else if state := r.storeState(); state != "" {
-		head = append(head, word(state, "error"))
+	switch {
+	case r.Store.Refused():
+		head = append(head, word(stateRefused, "error"))
+	case r.Incompatible():
+		head = append(head, word(incompatible, "error"))
+	default:
+		if state := r.storeState(); state != "" {
+			head = append(head, word(state, "error"))
+		}
 	}
 	render(head...)
 

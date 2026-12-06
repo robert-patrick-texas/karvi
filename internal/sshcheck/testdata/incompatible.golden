@@ -1,4 +1,4 @@
-router4  [2001:db8::4]:22  Cisco-1.25  no match
+router4  [2001:db8::4]:22  Cisco-1.25  incompatible
 kex
   device   diffie-hellman-group1-sha1
   native   none in common

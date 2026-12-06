@@ -58,7 +58,8 @@ they were published in.
   whether one device takes each key of `ssh.identities`, and signs with
   none. More than one device shows a line each and a count line.
   `--enroll` adds the keys a device presents that the store lacks;
-  `--replace` replaces its stored keys with those it presents. Both read
+  `--replace` puts the keys it presents in place of the stored ones, on
+  every line that names the device. Both read
   every device first, then rewrite the store once, keep `known_hosts.old`,
   print each key added and removed, and write each change to the audit log
   (`ssh.enroll`, `ssh.replace`; the audit schema takes both). Without them
