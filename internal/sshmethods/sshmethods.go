@@ -85,15 +85,6 @@ const (
 	keysTitle  = "your keys"
 )
 
-// cell is a piece of a line: its text, then fill spaces to width, which
-// stay plain; role colours the text (display.LineStyle's), bold for a
-// heading and a warning.
-type cell struct {
-	text  string
-	width int
-	role  string
-}
-
 // row is one method of a kind: its column words and whether it is weak.
 type row struct {
 	name   string
@@ -110,19 +101,19 @@ type row struct {
 func (r Report) Lines(style display.LineStyle) []string {
 	v := termtext.Visible
 	var out []string
-	render := func(cells ...cell) { out = append(out, renderLine(cells, style)) }
+	render := func(cells ...display.Cell) { out = append(out, style.Cells(cells...)) }
 
 	nameW := 0
 	for _, t := range r.Transports {
 		nameW = max(nameW, display.VisibleWidth(v(t.Name)))
 	}
 	for _, t := range r.Transports {
-		cells := []cell{{v(t.Name), nameW + gap, "label"}}
+		cells := []display.Cell{{Text: v(t.Name), Width: nameW + gap, Role: "label"}}
 		if version := v(t.Version); version != "" {
-			cells = append(cells, cell{version, display.VisibleWidth(version) + gap, ""})
+			cells = append(cells, display.Cell{Text: version, Width: display.VisibleWidth(version) + gap})
 		}
 		if t.Problem != "" {
-			cells = append(cells, cell{v(t.Problem), 0, "warning"})
+			cells = append(cells, display.Cell{Text: v(t.Problem), Role: "warning"})
 		}
 		render(cells...)
 	}
@@ -135,10 +126,10 @@ func (r Report) Lines(style display.LineStyle) []string {
 		colW = max(colW, display.VisibleWidth(v(t.Name)))
 	}
 	colW += gap
-	titles := func(first cell) []cell {
-		cells := []cell{first}
+	titles := func(first display.Cell) []display.Cell {
+		cells := []display.Cell{first}
 		for _, t := range r.Transports {
-			cells = append(cells, cell{v(t.Name), colW, "label"})
+			cells = append(cells, display.Cell{Text: v(t.Name), Width: colW, Role: "label"})
 		}
 		return cells
 	}
@@ -154,14 +145,14 @@ func (r Report) Lines(style display.LineStyle) []string {
 	}
 	placed := map[string]bool{}
 	for i, k := range kinds {
-		render(titles(cell{k.heading, firstW, "label"})...)
+		render(titles(display.Cell{Text: k.heading, Width: firstW, Role: "label"})...)
 		for _, rw := range tables[i] {
-			cells := []cell{{"", indent, ""}, {v(rw.name), firstW - indent, ""}}
+			cells := []display.Cell{{Width: indent}, {Text: v(rw.name), Width: firstW - indent}}
 			for _, s := range rw.states {
 				cells = append(cells, stateCell(s, colW))
 			}
 			if rw.weak {
-				cells = append(cells, cell{"weak", 0, "warning"})
+				cells = append(cells, display.Cell{Text: "weak", Role: "warning"})
 			}
 			render(cells...)
 		}
@@ -182,19 +173,19 @@ func (r Report) Lines(style display.LineStyle) []string {
 	out = append(out, wrapped(indent, rest, style)...)
 
 	if len(r.Keys) == 0 {
-		render(cell{keysTitle, 0, "label"})
-		render(cell{"", indent, ""}, cell{"none found", 0, ""})
+		render(display.Cell{Text: keysTitle, Role: "label"})
+		render(display.Cell{Width: indent}, display.Cell{Text: "none found"})
 		return out
 	}
 	keyW := display.VisibleWidth(keysTitle) + gap
 	for _, k := range r.Keys {
 		keyW = max(keyW, indent+display.VisibleWidth(v(k.Shown))+gap)
 	}
-	render(titles(cell{keysTitle, keyW, "label"})...)
+	render(titles(display.Cell{Text: keysTitle, Width: keyW, Role: "label"})...)
 	for _, k := range r.Keys {
-		cells := []cell{{"", indent, ""}, {v(k.Shown), keyW - indent, ""}}
+		cells := []display.Cell{{Width: indent}, {Text: v(k.Shown), Width: keyW - indent}}
 		if k.Skipped != "" {
-			render(append(cells, cell{"skipped: " + v(k.Skipped), 0, "warning"})...)
+			render(append(cells, display.Cell{Text: "skipped: " + v(k.Skipped), Role: "warning"})...)
 			continue
 		}
 		var why []string
@@ -208,7 +199,7 @@ func (r Report) Lines(style display.LineStyle) []string {
 				why = append(why, v(a.Why))
 			}
 		}
-		render(append(cells, cell{strings.Join(why, "; "), 0, ""})...)
+		render(append(cells, display.Cell{Text: strings.Join(why, "; ")})...)
 	}
 	return out
 }
@@ -266,11 +257,11 @@ func (r Report) implemented(kind sshalgorithms.Kind, name string) bool {
 }
 
 // stateCell is a column word: - muted, the others plain.
-func stateCell(word string, width int) cell {
+func stateCell(word string, width int) display.Cell {
 	if word == none {
-		return cell{word, width, "muted"}
+		return display.Cell{Text: word, Width: width, Role: "muted"}
 	}
-	return cell{word, width, ""}
+	return display.Cell{Text: word, Width: width}
 }
 
 // wrapped is a prohibited line at depth spaces, the names wrapped at
@@ -281,51 +272,18 @@ func wrapped(depth int, names []string, style display.LineStyle) []string {
 		return nil
 	}
 	head := depth + len(prohibited) + gap
-	var lines [][]string
-	width := 0
-	for _, name := range names {
-		name = termtext.Visible(name)
-		w := display.VisibleWidth(name)
-		if len(lines) == 0 || width+1+w > wrapAt-head {
-			lines, width = append(lines, []string{name}), w
-			continue
-		}
-		lines[len(lines)-1] = append(lines[len(lines)-1], name)
-		width += 1 + w
+	visible := make([]string, len(names))
+	for i, name := range names {
+		visible[i] = termtext.Visible(name)
 	}
+	lines := display.WrapWords(visible, wrapAt-head)
 	out := make([]string, len(lines))
 	for i, l := range lines {
-		label := cell{"", head - depth, ""}
+		label := display.Cell{Width: head - depth}
 		if i == 0 {
-			label = cell{prohibited, head - depth, "label"}
+			label = display.Cell{Text: prohibited, Width: head - depth, Role: "label"}
 		}
-		out[i] = renderLine([]cell{{"", depth, ""}, label, {strings.Join(l, " "), 0, ""}}, style)
+		out[i] = style.Cells(display.Cell{Width: depth}, label, display.Cell{Text: strings.Join(l, " ")})
 	}
 	return out
-}
-
-// renderLine writes cells in turn, each text in its role's colour and
-// its fill plain, and trims the line at its right.
-func renderLine(cells []cell, style display.LineStyle) string {
-	var b strings.Builder
-	for _, c := range cells {
-		b.WriteString(display.ANSIStyle(c.text, roleColour(c.role, style), style.Enabled, c.role == "label" || c.role == "warning"))
-		if fill := c.width - display.VisibleWidth(c.text); fill > 0 {
-			b.WriteString(strings.Repeat(" ", fill))
-		}
-	}
-	return strings.TrimRight(b.String(), " ")
-}
-
-// roleColour is a role's colour in style; "" for plain.
-func roleColour(role string, style display.LineStyle) string {
-	switch role {
-	case "label":
-		return style.Label
-	case "warning":
-		return style.Warning
-	case "muted":
-		return style.Muted
-	}
-	return ""
 }

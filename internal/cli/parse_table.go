@@ -304,6 +304,13 @@ var (
 	optWatchSort   = enumOpt("sort", "time", "status", "operator", "mode", "fail", "target") // watchui.SortKeys' order
 )
 
+// ssh check options: the device as command chooses it and the store, and
+// --keys.
+var (
+	optKeys             = flagOpt("keys")
+	sshCheckOptionTable = []*option{optKeys, optInventory, optPlatform, optPI, optPN, optPR, optPJ, optPA, optPL, optPS, optPG, optAddress, optPort, optHostKeyPolicy, optKnownHosts, optDebug, optHelp}
+)
+
 // setup shared options.
 var (
 	optGroupName  = valueOpt("group", "NAME")
@@ -383,10 +390,12 @@ var commandTable = []*command{
 			{path: "config help", word: "help", shape: shapePlain, hidden: true, options: []*option{optHelp}, help: func() string { return configHelp }},
 		}},
 	// ssh: this host's SSH methods and keys, read from the transports and
-	// the configuration, no device reached; one subcommand a word.
+	// the configuration, no device reached; and one device's SSH, read up
+	// to the login. One subcommand a word.
 	{path: "ssh", word: "ssh", shape: shapePlain, options: []*option{optHelp}, help: func() string { return sshHelp },
 		subs: []*command{
 			{path: "ssh methods", word: "methods", shape: shapePlain, options: []*option{optHelp}, help: func() string { return sshHelp }},
+			{path: "ssh check", word: "check", shape: shapePlain, options: sshCheckOptionTable, help: func() string { return sshHelp }},
 			{path: "ssh help", word: "help", shape: shapePlain, hidden: true, options: []*option{optHelp}, help: func() string { return sshHelp }},
 		}},
 	// setup: the site's one-time privileged preparations; shared creates

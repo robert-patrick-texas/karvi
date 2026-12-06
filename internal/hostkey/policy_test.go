@@ -274,3 +274,77 @@ func TestResolveAcceptNewInResolverRoot(t *testing.T) {
 		t.Fatalf("the root's mode changed to %04o", fi.Mode().Perm())
 	}
 }
+
+// TestCheckStore: a run's file rules for an existing store, checked
+// without creating or changing anything: a 0644 store is refused under
+// accept-new and secure and passed under insecure; a symbolic link, a
+// folder in its place, and a folder group or others can write are
+// refused under every policy. A missing store, or its missing folder,
+// passes and is not made; a missing store in a folder group or others can
+// write is refused under accept-new, which would make it there.
+func TestCheckStore(t *testing.T) {
+	// A test's folder is 0775 under umask 0002.
+	dir := t.TempDir()
+	if err := os.Chmod(dir, 0o700); err != nil {
+		t.Fatal(err)
+	}
+	store := func(name string, perm os.FileMode) string {
+		t.Helper()
+		path := filepath.Join(dir, name)
+		if err := os.WriteFile(path, nil, 0o600); err != nil {
+			t.Fatal(err)
+		}
+		if err := os.Chmod(path, perm); err != nil {
+			t.Fatal(err)
+		}
+		return path
+	}
+	private, open := store("private", 0o600), store("open", 0o644)
+	link := filepath.Join(dir, "link")
+	if err := os.Symlink(private, link); err != nil {
+		t.Fatal(err)
+	}
+	shared := filepath.Join(dir, "shared")
+	if err := os.Mkdir(shared, 0o700); err != nil {
+		t.Fatal(err)
+	}
+	inShared := filepath.Join(shared, "known_hosts")
+	if err := os.WriteFile(inShared, nil, 0o600); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.Chmod(shared, 0o770); err != nil {
+		t.Fatal(err)
+	}
+	missing := filepath.Join(dir, "absent", "known_hosts")
+	// A folder group can write, with no store in it: accept-new would make
+	// the store there and refuses the folder; insecure makes none, and
+	// secure refuses a missing store as not enrolled.
+	open775 := filepath.Join(dir, "open775")
+	if err := os.Mkdir(open775, 0o700); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.Chmod(open775, 0o775); err != nil {
+		t.Fatal(err)
+	}
+	inOpen := filepath.Join(open775, "known_hosts")
+	for _, c := range []struct {
+		path string
+		mode Mode
+		code string
+	}{
+		{private, AcceptNew, ""}, {private, Secure, ""}, {private, Insecure, ""},
+		{open, AcceptNew, "host_key_trust_store_permission"}, {open, Secure, "host_key_trust_store_permission"}, {open, Insecure, ""},
+		{link, AcceptNew, "host_key_trust_store_invalid"}, {link, Insecure, "host_key_trust_store_invalid"},
+		{shared, AcceptNew, "host_key_trust_store_invalid"},
+		{inShared, Insecure, "host_key_directory_permission"},
+		{missing, AcceptNew, ""}, {missing, Secure, ""},
+		{inOpen, AcceptNew, "host_key_directory_permission"}, {inOpen, Insecure, ""}, {inOpen, Secure, ""},
+	} {
+		if got := errorcodes.Of(CheckStore(Policy{Mode: c.mode, KnownHostsFile: c.path})); got != c.code {
+			t.Errorf("%s %s: %q, want %q", filepath.Base(c.path), c.mode, got, c.code)
+		}
+	}
+	if _, err := os.Stat(filepath.Dir(missing)); !os.IsNotExist(err) {
+		t.Fatalf("made %s: %v", filepath.Dir(missing), err)
+	}
+}

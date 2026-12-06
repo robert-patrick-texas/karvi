@@ -88,18 +88,19 @@ func configValidate(inv *Invocation, streams app.IO) int {
 }
 
 // loadConfigSnapshot loads the configuration the invocation names, as config
-// show and config colors read it: the roots, --set values, and flag values
-// of the global options, validated as a loaded configuration is, the
-// configured transports too unless transports is false (ssh methods shows
-// an unusable OpenSSH as a finding). It returns the operator it loaded
-// for. A failure is reported and its exit returned with ok false.
+// show and config colors read it: the roots, --set values, and the keys
+// the invocation's options set (Invocation.flags), validated as a loaded
+// configuration is, the configured transports too unless transports is
+// false (ssh methods and ssh check show an unusable OpenSSH as a
+// finding). It returns the operator it loaded for. A failure is reported
+// and its exit returned with ok false.
 func loadConfigSnapshot(inv *Invocation, stderr io.Writer, transports bool) (configload.Snapshot, credentials.Operator, int, bool) {
 	g := inv.Global
 	op, err := osutil.CurrentOperator()
 	if err != nil {
 		return configload.Snapshot{}, op, g.reportError(stderr, "operator_identity_unavailable", err), false
 	}
-	snap, err := configload.Load(configload.Options{ExplicitRoots: g.configs, Sets: g.sets, FlagValues: g.flags(), HomeDir: op.Home, Operator: op.Username})
+	snap, err := configload.Load(configload.Options{ExplicitRoots: g.configs, Sets: g.sets, FlagValues: inv.flags(), HomeDir: op.Home, Operator: op.Username})
 	if err == nil {
 		g.show(snap)
 		app.SayWarnings(g.say, snap)

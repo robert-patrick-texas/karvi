@@ -1,0 +1,26 @@
+router4  [2001:db8::4]:22  Cisco-1.25  no match
+kex
+  device   diffie-hellman-group1-sha1
+  native   none in common
+  system   none in common
+host key
+  device   ssh-rsa
+  native   ssh-rsa
+  system   ssh-rsa
+cipher
+  device   aes128-cbc aes256-ctr
+  native   none in common
+  system   aes256-ctr
+mac
+  device   hmac-sha1
+  native   hmac-sha1
+  system   hmac-sha1
+host keys
+  failed  host_key_trust_store_permission: file mode is 0644
+  ssh-dss  prohibited
+login
+  user     netops
+  methods  password keyboard-interactive
+  keys     not sent
+your keys
+  none found

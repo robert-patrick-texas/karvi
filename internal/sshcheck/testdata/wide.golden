@@ -1,0 +1,38 @@
+[router2]:2222  192.0.2.20:2222  Cisco-1.25
+kex
+  device   mlkem768x25519-sha256 sntrup761x25519-sha512
+           sntrup761x25519-sha512@openssh.com curve25519-sha256
+           curve25519-sha256@libssh.org ecdh-sha2-nistp256 ecdh-sha2-nistp384
+           ecdh-sha2-nistp521 diffie-hellman-group-exchange-sha256
+           diffie-hellman-group16-sha512 diffie-hellman-group18-sha512
+           diffie-hellman-group14-sha256
+  native   mlkem768x25519-sha256
+  system   not found
+host key
+  device   ssh-ed25519 ecdsa-sha2-nistp256 sk-ssh-ed25519@openssh.com
+           rsa-sha2-512 rsa-sha2-256
+  native   ecdsa-sha2-nistp256
+  system   not found
+cipher
+  device   chacha20-poly1305@openssh.com aes256-ctr
+  native   chacha20-poly1305@openssh.com
+  system   not found
+mac
+  device   hmac-sha2-256-etm@openssh.com hmac-sha2-256
+  native   implicit (Poly1305)
+  system   not found
+host keys
+  ssh-ed25519                 SHA256:feXn+DGd+aQgxfTsxHqBRPNRu5BlPV5nu7ja0NLUXBM  changed
+  ecdsa-sha2-nistp256         SHA256:TXXMEfDzzaU9Qf5KK3klUa3qGQhuvRxxa/Rz5l6P5ZI  ok
+  ssh-rsa                     SHA256:EczK4mf8BsoGvHT1S1BBFhcK471KJTSnlg9/OidcYs0  revoked
+  ecdsa-sha2-nistp384         SHA256:q4f6+7DLt0z4b7OqTn0x9Qd7lsGg3yEoVbXk5Wm1cRk  gone
+  sk-ssh-ed25519@openssh.com  prohibited
+login
+  user     jsmith
+  methods  OpenSSH not found
+  keys     not read
+your keys
+  ~/.ssh/id_ed25519  takes    ssh-ed25519
+  ~/.ssh/id_rsa      refused
+  ~/.ssh/id_locked   skipped  protected by a passphrase
+  ~/.ssh/id_ecdsa    failed   closed by the device

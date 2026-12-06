@@ -3,11 +3,13 @@ package executor
 import (
 	"context"
 	"fmt"
+	"net/netip"
 	"path/filepath"
 	"strings"
 	"sync"
 	"testing"
 
+	"github.com/robert-patrick-texas/karvi/executionplan"
 	"github.com/robert-patrick-texas/karvi/internal/configload"
 )
 
@@ -74,5 +76,41 @@ func TestSSHAlgorithmsProfileSelected(t *testing.T) {
 	}
 	if !found {
 		t.Fatalf("no algorithm debug line in %q", debug())
+	}
+}
+
+// TestSSHAlgorithmsSelectsByEachField: SSHAlgorithms selects a device's
+// profile by each field a map rule names: its name, its address, its
+// platform, its site, and its device group; a device none selects takes
+// the global lists.
+func TestSSHAlgorithmsSelectsByEachField(t *testing.T) {
+	sets := []string{}
+	for i, rule := range []string{`name="router1"`, `address-cidr="198.51.100.0/24"`, `platform="linux"`, `site="austin"`, `device-group="legacy"`} {
+		profile := fmt.Sprintf("p%d", i)
+		sets = append(sets, fmt.Sprintf(`ssh-algorithms-profile.%s.kex=["curve25519-sha256"]`, profile), fmt.Sprintf("ssh-algorithms-map.%d.profile=%q", i, profile), fmt.Sprintf("ssh-algorithms-map.%d.%s", i, rule))
+	}
+	cfg, err := configload.Load(configload.Options{HomeDir: t.TempDir(), SkipAuto: true, Environment: []string{}, Sets: sets})
+	if err != nil {
+		t.Fatal(err)
+	}
+	address := netip.MustParseAddr("192.0.2.10")
+	for want, c := range map[string]struct {
+		d       executionplan.DeviceProjection
+		address netip.Addr
+	}{
+		"p0":     {executionplan.DeviceProjection{CanonicalName: "router1"}, address},
+		"p1":     {executionplan.DeviceProjection{CanonicalName: "router2"}, netip.MustParseAddr("198.51.100.7")},
+		"p2":     {executionplan.DeviceProjection{CanonicalName: "router2", Platform: "linux"}, address},
+		"p3":     {executionplan.DeviceProjection{CanonicalName: "router2", Site: "austin"}, address},
+		"p4":     {executionplan.DeviceProjection{CanonicalName: "router2", Groups: []string{"core", "legacy"}}, address},
+		"global": {executionplan.DeviceProjection{CanonicalName: "router2", Site: "dallas", Groups: []string{"core"}}, address},
+	} {
+		s, err := SSHAlgorithms(cfg, c.d, c.address)
+		if err != nil {
+			t.Fatalf("%s: %v", want, err)
+		}
+		if got := s.Profile; got != want && !(want == "global" && got == "" && s.Rule == -1) {
+			t.Errorf("%+v: profile %q rule %d, want %s", c.d, got, s.Rule, want)
+		}
 	}
 }

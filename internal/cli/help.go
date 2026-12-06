@@ -182,7 +182,7 @@ Commands:
   job list|follow|cancel         List the jobs, or follow or cancel one by its ID
   config generate|validate|show|colors
                                  Configuration tools
-  ssh methods                    This host's SSH methods and keys, by transport
+  ssh methods|check              This host's SSH methods and keys; check a device
   setup shared|tab               Site preparations as root: the shared trees, tab completion
   watch                          Render safe activity scoreboards
   version                        Print build, schema, and SSH transport versions
@@ -725,6 +725,7 @@ keeps only its socket, state, and log under the basedir it started with.
 `
 const sshHelp = `Usage:
   karvi ssh methods
+  karvi ssh check DEVICE [--keys] [options]
 
 ssh methods shows the SSH methods each transport has on this host: native
 (x/crypto) and system (the OpenSSH that ssh.transports.system names). Each
@@ -741,6 +742,54 @@ OpenSSH or ssh-keygen cannot be asked; the line ends with the reasons. A
 file planning skips shows skipped and why. OpenSSH is asked through
 ssh-keygen -y, never with a prompt. It reaches no device and writes
 nothing. --help shows this text.
+
+ssh check reads one device's SSH and stops before any key or password is
+tried. It finds the device as command does: the inventory's address, port,
+and platform, and the algorithm lists its profile selects. A DEVICE that
+names more than one device is refused (ssh_check_one_device). The first
+line names the device as the trust store holds it, its address and port,
+and its SSH version. For each kind, device is the device's list. native and
+system are what each transport would choose: the first name of its own
+list that the device offers. Under an AEAD cipher the MAC is implicit. none
+in common means the transport cannot reach the device; no match on the
+first line, that neither can. A host key row names the code a run over the
+transport would fail with: host_key_changed when the store holds only key
+types the device does not offer, or another key of the type the transport
+chooses (insecure accepts it); host_key_revoked when the store marks that
+key revoked; host_key_not_enrolled under secure when the store holds no key
+the transport reads; host_key_type_prohibited when every stored type is
+prohibited.
+
+host keys compares each key the device presents with the trust store: ok,
+new (no stored key of its type), changed, revoked, or gone (a stored type
+the device did not present). A store a run would refuse (its mode, owner,
+type, or folder, the store's own or the one accept-new would make it in)
+shows failed and its code. A type karvi could not read
+shows why. login shows the user asked as: NETUSER, else your own name.
+The check reads no credential source, so a user one maps to the device is
+not used. Then the methods the device allows and the key types it takes
+(server-sig-algs), which OpenSSH reads with no key, agent, or password.
+
+Red marks a failure: failed, no match, none in common, a host key row's
+code, a store refused, and revoked. Orange marks changed. When anything
+shows red, the first red sets the exit, as the same failure in a run does:
+110 for a connection or no method in common, 109 for a host-key fault. A
+refusal before the device is reached exits as command's does. ssh check
+runs no daemon and writes nothing. Under any policy it stores no key:
+--ssh-host-key-policy decides only what a run would refuse.
+
+Options:
+  --keys                         Ask whether the device takes each file of
+                                 ssh.identities, as NETUSER (else your own
+                                 name); no key signs, nothing logs in
+` + inventoryHelp + platformOptionHelp + `  --management-address IP, --address, --a
+                                 Literal management IP; does not select the
+                                 device
+  --port N                       Destination port
+` + hostKeyPolicyHelp + `  --ssh-known-hosts-file PATH|auto
+                                 Unified karvi trust store
+  --debug                        What each read found, on standard error
+  --help, --h                    Show this help
 `
 const daemonHelp = `Usage:
   karvi daemon start [--foreground]

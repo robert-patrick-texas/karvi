@@ -12,8 +12,9 @@ import (
 	"github.com/robert-patrick-texas/karvi/internal/sshalgorithms"
 )
 
-// keyTypeOf is the known_hosts key type an algorithm verifies.
-func keyTypeOf(algorithm string) string {
+// KeyType is the key type a host-key or signature algorithm verifies:
+// ssh-rsa for rsa-sha2-512 and rsa-sha2-256, else the algorithm itself.
+func KeyType(algorithm string) string {
 	switch algorithm {
 	case "rsa-sha2-512", "rsa-sha2-256":
 		return "ssh-rsa"
@@ -21,7 +22,7 @@ func keyTypeOf(algorithm string) string {
 	return algorithm
 }
 
-// algorithmsOf are the algorithms that verify a key of keyType: keyTypeOf
+// algorithmsOf are the algorithms that verify a key of keyType: KeyType
 // read the other way.
 func algorithmsOf(keyType string) []string {
 	if keyType == "ssh-rsa" {
@@ -44,7 +45,7 @@ func (p Policy) Reads(keyType string) bool {
 // No key of such a type can match, and the type never makes a device new.
 func (p Policy) Prohibits(keyType string) bool {
 	return !slices.ContainsFunc(algorithmsOf(keyType), func(algorithm string) bool {
-		return !sshalgorithms.Prohibited(sshalgorithms.HostKey, algorithm) && !slices.Contains(p.Prohibit, algorithm)
+		return !sshalgorithms.ProhibitedWith(sshalgorithms.HostKey, algorithm, p.Prohibit)
 	})
 }
 
@@ -129,7 +130,7 @@ func (p Policy) HostKeyAlgorithms(list []string, identity string) ([]string, err
 	}
 	var out []string
 	for _, algorithm := range all {
-		if containsString(types, keyTypeOf(algorithm)) {
+		if containsString(types, KeyType(algorithm)) {
 			out = append(out, algorithm)
 		}
 	}

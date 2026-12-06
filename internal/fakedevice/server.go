@@ -124,7 +124,8 @@ type Options struct {
 	// ["ssh-rsa"] with the RSA key alone, so the two are not set together.
 	RSASHA1Only bool
 	// ServerVersion is the version line the server sends, such as
-	// "SSH-2.0-Cisco-1.25"; empty sends x/crypto's, "SSH-2.0-Go".
+	// "SSH-2.0-Cisco-1.25"; empty sends x/crypto's, "SSH-2.0-Go". Start
+	// refuses a line no client could read (checkVersion).
 	ServerVersion string
 	// KeyExchanges, Ciphers, and MACs limit what the server offers, as a
 	// device with only those algorithms; empty keeps x/crypto's defaults.
@@ -294,6 +295,9 @@ func Start(opts Options) (*Server, error) {
 	if opts.NoKeyboardInteractive && opts.NoPassword && opts.NoPublicKey {
 		return nil, errors.New("no login method left: NoKeyboardInteractive, NoPassword, and NoPublicKey are all set")
 	}
+	if err := checkVersion(opts.ServerVersion); err != nil {
+		return nil, err
+	}
 	if err := checkAlgorithms(opts); err != nil {
 		return nil, err
 	}
@@ -415,6 +419,22 @@ func Start(opts Options) (*Server, error) {
 	s.wg.Add(1)
 	go s.serve()
 	return s, nil
+}
+
+// checkVersion refuses a version line no client could read (RFC 4253
+// section 4.2): every connection would fail. Empty sends x/crypto's.
+func checkVersion(version string) error {
+	switch {
+	case version == "":
+		return nil
+	case !strings.HasPrefix(version, "SSH-"):
+		return fmt.Errorf("server version %q does not start with SSH-", version)
+	case len(version) > 253:
+		return fmt.Errorf("server version is %d bytes, over 253", len(version))
+	case strings.ContainsFunc(version, func(r rune) bool { return r < 32 || r == 127 }):
+		return fmt.Errorf("server version %q holds a control character", version)
+	}
+	return nil
 }
 
 // checkAlgorithms refuses a name in the algorithm lists that x/crypto does

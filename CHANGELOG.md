@@ -46,6 +46,17 @@ they were published in.
   transport's methods in karvi's order (`on`, `off`, `-`, `weak`), the
   prohibited names, and whether each transport takes each key of
   `ssh.identities`.
+- **`karvi ssh check DEVICE` shows one device's SSH, up to the login.** It
+  finds the device as `command` does. It shows the device's version and
+  lists, and what `native` and `system` would choose from each. It reads
+  each host key the device offers, one key exchange per type, and compares
+  it with the trust store: `ok`, `new`, `changed`, `revoked`, or `gone`.
+  OpenSSH, run with no key, agent, or password, reads the login methods and
+  `server-sig-algs`; the check names the user it asked as. `--keys` asks
+  whether the device takes each key of `ssh.identities`, and signs with
+  none. It writes nothing, the trust store included. When anything shows
+  red, it exits as a run would for the same failure: 110 or 109. The fake
+  device refuses a version line SSH does not allow.
 
 ### Bugs fixed
 

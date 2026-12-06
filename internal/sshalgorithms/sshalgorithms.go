@@ -79,6 +79,12 @@ func Prohibited(kind Kind, name string) bool {
 	})
 }
 
+// ProhibitedWith says whether name is out for kind: karvi prohibits it
+// (Prohibited), or prohibit (ssh-algorithms.prohibit) names it.
+func ProhibitedWith(kind Kind, name string, prohibit []string) bool {
+	return Prohibited(kind, name) || slices.Contains(prohibit, name)
+}
+
 // formMatches says whether name matches form, each * standing for any
 // text, a slash included; every other character compares exactly.
 func formMatches(form, name string) bool {
@@ -288,7 +294,7 @@ func (l Lists) Offer(transport string, implements func(Kind, string) bool, defau
 	out := Lists{}
 	for _, k := range Kinds {
 		for _, name := range slices.Concat(l[k], defaults[k]) {
-			if implements(k, name) && !Prohibited(k, name) && !slices.Contains(prohibit, name) && !slices.Contains(out[k], name) {
+			if implements(k, name) && !ProhibitedWith(k, name, prohibit) && !slices.Contains(out[k], name) {
 				out[k] = append(out[k], name)
 			}
 		}
@@ -314,11 +320,12 @@ func (l Lists) Describe() string {
 // device offered nothing of: offered is what karvi offered through the
 // transport.
 func NegotiationFailed(kind Kind, offered, deviceOffer []string) error {
-	return errorcodes.Errorf("ssh_algorithm_negotiation_failed", "no %s algorithm in common: karvi offered %s; the device offered %s", kind.Label(), strings.Join(offered, ","), strings.Join(cleanOffer(deviceOffer), ","))
+	return errorcodes.Errorf("ssh_algorithm_negotiation_failed", "no %s algorithm in common: karvi offered %s; the device offered %s", kind.Label(), strings.Join(offered, ","), strings.Join(CleanOffer(deviceOffer), ","))
 }
 
-// cleanOffer drops the protocol markers a key-exchange offer carries.
-func cleanOffer(offer []string) []string {
+// CleanOffer is a kex list less empty names and the protocol markers, which
+// name no method: ext-info-c, ext-info-s (RFC 8308) and kex-strict-*.
+func CleanOffer(offer []string) []string {
 	var out []string
 	for _, name := range offer {
 		if name == "" || name == "ext-info-c" || name == "ext-info-s" || strings.HasPrefix(name, "kex-strict-") {

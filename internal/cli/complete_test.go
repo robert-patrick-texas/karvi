@@ -174,8 +174,10 @@ func TestCompleteCases(t *testing.T) {
 		{name: "setup words", line: []string{"setup"}, current: "", exact: []string{"--help", "shared", "tab"}},
 		{name: "setup tab options", line: []string{"setup", "tab"}, current: "", exact: []string{"--help"}},
 		{name: "s words", line: nil, current: "s", exact: []string{"setup", "ssh", "stream"}},
-		{name: "ssh words", line: []string{"ss"}, current: "", exact: []string{"--help", "methods"}},
+		{name: "ssh words", line: []string{"ss"}, current: "", exact: []string{"--help", "check", "methods"}},
 		{name: "ssh methods options", line: []string{"ssh", "m"}, current: "-", exact: []string{"--help"}},
+		{name: "ssh check options", line: []string{"ssh", "ch"}, current: "--k", exact: []string{"--keys"}},
+		{name: "ssh check takes no scope", line: []string{"ssh", "check"}, current: "--s", exact: []string{"--ssh-host-key-policy", "--ssh-known-hosts-file"}},
 		{name: "hidden word not offered", line: nil, current: "__", exact: nil},
 	} {
 		got, files := complete(tc.line, tc.current)

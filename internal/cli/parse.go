@@ -944,10 +944,10 @@ func (p *parser) parsePlain(cmd *command, args []string) error {
 	inv := p.inv
 	p.args = args
 	var positional []string
-	// login: a positional device counts as a --target at its position
-	// and is recorded where it appears.
+	// login and ssh check: a positional device counts as a --target at its
+	// position and is recorded where it appears.
 	take := func(arg string) error {
-		if cmd.path == "login" {
+		if cmd.path == "login" || cmd.path == "ssh check" {
 			return p.positionalDevice(arg)
 		}
 		positional = append(positional, arg)
@@ -982,6 +982,15 @@ func (p *parser) parsePlain(cmd *command, args []string) error {
 	if cmd.path == "login" {
 		if len(inv.Targets) == 0 {
 			return errorcodes.Errorf("cli_device_missing", "login requires a device: DEVICE, --target, or another target input")
+		}
+		return nil
+	}
+	if cmd.path == "ssh check" {
+		switch {
+		case len(inv.Targets) == 0:
+			return errorcodes.Errorf("cli_device_missing", "ssh check requires a device: DEVICE")
+		case len(inv.Targets) > 1:
+			return errorcodes.Errorf("cli_positional_unexpected", "ssh check takes one device, got %q and %q", inv.Targets[0].Value, inv.Targets[1].Value)
 		}
 		return nil
 	}

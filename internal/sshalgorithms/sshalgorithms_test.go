@@ -227,6 +227,30 @@ func TestProhibited(t *testing.T) {
 	}
 }
 
+// TestProhibitedWith: a name is out when karvi prohibits it for its kind or
+// ssh-algorithms.prohibit names it, whatever its kind there.
+func TestProhibitedWith(t *testing.T) {
+	prohibit := []string{"ssh-rsa", "aes128-ctr"}
+	for _, c := range []struct {
+		kind Kind
+		name string
+		want bool
+	}{
+		{HostKey, "ssh-dss", true},       // karvi's
+		{HostKey, "sk-a/b", true},        // karvi's form
+		{HostKey, "ssh-rsa", true},       // the site's
+		{Ciphers, "aes128-ctr", true},    // the site's
+		{HostKey, "rsa-sha2-512", false}, // neither
+		{Ciphers, "ssh-rsa", true},       // the site's list holds names of any kind
+		{MACs, "ssh-dss", false},         // karvi's for host keys alone
+		{Ciphers, "aes256-ctr", false},   // neither
+	} {
+		if got := ProhibitedWith(c.kind, c.name, prohibit); got != c.want {
+			t.Errorf("%s %s: %t, want %t", c.kind, c.name, got, c.want)
+		}
+	}
+}
+
 // TestCheckList: a configured list may name any name a transport may
 // implement; an empty list, a name karvi prohibits, one the site prohibits,
 // and a name twice are refused. Whether a transport implements a name is

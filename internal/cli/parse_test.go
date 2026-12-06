@@ -149,6 +149,8 @@ func baseArgs(path string) (before, after []string) {
 		return []string{"job", "cancel", "260915-170000-00"}, nil
 	case "job follow":
 		return []string{"job", "follow", "260915-170000-00"}, nil
+	case "ssh check":
+		return []string{"ssh", "check", "r1"}, nil
 	}
 	return strings.Fields(path), nil
 }
@@ -270,7 +272,7 @@ func TestParseEveryPrefixOfEveryWord(t *testing.T) {
 	suffix := map[string][]string{
 		"login": {"r1"}, "command": {"r1", "show", "clock"}, "run": {"--target", "r1", "show", "clock"},
 		"daemon": {"status"}, "config": {"show"}, "job": {"cancel", "260915-170000-00"}, "cancel": {"260915-170000-00"}, "follow": {"260915-170000-00"},
-		"setup": {"shared"}, "ssh": {"methods"},
+		"setup": {"shared"}, "ssh": {"methods"}, "check": {"r1"},
 	}
 	check := func(parent []string, cmds []*command, code string) {
 		words := commandWords(cmds)

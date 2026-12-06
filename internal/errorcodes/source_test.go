@@ -269,6 +269,8 @@ var detailFuncs = map[string]string{
 	"internal/sshalgorithms/sshalgorithms.go:CheckProhibit":               "returns its rule code alongside the message",
 	"internal/sshalgorithms/sshalgorithms.go:CheckProfile":                "returns a ProfileError carrying its rule code",
 	"internal/fakedevice/server.go:*":                                     "the engineering fixture's server-side diagnostics; never an operator error",
+	"internal/sshcheck/offer.go:*":                                        "a device's version line, packet, or KEXINIT that ReadOffer refuses, shown on karvi ssh check's failed line",
+	"internal/transport/native/check.go:":                                 "errHostKeyRead and errQueried, which end a scan's handshake or a key query on purpose; never shown",
 	"cmd/karvi-fake-device/main.go:*":                                     "the engineering fixture's flag diagnostics; never an operator error",
 	"internal/credentialbackend/redis/redistest/redistest.go:*":           "the Redis tests' server-side diagnostics; never an operator error",
 }

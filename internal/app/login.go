@@ -23,7 +23,6 @@ import (
 	"github.com/robert-patrick-texas/karvi/internal/executor"
 	"github.com/robert-patrick-texas/karvi/internal/exitcode"
 	"github.com/robert-patrick-texas/karvi/internal/jobexec"
-	"github.com/robert-patrick-texas/karvi/internal/matching"
 	"github.com/robert-patrick-texas/karvi/internal/osutil"
 	"github.com/robert-patrick-texas/karvi/internal/planner"
 	"github.com/robert-patrick-texas/karvi/internal/resolver"
@@ -220,7 +219,7 @@ func ExecuteLogin(ctx context.Context, opts LoginOptions, streams IO) ActivityRe
 		}
 	}
 	// The device's SSH algorithm lists.
-	algorithms, err := cfg.SelectSSHAlgorithms(matching.Fields{Name: d.CanonicalName, Address: resolution.SelectedAddress, Platform: d.Platform, Site: d.Site, Groups: d.Groups})
+	algorithms, err := executor.SSHAlgorithms(cfg, executionplan.ProjectDevice(d), resolution.SelectedAddress)
 	if err != nil {
 		return failedResult(errorcodes.Of(err), err)
 	}

@@ -373,15 +373,24 @@ func Identity(host string, port int) string {
 func fingerprints(keys []keyRecord) []string {
 	out := make([]string, 0, len(keys))
 	for _, key := range keys {
-		blob, err := base64.StdEncoding.DecodeString(key.Blob)
-		if err != nil {
-			continue
+		if sum := fingerprint(key); sum != "" {
+			out = append(out, key.Type+" "+sum)
 		}
-		sum := sha256.Sum256(blob)
-		out = append(out, key.Type+" SHA256:"+base64.RawStdEncoding.EncodeToString(sum[:]))
 	}
 	sort.Strings(out)
 	return out
+}
+
+// fingerprint is key's SHA256 fingerprint as OpenSSH prints it: "SHA256:"
+// and the unpadded base64 of its blob's digest; "" for a blob that is not
+// base64.
+func fingerprint(key keyRecord) string {
+	blob, err := base64.StdEncoding.DecodeString(key.Blob)
+	if err != nil {
+		return ""
+	}
+	sum := sha256.Sum256(blob)
+	return "SHA256:" + base64.RawStdEncoding.EncodeToString(sum[:])
 }
 
 // Enroll safely appends presented keys to the store (p.KnownHostsFile)

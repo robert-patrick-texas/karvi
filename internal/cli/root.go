@@ -84,12 +84,20 @@ func (g globalOptions) flags() map[string]configload.FlagValue {
 // --inventory files the assembly reads in place of the configured sources.
 func (inv *Invocation) read(flags map[string]configload.FlagValue, stderr io.Writer) (app.CommonOptions, int, bool) {
 	common, code, ok := inv.global().read(flags, stderr)
+	common.Inventory = inv.inventoryFiles()
+	return common, code, ok
+}
+
+// inventoryFiles are the --inventory files in order; a bare --inventory
+// adds none.
+func (inv *Invocation) inventoryFiles() []string {
+	var files []string
 	for _, file := range inv.Strings(optInventory) {
-		if file != "" { // a bare --inventory adds no file
-			common.Inventory = append(common.Inventory, file)
+		if file != "" {
+			files = append(files, file)
 		}
 	}
-	return common, code, ok
+	return files
 }
 
 // read is the invocation's one read of its configuration (app.ReadConfig)
@@ -217,6 +225,8 @@ func Main(args []string, stdin io.Reader, stdout, stderr io.Writer) (code int) {
 		return configColors(inv, streams)
 	case "ssh methods":
 		return sshMethods(inv, streams)
+	case "ssh check":
+		return sshCheck(ctx, inv, streams)
 	case "daemon start":
 		return daemonStart(ctx, inv, streams)
 	case "daemon serve":

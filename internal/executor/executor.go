@@ -419,7 +419,7 @@ func (e *DeviceExecutor) Execute(ctx context.Context, task dispatch.Task, dc dis
 	// before any connection.
 	var algorithms sshalgorithms.Lists
 	if selection.Kind != transportselect.KindTelnet {
-		chosen, err := e.opts.Config.SelectSSHAlgorithms(matching.Fields{Name: d.CanonicalName, Address: address, Platform: d.Platform, Site: d.Site, Groups: d.Groups})
+		chosen, err := SSHAlgorithms(e.opts.Config, d, address)
 		if err != nil {
 			code := errorcodes.Of(err)
 			e.emitFailureSet(work, dc, seq, cred, g, "", code, "config", err, false)
@@ -1581,4 +1581,13 @@ func severity(status string) string {
 // an unmarked command are secrets.
 func debugCommandText(command string) string {
 	return fmt.Sprintf("%q", command)
+}
+
+// SSHAlgorithms is device d's SSH algorithm lists, reached at address:
+// the profile of the ssh-algorithms-map rule its name, address,
+// platform, site, and groups select, else the global lists. A run, a
+// login, and karvi ssh check select by it alike; they project an
+// inventory device first (executionplan.ProjectDevice).
+func SSHAlgorithms(cfg configload.Snapshot, d executionplan.DeviceProjection, address netip.Addr) (sshalgorithms.Selection, error) {
+	return cfg.SelectSSHAlgorithms(matching.Fields{Name: d.CanonicalName, Address: address, Platform: d.Platform, Site: d.Site, Groups: d.Groups})
 }

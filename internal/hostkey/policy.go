@@ -238,6 +238,25 @@ func validatePrivateDirectory(dir, path string) error {
 	return nil
 }
 
+// CheckStore applies a session's rules to p's store (Resolve), creating
+// and changing nothing. A store that exists: its folder, its type, its
+// owner, and under accept-new and secure its mode (validateTrustFile). A
+// missing store under accept-new: its folder, where the run would make
+// it, when that folder exists (validatePrivateDirectory); a missing
+// folder passes, as the run makes it. Insecure makes no store, and
+// secure's refusal of a device it holds no key for is the caller's.
+// karvi ssh check uses it.
+func CheckStore(p Policy) error {
+	if _, err := os.Lstat(p.KnownHostsFile); errors.Is(err, os.ErrNotExist) {
+		dir := filepath.Dir(p.KnownHostsFile)
+		if _, err := os.Lstat(dir); p.Mode != AcceptNew || errors.Is(err, os.ErrNotExist) {
+			return nil
+		}
+		return validatePrivateDirectory(dir, p.KnownHostsFile)
+	}
+	return validateTrustFile(p.KnownHostsFile, p.Mode)
+}
+
 // validateTrustFile checks an existing store and changes nothing. accept-new
 // and secure take their trust from the store and require mode 0600; insecure
 // takes none (it reads the store only to warn of a mismatch), so it continues

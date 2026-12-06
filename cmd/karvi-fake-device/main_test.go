@@ -1,17 +1,21 @@
 package main
 
 import (
+	"bufio"
 	"context"
 	"errors"
+	"net"
 	"os"
 	"os/exec"
 	"path/filepath"
 	"slices"
 	"strings"
+	"syscall"
 	"testing"
 	"time"
 
 	"github.com/robert-patrick-texas/karvi/internal/fakedevice"
+	"golang.org/x/crypto/ssh"
 )
 
 // helperEnv, set to 1 in a child's environment, makes the test binary the
@@ -145,6 +149,7 @@ func TestExitCodes(t *testing.T) {
 		{[]string{"-port", "x"}, 2},
 		{[]string{"-kbd-prompts", "x"}, 1},
 		{[]string{"-persona", "x"}, 1},
+		{[]string{"-server-version", "Cisco-1.25"}, 1},
 	} {
 		// The limit only ends a child that started to serve.
 		ctx, cancel := context.WithTimeout(t.Context(), 30*time.Second)
@@ -164,5 +169,69 @@ func TestExitCodes(t *testing.T) {
 		if code != tc.want || stderr.Len() == 0 {
 			t.Errorf("%q: exit %d, want %d; stderr %q", tc.args, code, tc.want, stderr.String())
 		}
+	}
+}
+
+// TestServeLoop: the command itself serves. It prints its port, takes a
+// login, and writes each login request on stderr once, as it arrives; at
+// SIGTERM it writes the counts and exits 0, no login line repeated.
+func TestServeLoop(t *testing.T) {
+	ctx, cancel := context.WithTimeout(t.Context(), 30*time.Second)
+	defer cancel()
+	cmd := exec.CommandContext(ctx, os.Args[0], "-port", "0")
+	cmd.Env = append(os.Environ(), helperEnv+"=1")
+	stdout, err := cmd.StdoutPipe()
+	if err != nil {
+		t.Fatal(err)
+	}
+	stderr, err := cmd.StderrPipe()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := cmd.Start(); err != nil {
+		t.Fatal(err)
+	}
+	// A failed check still ends the command and reaps it. The limit kills a
+	// command that hangs, which ends each read below.
+	t.Cleanup(func() { cancel(); _ = cmd.Wait() })
+	port, err := bufio.NewReader(stdout).ReadString('\n')
+	if err != nil {
+		t.Fatalf("no port line: %v", err)
+	}
+	client, err := ssh.Dial("tcp", net.JoinHostPort("127.0.0.1", strings.TrimSpace(port)), &ssh.ClientConfig{
+		User: "netops", Auth: []ssh.AuthMethod{ssh.Password("pw")},
+		HostKeyCallback: ssh.InsecureIgnoreHostKey(), Timeout: 10 * time.Second,
+	})
+	if err != nil {
+		t.Fatalf("login: %v", err)
+	}
+	client.Close()
+
+	// The loop writes the two requests of the login while the command runs.
+	want := []string{
+		`login: {"method":"none","user":"netops","signature":false,"result":"refused"}`,
+		`login: {"method":"password","user":"netops","signature":false,"result":"accepted"}`,
+	}
+	lines := bufio.NewScanner(stderr)
+	var got []string
+	for len(got) < len(want) && lines.Scan() {
+		got = append(got, lines.Text())
+	}
+	if !slices.Equal(got, want) {
+		t.Fatalf("stderr %q, want %q", got, want)
+	}
+
+	if err := cmd.Process.Signal(syscall.SIGTERM); err != nil {
+		t.Fatal(err)
+	}
+	var rest []string
+	for lines.Scan() {
+		rest = append(rest, lines.Text())
+	}
+	if err := cmd.Wait(); err != nil {
+		t.Errorf("exit at SIGTERM: %v", err)
+	}
+	if len(rest) != 2 || rest[0] != "connections=1 sessions=0" || !strings.HasPrefix(rest[1], "channels=") {
+		t.Errorf("stderr after SIGTERM %q, want the counts alone", rest)
 	}
 }

@@ -669,9 +669,8 @@ func (c *connection) handshakeError(target string, port int, err error) error {
 			return sshalgorithms.NegotiationFailed(kind, c.offered[kind], deviceOffer)
 		}
 	}
-	text := err.Error()
 	switch {
-	case strings.Contains(text, "unable to authenticate"):
+	case authFailed(err):
 		passed := ""
 		if len(c.passed) > 0 {
 			passed = "; native passed over: " + strings.Join(c.passed, ", ")
@@ -681,6 +680,12 @@ func (c *connection) handshakeError(target string, port int, err error) error {
 		return errorcodes.Errorf("native_session_open_failed", "SSH handshake with %s did not complete within %s", target, c.req.HandshakeTimeout)
 	}
 	return errorcodes.Errorf("native_session_open_failed", "SSH handshake with %s: %v", target, err)
+}
+
+// authFailed says whether err is x/crypto's end of an authentication that
+// no method passed: the device refused each one tried, or allows none.
+func authFailed(err error) bool {
+	return strings.Contains(err.Error(), "ssh: unable to authenticate")
 }
 
 func (c *connection) stepError(target, step string, err error) error {

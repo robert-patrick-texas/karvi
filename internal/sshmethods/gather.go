@@ -17,13 +17,21 @@ import (
 )
 
 // Gather asks each transport about cfg's global lists and the operator's
-// keys: native in this process, and the OpenSSH of ssh.transports.system
-// as a session asks it, with ssh -V and ssh-keygen -y besides. The keys
-// are ssh.identities in order, judged as planning judges them
-// (operatorkeys.Judge): an absent file is left out, and a skipped one
-// keeps planning's reason and is asked about no further.
+// keys (Keys): native in this process, and the OpenSSH of
+// ssh.transports.system as a session asks it, with ssh -V and ssh-keygen
+// -y besides. A key planning skips is asked about no further.
 func Gather(cfg configload.Snapshot, operator credentials.Operator) Report {
-	r := Report{Lists: cfg.SSHAlgorithms(), Prohibit: cfg.SSHAlgorithmsProhibit()}
+	r := Report{Lists: cfg.SSHAlgorithms(), Prohibit: cfg.SSHAlgorithmsProhibit(), Keys: Keys(cfg, operator)}
+	r.Transports = []Transport{nativeColumn(r), systemColumn(cfg, r)}
+	return r
+}
+
+// Keys are the files of ssh.identities in order, judged as planning
+// judges them (operatorkeys.Judge): an absent file is left out, and a
+// skipped one keeps planning's reason. karvi ssh check asks the device
+// about the same keys.
+func Keys(cfg configload.Snapshot, operator credentials.Operator) []Key {
+	var keys []Key
 	rules := credentialbackend.OperatorKeyRules(cfg, operator)
 	// The load made each path absolute; a path under the home is shown
 	// with ~/ again, as the default list writes it.
@@ -31,13 +39,12 @@ func Gather(cfg configload.Snapshot, operator credentials.Operator) Report {
 		judged := operatorkeys.Judge(rules, []string{shown})
 		switch {
 		case len(judged.Keys) == 1:
-			r.Keys = append(r.Keys, Key{Shown: homeShort(shown, operator.Home), Path: judged.Keys[0].Path})
+			keys = append(keys, Key{Shown: homeShort(shown, operator.Home), Path: judged.Keys[0].Path})
 		case len(judged.Skipped) == 1:
-			r.Keys = append(r.Keys, Key{Shown: homeShort(shown, operator.Home), Path: judged.Skipped[0].Path, Skipped: judged.Skipped[0].Reason})
+			keys = append(keys, Key{Shown: homeShort(shown, operator.Home), Path: judged.Skipped[0].Path, Skipped: judged.Skipped[0].Reason})
 		}
 	}
-	r.Transports = []Transport{nativeColumn(r), systemColumn(cfg, r)}
-	return r
+	return keys
 }
 
 // homeShort is path with home written ~, when path lies under it.
@@ -57,7 +64,7 @@ func nativeColumn(r Report) Transport {
 	t := Transport{Name: "native", Version: native.Library(), Implemented: native.Methods().Implemented, Keys: map[string]KeyAnswer{}}
 	offered, err := native.Offered(r.Lists, r.Prohibit)
 	if err != nil {
-		t.Problem = firstWords(t.Name, err)
+		t.Problem = FirstWords(t.Name, err)
 	} else {
 		t.Offered = offered
 	}
@@ -81,7 +88,7 @@ func systemColumn(cfg configload.Snapshot, r Report) Transport {
 	t := Transport{Name: "system"}
 	selection, err := transportselect.Resolve(cfg, "command", transportselect.KindSystem)
 	if err != nil {
-		t.Problem = unusable(err)
+		t.Problem = Unusable(err)
 		return t
 	}
 	binary := selection.Binary
@@ -92,10 +99,10 @@ func systemColumn(cfg configload.Snapshot, r Report) Transport {
 	t.Implemented = implemented
 	var problems []string
 	if len(failed) > 0 {
-		problems = append(problems, firstWords(t.Name, failed[0]))
+		problems = append(problems, FirstWords(t.Name, failed[0]))
 	}
 	if err != nil {
-		problems = append(problems, firstWords(t.Name, err))
+		problems = append(problems, FirstWords(t.Name, err))
 	} else {
 		t.Offered = offered
 	}
@@ -117,8 +124,8 @@ func systemColumn(cfg configload.Snapshot, r Report) Transport {
 	return t
 }
 
-// unusable is why the configured OpenSSH cannot be used, in few words.
-func unusable(err error) string {
+// Unusable is why the configured OpenSSH cannot be used, in few words.
+func Unusable(err error) string {
 	switch {
 	case errors.Is(err, fs.ErrNotExist) || errors.Is(err, exec.ErrNotFound):
 		return "not found"
@@ -127,12 +134,12 @@ func unusable(err error) string {
 	case errorcodes.Of(err) == "transport_executable_not_executable":
 		return "not executable"
 	}
-	return firstWords("system", err)
+	return FirstWords("system", err)
 }
 
-// firstWords is err's text up to its first ": ", which names the failure
+// FirstWords is err's text up to its first ": ", which names the failure
 // before its detail, without a leading transport name.
-func firstWords(transport string, err error) string {
+func FirstWords(transport string, err error) string {
 	text, _, _ := strings.Cut(errorcodes.Text(err), ": ")
 	return strings.TrimPrefix(text, transport+" ")
 }

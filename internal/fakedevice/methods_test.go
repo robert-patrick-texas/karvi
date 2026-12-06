@@ -239,13 +239,34 @@ func TestHostKeysOfEveryType(t *testing.T) {
 }
 
 // TestServerVersion: the server sends the version line it is given, as a
-// device names its software there; without one it sends x/crypto's.
+// device names its software there; without one it sends x/crypto's. A
+// comment, SSH-1.99-, and a line of 253 bytes, the most RFC 4253 section
+// 4.2 allows before its CR LF, are sent as given.
 func TestServerVersion(t *testing.T) {
 	if got := readOffer(t, start(t, Options{})).version; got != "SSH-2.0-Go" {
 		t.Errorf("the default version line %q, want x/crypto's SSH-2.0-Go", got)
 	}
-	if got := readOffer(t, start(t, Options{ServerVersion: "SSH-2.0-Cisco-1.25"})).version; got != "SSH-2.0-Cisco-1.25" {
-		t.Errorf("version line %q, want SSH-2.0-Cisco-1.25", got)
+	for _, v := range []string{"SSH-2.0-Cisco-1.25", "SSH-2.0-Cisco-1.25 comment", "SSH-1.99-Cisco-1.25", longVersion} {
+		if got := readOffer(t, start(t, Options{ServerVersion: v})).version; got != v {
+			t.Errorf("version line %q, want %q", got, v)
+		}
+	}
+}
+
+// longVersion is a version line of 253 bytes.
+var longVersion = "SSH-2.0-" + strings.Repeat("x", 253-len("SSH-2.0-"))
+
+// TestServerVersionRefused: Start refuses a version line no client could
+// read: one not starting "SSH-", one holding a control byte (below 32, or
+// 127), and one over 253 bytes.
+func TestServerVersionRefused(t *testing.T) {
+	for _, v := range []string{"Cisco-1.25", "ssh-2.0-Cisco", "SSH-2.0-Cisco\r", "SSH-2.0-Cisco\n", "SSH-2.0-Cisco\x00", "SSH-2.0-Cisco\x1f", "SSH-2.0-Cisco\x7f", longVersion + "x"} {
+		if srv, err := Start(Options{ServerVersion: v}); err == nil {
+			srv.Close()
+			t.Errorf("%q: started", v)
+		} else if !strings.Contains(err.Error(), "server version") {
+			t.Errorf("%q: %v", v, err)
+		}
 	}
 }
 

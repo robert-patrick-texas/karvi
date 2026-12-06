@@ -34,18 +34,28 @@ func Library() string {
 	return xcrypto
 }
 
+// cantRead is the words for a key file, or a device's host-key type, of a
+// type or form x/crypto does not read.
+const cantRead = "x/crypto can't read it"
+
 // KeyPassed is why native passes over the key file at path, read as a
-// session reads it (readSigner): "" when native takes the key; "x/crypto
-// can't read it" for a type or form x/crypto does not read; else a
-// session's own words (passReason).
+// session reads it (readSigner): "" when native takes the key; cantRead
+// for a type or form x/crypto does not read; else a session's own words
+// (passReason).
 func KeyPassed(path string) string {
-	if _, err := readSigner(path); err != nil {
-		if reason := passReason(err); reason != "unsupported" {
-			return reason
-		}
-		return "x/crypto can't read it"
+	_, err := readSigner(path)
+	return passedWhy(err)
+}
+
+// passedWhy is KeyPassed's words for readSigner's error.
+func passedWhy(err error) string {
+	if err == nil {
+		return ""
 	}
-	return ""
+	if reason := passReason(err); reason != "unsupported" {
+		return reason
+	}
+	return cantRead
 }
 
 // readSigner reads the key file at path as a session signs with it:
