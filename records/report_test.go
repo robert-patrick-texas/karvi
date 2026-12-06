@@ -163,8 +163,35 @@ func TestKeyWithoutFingerprintMatchesTheSchema(t *testing.T) {
 	binding := bound(plantest.GrantA)
 	binding.Keys = []credentials.KeyRef{{Path: "/home/jsmith/.ssh/id_ed25519", Fingerprint: "SHA256:gqWb9XUFl9LR7ILFQuaLvkS1Esy9lHfYs8O1LZE8eDY"}, {Path: "/home/jsmith/.ssh/id_mldsa"}}
 	canarytest.SchemaParityAt(t, reportSchema, "#/$defs/credential_binding_report", binding)
-	for _, k := range binding.Keys {
-		canarytest.PatternAt(t, reportSchema, "#/$defs/credential_binding_report/properties/keys/items/properties/fingerprint", k.Fingerprint)
+}
+
+// TestSchemaPatternsRefuseWrongIDs: SchemaParity judges a string's pattern
+// through a $ref into another file, below the top level, and in an array,
+// both ways: a long ID is no job ID, and a job ID is no long ID. Each case
+// breaks one value of a valid one and expects one error, at its path.
+func TestSchemaPatternsRefuseWrongIDs(t *testing.T) {
+	longID := plantest.PlanID
+	receipt := map[string]any{"job_id": longID, "accepted_at": "2026-09-14T12:00:01Z", "artifact_dir": "/tmp/j", "plan_digest": strings.Repeat("ab", 32), "mode": "live"}
+	packageJob := fixtureExercise()
+	packageJob.CredentialPackage.JobID = longID
+	planID := fixtureExercise()
+	planID.Plan.PlanID = plantest.JobID
+	shortKey := bound(plantest.GrantA)
+	shortKey.Keys = []credentials.KeyRef{{Path: "/home/jsmith/.ssh/id_ed25519", Fingerprint: "SHA256:gqWb9XUFl9LR7ILFQuaLvkS1Esy9lHfYs8O1LZE8eDY"}, {Path: "/home/jsmith/.ssh/id_rsa", Fingerprint: "SHA256:short"}}
+	for _, c := range []struct {
+		schema, ref, path string
+		value             any
+	}{
+		{"../schema/daemon-ipc.schema.json", "#/$defs/job_receipt", "$.job_id", receipt},
+		{reportSchema, "#/$defs/plan_report", "$.credential_package.job_id", packageJob},
+		{reportSchema, "#/$defs/plan_report", "$.plan.plan_id", planID},
+		{reportSchema, "#/$defs/credential_binding_report", "$.keys[1].fingerprint", shortKey},
+	} {
+		rec := &canarytest.Recorder{TB: t}
+		canarytest.SchemaParityAt(rec, c.schema, c.ref, c.value)
+		if len(rec.Errors) != 1 || !strings.HasPrefix(rec.Errors[0], c.path+": ") {
+			t.Errorf("%s %s: want one error at %s, got %q", c.schema, c.ref, c.path, rec.Errors)
+		}
 	}
 }
 

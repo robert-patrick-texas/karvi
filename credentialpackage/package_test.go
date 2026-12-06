@@ -121,11 +121,10 @@ func TestEncodeDecodeRoundTripAndWipe(t *testing.T) {
 	p.Grants[1].Keys = []credentials.KeyRef{{Path: "/home/neteng/.ssh/id_ed25519", Fingerprint: "SHA256:gqWb9XUFl9LR7ILFQuaLvkS1Esy9lHfYs8O1LZE8eDY"}, {Path: "/home/neteng/.ssh/id_mldsa"}}
 	for _, k := range p.Grants[1].Keys {
 		canarytest.SchemaParityAt(t, envelopeSchema, "#/$defs/key_ref", k)
-		canarytest.PatternAt(t, envelopeSchema, "#/$defs/key_ref/properties/fingerprint", k.Fingerprint)
 	}
-	rec := &recorder{TB: t}
-	canarytest.PatternAt(rec, envelopeSchema, "#/$defs/key_ref/properties/fingerprint", "SHA256:short")
-	if rec.errors == 0 {
+	rec := &canarytest.Recorder{TB: t}
+	canarytest.SchemaParityAt(rec, envelopeSchema, "#/$defs/key_ref", credentials.KeyRef{Path: "/home/neteng/.ssh/id_ed25519", Fingerprint: "SHA256:short"})
+	if len(rec.Errors) == 0 {
 		t.Error("the fingerprint pattern accepted SHA256:short")
 	}
 	encoded, intermediate, err := encode(p)
@@ -201,9 +200,9 @@ func TestPackageRefusesEverySink(t *testing.T) {
 // schema's match, so a match carrying it is refused, and a match as the
 // resolver writes it is accepted.
 func TestMatchTakesNoValueDigest(t *testing.T) {
-	rec := &recorder{TB: t}
+	rec := &canarytest.Recorder{TB: t}
 	canarytest.SchemaParityAt(rec, envelopeSchema, "#/$defs/match", map[string]any{"category": "operator", "value_digest": "sha256:0"})
-	if rec.errors == 0 {
+	if len(rec.Errors) == 0 {
 		t.Error("the schema accepted a match carrying value_digest")
 	}
 	canarytest.SchemaParityAt(t, envelopeSchema, "#/$defs/match", credentials.Match{Category: "operator", SafeValue: "netops", Source: "karvi:credential:netops"})
@@ -232,9 +231,9 @@ func TestSafeTypesMatchSchemaAndAreNonSecret(t *testing.T) {
 	for _, rt := range []reflect.Type{reflect.TypeOf(SafePackageProjection{}), reflect.TypeOf(Envelope{}), reflect.TypeOf(TargetCredentialBinding{}), reflect.TypeOf(Principal{})} {
 		canarytest.Walk(t, rt, allow)
 	}
-	rec := &recorder{TB: t}
+	rec := &canarytest.Recorder{TB: t}
 	canarytest.Walk(rec, reflect.TypeOf(CredentialPackage{}), allow)
-	if rec.errors == 0 {
+	if len(rec.Errors) == 0 {
 		t.Error("the walker accepted CredentialPackage")
 	}
 }

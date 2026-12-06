@@ -68,7 +68,7 @@
       "type": "object", "additionalProperties": false,
       "required": ["job_id", "accepted_at", "artifact_dir", "plan_digest", "mode"],
       "properties": {
-        "job_id": {"$ref": "execution-plan.schema.json#/$defs/identifier"},
+        "job_id": {"$ref": "execution-plan.schema.json#/$defs/job_id"},
         "accepted_at": {"$ref": "execution-plan.schema.json#/$defs/timestamp"},
         "artifact_dir": {"type": "string"},
         "plan_digest": {"$ref": "execution-plan.schema.json#/$defs/digest"},
@@ -99,13 +99,13 @@
     "follow_request": {
       "type": "object", "additionalProperties": false,
       "required": ["job_id", "cursor"],
-      "properties": {"job_id": {"$ref": "execution-plan.schema.json#/$defs/identifier"}, "cursor": {"$ref": "#/$defs/cursor"}}
+      "properties": {"job_id": {"$ref": "execution-plan.schema.json#/$defs/job_id"}, "cursor": {"$ref": "#/$defs/cursor"}}
     },
     "follow_start": {
       "type": "object", "additionalProperties": false,
       "required": ["job_id", "artifact_dir", "highest_durable_sequence", "resume_cursor", "first_sequence"],
       "properties": {
-        "job_id": {"$ref": "execution-plan.schema.json#/$defs/identifier"},
+        "job_id": {"$ref": "execution-plan.schema.json#/$defs/job_id"},
         "artifact_dir": {"type": "string", "description": "The job's folder; empty when the job writes none."},
         "highest_durable_sequence": {"type": "integer", "minimum": 0},
         "resume_cursor": {"$ref": "#/$defs/cursor"},
@@ -131,7 +131,7 @@
       "type": "object", "additionalProperties": false,
       "required": ["job_id"],
       "properties": {
-        "job_id": {"$ref": "execution-plan.schema.json#/$defs/identifier"},
+        "job_id": {"$ref": "execution-plan.schema.json#/$defs/job_id"},
         "reason": {"type": "string", "maxLength": 256}
       }
     },
@@ -139,7 +139,7 @@
       "type": "object", "additionalProperties": false,
       "required": ["job_id", "artifact_dir", "state"],
       "properties": {
-        "job_id": {"$ref": "execution-plan.schema.json#/$defs/identifier"},
+        "job_id": {"$ref": "execution-plan.schema.json#/$defs/job_id"},
         "artifact_dir": {"type": "string"},
         "state": {"enum": ["cancelling", "terminal"]},
         "requested_at": {"$ref": "execution-plan.schema.json#/$defs/timestamp"},

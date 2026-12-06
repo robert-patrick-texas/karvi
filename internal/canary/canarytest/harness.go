@@ -1,6 +1,7 @@
 package canarytest
 
 import (
+	"fmt"
 	"os"
 	"os/exec"
 	"strings"
@@ -58,3 +59,19 @@ func PanicOutput(t testing.TB, helperTest string, seed canary.Value) {
 		t.Errorf("panic output leaks the canary (%s at %d):\n%s", h.Encoding, h.Offset, out)
 	}
 }
+
+// Recorder stands in for t where a check must fail: it keeps each error
+// the check reports and does not fail the test. A fatal error still ends
+// the test.
+type Recorder struct {
+	testing.TB
+	Errors []string
+}
+
+// Errorf keeps the error.
+func (r *Recorder) Errorf(format string, args ...any) {
+	r.Errors = append(r.Errors, fmt.Sprintf(format, args...))
+}
+
+// Error keeps the error.
+func (r *Recorder) Error(args ...any) { r.Errors = append(r.Errors, fmt.Sprint(args...)) }

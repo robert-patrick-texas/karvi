@@ -12,14 +12,14 @@ import (
 
 // SchemaParity marshals value and checks its JSON against the schema file:
 // every emitted key must be a declared property, every required key must be
-// present, enum and const values must match, and arrays and nested objects
-// recurse. It resolves "$ref" to "#/$defs/..." in the same file and to
-// "<file>.json#/$defs/..." relative to the schema's directory. It is a
-// producer-drift test, not a validator: additionalProperties is ignored on
-// purpose, so an emitted key the schema does not name always fails. An
-// "if" of required keys alone applies its "then"'s required keys when
-// every one of them is present (the job summary's finished shape); any
-// other "if" is not judged.
+// present, enum and const values must match, a string must match its
+// "pattern", and arrays and nested objects recurse. It resolves "$ref" to
+// "#/$defs/..." in the same file and to "<file>.json#/$defs/..." relative
+// to the schema's directory. It is a producer-drift test, not a validator:
+// additionalProperties is ignored on purpose, so an emitted key the schema
+// does not name always fails. An "if" of required keys alone applies its
+// "then"'s required keys when every one of them is present (the job
+// summary's finished shape); any other "if" is not judged.
 func SchemaParity(t testing.TB, schemaPath string, value any) {
 	t.Helper()
 	data, err := json.Marshal(value)
@@ -113,6 +113,11 @@ func (l *schemaLoader) check(t testing.TB, file string, doc, schema map[string]a
 			t.Errorf("%s: value %v is not in enum %v", path, value, enum)
 		}
 	}
+	if pattern, ok := schema["pattern"].(string); ok {
+		if s, ok := value.(string); ok && !compile(t, file, pattern).MatchString(s) {
+			t.Errorf("%s: %q does not match the pattern %q", path, s, pattern)
+		}
+	}
 	switch v := value.(type) {
 	case map[string]any:
 		props, _ := schema["properties"].(map[string]any)
@@ -184,34 +189,26 @@ func SchemaParityAt(t testing.TB, schemaPath, ref string, value any) {
 	loader.check(t, schemaPath, root, map[string]any{"$ref": ref}, decoded, "$")
 }
 
-// PatternAt checks value against the "pattern" of the schema node at ref
-// (for example "#/$defs/key_ref/properties/fingerprint"), following each
-// "$ref" on the way, into another file too. SchemaParity does not judge
-// patterns: a test names here each one it needs judged.
-func PatternAt(t testing.TB, schemaPath, ref, value string) {
+// Pattern is the "pattern" of the schema node at ref (for example
+// "#/$defs/job_id"), for a test that checks it against the pattern Go
+// applies.
+func Pattern(t testing.TB, schemaPath, ref string) string {
 	t.Helper()
 	loader := &schemaLoader{files: map[string]map[string]any{}}
-	file, doc := schemaPath, loader.load(t, schemaPath)
-	node := doc
-	for _, part := range strings.Split(strings.TrimPrefix(ref, "#/"), "/") {
-		next, ok := node[part].(map[string]any)
-		if !ok {
-			t.Fatalf("%s: %q does not resolve at %q", schemaPath, ref, part)
-		}
-		node = next
-		if r, ok := node["$ref"].(string); ok {
-			node, file, doc = loader.resolve(t, file, doc, r)
-		}
-	}
+	node, _, _ := loader.resolve(t, schemaPath, loader.load(t, schemaPath), ref)
 	pattern, ok := node["pattern"].(string)
 	if !ok {
 		t.Fatalf("%s: %q holds no pattern", schemaPath, ref)
 	}
+	return pattern
+}
+
+// compile is a schema's pattern as a Go regular expression.
+func compile(t testing.TB, file, pattern string) *regexp.Regexp {
+	t.Helper()
 	re, err := regexp.Compile(pattern)
 	if err != nil {
-		t.Fatalf("%s: %q: %v", schemaPath, ref, err)
+		t.Fatalf("%s: pattern %q: %v", file, pattern, err)
 	}
-	if !re.MatchString(value) {
-		t.Errorf("%s: %q does not match the pattern %q at %s", schemaPath, value, pattern, ref)
-	}
+	return re
 }

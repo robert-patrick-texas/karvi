@@ -43,6 +43,12 @@ they were published in.
   An `ssh -Q` or `ssh -G` that fails gets a line naming it and why:
   `system SSH query …`.
 
+### Bugs fixed
+
+- **The schemas accept karvi's job IDs.** Ten `job_id` and `activity_id`
+  fields of four schemas required the long identifier, so they refused each
+  job ID karvi writes, such as `261205-213609-03`. They now require its form.
+
 ### Breaking changes
 
 - **Planning no longer judges the type of the operator's keys.** It still

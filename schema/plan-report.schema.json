@@ -567,10 +567,10 @@
           "$ref": "execution-plan.schema.json#/$defs/operator"
         },
         "activity_id": {
-          "$ref": "execution-plan.schema.json#/$defs/identifier"
+          "$ref": "execution-plan.schema.json#/$defs/job_id"
         },
         "job_id": {
-          "$ref": "execution-plan.schema.json#/$defs/identifier"
+          "$ref": "execution-plan.schema.json#/$defs/job_id"
         },
         "plan": {
           "$ref": "execution-plan.schema.json#/$defs/execution_plan"

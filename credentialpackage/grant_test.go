@@ -151,17 +151,9 @@ func TestSafeTypesAreStructurallyNonSecret(t *testing.T) {
 func TestWalkerRejectsTheGrant(t *testing.T) {
 	// The walker must recognise the grant as secret-bearing; a recorder
 	// stands in for testing.TB.
-	rec := &recorder{TB: t}
+	rec := &canarytest.Recorder{TB: t}
 	canarytest.Walk(rec, reflect.TypeOf(CredentialGrant{}), canarytest.Allow{Leaves: []string{"time.Time", "github.com/robert-patrick-texas/karvi/credentials.Match"}})
-	if rec.errors == 0 {
+	if len(rec.Errors) == 0 {
 		t.Fatal("the walker accepted CredentialGrant")
 	}
 }
-
-type recorder struct {
-	testing.TB
-	errors int
-}
-
-func (r *recorder) Errorf(string, ...any) { r.errors++ }
-func (r *recorder) Error(...any)          { r.errors++ }
