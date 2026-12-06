@@ -25,13 +25,13 @@ import (
 const planReportSchema = "../../schema/plan-report.schema.json"
 
 // dryRunSets is the configuration a dry-run test runs under: the test
-// runtime's base directory, a fake system ssh binary that must never be
-// invoked, and the daemon-resolution gate open so a daemon-authority
+// runtime's base directory, a fake system ssh binary, which logs its
+// arguments and must never open a session, and the daemon-resolution gate open so a daemon-authority
 // target can be planned.
 func dryRunSets(t *testing.T, base string) []string {
 	t.Helper()
 	fake := filepath.Join(base, "fake-ssh")
-	if err := os.WriteFile(fake, []byte("#!/bin/sh\necho 'fake-ssh invoked' >>\"$0.log\"\nexit 1\n"), 0o755); err != nil {
+	if err := os.WriteFile(fake, []byte("#!/bin/sh\nprintf '%s\\n' \"$*\" >>\"$0.log\"\nexit 1\n"), 0o755); err != nil {
 		t.Fatal(err)
 	}
 	trust := filepath.Join(base, "trust")

@@ -3,9 +3,11 @@ package systemssh
 import (
 	"regexp"
 	"strings"
+	"sync"
 
 	"github.com/robert-patrick-texas/karvi/internal/configload"
 	"github.com/robert-patrick-texas/karvi/internal/errorcodes"
+	"github.com/robert-patrick-texas/karvi/internal/hostkey"
 	"github.com/robert-patrick-texas/karvi/internal/sshalgorithms"
 )
 
@@ -36,6 +38,23 @@ func methods(cfg configload.Snapshot, binary string, debug func(string)) (func(s
 		}
 		return m.Implements(kind, name)
 	}, m.Defaults
+}
+
+// HostKeyPolicy is policy as system reads a device's stored keys: through
+// the host-key algorithms the OpenSSH at binary implements (methods: every
+// one when ssh -Q does not answer), with ssh-algorithms.prohibit beside
+// karvi's own prohibitions. Open and the dry run both use it. OpenSSH is
+// asked only when a stored key needs it, so a dry run of a device with
+// none runs no OpenSSH.
+func HostKeyPolicy(policy hostkey.Policy, cfg configload.Snapshot, binary string) hostkey.Policy {
+	var once sync.Once
+	var implements func(sshalgorithms.Kind, string) bool
+	policy.Implements = func(algorithm string) bool {
+		once.Do(func() { implements, _ = methods(cfg, binary, nil) })
+		return implements(sshalgorithms.HostKey, algorithm)
+	}
+	policy.Prohibit = cfg.SSHAlgorithmsProhibit()
+	return policy
 }
 
 var negotiationDiagnostic = regexp.MustCompile(`no matching (key exchange method|cipher|MAC|host key type) found\. Their offer: (\S+)`)

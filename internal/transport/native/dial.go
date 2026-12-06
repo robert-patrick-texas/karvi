@@ -103,6 +103,7 @@ func connect(ctx context.Context, req DialRequest) (*connection, error) {
 	if req.KeepaliveCountMax <= 0 {
 		req.KeepaliveCountMax = 3
 	}
+	req.Policy = HostKeyPolicy(req.Policy, req.Prohibit)
 	c := &connection{ctx: ctx, req: req, closed: make(chan struct{}), ended: make(chan struct{}), left: make(chan struct{})}
 	if err := c.open(); err != nil {
 		c.shut()
@@ -299,7 +300,7 @@ func (c *connection) open() error {
 			verdict, err := hostkey.Verify(req.Policy, req.Host, req.Port, key.Type(), key.Marshal())
 			if req.HostKeyNotice != nil {
 				if verdict.Stored {
-					req.HostKeyNotice(platform.HostKeyNotice{Code: platform.HostKeyEnrolled, Label: hostkey.TypeLabel(key.Type())})
+					req.HostKeyNotice(platform.HostKeyNotice{Code: platform.HostKeyEnrolled, Label: hostkey.TypeLabel(key.Type()), Unread: hostkey.TypeLabels(verdict.Unread)})
 				}
 				if m := verdict.Mismatch; m != nil {
 					req.HostKeyNotice(platform.HostKeyNotice{Code: platform.HostKeyMismatchAccepted, Enrolled: m.Enrolled, Presented: m.Presented})
@@ -670,7 +671,7 @@ func (c *connection) handshakeError(target string, port int, err error) error {
 			deviceOffer := negotiation.RequestedAlgorithms
 			identity := hostkey.Identity(c.req.Host, port)
 			if kind == sshalgorithms.HostKey && c.req.Policy.Mode != hostkey.Insecure {
-				if types, _ := hostkey.EnrolledTypes(c.req.Policy.KnownHostsFile, identity); len(types) > 0 {
+				if types, _, _ := c.req.Policy.StoredTypes(identity); len(types) > 0 {
 					return hostkey.TypesNotOffered(c.req.Policy, identity, deviceOffer)
 				}
 			}

@@ -185,7 +185,7 @@ func HostKeyLines(device string, notices []records.Notice, style display.LineSty
 		var phrase hostkey.Phrase
 		switch n.Code {
 		case "host_key_enrolled":
-			phrase = hostkey.EnrolledPhrase(detail("key_type"))
+			phrase = hostkey.EnrolledPhrase(detail("key_type"), detailStrings(n.Details["unread_key_types"]))
 		case "host_key_mismatch_accepted":
 			phrase, colour = hostkey.MismatchPhrase(), style.Error
 		case "host_key_not_compared":
@@ -198,6 +198,24 @@ func HostKeyLines(device string, notices []records.Notice, style display.LineSty
 			display.ANSIStyle(phrase.After, colour, style.Enabled, true))
 	}
 	return lines
+}
+
+// detailStrings is a notice's list detail: []string as the executor makes
+// it, []any as a record read back from JSON holds it.
+func detailStrings(v any) []string {
+	switch list := v.(type) {
+	case []string:
+		return list
+	case []any:
+		var out []string
+		for _, item := range list {
+			if s, ok := item.(string); ok {
+				out = append(out, s)
+			}
+		}
+		return out
+	}
+	return nil
 }
 
 // WarningLine is a message after "! ", in the display's warning colour when

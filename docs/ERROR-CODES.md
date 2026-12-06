@@ -406,6 +406,7 @@ Active failure causes.
 | `host_key_trust_store_owner` | permission | 109 | no | The trust store is owned by another user. |
 | `host_key_trust_store_permission` | permission | 109 | no | The trust store's mode is not 0600. |
 | `host_key_trust_store_unavailable` | permission | 109 | no | The trust store exists but cannot be inspected. |
+| `host_key_type_prohibited` | connection | 109 | no | The trust store holds no key of the device the transport can use, and every method of a stored key type is prohibited, by karvi or `ssh-algorithms.prohibit`. The device fails before any connection and no key is learned; `karvi ssh check --replace` replaces the stored keys. |
 | `icmp_capability_unavailable` | dependency | 8 | no | The ICMP gate is enabled but no allowed method can send ICMP: ping sockets refused and no system ping, or both methods disabled. A job is refused at start; a device that loses the pinger mid-job carries the status. |
 | `icmp_unreachable` | connection | 110 | yes | The explicit ICMP gate received no validated reply to its two probes, so the target is skipped with no transport opened and no credential exposed. |
 | `idempotency_conflict` | usage | 112 | no | A job reuses an idempotency key with a different plan. |

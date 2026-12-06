@@ -5,9 +5,11 @@ import (
 	"errors"
 	"fmt"
 	"os"
+	"slices"
 	"strings"
 
 	"github.com/robert-patrick-texas/karvi/internal/errorcodes"
+	"github.com/robert-patrick-texas/karvi/internal/sshalgorithms"
 )
 
 // keyTypeOf is the known_hosts key type an algorithm verifies.
@@ -19,37 +21,106 @@ func keyTypeOf(algorithm string) string {
 	return algorithm
 }
 
-// EnrolledTypes are the key types the store enrolls under identity (its
-// plain lines, matchingKeys), in file order without repeats. A missing
-// store holds none.
-func EnrolledTypes(file, identity string) ([]string, error) {
-	keys, err := matchingKeys(file, []string{identity})
+// algorithmsOf are the algorithms that verify a key of keyType: keyTypeOf
+// read the other way.
+func algorithmsOf(keyType string) []string {
+	if keyType == "ssh-rsa" {
+		return []string{"rsa-sha2-512", "rsa-sha2-256", "ssh-rsa"}
+	}
+	return []string{keyType}
+}
+
+// Reads says whether the transport reads a stored key of keyType: it
+// implements an algorithm that verifies one (an RSA key's rsa-sha2-512,
+// rsa-sha2-256, or ssh-rsa).
+func (p Policy) Reads(keyType string) bool {
+	return p.Implements == nil || slices.ContainsFunc(algorithmsOf(keyType), p.Implements)
+}
+
+// Prohibits says whether every algorithm that verifies a key of keyType is
+// prohibited, by karvi (sshalgorithms.Prohibited) or by
+// ssh-algorithms.prohibit (Prohibit), whatever a transport parses: ssh-dss,
+// the sk- and certificate types, or RSA with its three names prohibited.
+// No key of such a type can match, and the type never makes a device new.
+func (p Policy) Prohibits(keyType string) bool {
+	return !slices.ContainsFunc(algorithmsOf(keyType), func(algorithm string) bool {
+		return !sshalgorithms.Prohibited(sshalgorithms.HostKey, algorithm) && !slices.Contains(p.Prohibit, algorithm)
+	})
+}
+
+// StoredTypes is what the store holds under identity (its plain lines,
+// matchingKeys) as the transport sees it (known): read, the types of the
+// keys the device must present one of; unread, the types the transport
+// cannot read, which make the device new to it when read is empty. Each in
+// file order without repeats. A missing store holds none. err is
+// host_key_type_prohibited for a store of only prohibited and unread types,
+// or the store's read error.
+func (p Policy) StoredTypes(identity string) (read, unread []string, err error) {
+	keys, err := matchingKeys(p.KnownHostsFile, []string{identity})
 	if errors.Is(err, os.ErrNotExist) {
-		return nil, nil
+		return nil, nil, nil
 	}
 	if err != nil {
-		return nil, err
+		return nil, nil, err
 	}
-	var out []string
-	for _, key := range keys {
-		if !containsString(out, key.Type) {
-			out = append(out, key.Type)
+	readable, unread, err := p.known(identity, keys)
+	for _, key := range readable {
+		if !slices.Contains(read, key.Type) {
+			read = append(read, key.Type)
 		}
 	}
-	return out, nil
+	return read, unread, err
+}
+
+// known is the one rule for the stored keys of a device, on both
+// transports: read, the keys of types the transport reads that are not
+// prohibited (Reads, Prohibits), of which the device must present one.
+// With none read, a prohibited type stored is host_key_type_prohibited:
+// the device is known, no key can match, and none is learned. With none
+// prohibited either, the device is new to the transport; unread are the
+// types it cannot read. Types in file order without repeats.
+func (p Policy) known(identity string, keys []keyRecord) (read []keyRecord, unread []string, err error) {
+	var prohibited []string
+	for _, key := range keys {
+		switch {
+		case p.Prohibits(key.Type):
+			if !slices.Contains(prohibited, key.Type) {
+				prohibited = append(prohibited, key.Type)
+			}
+		case p.Reads(key.Type):
+			read = append(read, key)
+		case !slices.Contains(unread, key.Type):
+			unread = append(unread, key.Type)
+		}
+	}
+	if len(read) == 0 && len(prohibited) > 0 {
+		return nil, unread, &Error{Code: "host_key_type_prohibited", Host: identity, Path: p.KnownHostsFile, Err: fmt.Errorf("%s prohibited; use karvi ssh check --replace", storedTypesPhrase(prohibited))}
+	}
+	return read, unread, nil
+}
+
+// storedTypesPhrase names stored key types in a message: "stored key type
+// T", or "stored key types T, U" for two or more.
+func storedTypesPhrase(types []string) string {
+	if len(types) == 1 {
+		return "stored key type " + types[0]
+	}
+	return "stored key types " + strings.Join(types, ", ")
 }
 
 // HostKeyAlgorithms is the device's host-key list (the configured list a
-// transport implements) as offered to a device known under identity: under insecure, or with no entry, the whole
-// list; otherwise the list filtered to the enrolled key types, so a match
-// is decided on a key the store knows. Entries leaving nothing to offer
-// are host_key_changed before any connection.
+// transport offers) as offered to a device known under identity: under
+// insecure, or for a device new to the transport (StoredTypes), the whole
+// list; otherwise the list filtered to the stored types it reads, so a
+// match is decided on a key the store knows. A store of prohibited types
+// is host_key_type_prohibited, and one whose read types the list leaves
+// out host_key_changed, each before any connection.
 func (p Policy) HostKeyAlgorithms(list []string, identity string) ([]string, error) {
 	all := append([]string(nil), list...)
 	if p.Mode == Insecure || identity == "" {
 		return all, nil
 	}
-	types, err := EnrolledTypes(p.KnownHostsFile, identity)
+	types, _, err := p.StoredTypes(identity)
 	if err != nil {
 		return nil, errorCode(err, "host_key_trust_store_unavailable", identity, p.KnownHostsFile)
 	}
@@ -70,21 +141,25 @@ func (p Policy) HostKeyAlgorithms(list []string, identity string) ([]string, err
 
 // Verdict is what Verify found beside its error: Stored when this call
 // stored the key under accept-new (false when another process stored the
-// same key under the lock meanwhile), Mismatch when insecure accepted a key
-// different from the stored one. The caller says either, on the device's
-// first record (EnrolledPhrase, MismatchPhrase).
+// same key under the lock meanwhile), Unread then the stored key types the
+// transport cannot read, Mismatch when insecure accepted a key different
+// from the stored one. The caller says either, on the device's first
+// record (EnrolledPhrase, MismatchPhrase).
 type Verdict struct {
 	Stored   bool
+	Unread   []string
 	Mismatch *KeyMismatch
 }
 
 // Verify applies the policy to the one host key a handshake presents:
 // keyType is its SSH name (ssh-ed25519, ecdsa-sha2-nistp256, ssh-rsa) and
 // wire its wire encoding. A key the store marks @revoked for the device is
-// host_key_revoked under every policy. accept-new enrolls an unknown host
-// under the file lock and rejects a changed key; secure rejects both;
-// insecure accepts both, a key differing from the stored one reported in
-// the Verdict.
+// host_key_revoked under every policy. accept-new and secure judge it by
+// the stored keys' rule (known): a store of prohibited types refuses it,
+// and with no read key the device is new to the transport. accept-new
+// enrolls a new device under the file lock and rejects a changed key;
+// secure rejects both; insecure accepts both, a key differing from any
+// stored one reported in the Verdict.
 func Verify(p Policy, host string, port int, keyType string, wire []byte) (Verdict, error) {
 	presented := []keyRecord{{Type: keyType, Blob: base64.StdEncoding.EncodeToString(wire)}}
 	enrolled, revoked, err := storeKeys(p.KnownHostsFile, []string{Identity(host, port)})
@@ -99,6 +174,12 @@ func Verify(p Policy, host string, port int, keyType string, wire []byte) (Verdi
 	}
 	if err := revokedError(host, p.KnownHostsFile, presented, revoked); err != nil {
 		return Verdict{}, err
+	}
+	var unread []string
+	if p.Mode != Insecure {
+		if enrolled, unread, err = p.known(Identity(host, port), enrolled); err != nil {
+			return Verdict{}, err
+		}
 	}
 	inspection := Inspection{Presented: presented, PresentedFingerprints: fingerprints(presented), EnrolledFingerprints: fingerprints(enrolled)}
 	switch {
@@ -122,10 +203,14 @@ func Verify(p Policy, host string, port int, keyType string, wire []byte) (Verdi
 		return Verdict{}, &Error{Code: "host_key_changed", Host: host, Path: p.KnownHostsFile, Err: errors.New(mismatchDescription(host, inspection))}
 	}
 	if p.Mode == Secure {
-		return Verdict{}, &Error{Code: "host_key_not_enrolled", Host: host, Path: p.KnownHostsFile, Err: errors.New("secure mode requires a matching key before access")}
+		reason := "secure mode requires a matching key before access"
+		if len(unread) > 0 {
+			reason += "; this transport cannot read " + storedTypesPhrase(unread)
+		}
+		return Verdict{}, &Error{Code: "host_key_not_enrolled", Host: host, Path: p.KnownHostsFile, Err: errors.New(reason)}
 	}
-	stored, err := Enroll(p.KnownHostsFile, host, port, presented)
-	return Verdict{Stored: stored}, err
+	stored, err := Enroll(p, host, port, presented)
+	return Verdict{Stored: stored, Unread: unread}, err
 }
 
 // TypeLabel is OpenSSH's name for a key of the SSH type keyType, the one its
@@ -159,18 +244,33 @@ type Phrase struct {
 // Text is the phrase around the device's name.
 func (p Phrase) Text(device string) string { return p.Before + device + p.After }
 
-// EnrolledPhrase is the host_key_enrolled notice's: this session stored the
-// device's key of OpenSSH's type label.
-func EnrolledPhrase(label string) Phrase {
-	return Phrase{Before: "ssh accepted new host-key ", After: " (" + label + ")"}
+// TypeLabels are the TypeLabel of each type.
+func TypeLabels(types []string) []string {
+	var out []string
+	for _, keyType := range types {
+		out = append(out, TypeLabel(keyType))
+	}
+	return out
 }
 
-// TypesNotOffered is the failure of a handshake that offered only the key
-// types enrolled under identity to a device offering none of them: the key
-// changed.
+// EnrolledPhrase is the host_key_enrolled notice's: this session stored the
+// device's key of OpenSSH's type label, and could not read the stored keys
+// of the unread labels, if any.
+func EnrolledPhrase(label string, unread []string) Phrase {
+	after := " (" + label + ")"
+	if len(unread) > 0 {
+		after += "; cannot read stored " + strings.Join(unread, ", ")
+	}
+	return Phrase{Before: "ssh accepted new host-key ", After: after}
+}
+
+// TypesNotOffered is the failure of a handshake that offered only the
+// stored key types the transport reads under identity to a device offering
+// none of them: the key changed.
 func TypesNotOffered(p Policy, identity string, offered []string) error {
 	host := identity
-	enrolled, _ := matchingKeys(p.KnownHostsFile, []string{identity})
+	stored, _ := matchingKeys(p.KnownHostsFile, []string{identity})
+	enrolled, _, _ := p.known(identity, stored)
 	return &Error{Code: "host_key_changed", Host: host, Path: p.KnownHostsFile, Err: fmt.Errorf("SSH host key mismatch for %s: enrolled=%s; the device offers no key of the enrolled types (offered: %s)", host, strings.Join(fingerprints(enrolled), ","), strings.Join(offered, ","))}
 }
 

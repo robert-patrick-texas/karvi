@@ -20,6 +20,13 @@ func fakeKey(seed byte) string {
 	return base64.StdEncoding.EncodeToString(raw)
 }
 
+// enrolledHost says whether the store holds a key of the device on port
+// that a transport reading every type must match.
+func enrolledHost(file, host string, port int) bool {
+	read, _, err := Policy{KnownHostsFile: file}.StoredTypes(Identity(host, port))
+	return err == nil && len(read) > 0
+}
+
 func fakeScanner(t *testing.T, blob string) string {
 	t.Helper()
 	path := filepath.Join(t.TempDir(), "ssh-keyscan")
@@ -59,7 +66,7 @@ func TestEnrollAppendsAndRejectsChange(t *testing.T) {
 		t.Fatal(err)
 	}
 	first := []keyRecord{{Type: "ssh-ed25519", Blob: fakeKey(1)}}
-	if wrote, err := Enroll(known, "router1", 22, first); err != nil || !wrote {
+	if wrote, err := Enroll(Policy{KnownHostsFile: known}, "router1", 22, first); err != nil || !wrote {
 		t.Fatalf("first enroll: wrote=%t %v", wrote, err)
 	}
 	data, err := os.ReadFile(known)
@@ -71,11 +78,11 @@ func TestEnrollAppendsAndRejectsChange(t *testing.T) {
 	}
 	// The same key stored meanwhile by another process: nothing written,
 	// and wrote false, so that only the process that stored it says so.
-	if wrote, err := Enroll(known, "router1", 22, first); err != nil || wrote {
+	if wrote, err := Enroll(Policy{KnownHostsFile: known}, "router1", 22, first); err != nil || wrote {
 		t.Fatalf("idempotent enroll: wrote=%t %v", wrote, err)
 	}
 	changed := []keyRecord{{Type: "ssh-ed25519", Blob: fakeKey(8)}}
-	if _, err := Enroll(known, "router1", 22, changed); err == nil || !strings.Contains(err.Error(), "host_key_changed") {
+	if _, err := Enroll(Policy{KnownHostsFile: known}, "router1", 22, changed); err == nil || !strings.Contains(err.Error(), "host_key_changed") {
 		t.Fatalf("expected change rejection, got %v", err)
 	}
 }
@@ -89,7 +96,7 @@ func TestEnrollAfterALastLineWithoutNewline(t *testing.T) {
 	if err := os.WriteFile(known, []byte(first), 0o600); err != nil {
 		t.Fatal(err)
 	}
-	if wrote, err := Enroll(known, "router2", 22, []keyRecord{{Type: "ssh-ed25519", Blob: fakeKey(2)}}); err != nil || !wrote {
+	if wrote, err := Enroll(Policy{KnownHostsFile: known}, "router2", 22, []keyRecord{{Type: "ssh-ed25519", Blob: fakeKey(2)}}); err != nil || !wrote {
 		t.Fatalf("enroll: wrote=%t %v", wrote, err)
 	}
 	data, err := os.ReadFile(known)
@@ -99,7 +106,7 @@ func TestEnrollAfterALastLineWithoutNewline(t *testing.T) {
 	if want := first + "\nrouter2 ssh-ed25519 " + fakeKey(2) + " karvi-auto-enrolled\n"; string(data) != want {
 		t.Fatalf("store:\n%q\nwant:\n%q", data, want)
 	}
-	if !HasEnrolledHost(known, "router1", 22) || !HasEnrolledHost(known, "router2", 22) {
+	if !enrolledHost(known, "router1", 22) || !enrolledHost(known, "router2", 22) {
 		t.Fatalf("a device not found in:\n%s", data)
 	}
 }
@@ -112,7 +119,7 @@ func TestEnrollRefusesARevokedKey(t *testing.T) {
 	if err := os.WriteFile(known, []byte(content), 0o600); err != nil {
 		t.Fatal(err)
 	}
-	wrote, err := Enroll(known, "router1", 22, []keyRecord{{Type: "ssh-ed25519", Blob: fakeKey(1)}})
+	wrote, err := Enroll(Policy{KnownHostsFile: known}, "router1", 22, []keyRecord{{Type: "ssh-ed25519", Blob: fakeKey(1)}})
 	if wrote || errorcodes.Of(err) != "host_key_revoked" {
 		t.Fatalf("wrote=%t %v", wrote, err)
 	}
@@ -162,8 +169,8 @@ func TestIdentityPerPort(t *testing.T) {
 		port int
 		want bool
 	}{{"router1", 2222, true}, {"router1", 22, false}, {"router1", 2223, false}, {"router2", 22, true}, {"router2", 2222, false}, {"router3", 2222, false}} {
-		if got := HasEnrolledHost(known, tc.host, tc.port); got != tc.want {
-			t.Fatalf("HasEnrolledHost(%q, %d) = %t", tc.host, tc.port, got)
+		if got := enrolledHost(known, tc.host, tc.port); got != tc.want {
+			t.Fatalf("enrolledHost(%q, %d) = %t", tc.host, tc.port, got)
 		}
 	}
 }

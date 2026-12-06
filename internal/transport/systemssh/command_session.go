@@ -172,7 +172,7 @@ func (d *Driver) sessionFailure() sessionFailure {
 	f := sessionFailure{offered: d.f.offered,
 		aliveInterval: time.Duration(ceilSeconds(d.f.Config.Duration("ssh.server-alive-interval"))) * time.Second, aliveCountMax: d.f.Config.Int("ssh.server-alive-count-max")}
 	if policy := d.f.hostKey; policy.Mode != hostkey.Insecure {
-		if types, err := hostkey.EnrolledTypes(policy.KnownHostsFile, d.f.hostKeyIdentity); err == nil && len(types) > 0 {
+		if types, _, err := policy.StoredTypes(d.f.hostKeyIdentity); err == nil && len(types) > 0 {
 			identity := d.f.hostKeyIdentity
 			f.typesNotOffered = func(offered []string) error { return hostkey.TypesNotOffered(policy, identity, offered) }
 		}

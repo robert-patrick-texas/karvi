@@ -48,6 +48,12 @@ they were published in.
 - **The schemas accept karvi's job IDs.** Ten `job_id` and `activity_id`
   fields of four schemas required the long identifier, so they refused each
   job ID karvi writes, such as `261205-213609-03`. They now require its form.
+- **`system` no longer learns a key a device adds after login.** The
+  generated configuration sets `UpdateHostKeys no`, which an included
+  `~/.ssh/config` could turn on.
+- **A dry run judges a stored key as the run does.** It could call a
+  device ready that the run then refused. To judge a stored key it may run
+  `ssh -Q` and `ssh -G` on this host; it never reaches the device.
 
 ### Breaking changes
 
@@ -76,6 +82,14 @@ they were published in.
   method out, name it in `ssh-algorithms.prohibit`. A list of names the
   transport lacks gives way to its defaults. `ssh_algorithms_unavailable`
   now means the transport has nothing left to offer.
+- **A device whose stored keys a transport cannot read is new to it.**
+  Under `accept-new` the transport learns the key the device presents, and
+  the notice names the stored key it cannot read. `secure` refuses with
+  `host_key_not_enrolled`. Both failed with `host_key_changed` before.
+- **A store of prohibited key types alone has its own code.** Every method
+  of such a type is prohibited, by karvi (`ssh-dss`, `sk-`) or
+  `ssh-algorithms.prohibit`. The device fails before any connection with
+  `host_key_type_prohibited` on both transports, not `host_key_changed`.
 
 ### Other notes
 

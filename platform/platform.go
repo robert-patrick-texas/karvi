@@ -243,13 +243,15 @@ type OpenRequest struct {
 // the records' host_key_* notices: HostKeyEnrolled with Label (OpenSSH's
 // name for the key type: ED25519, ECDSA, RSA) when this session stored the
 // key under accept-new, not when another session stored it nor when it was
-// known; HostKeyMismatchAccepted with the stored and presented keys'
+// known, and Unread the labels of the stored keys the transport could not
+// read, which made the device new to it; HostKeyMismatchAccepted with the stored and presented keys'
 // fingerprints when insecure accepted a key differing from the stored one;
 // HostKeyNotCompared with Cause (a short word for the terminal) and Reason
 // (the whole of it) when insecure could not compare them.
 type HostKeyNotice struct {
 	Code                string
 	Label               string
+	Unread              []string
 	Enrolled, Presented []string
 	Cause, Reason       string
 }

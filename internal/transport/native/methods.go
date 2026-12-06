@@ -5,6 +5,7 @@ import (
 
 	"golang.org/x/crypto/ssh"
 
+	"github.com/robert-patrick-texas/karvi/internal/hostkey"
 	"github.com/robert-patrick-texas/karvi/internal/sshalgorithms"
 )
 
@@ -35,6 +36,17 @@ func Methods() sshalgorithms.Methods {
 			sshalgorithms.MACs:    slices.Clone(config.MACs),
 		},
 	}
+}
+
+// HostKeyPolicy is policy as native reads a device's stored keys: through
+// the host-key algorithms x/crypto implements (Methods), with prohibit
+// (ssh-algorithms.prohibit) beside karvi's own prohibitions. The dial and
+// the dry run both use it.
+func HostKeyPolicy(policy hostkey.Policy, prohibit []string) hostkey.Policy {
+	methods := Methods()
+	policy.Implements = func(algorithm string) bool { return methods.Implements(sshalgorithms.HostKey, algorithm) }
+	policy.Prohibit = prohibit
+	return policy
 }
 
 // union is the names of lists, each once, in order.

@@ -1431,7 +1431,8 @@ func (f *hostKeyFindings) all() []platform.HostKeyNotice {
 
 // HostKeyNotices are the records' notices for what the device's transport
 // found of its host key, each message its hostkey phrase around the
-// device's name: host_key_enrolled with the key type,
+// device's name: host_key_enrolled with the key type, and the stored key
+// types the transport could not read when there were any,
 // host_key_mismatch_accepted with the stored and presented fingerprints,
 // host_key_not_compared with the short cause and the whole reason.
 func HostKeyNotices(device string, found []platform.HostKeyNotice) []records.Notice {
@@ -1439,7 +1440,11 @@ func HostKeyNotices(device string, found []platform.HostKeyNotice) []records.Not
 	for _, n := range found {
 		switch n.Code {
 		case platform.HostKeyEnrolled:
-			out = append(out, records.Notice{Code: "host_key_enrolled", Message: hostkey.EnrolledPhrase(n.Label).Text(device), Details: map[string]any{"key_type": n.Label}})
+			details := map[string]any{"key_type": n.Label}
+			if len(n.Unread) > 0 {
+				details["unread_key_types"] = n.Unread
+			}
+			out = append(out, records.Notice{Code: "host_key_enrolled", Message: hostkey.EnrolledPhrase(n.Label, n.Unread).Text(device), Details: details})
 		case platform.HostKeyMismatchAccepted:
 			out = append(out, records.Notice{Code: "host_key_mismatch_accepted", Message: hostkey.MismatchPhrase().Text(device), Details: map[string]any{"enrolled": n.Enrolled, "presented": n.Presented}})
 		case platform.HostKeyNotCompared:

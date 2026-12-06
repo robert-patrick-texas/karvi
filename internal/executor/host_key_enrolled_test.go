@@ -171,3 +171,18 @@ func TestHostKeyMismatchAcceptedOnTheFirstRecord(t *testing.T) {
 		t.Fatalf("insecure wrote the store: %q", after)
 	}
 }
+
+// TestHostKeyEnrolledNamesTheUnreadKeys: a key learned beside stored keys
+// the transport cannot read is a notice naming their labels, in its
+// message and its details; without any, the details hold the key type
+// alone (TestHostKeyEnrolledOnTheFirstRecord).
+func TestHostKeyEnrolledNamesTheUnreadKeys(t *testing.T) {
+	got := HostKeyNotices("r1", []platform.HostKeyNotice{{Code: platform.HostKeyEnrolled, Label: "ED25519", Unread: []string{"SSH-MLDSA-65"}}})
+	want := []records.Notice{{Code: "host_key_enrolled", Message: "ssh accepted new host-key r1 (ED25519); cannot read stored SSH-MLDSA-65", Details: map[string]any{"key_type": "ED25519", "unread_key_types": []string{"SSH-MLDSA-65"}}}}
+	if !reflect.DeepEqual(got, want) {
+		t.Fatalf("notices %+v", got)
+	}
+	if details := AuditDetails(got); !reflect.DeepEqual(details, map[string]any{"host_key_enrolled": "ED25519"}) {
+		t.Fatalf("audit details %v", details)
+	}
+}

@@ -205,13 +205,6 @@ func inspectRemoteWithBinary(ctx context.Context, scanner, knownHostsFile, host,
 	return result, nil
 }
 
-// HasEnrolledHost reports whether the store enrolls a key for the device's
-// identity on port: a plain line, never one with a marker (storeKeys).
-func HasEnrolledHost(file, host string, port int) bool {
-	keys, err := matchingKeys(file, []string{Identity(host, port)})
-	return err == nil && len(keys) > 0
-}
-
 func parseScannedKeys(data []byte) ([]keyRecord, error) {
 	scanner := bufio.NewScanner(bytes.NewReader(data))
 	out := []keyRecord{}
@@ -391,13 +384,16 @@ func fingerprints(keys []keyRecord) []string {
 	return out
 }
 
-// Enroll safely appends presented keys under the device's identity if it
-// remains unknown. It rereads the file while holding an exclusive advisory
-// lock, refuses a key the store marks @revoked for the device
-// (host_key_revoked), never replaces or rewrites unrelated lines, and ends a
-// last line that lacks its newline before appending. wrote is false when
-// another process enrolled the same key meanwhile: this call stored nothing.
-func Enroll(file, host string, port int, presented []keyRecord) (wrote bool, err error) {
+// Enroll safely appends presented keys to the store (p.KnownHostsFile)
+// under the device's identity if it remains new to the transport, by the
+// stored keys' rule (known). It rereads the file while holding an
+// exclusive advisory lock, refuses a key the store marks @revoked for the
+// device (host_key_revoked), never replaces or rewrites other lines, and
+// ends a last line that lacks its newline before appending. wrote is false
+// when another process enrolled the same key meanwhile: this call stored
+// nothing.
+func Enroll(p Policy, host string, port int, presented []keyRecord) (wrote bool, err error) {
+	file := p.KnownHostsFile
 	if len(presented) == 0 {
 		return false, &Error{Code: "host_key_enrollment_empty", Host: host, Path: file}
 	}
@@ -411,11 +407,15 @@ func Enroll(file, host string, port int, presented []keyRecord) (wrote bool, err
 	}
 	defer syscall.Flock(int(f.Fd()), syscall.LOCK_UN)
 
-	enrolled, revoked, err := storeKeys(file, []string{Identity(host, port)})
+	keys, revoked, err := storeKeys(file, []string{Identity(host, port)})
 	if err != nil {
 		return false, &Error{Code: "host_key_enrollment_read_failed", Host: host, Path: file, Err: err}
 	}
 	if err := revokedError(host, file, presented, revoked); err != nil {
+		return false, err
+	}
+	enrolled, _, err := p.known(Identity(host, port), keys)
+	if err != nil {
 		return false, err
 	}
 	if len(enrolled) > 0 {

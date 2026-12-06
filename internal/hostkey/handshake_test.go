@@ -48,7 +48,7 @@ func TestHostKeyAlgorithmsStrongestFirstAndFiltered(t *testing.T) {
 		{name: "rsa enrolled", mode: AcceptNew, content: "router1 ssh-rsa " + fakeKey(2) + "\n", want: []string{"rsa-sha2-512", "rsa-sha2-256", "ssh-rsa"}},
 		{name: "several types keep the preference order", mode: AcceptNew, content: "router1 ssh-rsa " + fakeKey(2) + "\nrouter1 ecdsa-sha2-nistp256 " + fakeKey(3) + "\nrouter1 ecdsa-sha2-nistp521 " + fakeKey(4) + "\n", want: []string{"ecdsa-sha2-nistp521", "ecdsa-sha2-nistp256", "rsa-sha2-512", "rsa-sha2-256", "ssh-rsa"}},
 		{name: "insecure ignores entries", mode: Insecure, content: "router1 ssh-rsa " + fakeKey(2) + "\n", want: whole},
-		{name: "only a type karvi never offers", mode: AcceptNew, content: "router1 ssh-dss " + fakeKey(5) + "\n", code: "host_key_changed"},
+		{name: "only a type karvi prohibits", mode: AcceptNew, content: "router1 ssh-dss " + fakeKey(5) + "\n", code: "host_key_type_prohibited"},
 	}
 	for _, c := range cases {
 		got, err := Policy{Mode: c.mode, KnownHostsFile: store(t, c.content)}.HostKeyAlgorithms(whole, names)
@@ -78,7 +78,7 @@ func TestVerifyModes(t *testing.T) {
 	// accept-new: a match, a changed key, and an unknown host enrolled once.
 	known := store(t, entry)
 	p := Policy{Mode: AcceptNew, KnownHostsFile: known}
-	if v, err := Verify(p, "router1", 22, "ssh-ed25519", wire(t, enrolled)); err != nil || v != (Verdict{}) {
+	if v, err := Verify(p, "router1", 22, "ssh-ed25519", wire(t, enrolled)); err != nil || !reflect.DeepEqual(v, Verdict{}) {
 		t.Fatalf("match: %+v %v", v, err)
 	}
 	_, err := Verify(p, "router1", 22, "ssh-ed25519", wire(t, fakeKey(9)))
@@ -124,17 +124,17 @@ func TestVerifyModes(t *testing.T) {
 		!strings.HasPrefix(v.Mismatch.Enrolled[0], "ssh-ed25519 SHA256:") || v.Mismatch.Enrolled[0] == v.Mismatch.Presented[0] {
 		t.Fatalf("insecure changed: %+v %v", v, err)
 	}
-	if v, err := Verify(i, "router1", 22, "ssh-ed25519", wire(t, enrolled)); err != nil || v != (Verdict{}) {
+	if v, err := Verify(i, "router1", 22, "ssh-ed25519", wire(t, enrolled)); err != nil || !reflect.DeepEqual(v, Verdict{}) {
 		t.Fatalf("insecure match: %+v %v", v, err)
 	}
-	if v, err := Verify(i, "router9", 22, "ssh-ed25519", wire(t, fakeKey(6))); err != nil || v != (Verdict{}) {
+	if v, err := Verify(i, "router9", 22, "ssh-ed25519", wire(t, fakeKey(6))); err != nil || !reflect.DeepEqual(v, Verdict{}) {
 		t.Fatalf("insecure unknown: %+v %v", v, err)
 	}
 	if after, _ := os.ReadFile(insecureStore); string(after) != entry {
 		t.Fatalf("insecure wrote the store:\n%s", after)
 	}
 	missing := Policy{Mode: Insecure, KnownHostsFile: filepath.Join(t.TempDir(), "absent")}
-	if v, err := Verify(missing, "router1", 22, "ssh-ed25519", wire(t, fakeKey(6))); err != nil || v != (Verdict{}) {
+	if v, err := Verify(missing, "router1", 22, "ssh-ed25519", wire(t, fakeKey(6))); err != nil || !reflect.DeepEqual(v, Verdict{}) {
 		t.Fatalf("insecure without a store: %+v %v", v, err)
 	}
 }
@@ -153,7 +153,7 @@ func TestRevokedKeyRefusedUnderEveryPolicy(t *testing.T) {
 		for _, mode := range []Mode{AcceptNew, Secure, Insecure} {
 			file := store(t, content)
 			v, err := Verify(Policy{Mode: mode, KnownHostsFile: file}, "router1", 22, "ssh-ed25519", wire(t, revoked))
-			if errorcodes.Of(err) != "host_key_revoked" || v != (Verdict{}) || !strings.Contains(err.Error(), "presented=ssh-ed25519 SHA256:") {
+			if errorcodes.Of(err) != "host_key_revoked" || !reflect.DeepEqual(v, Verdict{}) || !strings.Contains(err.Error(), "presented=ssh-ed25519 SHA256:") {
 				t.Errorf("%s, %q: %+v %v", mode, content, v, err)
 			}
 			if after, _ := os.ReadFile(file); string(after) != content {
@@ -167,7 +167,7 @@ func TestRevokedKeyRefusedUnderEveryPolicy(t *testing.T) {
 // marked @revoked for another key, and one with a marker OpenSSH does not
 // define hold no enrolled key for the device: accept-new enrols its plain
 // key, secure refuses it as host_key_not_enrolled, insecure reports no
-// mismatch, the whole host-key list is offered, and HasEnrolledHost is
+// mismatch, the whole host-key list is offered, and enrolledHost is
 // false.
 func TestMarkerLinesAreNotEnrolledKeys(t *testing.T) {
 	host := "core-nyc-01.example.net"
@@ -179,8 +179,8 @@ func TestMarkerLinesAreNotEnrolledKeys(t *testing.T) {
 		"@revoked core-nyc-01.example.net ssh-ed25519 " + fakeKey(3) + "\n",
 		"@trusted core-nyc-01.example.net ssh-ed25519 " + fakeKey(4) + "\n",
 	} {
-		if HasEnrolledHost(store(t, content), host, 22) {
-			t.Errorf("%q: HasEnrolledHost true", content)
+		if enrolledHost(store(t, content), host, 22) {
+			t.Errorf("%q: enrolledHost true", content)
 		}
 		if got, err := (Policy{Mode: Secure, KnownHostsFile: store(t, content)}).HostKeyAlgorithms(whole, Identity(host, 22)); err != nil || !reflect.DeepEqual(got, whole) {
 			t.Errorf("%q: offered %q %v", content, got, err)
@@ -188,7 +188,7 @@ func TestMarkerLinesAreNotEnrolledKeys(t *testing.T) {
 		if _, err := Verify(Policy{Mode: Secure, KnownHostsFile: store(t, content)}, host, 22, "ssh-ed25519", wire(t, presented)); errorcodes.Of(err) != "host_key_not_enrolled" {
 			t.Errorf("%q: secure %v", content, err)
 		}
-		if v, err := Verify(Policy{Mode: Insecure, KnownHostsFile: store(t, content)}, host, 22, "ssh-ed25519", wire(t, presented)); err != nil || v != (Verdict{}) {
+		if v, err := Verify(Policy{Mode: Insecure, KnownHostsFile: store(t, content)}, host, 22, "ssh-ed25519", wire(t, presented)); err != nil || !reflect.DeepEqual(v, Verdict{}) {
 			t.Errorf("%q: insecure %+v %v", content, v, err)
 		}
 		file := store(t, content)
@@ -233,7 +233,7 @@ func TestTypeLabelIsOpenSSHs(t *testing.T) {
 			t.Errorf("TypeLabel(%q) = %q, want %q", keyType, got, want)
 		}
 	}
-	if got := EnrolledPhrase("ED25519").Text("router2"); got != "ssh accepted new host-key router2 (ED25519)" {
+	if got := EnrolledPhrase("ED25519", nil).Text("router2"); got != "ssh accepted new host-key router2 (ED25519)" {
 		t.Fatalf("message %q", got)
 	}
 }

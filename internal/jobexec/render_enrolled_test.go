@@ -156,3 +156,30 @@ func TestAdmissionWarningLines(t *testing.T) {
 		}
 	}
 }
+
+// TestEnrolledLineNamesTheUnreadKeys: a key learned beside stored keys
+// the transport cannot read puts their labels on the line too, from the
+// record as the daemon sends it (JSON) and as the executor makes it.
+func TestEnrolledLineNamesTheUnreadKeys(t *testing.T) {
+	cfg, err := configload.Load(configload.Options{InternalOnly: true, Environment: []string{}, Sets: []string{"display.color=never"}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	line := []byte(`{"device":{"canonical_name":"r1"},"status":"success","output":"one\n","output_encoding":"utf-8","notices":[{"code":"host_key_enrolled","message":"m","details":{"key_type":"ED25519","unread_key_types":["SSH-MLDSA-65"]}}]}` + "\n")
+	var out, errOut bytes.Buffer
+	rr, err := NewRunRenderer(cfg, true, false, "/tmp/artifacts", "text", false, false, false, &out, &errOut)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := rr.Line(line); err != nil {
+		t.Fatal(err)
+	}
+	if got := errOut.String(); got != "! ssh accepted new host-key r1 (ED25519); cannot read stored SSH-MLDSA-65\n" {
+		t.Fatalf("from JSON: standard error %q", got)
+	}
+	notice := records.Notice{Code: "host_key_enrolled", Details: map[string]any{"key_type": "ED25519", "unread_key_types": []string{"SSH-MLDSA-65", "ED25519-SK"}}}
+	style := DisplayLineStyle(cfg, display.Elsewhere)
+	if got := HostKeyLines("r1", []records.Notice{notice}, style); len(got) != 1 || got[0] != "! ssh accepted new host-key r1 (ED25519); cannot read stored SSH-MLDSA-65, ED25519-SK" {
+		t.Fatalf("as made: %q", got)
+	}
+}

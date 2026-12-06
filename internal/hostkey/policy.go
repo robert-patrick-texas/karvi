@@ -58,6 +58,14 @@ func (e *Error) ErrorCode() string { return e.Code }
 type Policy struct {
 	Mode           Mode
 	KnownHostsFile string
+	// Implements says whether the transport implements a host-key
+	// algorithm. It decides which stored key types the transport reads
+	// (Reads). Each transport sets it from its own lists. With none set,
+	// every type is read, so a stored key never makes a device new.
+	Implements func(algorithm string) bool
+	// Prohibit is ssh-algorithms.prohibit: with karvi's own prohibitions,
+	// it decides which stored key types no key can match (Prohibits).
+	Prohibit []string
 }
 
 // Parse normalizes a configured mode: accept-new (also empty), secure, or

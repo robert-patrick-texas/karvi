@@ -136,6 +136,40 @@ func TestRunExerciseAgainstADaemon(t *testing.T) {
 	t.Logf("exercise %s: json and text reports rendered; stderr %q", report.JobID, strings.TrimSpace(stderr.String()))
 }
 
+// TestRunExerciseWithAStoredKeyOnlyAsksOpenSSH: with a key stored for a
+// target, the exercise asks the system transport's binary which host-key
+// types it reads (ssh -Q, ssh -G) and runs it for nothing else: no
+// session, no device contact, no askpass helper.
+func TestRunExerciseWithAStoredKeyOnlyAsksOpenSSH(t *testing.T) {
+	base, sets, _, _, stop := exerciseRuntime(t)
+	defer stop()
+	t.Setenv("NETPASS", "not-a-real-secret")
+	entry := "127.0.0.1 ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8g\n"
+	if err := os.WriteFile(filepath.Join(base, "trust", "known_hosts"), []byte(entry), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	var stdout, stderr bytes.Buffer
+	if got := Main(exerciseArgs(sets, "--format", "json"), strings.NewReader(""), &stdout, &stderr); got != 0 {
+		t.Fatalf("exit=%d stderr=%q", got, stderr.String())
+	}
+	var report records.PlanReport
+	if err := json.Unmarshal(stdout.Bytes(), &report); err != nil || report.DeviceContacted {
+		t.Fatalf("report: %v contacted=%t", err, report.DeviceContacted)
+	}
+	log, err := os.ReadFile(filepath.Join(base, "fake-ssh.log"))
+	if err != nil {
+		t.Fatalf("the binary was not asked: %v", err)
+	}
+	for _, line := range strings.Split(strings.TrimSpace(string(log)), "\n") {
+		if !strings.HasPrefix(line, "-Q ") && !strings.HasPrefix(line, "-G ") {
+			t.Errorf("the binary ran for more than a query: %q", line)
+		}
+	}
+	if _, err := os.Stat(filepath.Join(base, "karvi-askpass.log")); err == nil {
+		t.Error("karvi-askpass.log: invoked during an exercise")
+	}
+}
+
 // TestRunExerciseNotReadyExitsWithTheFindingsCode: under a secure host-key
 // policy with an empty trust store the exercise finalizes not_ready, the
 // client prints the report and exercise_not_ready, and exits with the

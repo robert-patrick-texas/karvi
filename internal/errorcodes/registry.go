@@ -290,6 +290,7 @@ var entries = []Entry{
 	failure("host_key_enrollment_write_failed", "output", exitHost, false, "The enrolled key cannot be written to the trust store."),
 	failure("host_key_home_unavailable", "dependency", exitHost, false, "The operator's home directory cannot be determined for the trust store."),
 	failure("host_key_not_enrolled", "connection", exitHost, false, "`secure` policy is in effect and no matching key or trust store is enrolled."),
+	failure("host_key_type_prohibited", "connection", exitHost, false, "The trust store holds no key of the device the transport can use, and every method of a stored key type is prohibited, by karvi or `ssh-algorithms.prohibit`. The device fails before any connection and no key is learned; `karvi ssh check --replace` replaces the stored keys."),
 
 	failure("host_key_policy_invalid", "config", exitHost, false, "The host-key policy value is not `accept-new`, `secure`, or `insecure`."),
 	failure("host_key_trust_store_chmod_failed", "permission", exitHost, false, "A newly created trust store cannot be set to mode 0600."),

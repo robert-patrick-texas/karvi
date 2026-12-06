@@ -24,6 +24,7 @@ import (
 	"github.com/robert-patrick-texas/karvi/internal/osutil"
 	"github.com/robert-patrick-texas/karvi/internal/output"
 	"github.com/robert-patrick-texas/karvi/internal/scoreboard"
+	"github.com/robert-patrick-texas/karvi/internal/transport/native"
 	"github.com/robert-patrick-texas/karvi/internal/transport/systemssh"
 	"github.com/robert-patrick-texas/karvi/internal/transportselect"
 	"github.com/robert-patrick-texas/karvi/records"
@@ -373,11 +374,23 @@ func exerciseTarget(req Request, t executionplan.ExecutionTarget, hk hostKeyStat
 			add("host_key", executionplan.SeverityError, errorcodes.Ensure(hk.err, "host_key_trust_store_unavailable"), nil)
 		} else {
 			tr.IntendedTransport.HostKeyPolicy = string(hk.policy.Mode)
-			enrolled := hostkey.HasEnrolledHost(hk.policy.KnownHostsFile, t.Device.CanonicalName, int(tr.IntendedTransport.Port))
-			details := map[string]string{"enrolled": strconv.FormatBool(enrolled), "file": hk.policy.KnownHostsFile}
-			if hk.policy.Mode == hostkey.Secure && !enrolled {
-				add("host_key", executionplan.SeverityError, errorcodes.Errorf("host_key_not_enrolled", "secure policy: no host key is enrolled for %s [%s]:%d", t.Device.CanonicalName, t.AddressPlan.Selected, tr.IntendedTransport.Port), details)
+			// The stored keys as the transport reads them, by the rule its
+			// session follows: a device new to it is not enrolled.
+			var policy hostkey.Policy
+			if sel.Kind == transportselect.KindSystem {
+				policy = systemssh.HostKeyPolicy(hk.policy, cfg, sel.Binary)
 			} else {
+				policy = native.HostKeyPolicy(hk.policy, cfg.SSHAlgorithmsProhibit())
+			}
+			read, _, storeErr := policy.StoredTypes(hostkey.Identity(t.Device.CanonicalName, int(tr.IntendedTransport.Port)))
+			enrolled := len(read) > 0
+			details := map[string]string{"enrolled": strconv.FormatBool(enrolled), "file": hk.policy.KnownHostsFile}
+			switch {
+			case storeErr != nil && hk.policy.Mode != hostkey.Insecure:
+				add("host_key", executionplan.SeverityError, errorcodes.Ensure(storeErr, "host_key_trust_store_unavailable"), details)
+			case hk.policy.Mode == hostkey.Secure && !enrolled:
+				add("host_key", executionplan.SeverityError, errorcodes.Errorf("host_key_not_enrolled", "secure policy: no host key is enrolled for %s [%s]:%d", t.Device.CanonicalName, t.AddressPlan.Selected, tr.IntendedTransport.Port), details)
+			default:
 				add("host_key", executionplan.SeverityInfo, errorcodes.Errorf("host_key_enrollment", "host key enrolled=%t under %s", enrolled, hk.policy.Mode), details)
 			}
 		}

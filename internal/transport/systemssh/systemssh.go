@@ -112,7 +112,9 @@ func (f Factory) Open(ctx context.Context, req platform.OpenRequest) (platform.D
 	}
 	f.Binary = binary
 	f.identities, f.passwordless = req.Keys, len(req.Keys) > 0 && req.Password == nil
-	if f.offered, err = f.offeredAlgorithms(methods(f.Config, binary, f.Debug)); err != nil {
+	implements, defaults := methods(f.Config, binary, f.Debug)
+	f.hostKey = HostKeyPolicy(f.hostKey, f.Config, binary)
+	if f.offered, err = f.offeredAlgorithms(implements, defaults); err != nil {
 		return nil, err
 	}
 	if f.Debug != nil {
@@ -274,23 +276,25 @@ var _ platform.AuthReporter = (*Driver)(nil)
 // hostKeyEnrolled is what OpenSSH's "Permanently added" line reports, and a
 // login's trust-store read (firstContact): the request's host_key_enrolled
 // notice under accept-new, the one policy that stores a key, said once, for
-// a device the trust store holds nothing for as the session starts; nil
-// otherwise: under insecure the trust store is /dev/null and OpenSSH says
-// the same line of a key it did not keep, and a device with a stored key
-// has no key to store. OpenSSH writes its line at key exchange, before
-// authentication and so before a device's banner, which can hold the same
-// line: the first is OpenSSH's.
+// a device new to system as the session starts (no stored key it reads),
+// naming the stored keys it cannot read; nil otherwise: under insecure the
+// trust store is /dev/null and OpenSSH says the same line of a key it did
+// not keep, and a device with a stored key system reads has no key to
+// store. OpenSSH writes its line at key exchange, before authentication and
+// so before a device's banner, which can hold the same line: the first is
+// OpenSSH's.
 func (d *Driver) hostKeyEnrolled() func(label string) {
 	if d.f.hostKey.Mode != hostkey.AcceptNew || d.req.HostKeyNotice == nil {
 		return nil
 	}
-	if types, err := hostkey.EnrolledTypes(d.f.hostKey.KnownHostsFile, d.f.hostKeyIdentity); err != nil || len(types) > 0 {
+	read, unread, err := d.f.hostKey.StoredTypes(d.f.hostKeyIdentity)
+	if err != nil || len(read) > 0 {
 		return nil
 	}
 	var once sync.Once
 	return func(label string) {
 		once.Do(func() {
-			d.req.HostKeyNotice(platform.HostKeyNotice{Code: platform.HostKeyEnrolled, Label: label})
+			d.req.HostKeyNotice(platform.HostKeyNotice{Code: platform.HostKeyEnrolled, Label: label, Unread: hostkey.TypeLabels(unread)})
 		})
 	}
 }
@@ -309,12 +313,12 @@ func (d *Driver) firstContact() func() {
 	if enrolled == nil {
 		return nil
 	}
-	file, identity := d.f.hostKey.KnownHostsFile, d.f.hostKeyIdentity
+	policy, identity := d.f.hostKey, d.f.hostKeyIdentity
 	var once sync.Once
 	return func() {
 		once.Do(func() {
-			if types, err := hostkey.EnrolledTypes(file, identity); err == nil && len(types) > 0 {
-				enrolled(hostkey.TypeLabel(types[0]))
+			if read, _, err := policy.StoredTypes(identity); err == nil && len(read) > 0 {
+				enrolled(hostkey.TypeLabel(read[0]))
 			}
 		})
 	}
@@ -451,6 +455,9 @@ func (f Factory) renderConfig() (string, error) {
 	}
 	b.WriteString("Host *\n")
 	fmt.Fprintf(&b, "  StrictHostKeyChecking %s\n", strict)
+	// OpenSSH learns no key a device adds after login
+	// (hostkeys-00@openssh.com), whatever an included ~/.ssh/config says.
+	b.WriteString("  UpdateHostKeys no\n")
 	for _, list := range []struct {
 		option string
 		kind   sshalgorithms.Kind
