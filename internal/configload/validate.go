@@ -993,16 +993,26 @@ func (l *loader) transformErr(err error) error {
 	return l.semanticErr("config_type_error", te.Key, te.Err)
 }
 
-// validateSSHAlgorithms checks the algorithm configuration: the global
-// lists, each [ssh-algorithms-profile.NAME] (its source among them),
-// and each [[ssh-algorithms-map]] rule (a profile that exists, the match keys,
-// no catch-all).
+// validateSSHAlgorithms checks the algorithm configuration that needs no
+// transport: ssh-algorithms.prohibit, each global list the configuration
+// sets, each [ssh-algorithms-profile.NAME], and each [[ssh-algorithms-map]]
+// rule (a profile that exists, the match keys, no catch-all). karvi's own
+// ranked lists are not checked, a transport passing over a name it lacks
+// or the site prohibits. Whether a transport implements a configured name
+// is transportselect.ValidateConfigured's check, so a load runs no ssh.
 func (l *loader) validateSSHAlgorithms() error {
-	global := sshalgorithms.Lists{}
+	prohibit := l.snap.SSHAlgorithmsProhibit()
+	if code, err := sshalgorithms.CheckProhibit(prohibit); err != nil {
+		return l.semantic(code, "ssh-algorithms.prohibit", err.Error())
+	}
+	global := l.snap.SSHAlgorithms()
 	for _, k := range sshalgorithms.Kinds {
 		key := "ssh-algorithms." + string(k)
+		if v, ok := l.snap.Values[key]; ok && v.Source.Layer == "builtin" {
+			continue
+		}
 		global[k] = l.snap.Strings(key)
-		if code, err := sshalgorithms.CheckList(k, global[k], sshalgorithms.Global); err != nil {
+		if code, err := sshalgorithms.CheckList(k, global[k], prohibit); err != nil {
 			return l.semantic(code, key, err.Error())
 		}
 	}
@@ -1015,22 +1025,13 @@ func (l *loader) validateSSHAlgorithms() error {
 	for _, name := range names {
 		prefix := "ssh-algorithms-profile." + name
 		for field, raw := range profiles[name] {
-			if field == "source" {
-				switch word, ok := raw.(string); {
-				case !ok:
-					return l.dynamicErr("config_type_error", prefix+".source", "must be a string")
-				case word != sshalgorithms.SourceKarvi && word != sshalgorithms.SourceTransport:
-					return l.dynamicErr("config_enum_value_invalid", prefix+".source", "must be one of karvi, transport, auto")
-				}
-				continue
-			}
 			if _, isList := raw.([]any); !isList {
 				if _, isStrings := raw.([]string); !isStrings {
 					return l.dynamicErr("config_type_error", prefix+"."+field, "must be an array of strings")
 				}
 			}
 		}
-		if err := sshalgorithms.CheckProfile(profiles[name], global, l.snap.String("ssh-algorithms.source")); err != nil {
+		if err := sshalgorithms.CheckProfile(profiles[name], global, prohibit); err != nil {
 			pe := err.(*sshalgorithms.ProfileError)
 			if pe.Field == "" {
 				return newError(pe.Code, pe.Error(), prefix, l.tableSource(prefix, profiles[name]), nil)

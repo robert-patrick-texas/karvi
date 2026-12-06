@@ -117,7 +117,8 @@ func resolveAlias(cfg configload.Snapshot, selector string) (Selection, error) {
 // ValidateConfigured checks operator-authored transport declarations at config
 // load time: a slot named for a built-in transport, and every explicit
 // non-default mapping and mode selector, fail closed. A custom slot mapped to
-// default fails when a mode selects it.
+// default fails when a mode selects it. Then each configured SSH algorithm
+// name must be one a transport implements (validateAlgorithmNames).
 func ValidateConfigured(cfg configload.Snapshot) error {
 	mappingKeys := make([]string, 0)
 	for suffix := range cfg.Prefix("ssh.transports") {
@@ -155,7 +156,7 @@ func ValidateConfigured(cfg configload.Snapshot) error {
 			return fmt.Errorf("%s: %w", key, err)
 		}
 	}
-	return nil
+	return validateAlgorithmNames(cfg)
 }
 
 func resolveExecutable(spec string) (string, error) {

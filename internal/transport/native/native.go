@@ -109,6 +109,7 @@ func (d *driver) Prepare(ctx context.Context) error {
 		KeepaliveCountMax: d.f.Config.Int("native-ssh.keepalive-count-max"),
 		Term:              terminalType(d.f.Config.Strings("security.child-environment-allowlist")),
 		Algorithms:        d.f.Algorithms,
+		Prohibit:          d.f.Config.SSHAlgorithmsProhibit(),
 		Debug:             d.f.Debug,
 		HostKeyNotice:     d.req.HostKeyNotice,
 	}

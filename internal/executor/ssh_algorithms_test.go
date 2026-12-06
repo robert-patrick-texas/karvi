@@ -37,7 +37,7 @@ func (h *gateHarness) withAlgorithmConfig(sets ...string) func() []string {
 func TestSSHAlgorithmsMapAmbiguityFailsBeforeContact(t *testing.T) {
 	h := newGateHarness(t, nil, nil)
 	h.withAlgorithmConfig(
-		`ssh-algorithms-profile.a.ciphers-append=["aes128-ctr"]`, `ssh-algorithms-profile.b.kex-append=["diffie-hellman-group1-sha1"]`,
+		`ssh-algorithms-profile.a.ciphers-append=["aes128-cbc"]`, `ssh-algorithms-profile.b.kex-append=["diffie-hellman-group1-sha1"]`,
 		`ssh-algorithms-map.0.profile="a"`, `ssh-algorithms-map.0.address-cidr="127.0.0.0/8"`,
 		`ssh-algorithms-map.1.profile="b"`, `ssh-algorithms-map.1.address-cidr="127.0.0.0/8"`,
 	)
@@ -59,7 +59,7 @@ func TestSSHAlgorithmsMapAmbiguityFailsBeforeContact(t *testing.T) {
 // profile, and of the global section when no rule matches.
 func TestSSHAlgorithmsProfileSelected(t *testing.T) {
 	h := newGateHarness(t, nil, nil)
-	debug := h.withAlgorithmConfig(`ssh-algorithms-profile.old.ciphers-append=["aes128-ctr"]`, `ssh-algorithms-map.0.profile="old"`, `ssh-algorithms-map.0.site="branch"`, `ssh-algorithms-map.1.profile="old"`, `ssh-algorithms-map.1.name="127.0.0.1"`)
+	debug := h.withAlgorithmConfig(`ssh-algorithms-profile.old.ciphers-append=["aes128-cbc"]`, `ssh-algorithms-map.0.profile="old"`, `ssh-algorithms-map.0.site="branch"`, `ssh-algorithms-map.1.profile="old"`, `ssh-algorithms-map.1.name="127.0.0.1"`)
 	if res, _ := h.run(context.Background()); !res.Success {
 		t.Fatalf("result %+v", res)
 	}
@@ -67,7 +67,7 @@ func TestSSHAlgorithmsProfileSelected(t *testing.T) {
 	for _, l := range debug() {
 		if strings.HasPrefix(l, "device ssh algorithms target=") {
 			found = true
-			if !strings.Contains(l, "profile=old rule=ssh-algorithms-map.1 ") || !strings.Contains(l, "ciphers=aes256-gcm@openssh.com,chacha20-poly1305@openssh.com,aes256-ctr,aes256-cbc,aes128-ctr ") {
+			if !strings.Contains(l, "profile=old rule=ssh-algorithms-map.1 ") || !strings.Contains(l, "ciphers=aes256-gcm@openssh.com,chacha20-poly1305@openssh.com,aes256-ctr,aes256-cbc,aes192-ctr,aes128-gcm@openssh.com,aes128-ctr,aes128-cbc ") {
 				t.Fatalf("debug line %q", l)
 			}
 		}

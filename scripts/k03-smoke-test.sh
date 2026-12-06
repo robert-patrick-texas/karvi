@@ -19,7 +19,7 @@ FAKE=$TMP/fake-ssh
 cat >"$FAKE" <<'EOF'
 #!/bin/sh
 case " $* " in
-  " -Q "*) exit 0 ;; # the system transport's ssh -Q capability queries
+  " -Q "*|" -G "*) exit 0 ;; # the system transport's ssh -Q and ssh -G queries
   *" -O check "*) exit 1 ;;
   *" BatchMode=no "*)
     printf '127.0.0.1#'

@@ -62,8 +62,9 @@ type DialRequest struct {
 	// without TERM).
 	Term string
 	// Algorithms are the device's SSH algorithm lists; empty means the
-	// defaults.
+	// defaults. Prohibit is ssh-algorithms.prohibit: names never offered.
 	Algorithms sshalgorithms.Lists
+	Prohibit   []string
 	Debug      func(string)
 	// HostKeyNotice is called with what the handshake found of the device's
 	// key: stored under accept-new, or accepted under insecure though it
@@ -228,7 +229,7 @@ func (c *connection) debugf(format string, args ...any) {
 func (c *connection) open() error {
 	req := c.req
 	target := net.JoinHostPort(req.Address, strconv.Itoa(req.Port))
-	offered, etmDropped, err := offer(req.Algorithms)
+	offered, etmDropped, err := offer(req.Algorithms, req.Prohibit)
 	if err != nil {
 		return err
 	}
@@ -588,15 +589,24 @@ var negotiatedKinds = map[string]sshalgorithms.Kind{
 	"client to server MAC": sshalgorithms.MACs, "server to client MAC": sshalgorithms.MACs,
 }
 
-// offer is the device's lists filtered to what the vendored x/crypto
-// implements; when the cipher offer holds aes128-cbc the encrypt-then-MAC
-// MACs leave the MAC offer, since x/crypto's CBC ignores encrypt-then-MAC
-// and the session breaks.
-func offer(lists sshalgorithms.Lists) (sshalgorithms.Lists, bool, error) {
+// offer is what native offers for the device's lists (karvi's ranked
+// lists when it has none): their names the vendored x/crypto implements,
+// then x/crypto's own defaults (Methods), less the names karvi prohibits
+// and those prohibit (ssh-algorithms.prohibit) names. x/crypto sends
+// curve25519-sha256@libssh.org beside curve25519-sha256 whenever its list
+// lacks the first, so prohibiting it takes curve25519-sha256 out too. When
+// the cipher offer holds aes128-cbc the encrypt-then-MAC MACs leave the MAC
+// offer, since x/crypto's CBC ignores encrypt-then-MAC and the session
+// breaks.
+func offer(lists sshalgorithms.Lists, prohibit []string) (sshalgorithms.Lists, bool, error) {
 	if len(lists) == 0 {
-		lists = sshalgorithms.Defaults()
+		lists = sshalgorithms.Ranked()
 	}
-	offered, err := lists.Offer("native", xcryptoImplements)
+	if slices.Contains(prohibit, "curve25519-sha256@libssh.org") {
+		prohibit = append(slices.Clone(prohibit), ssh.KeyExchangeCurve25519)
+	}
+	methods := Methods()
+	offered, err := lists.Offer("native", methods.Implements, methods.Defaults, prohibit)
 	if err != nil {
 		return nil, false, err
 	}
@@ -617,37 +627,6 @@ func offer(lists sshalgorithms.Lists) (sshalgorithms.Lists, bool, error) {
 		return offered, true, nil
 	}
 	return offered, false, nil
-}
-
-// xcryptoHostKeys are the host-key algorithms the vendored x/crypto client
-// verifies.
-var xcryptoHostKeys = map[string]bool{
-	ssh.KeyAlgoED25519: true, ssh.KeyAlgoECDSA521: true, ssh.KeyAlgoECDSA384: true, ssh.KeyAlgoECDSA256: true,
-	ssh.KeyAlgoRSASHA512: true, ssh.KeyAlgoRSASHA256: true, ssh.KeyAlgoRSA: true,
-}
-
-// xcryptoImplements asks x/crypto itself: its SetDefaults keeps only the
-// key exchanges, ciphers, and MACs it implements, and adds
-// curve25519-sha256@libssh.org beside curve25519-sha256.
-func xcryptoImplements(kind sshalgorithms.Kind, name string) bool {
-	var config ssh.Config
-	switch kind {
-	case sshalgorithms.HostKey:
-		return xcryptoHostKeys[name]
-	case sshalgorithms.Kex:
-		config.KeyExchanges = []string{name}
-		config.SetDefaults()
-		return slices.Contains(config.KeyExchanges, name)
-	case sshalgorithms.Ciphers:
-		config.Ciphers = []string{name}
-		config.SetDefaults()
-		return slices.Contains(config.Ciphers, name)
-	case sshalgorithms.MACs:
-		config.MACs = []string{name}
-		config.SetDefaults()
-		return slices.Contains(config.MACs, name)
-	}
-	return false
 }
 
 // negotiated names the algorithms a completed handshake chose, for the debug
@@ -695,13 +674,7 @@ func (c *connection) handshakeError(target string, port int, err error) error {
 					return hostkey.TypesNotOffered(c.req.Policy, identity, deviceOffer)
 				}
 			}
-			// A list karvi did not hold was x/crypto's own, which its
-			// error names.
-			offerer, offered := "karvi", c.offered[kind]
-			if _, held := c.offered[kind]; !held {
-				offerer, offered = "native", negotiation.SupportedAlgorithms
-			}
-			return sshalgorithms.NegotiationFailed(kind, offerer, offered, deviceOffer)
+			return sshalgorithms.NegotiationFailed(kind, c.offered[kind], deviceOffer)
 		}
 	}
 	text := err.Error()

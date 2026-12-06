@@ -23,8 +23,8 @@ lab_places "$TMP/places.toml" "$BASE"
 cat >"$FAKE" <<'SH'
 #!/bin/sh
 log="$0.log"
-# The system transport's ssh -Q capability queries are not sessions.
-[ "$1" = -Q ] && exit 0
+# The system transport's ssh -Q and ssh -G queries are not sessions.
+case "$1" in -Q|-G) exit 0 ;; esac
 printf 'START:%s\n' "$*" >>"$log"
 case " $* " in
   *" -O check "*|*" -M "*)

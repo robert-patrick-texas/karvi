@@ -133,7 +133,7 @@ func TestProviderEnableOptional(t *testing.T) {
 // the native transport (a legacy device through a profile) and the
 // admission table.
 func TestProviderAlgorithmsAndAdmission(t *testing.T) {
-	legacy := startFake(t, fakedevice.Options{RSASHA1Only: true, KeyExchanges: []string{"diffie-hellman-group14-sha1"}, Ciphers: []string{"aes128-ctr"}, MACs: []string{"hmac-sha1"}})
+	legacy := startFake(t, fakedevice.Options{RSASHA1Only: true, KeyExchanges: []string{"diffie-hellman-group14-sha1"}, Ciphers: []string{"aes128-cbc"}, MACs: []string{"hmac-sha1"}})
 	f, _ := factory(t, "insecure")
 	d, err := f.Open(context.Background(), request(legacy, "generic", ""))
 	if err != nil {
@@ -143,7 +143,7 @@ func TestProviderAlgorithmsAndAdmission(t *testing.T) {
 		t.Fatalf("defaults: %v", err)
 	}
 	d.Close()
-	f.Algorithms = sshalgorithms.Apply(sshalgorithms.Defaults(), map[string]any{"ciphers-append": []any{"aes128-ctr"}})
+	f.Algorithms = sshalgorithms.Apply(sshalgorithms.Ranked(), map[string]any{"ciphers-append": []any{"aes128-cbc"}})
 	d = prepared(t, f, request(legacy, "generic", ""))
 	if r := d.Execute(context.Background(), platform.Command{Text: "show clock", Timeout: 5 * time.Second}); r.Err != nil {
 		t.Fatalf("profile: %+v", r)
@@ -157,6 +157,37 @@ func TestProviderAlgorithmsAndAdmission(t *testing.T) {
 	err = Admits(platform.Definition{Name: "c9300", Driver: "cisco_ios", Base: "unqualified"})
 	if errorcodes.Of(err) != "native_platform_not_qualified" || !strings.Contains(err.Error(), `platform "c9300" (base driver unqualified)`) {
 		t.Fatalf("refusal: %v", err)
+	}
+}
+
+// TestProviderProhibitNeverOffered: a name in ssh-algorithms.prohibit
+// leaves native's offer: the dialing line lacks it, and a device that
+// offers only that name, which logs in without the prohibition, fails.
+func TestProviderProhibitNeverOffered(t *testing.T) {
+	const name = "chacha20-poly1305@openssh.com"
+	srv := startFake(t, fakedevice.Options{Ciphers: []string{name}})
+	plain, _ := factory(t, "insecure")
+	prepared(t, plain, request(srv, "generic", "")).Close()
+
+	f, _ := factory(t, "insecure", fmt.Sprintf("ssh-algorithms.prohibit=[%q]", name))
+	var lines []string
+	f.Debug = func(line string) { lines = append(lines, line) }
+	d, err := f.Open(context.Background(), request(srv, "generic", ""))
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer d.Close()
+	if err := d.Prepare(context.Background()); errorcodes.Of(err) != "ssh_algorithm_negotiation_failed" || !strings.HasSuffix(err.Error(), "the device offered "+name) {
+		t.Fatalf("prohibited %s, the device's only cipher: %v", name, err)
+	}
+	var dialing []string
+	for _, line := range lines {
+		if strings.HasPrefix(line, "native SSH connection dialing ") {
+			dialing = append(dialing, line)
+		}
+	}
+	if len(dialing) != 1 || !strings.Contains(dialing[0], " ciphers=aes256-gcm@openssh.com,") || strings.Contains(dialing[0], name) {
+		t.Fatalf("dialing lines %q", dialing)
 	}
 }
 

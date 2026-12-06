@@ -1,5 +1,5 @@
 {
-  "registry_schema_version": 35,
+  "registry_schema_version": 36,
   "config_schema_version": 6,
   "keys": [
     {
@@ -478,35 +478,35 @@
     {
       "path": "ssh-algorithms.host-key",
       "kind": "string_array",
-      "default_literal": "[\"ssh-ed25519\", \"ecdsa-sha2-nistp521\", \"ecdsa-sha2-nistp384\", \"ecdsa-sha2-nistp256\", \"rsa-sha2-512\", \"rsa-sha2-256\", \"ssh-rsa\"]",
+      "default_literal": "[\"ssh-mldsa-87\", \"ssh-mldsa-65\", \"ssh-mldsa44-ed25519\", \"ssh-mldsa-44\", \"ssh-ed25519\", \"ecdsa-sha2-nistp521\", \"ecdsa-sha2-nistp384\", \"ecdsa-sha2-nistp256\", \"rsa-sha2-512\", \"rsa-sha2-256\", \"ssh-rsa\"]",
       "required": false,
       "lock_eligible": true,
       "reload_class": "next-job",
       "environment": "KARVI__SSH_ALGORITHMS__HOST_KEY",
       "cli_flags": null,
-      "documentation": "Host-key algorithms both SSH transports offer, strongest first; each transport offers the names it implements, filtered to the key types the trust store holds for the device. `ssh-dss`, certificate, and security-key algorithms are refused."
+      "documentation": "Host-key algorithms in the order both SSH transports offer them, strongest first. Each transport offers the names here it implements, then its own other defaults. A name neither transport implements is refused. The offer keeps only the key types the trust store holds for the device. Prohibited: `ssh-dss`, and certificate, security-key, and `webauthn-` algorithms."
     },
     {
       "path": "ssh-algorithms.kex",
       "kind": "string_array",
-      "default_literal": "[\"mlkem768x25519-sha256\", \"sntrup761x25519-sha512@openssh.com\", \"curve25519-sha256\", \"curve25519-sha256@libssh.org\", \"ecdh-sha2-nistp521\", \"ecdh-sha2-nistp384\", \"ecdh-sha2-nistp256\", \"diffie-hellman-group18-sha512\", \"diffie-hellman-group16-sha512\", \"diffie-hellman-group-exchange-sha256\", \"diffie-hellman-group14-sha256\", \"diffie-hellman-group14-sha1\"]",
+      "default_literal": "[\"mlkem768x25519-sha256\", \"sntrup761x25519-sha512\", \"sntrup761x25519-sha512@openssh.com\", \"curve25519-sha256\", \"curve25519-sha256@libssh.org\", \"ecdh-sha2-nistp521\", \"ecdh-sha2-nistp384\", \"ecdh-sha2-nistp256\", \"diffie-hellman-group18-sha512\", \"diffie-hellman-group16-sha512\", \"diffie-hellman-group-exchange-sha256\", \"diffie-hellman-group14-sha256\", \"diffie-hellman-group14-sha1\"]",
       "required": false,
       "lock_eligible": true,
       "reload_class": "next-job",
       "environment": "KARVI__SSH_ALGORITHMS__KEX",
       "cli_flags": null,
-      "documentation": "Key exchanges both SSH transports offer, strongest first. `diffie-hellman-group1-sha1` and `diffie-hellman-group-exchange-sha1` only in an ssh-algorithms-profile."
+      "documentation": "Key exchanges in the order both SSH transports offer them, strongest first. Each transport offers the names here it implements, then its own other defaults. A name neither transport implements is refused."
     },
     {
       "path": "ssh-algorithms.ciphers",
       "kind": "string_array",
-      "default_literal": "[\"aes256-gcm@openssh.com\", \"chacha20-poly1305@openssh.com\", \"aes256-ctr\", \"aes256-cbc\"]",
+      "default_literal": "[\"aes256-gcm@openssh.com\", \"chacha20-poly1305@openssh.com\", \"aes256-ctr\", \"aes256-cbc\", \"aes192-ctr\", \"aes128-gcm@openssh.com\", \"aes128-ctr\"]",
       "required": false,
       "lock_eligible": true,
       "reload_class": "next-job",
       "environment": "KARVI__SSH_ALGORITHMS__CIPHERS",
       "cli_flags": null,
-      "documentation": "Ciphers both SSH transports offer, strongest first. AES-192 and AES-128 only in an ssh-algorithms-profile; `3des-cbc`, non-AES CBC, `arcfour`, and `none` are refused."
+      "documentation": "Ciphers in the order both SSH transports offer them, strongest first. Each transport offers the names here it implements, then its own other defaults. A name neither transport implements is refused. `aes192-cbc` and `aes128-cbc` are in no default list, so only a list that names them offers them. Prohibited: `3des-cbc`, non-AES CBC, `arcfour`, and `none`."
     },
     {
       "path": "ssh-algorithms.macs",
@@ -517,23 +517,18 @@
       "reload_class": "next-job",
       "environment": "KARVI__SSH_ALGORITHMS__MACS",
       "cli_flags": null,
-      "documentation": "MACs both SSH transports offer, strongest first. UMAC-128 only in an ssh-algorithms-profile; MD5, truncated, and 64-bit MACs are refused."
+      "documentation": "MACs in the order both SSH transports offer them, strongest first. Each transport offers the names here it implements, then its own other defaults. A name neither transport implements is refused. Prohibited: MD5, truncated, and 64-bit MACs."
     },
     {
-      "path": "ssh-algorithms.source",
-      "kind": "enum",
-      "default_literal": "\"karvi\"",
+      "path": "ssh-algorithms.prohibit",
+      "kind": "string_array",
+      "default_literal": "[]",
       "required": false,
       "lock_eligible": true,
       "reload_class": "next-job",
-      "environment": "KARVI__SSH_ALGORITHMS__SOURCE",
+      "environment": "KARVI__SSH_ALGORITHMS__PROHIBIT",
       "cli_flags": null,
-      "enum": [
-        "karvi",
-        "transport",
-        "auto"
-      ],
-      "documentation": "Where the key exchange, cipher, and MAC lists come from: `karvi` (alias `auto`), the `ssh-algorithms` lists; `transport`, each transport's own defaults (OpenSSH's compiled ones or an included `~/.ssh/config`'s, x/crypto's), the names karvi refuses among them. The host-key list is `ssh-algorithms.host-key` under either. An `ssh-algorithms-profile` may set its own `source`."
+      "documentation": "Names neither SSH transport offers, of any list, beside those karvi prohibits; a transport's own defaults lose them too. A list that names one is refused. A name neither transport implements is refused. A profile cannot lift one. On `native`, prohibiting `curve25519-sha256@libssh.org` also removes `curve25519-sha256`, because x/crypto sends the two together."
     },
     {
       "path": "native-ssh.connect-timeout",
@@ -2566,8 +2561,7 @@
         "kex": "string_array",
         "kex-append": "string_array",
         "macs": "string_array",
-        "macs-append": "string_array",
-        "source": "enum"
+        "macs-append": "string_array"
       },
       "lock_eligible": true
     },
@@ -2815,16 +2809,6 @@
       "fail-device",
       "continue"
     ],
-    "ssh-algorithms-profile.\u003cname\u003e.source": [
-      "karvi",
-      "transport",
-      "auto"
-    ],
-    "ssh-algorithms.source": [
-      "karvi",
-      "transport",
-      "auto"
-    ],
     "ssh.host-key-policy": [
       "accept-new",
       "secure",
@@ -2960,14 +2944,12 @@
     "config_ssh_algorithm_duplicate",
     "config_ssh_algorithm_forbidden",
     "config_ssh_algorithm_list_empty",
-    "config_ssh_algorithm_profile_only",
     "config_ssh_algorithm_unknown",
     "config_ssh_algorithms_map_catch_all",
     "config_ssh_algorithms_map_profile_missing",
     "config_ssh_algorithms_map_profile_unknown",
     "config_ssh_algorithms_profile_empty",
     "config_ssh_algorithms_profile_list_conflict",
-    "config_ssh_algorithms_profile_lists_unread",
     "config_ssh_identities_invalid",
     "config_toml_syntax",
     "config_transport_mapping_control_character",

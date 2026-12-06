@@ -4,28 +4,34 @@ import (
 	"context"
 	"os"
 	"path/filepath"
-	"reflect"
+	"slices"
 	"strings"
 	"testing"
 
 	"github.com/robert-patrick-texas/karvi/internal/configload"
 	"github.com/robert-patrick-texas/karvi/internal/errorcodes"
-	"github.com/robert-patrick-texas/karvi/internal/matching"
 	"github.com/robert-patrick-texas/karvi/internal/sshalgorithms"
 	"github.com/robert-patrick-texas/karvi/platform"
 )
 
 // fakeQueryBinary answers ssh -Q like OpenSSH 9.6 for kex (no ML-KEM) and
 // cipher (no CBC but aes128-cbc), and nothing for mac and
-// HostKeyAlgorithms, as a stand-in would.
-func fakeQueryBinary(t *testing.T) string {
+// HostKeyAlgorithms, as a stand-in would; with defaults, ssh -G -F none
+// gives its own lists, certificate, security-key and 64-bit names among
+// them, else it fails.
+func fakeQueryBinary(t *testing.T, defaults bool) string {
 	t.Helper()
 	bin := filepath.Join(t.TempDir(), "ssh")
+	g := `  "-G -F") exit 255 ;;`
+	if defaults {
+		g = `  "-G -F") printf 'kexalgorithms curve25519-sha256,ecdh-sha2-nistp256\nciphers aes128-ctr,aes256-gcm@openssh.com\nmacs umac-64-etm@openssh.com,umac-128-etm@openssh.com,hmac-sha2-256\nhostkeyalgorithms ssh-ed25519-cert-v01@openssh.com,ssh-ed25519,sk-ssh-ed25519@openssh.com\n' ;;`
+	}
 	script := `#!/bin/sh
 case "$1 $2" in
   "-Q kex") printf 'diffie-hellman-group14-sha1\nsntrup761x25519-sha512@openssh.com\ncurve25519-sha256\necdh-sha2-nistp256\n' ;;
   "-Q cipher") printf 'aes128-ctr\naes256-ctr\naes128-cbc\naes256-gcm@openssh.com\n' ;;
   "-Q mac") printf 'switch01#' ;;
+` + g + `
 esac
 exit 0
 `
@@ -35,20 +41,20 @@ exit 0
 	return bin
 }
 
-func TestGeneratedConfigOffersTheDeviceListsTheBinaryImplements(t *testing.T) {
+// TestGeneratedConfigOffersTheOrder: the generated configuration writes
+// every list: the device's names the binary implements, in order, then
+// the binary's own other defaults, less the prohibited names. A list the
+// binary did not answer for passes as written.
+func TestGeneratedConfigOffersTheOrder(t *testing.T) {
 	home := t.TempDir()
 	cfg, err := configload.Load(configload.Options{HomeDir: home, SkipAuto: true, Environment: []string{}, Sets: []string{"ssh.include-user-config=false", `ssh.host-key-policy="insecure"`}})
 	if err != nil {
 		t.Fatal(err)
 	}
-	bin := fakeQueryBinary(t)
-	caps := binaryCapabilities(cfg, bin)
-	if !caps.answered[sshalgorithms.Kex] || !caps.answered[sshalgorithms.Ciphers] || caps.answered[sshalgorithms.MACs] || caps.answered[sshalgorithms.HostKey] {
-		t.Fatalf("answered %v", caps.answered)
-	}
-	lists := sshalgorithms.Apply(cfg.SSHAlgorithms(), map[string]any{"ciphers-append": []any{"aes128-ctr", "aes128-cbc"}})
+	bin := fakeQueryBinary(t, true)
+	lists := sshalgorithms.Apply(cfg.SSHAlgorithms(), map[string]any{"ciphers-append": []any{"aes128-cbc"}})
 	f := Factory{Config: cfg, Home: home, BaseDir: filepath.Join(home, ".local", "share", "karvi"), Algorithms: lists}
-	f.offered, err = f.offeredAlgorithms(caps.implements)
+	f.offered, err = f.offeredAlgorithms(methods(cfg, bin, nil))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -59,139 +65,45 @@ func TestGeneratedConfigOffersTheDeviceListsTheBinaryImplements(t *testing.T) {
 	for _, want := range []string{
 		"  KexAlgorithms sntrup761x25519-sha512@openssh.com,curve25519-sha256,ecdh-sha2-nistp256,diffie-hellman-group14-sha1\n",
 		"  Ciphers aes256-gcm@openssh.com,aes256-ctr,aes128-ctr,aes128-cbc\n",
-		"  MACs hmac-sha2-512-etm@openssh.com,hmac-sha2-256-etm@openssh.com,hmac-sha2-512,hmac-sha2-256,hmac-sha1\n",
-		"  HostKeyAlgorithms ssh-ed25519,ecdsa-sha2-nistp521,ecdsa-sha2-nistp384,ecdsa-sha2-nistp256,rsa-sha2-512,rsa-sha2-256,ssh-rsa\n",
+		"  MACs hmac-sha2-512-etm@openssh.com,hmac-sha2-256-etm@openssh.com,hmac-sha2-512,hmac-sha2-256,hmac-sha1,umac-128-etm@openssh.com\n",
+		"  HostKeyAlgorithms " + strings.Join(sshalgorithms.Ranked()[sshalgorithms.HostKey], ",") + "\n",
 	} {
 		if !strings.Contains(text, want) {
 			t.Fatalf("want %q in:\n%s", want, text)
 		}
 	}
 
-	// A list the binary implements none of fails before any connection.
+	// A list the binary implements none of gives way to its own defaults.
 	f = Factory{Binary: bin, Config: cfg, Home: home, BaseDir: filepath.Join(home, ".local", "share", "karvi"), ScratchDir: t.TempDir(), Algorithms: sshalgorithms.Apply(cfg.SSHAlgorithms(), map[string]any{"kex": []any{"mlkem768x25519-sha256"}})}
+	opened, err := f.Open(context.Background(), platform.OpenRequest{Address: "192.0.2.10", Port: 22, Username: "operator", Metadata: map[string]string{"canonical_name": "switch01"}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got := strings.Join(opened.(*Driver).f.offered[sshalgorithms.Kex], ","); got != "curve25519-sha256,ecdh-sha2-nistp256" {
+		t.Fatalf("kex offered %s", got)
+	}
+	opened.Close()
+
+	// With no defaults of its own (ssh -G failed), it fails before any
+	// connection.
+	f.Binary = fakeQueryBinary(t, false)
 	_, err = f.Open(context.Background(), platform.OpenRequest{Address: "192.0.2.10", Port: 22, Username: "operator", Metadata: map[string]string{"canonical_name": "switch01"}})
-	if errorcodes.Of(err) != "ssh_algorithms_unavailable" || !strings.Contains(err.Error(), "key exchange algorithms (mlkem768x25519-sha256) is implemented by system") {
+	if errorcodes.Of(err) != "ssh_algorithms_unavailable" || !strings.Contains(err.Error(), "system has no key exchange algorithm left to offer: each name of the list (mlkem768x25519-sha256) and its own defaults is prohibited or not implemented") {
 		t.Fatalf("unavailable: %v", err)
 	}
 }
 
-// TestGeneratedConfigUnderTheTransportsSource: lists holding the host-key
-// list alone (ssh-algorithms.source "transport") write HostKeyAlgorithms and
-// no other algorithm line, so OpenSSH's own lists apply.
-func TestGeneratedConfigUnderTheTransportsSource(t *testing.T) {
-	home := t.TempDir()
-	cfg, err := configload.Load(configload.Options{HomeDir: home, SkipAuto: true, Environment: []string{}, Sets: []string{"ssh.include-user-config=false", `ssh.host-key-policy="insecure"`, `ssh-algorithms.source="transport"`}})
-	if err != nil {
-		t.Fatal(err)
-	}
-	selection, err := cfg.SelectSSHAlgorithms(matching.Fields{Name: "switch01"})
-	if err != nil || selection.Source != sshalgorithms.SourceTransport {
-		t.Fatalf("selection %+v %v", selection, err)
-	}
-	f := Factory{Config: cfg, Home: home, BaseDir: filepath.Join(home, ".local", "share", "karvi"), Algorithms: selection.Lists}
-	if f.offered, err = f.offeredAlgorithms(binaryCapabilities(cfg, fakeQueryBinary(t)).implements); err != nil {
-		t.Fatal(err)
-	}
-	text, err := f.renderConfig()
-	if err != nil {
-		t.Fatal(err)
-	}
-	if !strings.Contains(text, "  HostKeyAlgorithms ssh-ed25519,") {
-		t.Fatalf("no host-key line:\n%s", text)
-	}
-	for _, option := range []string{"KexAlgorithms", "Ciphers", "MACs"} {
-		if strings.Contains(text, option) {
-			t.Fatalf("%s written under the transport's source:\n%s", option, text)
-		}
-	}
-}
-
-// TestEffectiveAlgorithms: ssh -G over the session's arguments gives
-// OpenSSH's own lists, by its names for them; a failing ssh -G gives none.
-func TestEffectiveAlgorithms(t *testing.T) {
-	cfg, err := configload.Load(configload.Options{HomeDir: t.TempDir(), SkipAuto: true, Environment: []string{}})
-	if err != nil {
-		t.Fatal(err)
-	}
-	bin := filepath.Join(t.TempDir(), "ssh")
-	script := "#!/bin/sh\n[ \"$1 $2 $3\" = \"-G -F /cfg\" ] || exit 255\nprintf 'user operator\\nciphers chacha20-poly1305@openssh.com,aes128-ctr\\nkexalgorithms mlkem768x25519-sha256\\nmacs umac-64-etm@openssh.com\\nhostkeyalgorithms ssh-ed25519\\n'\n"
-	if err := os.WriteFile(bin, []byte(script), 0o700); err != nil {
-		t.Fatal(err)
-	}
-	got := effectiveAlgorithms(cfg, bin, []string{"-F", "/cfg", "192.0.2.10"})
-	want := sshalgorithms.Lists{sshalgorithms.Ciphers: {"chacha20-poly1305@openssh.com", "aes128-ctr"}, sshalgorithms.Kex: {"mlkem768x25519-sha256"}, sshalgorithms.MACs: {"umac-64-etm@openssh.com"}, sshalgorithms.HostKey: {"ssh-ed25519"}}
-	if !reflect.DeepEqual(got, want) {
-		t.Fatalf("effective %v, want %v", got, want)
-	}
-	if got := effectiveAlgorithms(cfg, bin, []string{"-F", "/other", "192.0.2.10"}); len(got) != 0 {
-		t.Fatalf("a failing ssh -G gave %v", got)
-	}
-}
-
-// TestEffectiveListsOncePerJob: two devices of one job whose negotiation
-// fails on a list OpenSSH chose start one ssh -G and name the same lists;
-// another job starts its own; without a job's cache each failure starts
-// one; an ssh -G that gives nothing names the transport's own list.
-func TestEffectiveListsOncePerJob(t *testing.T) {
-	cfg, err := configload.Load(configload.Options{HomeDir: t.TempDir(), SkipAuto: true, Environment: []string{}})
-	if err != nil {
-		t.Fatal(err)
-	}
-	dir := t.TempDir()
-	calls := filepath.Join(dir, "calls")
-	bin := filepath.Join(dir, "ssh")
-	script := "#!/bin/sh\necho \"$*\" >>" + calls + "\n[ \"$1 $2 $3\" = \"-G -F /cfg\" ] || exit 255\nprintf 'ciphers chacha20-poly1305@openssh.com,aes128-ctr\\n'\n"
-	if err := os.WriteFile(bin, []byte(script), 0o700); err != nil {
-		t.Fatal(err)
-	}
-	count := func() int {
-		data, _ := os.ReadFile(calls)
-		return strings.Count(string(data), "\n")
-	}
-	transport := sshalgorithms.Lists{sshalgorithms.HostKey: {"ssh-ed25519"}}
-	fail := func(job *EffectiveLists, address, configPath string) error {
-		d := &Driver{f: Factory{Config: cfg, Effective: job, offered: transport}, req: platform.OpenRequest{Address: address, Port: 22, Username: "operator"}, binary: bin, configPath: configPath}
-		return d.sessionFailure().classify("Unable to negotiate with "+address+" port 22: no matching cipher found. Their offer: aes256-cbc", nil)
-	}
-	job := &EffectiveLists{}
-	for _, address := range []string{"192.0.2.10", "192.0.2.11"} {
-		if err := fail(job, address, "/cfg"); !strings.HasSuffix(err.Error(), "system offered chacha20-poly1305@openssh.com,aes128-ctr; the device offered aes256-cbc") {
-			t.Fatalf("%s: %v", address, err)
-		}
-	}
-	if n := count(); n != 1 {
-		t.Fatalf("one job's two failures started %d ssh -G", n)
-	}
-	_ = fail(&EffectiveLists{}, "192.0.2.12", "/cfg")
-	_ = fail(nil, "192.0.2.13", "/cfg")
-	_ = fail(nil, "192.0.2.14", "/cfg")
-	if n := count(); n != 4 {
-		t.Fatalf("another job and two uncached failures: %d ssh -G in all, want 4", n)
-	}
-	if err := fail(nil, "192.0.2.15", "/other"); !strings.HasSuffix(err.Error(), "system offered its own list; the device offered aes256-cbc") {
-		t.Fatalf("an ssh -G that gave nothing: %v", err)
-	}
-}
-
 func TestNegotiationFailureDiagnostic(t *testing.T) {
-	offered := sshalgorithms.Defaults()
-	kind, err, ok := negotiationFailure("Unable to negotiate with 192.0.2.10 port 22: no matching key exchange method found. Their offer: diffie-hellman-group1-sha1,kex-strict-s-v00@openssh.com\r\n", offered, nil)
+	offered := sshalgorithms.Ranked()
+	kind, err, ok := negotiationFailure("Unable to negotiate with 192.0.2.10 port 22: no matching key exchange method found. Their offer: diffie-hellman-group1-sha1,kex-strict-s-v00@openssh.com\r\n", offered)
 	if !ok || kind != sshalgorithms.Kex || errorcodes.Of(err) != "ssh_algorithm_negotiation_failed" || !strings.Contains(err.Error(), "the device offered diffie-hellman-group1-sha1") {
 		t.Fatalf("%s %v %t", kind, err, ok)
 	}
-	if kind, _, ok := negotiationFailure("Unable to negotiate with 192.0.2.10 port 22: no matching cipher found. Their offer: aes128-cbc,3des-cbc", offered, nil); !ok || kind != sshalgorithms.Ciphers {
-		t.Fatalf("cipher: %s %t", kind, ok)
+	if kind, err, ok := negotiationFailure("Unable to negotiate with 192.0.2.10 port 22: no matching cipher found. Their offer: aes128-cbc,3des-cbc", offered); !ok || kind != sshalgorithms.Ciphers || !strings.Contains(err.Error(), "karvi offered "+strings.Join(offered[sshalgorithms.Ciphers], ",")+";") {
+		t.Fatalf("cipher: %s %v %t", kind, err, ok)
 	}
-	if _, _, ok := negotiationFailure("Permission denied (password).", offered, nil); ok {
+	if _, _, ok := negotiationFailure("Permission denied (password).", offered); ok {
 		t.Fatal("matched an authentication failure")
-	}
-	// A list karvi does not hold is OpenSSH's own, named as the system's.
-	transport := sshalgorithms.Lists{sshalgorithms.HostKey: offered[sshalgorithms.HostKey]}
-	effective := func() sshalgorithms.Lists {
-		return sshalgorithms.Lists{sshalgorithms.Ciphers: {"chacha20-poly1305@openssh.com", "aes128-ctr"}}
-	}
-	if _, err, ok := negotiationFailure("Unable to negotiate with 192.0.2.10 port 22: no matching cipher found. Their offer: aes256-cbc", transport, effective); !ok || !strings.HasSuffix(err.Error(), "no cipher algorithm in common: system offered chacha20-poly1305@openssh.com,aes128-ctr; the device offered aes256-cbc") {
-		t.Fatalf("under the transport's source: %v %t", err, ok)
 	}
 }
 
@@ -205,7 +117,7 @@ func TestHostKeyAliasIsTheIdentity(t *testing.T) {
 		t.Fatal(err)
 	}
 	for port, want := range map[uint16]string{22: "HostKeyAlias=switch01", 2222: "HostKeyAlias=[switch01]:2222"} {
-		f := Factory{Binary: fakeQueryBinary(t), Config: cfg, Home: home, BaseDir: filepath.Join(home, ".local", "share", "karvi"), ScratchDir: t.TempDir()}
+		f := Factory{Binary: fakeQueryBinary(t, true), Config: cfg, Home: home, BaseDir: filepath.Join(home, ".local", "share", "karvi"), ScratchDir: t.TempDir()}
 		driver, err := f.Open(context.Background(), platform.OpenRequest{Address: "192.0.2.10", Port: port, Username: "operator", Metadata: map[string]string{"canonical_name": "switch01"}})
 		if err != nil {
 			t.Fatal(err)
@@ -218,81 +130,158 @@ func TestHostKeyAliasIsTheIdentity(t *testing.T) {
 	}
 }
 
-// TestAFailedCapabilityQueryIsAskedAgain: a -Q query that fails (its
-// timeout or a fork failure, here an exit of 1) leaves its list unfiltered
-// for that session and is not kept: the next session asks again and
-// filters by the answer, while the queries that answered are not repeated.
-func TestAFailedCapabilityQueryIsAskedAgain(t *testing.T) {
-	cfg, err := configload.Load(configload.Options{HomeDir: t.TempDir(), SkipAuto: true, Environment: []string{}, Sets: []string{"ssh.include-user-config=false"}})
-	if err != nil {
-		t.Fatal(err)
-	}
-	dir := t.TempDir()
-	bin := filepath.Join(dir, "ssh")
+// envBinary writes a stand-in ssh that answers one name for each -Q and
+// ssh -G's key exchanges, and writes the environment of each call to a
+// file beside it (env.-Qkex, env.-G-F, ...).
+func envBinary(t *testing.T) string {
+	t.Helper()
+	bin := filepath.Join(t.TempDir(), "ssh")
 	script := `#!/bin/sh
-dir=$(dirname "$0")
+env >"${0%/*}/env.$1$2"
 case "$1 $2" in
-  "-Q kex")
-    printf 'kex\n' >> "$dir/queries"
-    [ -e "$dir/failed" ] || { : > "$dir/failed"; exit 1; }
-    printf 'curve25519-sha256\necdh-sha2-nistp256\n' ;;
-  "-Q cipher")
-    printf 'cipher\n' >> "$dir/queries"
-    printf 'aes128-ctr\naes256-ctr\n' ;;
+  "-Q kex") printf 'curve25519-sha256\n' ;;
+  "-Q cipher") printf 'aes256-ctr\n' ;;
+  "-Q mac") printf 'hmac-sha2-256\n' ;;
+  "-Q HostKeyAlgorithms") printf 'ssh-ed25519\n' ;;
+  "-G -F") printf 'kexalgorithms curve25519-sha256\n' ;;
 esac
 exit 0
 `
 	if err := os.WriteFile(bin, []byte(script), 0o700); err != nil {
 		t.Fatal(err)
 	}
-	first := binaryCapabilities(cfg, bin)
-	if first.answered[sshalgorithms.Kex] || !first.implements(sshalgorithms.Kex, "mlkem768x25519-sha256") || !first.answered[sshalgorithms.Ciphers] {
-		t.Fatalf("first: answered %v", first.answered)
-	}
-	second := binaryCapabilities(cfg, bin)
-	if !second.answered[sshalgorithms.Kex] || second.implements(sshalgorithms.Kex, "mlkem768x25519-sha256") || !second.implements(sshalgorithms.Kex, "curve25519-sha256") {
-		t.Fatalf("second: answered %v names %v", second.answered, second.names[sshalgorithms.Kex])
-	}
-	if first.answered[sshalgorithms.Kex] {
-		t.Fatal("the first session's capabilities changed under it")
-	}
-	binaryCapabilities(cfg, bin)
-	data, err := os.ReadFile(filepath.Join(dir, "queries"))
+	return bin
+}
+
+// TestOpenSSHQueriesTakeTheChildEnvironment: ssh -Q and ssh -G run with the
+// environment the transport gives ssh: the child-environment allow-list,
+// not this process's whole environment, and not PATH alone.
+func TestOpenSSHQueriesTakeTheChildEnvironment(t *testing.T) {
+	t.Setenv("KARVI_TEST_ALLOWED", "kept")
+	t.Setenv("KARVI_TEST_DENIED", "dropped")
+	home := t.TempDir()
+	cfg, err := configload.Load(configload.Options{HomeDir: home, SkipAuto: true, Environment: []string{}, Sets: []string{"ssh.include-user-config=false", `ssh.host-key-policy="insecure"`, `security.child-environment-allowlist=["KARVI_TEST_ALLOWED"]`}})
 	if err != nil {
 		t.Fatal(err)
 	}
-	if got := strings.Fields(string(data)); strings.Count(string(data), "kex") != 2 || strings.Count(string(data), "cipher") != 1 {
-		t.Fatalf("queries %v, want kex twice and cipher once", got)
+	bin := envBinary(t)
+	f := Factory{Binary: bin, Config: cfg, Home: home, BaseDir: filepath.Join(home, ".local", "share", "karvi"), ScratchDir: t.TempDir()}
+	opened, err := f.Open(context.Background(), platform.OpenRequest{Address: "192.0.2.10", Port: 22, Username: "operator", Metadata: map[string]string{"canonical_name": "switch01"}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	opened.Close()
+	for _, call := range []string{"-Qkex", "-Qcipher", "-Qmac", "-QHostKeyAlgorithms", "-G-F"} {
+		data, err := os.ReadFile(filepath.Join(filepath.Dir(bin), "env."+call))
+		if err != nil {
+			t.Fatalf("%s: %v", call, err)
+		}
+		env := "\n" + string(data)
+		if !strings.Contains(env, "\nKARVI_TEST_ALLOWED=kept\n") || strings.Contains(env, "KARVI_TEST_DENIED") || !strings.Contains(env, "\nPATH=") {
+			t.Fatalf("%s environment:\n%s", call, data)
+		}
 	}
 }
 
-// TestAFailedEvaluationIsAskedAgain: an ssh -G that failed gives the job no
-// lists to keep: the job's next negotiation failure runs it again and names
-// the lists it then gives.
-func TestAFailedEvaluationIsAskedAgain(t *testing.T) {
-	cfg, err := configload.Load(configload.Options{HomeDir: t.TempDir(), SkipAuto: true, Environment: []string{}})
+// TestOfferDebugLine: under --debug, system names its offer in one line,
+// in the shape of native's: the target, the address, the host-key policy,
+// and each list.
+func TestOfferDebugLine(t *testing.T) {
+	home := t.TempDir()
+	cfg, err := configload.Load(configload.Options{HomeDir: home, SkipAuto: true, Environment: []string{}, Sets: []string{"ssh.include-user-config=false", `ssh.host-key-policy="insecure"`}})
 	if err != nil {
 		t.Fatal(err)
 	}
-	dir := t.TempDir()
-	bin := filepath.Join(dir, "ssh")
-	script := "#!/bin/sh\necho run >>" + filepath.Join(dir, "calls") + "\n[ -e " + filepath.Join(dir, "failed") + " ] || { : >" + filepath.Join(dir, "failed") + "; exit 255; }\nprintf 'ciphers chacha20-poly1305@openssh.com,aes128-ctr\\n'\n"
+	var lines []string
+	f := Factory{Binary: envBinary(t), Config: cfg, Home: home, BaseDir: filepath.Join(home, ".local", "share", "karvi"), ScratchDir: t.TempDir(), Debug: func(line string) { lines = append(lines, line) }}
+	opened, err := f.Open(context.Background(), platform.OpenRequest{Address: "192.0.2.10", Port: 2222, Username: "operator", Metadata: map[string]string{"canonical_name": "switch01"}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	opened.Close()
+	want := `system SSH offer target="switch01" address=192.0.2.10:2222 host_key_policy=insecure host-key=ssh-ed25519 kex=curve25519-sha256 ciphers=aes256-ctr macs=hmac-sha2-256`
+	found := 0
+	for _, line := range lines {
+		if strings.HasPrefix(line, "system SSH offer ") {
+			found++
+			if line != want {
+				t.Fatalf("offer line\n%s\nwant\n%s", line, want)
+			}
+		}
+	}
+	if found != 1 {
+		t.Fatalf("%d offer lines in %q", found, lines)
+	}
+}
+
+// TestFailedQueryDebugLine: under --debug, each ssh -Q or ssh -G that
+// fails as a device opens gets one line naming the query and why; the
+// device still opens.
+func TestFailedQueryDebugLine(t *testing.T) {
+	home := t.TempDir()
+	cfg, err := configload.Load(configload.Options{HomeDir: home, SkipAuto: true, Environment: []string{}, Sets: []string{"ssh.include-user-config=false", `ssh.host-key-policy="insecure"`}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	bin := filepath.Join(t.TempDir(), "ssh")
+	script := `#!/bin/sh
+case "$1 $2" in
+  "-Q kex") printf 'curve25519-sha256\n' ;;
+  "-Q cipher") printf 'aes256-ctr\n' ;;
+  "-Q mac") echo 'ssh: unknown query' >&2; exit 255 ;;
+  "-Q HostKeyAlgorithms") printf 'ssh-ed25519\n' ;;
+  "-G -F") echo 'ssh: no such option' >&2; exit 255 ;;
+esac
+exit 0
+`
 	if err := os.WriteFile(bin, []byte(script), 0o700); err != nil {
 		t.Fatal(err)
 	}
-	job := &EffectiveLists{}
-	fail := func() error {
-		d := &Driver{f: Factory{Config: cfg, Effective: job, offered: sshalgorithms.Lists{sshalgorithms.HostKey: {"ssh-ed25519"}}}, req: platform.OpenRequest{Address: "192.0.2.10", Port: 22, Username: "operator"}, binary: bin, configPath: "/cfg"}
-		return d.sessionFailure().classify("Unable to negotiate with 192.0.2.10 port 22: no matching cipher found. Their offer: aes256-cbc", nil)
+	var lines []string
+	f := Factory{Binary: bin, Config: cfg, Home: home, BaseDir: filepath.Join(home, ".local", "share", "karvi"), ScratchDir: t.TempDir(), Debug: func(line string) { lines = append(lines, line) }}
+	opened, err := f.Open(context.Background(), platform.OpenRequest{Address: "192.0.2.10", Port: 22, Username: "operator", Metadata: map[string]string{"canonical_name": "switch01"}})
+	if err != nil {
+		t.Fatal(err)
 	}
-	if err := fail(); !strings.HasSuffix(err.Error(), "system offered its own list; the device offered aes256-cbc") {
-		t.Fatalf("first: %v", err)
+	opened.Close()
+	want := []string{
+		"system SSH query " + bin + " -Q mac failed: exit status 255: ssh: unknown query",
+		"system SSH query " + bin + " -G -F none -- example.invalid failed: exit status 255: ssh: no such option",
 	}
-	if err := fail(); !strings.HasSuffix(err.Error(), "system offered chacha20-poly1305@openssh.com,aes128-ctr; the device offered aes256-cbc") {
-		t.Fatalf("second: %v", err)
+	var got []string
+	for _, line := range lines {
+		if strings.HasPrefix(line, "system SSH query ") {
+			got = append(got, line)
+		}
 	}
-	_ = fail()
-	if data, _ := os.ReadFile(filepath.Join(dir, "calls")); strings.Count(string(data), "run") != 2 {
-		t.Fatalf("ssh -G ran %d times, want 2", strings.Count(string(data), "run"))
+	if !slices.Equal(got, want) {
+		t.Fatalf("query lines\n%s\nwant\n%s", strings.Join(got, "\n"), strings.Join(want, "\n"))
+	}
+}
+
+// TestSiteProhibitionsNeverOffered: a name in ssh-algorithms.prohibit
+// leaves the offer, the binary's own defaults included.
+func TestSiteProhibitionsNeverOffered(t *testing.T) {
+	home := t.TempDir()
+	cfg, err := configload.Load(configload.Options{HomeDir: home, SkipAuto: true, Environment: []string{}, Sets: []string{"ssh.include-user-config=false", `ssh.host-key-policy="insecure"`,
+		`ssh-algorithms.prohibit=["curve25519-sha256", "umac-128-etm@openssh.com", "aes128-ctr"]`}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	f := Factory{Binary: fakeQueryBinary(t, true), Config: cfg, Home: home, BaseDir: filepath.Join(home, ".local", "share", "karvi"), ScratchDir: t.TempDir()}
+	opened, err := f.Open(context.Background(), platform.OpenRequest{Address: "192.0.2.10", Port: 22, Username: "operator", Metadata: map[string]string{"canonical_name": "switch01"}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	offered := opened.(*Driver).f.offered
+	opened.Close()
+	if got := strings.Join(offered[sshalgorithms.Kex], ","); got != "sntrup761x25519-sha512@openssh.com,ecdh-sha2-nistp256,diffie-hellman-group14-sha1" {
+		t.Fatalf("kex offered %s", got)
+	}
+	if got := strings.Join(offered[sshalgorithms.Ciphers], ","); got != "aes256-gcm@openssh.com,aes256-ctr" {
+		t.Fatalf("ciphers offered %s", got)
+	}
+	if got := strings.Join(offered[sshalgorithms.MACs], ","); got != strings.Join(sshalgorithms.Ranked()[sshalgorithms.MACs], ",") {
+		t.Fatalf("macs offered %s", got)
 	}
 }

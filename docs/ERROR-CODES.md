@@ -228,16 +228,14 @@ Active failure causes.
 | `config_set_value` | config | 2 | no | A `--set` value cannot be parsed. |
 | `config_show_format_conflict` | usage | 4 | no | `config show` is given `--format` beside keys or `--explain`; `--format` encodes the full view alone, and the view of keys is text. |
 | `config_ssh_algorithm_duplicate` | config | 2 | no | An SSH algorithm list names an algorithm twice, or a profile appends one already in the global list. |
-| `config_ssh_algorithm_forbidden` | config | 2 | no | An SSH algorithm list names a refused algorithm: `ssh-dss`, a certificate or security-key host-key algorithm, `3des-cbc`, a non-AES CBC cipher, `arcfour`, `none`, an MD5, truncated, or 64-bit MAC. |
+| `config_ssh_algorithm_forbidden` | config | 2 | no | An SSH algorithm list names a prohibited algorithm: `ssh-dss`, a certificate, security-key, or `webauthn-` host-key algorithm, `3des-cbc`, a non-AES CBC cipher, `arcfour`, `none`, an MD5, truncated, or 64-bit MAC, or a name in `ssh-algorithms.prohibit`, which the message names. |
 | `config_ssh_algorithm_list_empty` | config | 2 | no | An SSH algorithm list is empty. |
-| `config_ssh_algorithm_profile_only` | config | 2 | no | `[ssh-algorithms]` names an algorithm allowed only in an `ssh-algorithms-profile` (the SHA-1 group key exchanges, AES-192, AES-128, UMAC-128). |
-| `config_ssh_algorithm_unknown` | config | 2 | no | An SSH algorithm list names an algorithm karvi does not know for that list. |
+| `config_ssh_algorithm_unknown` | config | 2 | no | An SSH algorithm list names an algorithm no SSH transport implements for that list, or `ssh-algorithms.prohibit` one none implements for any list: not x/crypto (`native`), nor the OpenSSH of `ssh.transports.system` or of any `exec:` slot (`ssh -Q`). |
 | `config_ssh_algorithms_map_catch_all` | config | 2 | no | An `ssh-algorithms-map` rule matches every device; fleet-wide lists belong in `[ssh-algorithms]`. |
 | `config_ssh_algorithms_map_profile_missing` | config | 2 | no | An `ssh-algorithms-map` rule has no `profile`. |
 | `config_ssh_algorithms_map_profile_unknown` | config | 2 | no | An `ssh-algorithms-map` rule names a profile that does not exist. |
-| `config_ssh_algorithms_profile_empty` | config | 2 | no | An `ssh-algorithms-profile` sets no list and no `source`. |
+| `config_ssh_algorithms_profile_empty` | config | 2 | no | An `ssh-algorithms-profile` sets no list. |
 | `config_ssh_algorithms_profile_list_conflict` | config | 2 | no | An `ssh-algorithms-profile` sets both a list and its `-append` form. |
-| `config_ssh_algorithms_profile_lists_unread` | config | 2 | no | An `ssh-algorithms-profile` sets a key exchange, cipher, or MAC list while its devices take the transport's lists (its `source`, else `ssh-algorithms.source`, is `transport`); set `source = "karvi"` in it. |
 | `config_ssh_identities_invalid` | config | 2 | no | An `ssh.identities` entry is neither an absolute path nor one beginning with `~/`. |
 | `config_toml_syntax` | config | 2 | no | A configuration file is not valid TOML. |
 | `config_transport_mapping_control_character` | config | 2 | no | An `ssh.transports.<slot>` mapping contains a control character. |
@@ -568,9 +566,9 @@ Active failure causes.
 | `sleep_over_device_timeout` | usage | 4 | no | A device's `--sleep` total (its `crun-commands` list's, naming the platform) is above a set `execution.device-timeout`, which bounds the device's whole list and which the sleeps, waited in full, would outlast; refused at planning, naming both values and the `--set execution.device-timeout=…` that raises the ceiling. At the default 0 there is no ceiling. |
 | `sleep_without_command` | usage | 4 | no | A `--sleep`, or a commands-file line or `crun-commands` entry that is one, comes after the device's last command; a sleep is waited before the next command, so one must follow. Under a `--cf` folder it names the device, in a `crun-commands` list the platform. |
 | `spool_directory_unavailable` | permission | 9 | no | No candidate spool directory can be created and written: `spooldir` names a path, or its `auto` chain `/tmp/karvi-<uid>` then `/var/tmp/karvi-<uid>`, and none is a real directory the effective uid can create a file in, under `auto` one the effective uid owns with no group or other access. Reported at the job's admission before any device is contacted; the daemon logs it at its start and starts anyway, since the job is what needs the directory. |
-| `ssh_algorithm_negotiation_failed` | connection | 110 | no | The device offers nothing from one of karvi's SSH algorithm lists (key exchange, cipher, MAC, or an unfiltered host-key list). |
+| `ssh_algorithm_negotiation_failed` | connection | 110 | no | The device offers nothing the transport offered for one list (key exchange, cipher, MAC, or an unfiltered host-key list). |
 | `ssh_algorithms_map_ambiguous` | config | 2 | no | Two `ssh-algorithms-map` rules match a device with the same longest address prefix; the device is not contacted. |
-| `ssh_algorithms_unavailable` | config | 2 | no | None of a device's configured algorithms for one list is implemented by the selected transport; the device is not contacted. |
+| `ssh_algorithms_unavailable` | config | 2 | no | The selected transport has nothing to offer for one of a device's lists: of the list's names and its own defaults, it implements none that karvi or `ssh-algorithms.prohibit` does not prohibit; the device is not contacted. |
 | `ssh_config_write_failed` | permission | 9 | no | The generated OpenSSH configuration file cannot be written to the scratch directory. |
 | `ssh_name_resolution_error` | name_resolution | 7 | no | OpenSSH reports that it could not resolve the host name. |
 | `ssh_process_failed` | connection | 110 | no | Unclassified. OpenSSH exits with an error whose diagnostic matches no specific cause. |
@@ -632,6 +630,7 @@ Active failure causes.
 | `transport_mode_unknown` | internal | 8 | no | Transport selection was asked for an activity mode other than login, command, or run. |
 | `transport_selector_invalid` | config | 8 | no | A transport selector from the command line or inventory is not a valid slot name. |
 | `transport_system_executable_unavailable` | dependency | 8 | no | The `system` transport slot maps to an OpenSSH executable that cannot be found. |
+| `transport_system_query_failed` | dependency | 8 | no | `ssh -Q` failed or timed out, so karvi could not check a configured name that `native` lacks. The message names the command and why. |
 | `transport_unavailable` | dependency | 8 | no | Unclassified. Transport selection failed with an error that carries no specific code. |
 | `vault_ca_file_empty` | credential | 6 | no | The Vault CA file contains no certificates. |
 | `vault_http_error` | credential | 6 | no | Vault returns a non-success HTTP status other than 404. |
@@ -758,6 +757,8 @@ No longer emitted. A retired code is never reused for another cause.
 | `config_platform_control_master_not_boolean` | v0.27.0 | `config_unknown_key` | `platform.<name>.control-master` was not a boolean; the field, read by nothing, is removed, and a table that sets it is refused as an unknown key. |
 | `config_semantic_error` | v0.10.0 | `config_audit_disabled`, `config_dispatch_wave_max_below_start`, `config_transport_selector_invalid` | Any configuration validation rule; replaced by one code per rule (the `config_*` validation codes above). |
 | `config_sessions_idle_timeout_exceeds_control_persist` | v0.11.0 to v0.17.0 | `config_unknown_key` | `sessions.idle-timeout` exceeded a nonzero `ssh.control-persist`; both keys were read by this rule alone and were removed at v0.14.0. |
+| `config_ssh_algorithm_profile_only` | v0.44.0 | `config_ssh_algorithm_unknown` | `[ssh-algorithms]` named an algorithm allowed only in an `ssh-algorithms-profile`; any list now takes a name either transport implements, and refuses one neither implements. |
+| `config_ssh_algorithms_profile_lists_unread` | v0.44.0 | `config_unknown_key` | An `ssh-algorithms-profile` set a key exchange, cipher, or MAC list while its devices took the transport's lists; `ssh-algorithms.source` and a profile's `source` are removed, and each is refused as any key karvi does not have. |
 | `config_ssh_auth_mechanisms_disabled` | v0.27.0 | `authentication_failed` | Public-key, password, and keyboard-interactive SSH authentication were all disabled; `ssh.pubkey-authentication` is removed, a credential with a key offering it, so turning both password methods off leaves the key credentials, and a password credential is then refused by the device. |
 | `config_ssh_legacy_hosts_removed` | v0.42.0 | `config_unknown_key`, `config_unknown_environment` | `ssh.legacy-hosts` or `ssh.ancient-hosts` was set, refused by a message naming the `[[ssh-algorithms-map]]` profiles; each is refused as any key karvi does not have, its environment variable as any unknown variable. |
 | `config_syntax` | v0.10.0 (catalog name) | `config_toml_syntax` | Configuration syntax error. |

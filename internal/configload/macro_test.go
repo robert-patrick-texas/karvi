@@ -86,20 +86,15 @@ func TestLockedValueTakesNoMacroFromBelowTheLock(t *testing.T) {
 
 // TestMacroValueTakesTheCanonicalWord: a value that arrives through a macro
 // is stored as the word its alias stands for, as a value written out is:
-// dispatch.order's name is sorted, an algorithm profile's source auto is
-// karvi.
+// dispatch.order's name is sorted.
 func TestMacroValueTakesTheCanonicalWord(t *testing.T) {
 	snap, err := Load(Options{HomeDir: t.TempDir(), SkipAuto: true, Environment: []string{}, Sets: []string{
 		`macros.ord="name"`, `dispatch.order="%ord%"`,
-		`macros.src="auto"`, `ssh-algorithms-profile.old.source="%src%"`,
 	}})
 	if err != nil {
 		t.Fatal(err)
 	}
 	if got := snap.String("dispatch.order"); got != "sorted" {
 		t.Errorf("dispatch.order %q, want sorted", got)
-	}
-	if got := snap.NamedTables("ssh-algorithms-profile")["old"]["source"]; got != "karvi" {
-		t.Errorf("ssh-algorithms-profile.old.source %v, want karvi", got)
 	}
 }

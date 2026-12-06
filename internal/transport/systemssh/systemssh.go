@@ -9,6 +9,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"net"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -45,9 +46,6 @@ type Factory struct {
 	// Algorithms are the device's algorithm lists; empty means the
 	// configuration's global lists.
 	Algorithms sshalgorithms.Lists
-	// Effective is the job's evaluation of OpenSSH's own lists, shared by
-	// its devices; nil evaluates for each failure.
-	Effective *EffectiveLists
 	// Operator asks the operator of a login (Interactive) a device's prompt
 	// the broker does not answer itself (askpass.Hooks.Operator):
 	// TerminalOperator, or nil, a login then answering as a command
@@ -114,8 +112,11 @@ func (f Factory) Open(ctx context.Context, req platform.OpenRequest) (platform.D
 	}
 	f.Binary = binary
 	f.identities, f.passwordless = req.Keys, len(req.Keys) > 0 && req.Password == nil
-	if f.offered, err = f.offeredAlgorithms(binaryCapabilities(f.Config, binary).implements); err != nil {
+	if f.offered, err = f.offeredAlgorithms(methods(f.Config, binary, f.Debug)); err != nil {
 		return nil, err
+	}
+	if f.Debug != nil {
+		f.Debug(fmt.Sprintf("system SSH offer target=%q address=%s host_key_policy=%s %s", host, net.JoinHostPort(req.Address, strconv.Itoa(int(req.Port))), policy.Mode, f.offered.Describe()))
 	}
 	if f.MaxOutputBytes <= 0 {
 		f.MaxOutputBytes = f.Config.Int64("output.max-command-bytes")
@@ -436,15 +437,15 @@ func (f Factory) renderConfig() (string, error) {
 		f.hostKey = policy
 	}
 	strict, userKnownHosts, globalKnownHosts := f.hostKey.OpenSSHSettings()
-	// The device's lists as this binary implements them, the host-key list
-	// filtered to the enrolled key types: an explicit list turns off
-	// OpenSSH's own preference for known key types. A list the device's
-	// lists do not hold (ssh-algorithms.source "transport") has no line,
-	// so OpenSSH's defaults, or an included ~/.ssh/config's, apply.
+	// What the transport offers for each list (Open's offer, else the
+	// device's lists as written), the host-key list filtered to the
+	// enrolled key types: an explicit list turns off OpenSSH's own
+	// preference for known key types, and comes before an included
+	// ~/.ssh/config, so its lists apply.
 	offered := f.offered
 	if offered == nil {
 		var err error
-		if offered, err = f.offeredAlgorithms(func(sshalgorithms.Kind, string) bool { return true }); err != nil {
+		if offered, err = f.offeredAlgorithms(func(sshalgorithms.Kind, string) bool { return true }, nil); err != nil {
 			return "", err
 		}
 	}
@@ -454,9 +455,7 @@ func (f Factory) renderConfig() (string, error) {
 		option string
 		kind   sshalgorithms.Kind
 	}{{"HostKeyAlgorithms", sshalgorithms.HostKey}, {"KexAlgorithms", sshalgorithms.Kex}, {"Ciphers", sshalgorithms.Ciphers}, {"MACs", sshalgorithms.MACs}} {
-		if names, held := offered[list.kind]; held {
-			fmt.Fprintf(&b, "  %s %s\n", list.option, strings.Join(names, ","))
-		}
+		fmt.Fprintf(&b, "  %s %s\n", list.option, strings.Join(offered[list.kind], ","))
 	}
 	fmt.Fprintf(&b, "  UserKnownHostsFile %s\n", sshQuote(userKnownHosts))
 	fmt.Fprintf(&b, "  GlobalKnownHostsFile %s\n", sshQuote(globalKnownHosts))
@@ -725,14 +724,16 @@ func safeDiagnostic(stderr string, err error) string {
 	return s
 }
 
-// offeredAlgorithms is the device's lists filtered to what the binary
-// implements, the host-key list then filtered by the trust store.
-func (f Factory) offeredAlgorithms(implements func(sshalgorithms.Kind, string) bool) (sshalgorithms.Lists, error) {
+// offeredAlgorithms is what the binary offers for the device's lists: their
+// names it implements, then its own defaults, less the names karvi and
+// ssh-algorithms.prohibit prohibit; the host-key list then filtered by the
+// trust store.
+func (f Factory) offeredAlgorithms(implements func(sshalgorithms.Kind, string) bool, defaults sshalgorithms.Lists) (sshalgorithms.Lists, error) {
 	lists := f.Algorithms
 	if len(lists) == 0 {
 		lists = f.Config.SSHAlgorithms()
 	}
-	offered, err := lists.Offer("system", implements)
+	offered, err := lists.Offer("system", implements, defaults, f.Config.SSHAlgorithmsProhibit())
 	if err != nil {
 		return nil, err
 	}

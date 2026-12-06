@@ -10,6 +10,7 @@ import (
 	"github.com/robert-patrick-texas/karvi/internal/configload"
 	"github.com/robert-patrick-texas/karvi/internal/errorcodes"
 	"github.com/robert-patrick-texas/karvi/internal/hostkey"
+	"github.com/robert-patrick-texas/karvi/internal/sshalgorithms"
 	"github.com/robert-patrick-texas/karvi/platform"
 )
 
@@ -135,7 +136,7 @@ func TestInsecureRefusesARevokedScannedKey(t *testing.T) {
 	cfg := loadPolicyConfig(t, home, "ssh.include-user-config=false", "ssh.host-key-policy=insecure")
 	var said []platform.HostKeyNotice
 	for _, notice := range []func(platform.HostKeyNotice){nil, func(n platform.HostKeyNotice) { said = append(said, n) }} {
-		f := Factory{Binary: fakeQueryBinary(t), Config: cfg, Home: home, BaseDir: base, ScratchDir: t.TempDir()}
+		f := Factory{Binary: fakeQueryBinary(t, true), Config: cfg, Home: home, BaseDir: base, ScratchDir: t.TempDir()}
 		driver, err := f.Open(context.Background(), platform.OpenRequest{Address: "192.0.2.10", Port: 22, Username: "jsmith", Metadata: map[string]string{"canonical_name": "router1"}, HostKeyNotice: notice})
 		if driver != nil {
 			driver.Close()
@@ -160,7 +161,7 @@ func TestHostKeyAlgorithmsStrongestFirstFilteredByAlias(t *testing.T) {
 	if err := os.WriteFile(known, []byte(entry), 0o600); err != nil {
 		t.Fatal(err)
 	}
-	whole := "  HostKeyAlgorithms ssh-ed25519,ecdsa-sha2-nistp521,ecdsa-sha2-nistp384,ecdsa-sha2-nistp256,rsa-sha2-512,rsa-sha2-256,ssh-rsa\n"
+	whole := "  HostKeyAlgorithms " + strings.Join(sshalgorithms.Ranked()[sshalgorithms.HostKey], ",") + "\n"
 	for _, c := range []struct {
 		name, policy string
 		identity     string

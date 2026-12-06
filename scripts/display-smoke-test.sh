@@ -25,8 +25,8 @@ cat > "$FAKE" <<'SH'
 #!/bin/sh
 log="$0.log"
 args=" $* "
-# The system transport's ssh -Q capability queries are not sessions.
-[ "$1" = -Q ] && exit 0
+# The system transport's ssh -Q and ssh -G queries are not sessions.
+case "$1" in -Q|-G) exit 0 ;; esac
 printf 'START:%s\n' "$*" >> "$log"
 case "$args" in
   *" ControlPath=none "*)
@@ -166,8 +166,8 @@ install -d -m 700 "$row_dir"
 FLEET=$TMP/fleet-ssh
 cat >"$FLEET" <<'SH'
 #!/bin/sh
-# The system transport's ssh -Q capability queries are not sessions.
-[ "$1" = -Q ] && exit 0
+# The system transport's ssh -Q and ssh -G queries are not sessions.
+case "$1" in -Q|-G) exit 0 ;; esac
 for addr; do :; done
 printf 'open %s\n' "$addr" >>"$0.log"
 case $addr in

@@ -1,8 +1,10 @@
 package sshalgorithms
 
 import (
+	"fmt"
 	"net/netip"
 	"reflect"
+	"slices"
 	"strings"
 	"testing"
 
@@ -10,70 +12,249 @@ import (
 	"github.com/robert-patrick-texas/karvi/internal/matching"
 )
 
-func TestDefaultsStrongestFirst(t *testing.T) {
-	d := Defaults()
+// xcryptoLike is a transport as x/crypto v0.60.0 is: what it implements
+// (its supported and insecure names, and the alias its defaults send) and
+// its own defaults.
+var xcryptoLike = Methods{
+	Implemented: Lists{
+		Kex: {"mlkem768x25519-sha256", "curve25519-sha256", "curve25519-sha256@libssh.org", "ecdh-sha2-nistp256", "ecdh-sha2-nistp384", "ecdh-sha2-nistp521",
+			"diffie-hellman-group14-sha256", "diffie-hellman-group16-sha512", "diffie-hellman-group-exchange-sha256",
+			"diffie-hellman-group14-sha1", "diffie-hellman-group1-sha1", "diffie-hellman-group-exchange-sha1"},
+		HostKey: {"rsa-sha2-256-cert-v01@openssh.com", "ssh-ed25519-cert-v01@openssh.com", "ssh-mldsa44-ed25519-cert",
+			"rsa-sha2-256", "rsa-sha2-512", "ecdsa-sha2-nistp256", "ecdsa-sha2-nistp384", "ecdsa-sha2-nistp521", "ssh-ed25519",
+			"ssh-mldsa-44", "ssh-mldsa-65", "ssh-mldsa-87", "ssh-mldsa44-ed25519", "ssh-rsa", "ssh-rsa-cert-v01@openssh.com"},
+		Ciphers: {"aes128-gcm@openssh.com", "aes256-gcm@openssh.com", "chacha20-poly1305@openssh.com", "aes128-ctr", "aes192-ctr", "aes256-ctr",
+			"aes128-cbc", "3des-cbc", "arcfour256", "arcfour128", "arcfour"},
+		MACs: {"hmac-sha2-256-etm@openssh.com", "hmac-sha2-512-etm@openssh.com", "hmac-sha2-256", "hmac-sha2-512", "hmac-sha1", "hmac-sha1-96"},
+	},
+	Defaults: Lists{
+		Kex: {"mlkem768x25519-sha256", "curve25519-sha256", "curve25519-sha256@libssh.org", "ecdh-sha2-nistp256", "ecdh-sha2-nistp384",
+			"ecdh-sha2-nistp521", "diffie-hellman-group14-sha256", "diffie-hellman-group14-sha1"},
+		HostKey: {"rsa-sha2-256-cert-v01@openssh.com", "ssh-ed25519-cert-v01@openssh.com", "ecdsa-sha2-nistp256", "rsa-sha2-256",
+			"ssh-rsa", "ssh-ed25519", "ssh-mldsa-44"},
+		Ciphers: {"aes128-gcm@openssh.com", "aes256-gcm@openssh.com", "chacha20-poly1305@openssh.com", "aes128-ctr", "aes192-ctr", "aes256-ctr"},
+		MACs:    {"hmac-sha2-256-etm@openssh.com", "hmac-sha2-512-etm@openssh.com", "hmac-sha2-256", "hmac-sha2-512", "hmac-sha1", "hmac-sha1-96"},
+	},
+}
+
+// opensshLike is a transport as OpenSSH 10.2 is: ssh -Q's names and
+// ssh -G's lists.
+var opensshLike = Methods{
+	Implemented: Lists{
+		Kex: {"diffie-hellman-group1-sha1", "diffie-hellman-group14-sha1", "diffie-hellman-group14-sha256", "diffie-hellman-group16-sha512",
+			"diffie-hellman-group18-sha512", "diffie-hellman-group-exchange-sha1", "diffie-hellman-group-exchange-sha256",
+			"ecdh-sha2-nistp256", "ecdh-sha2-nistp384", "ecdh-sha2-nistp521", "curve25519-sha256", "curve25519-sha256@libssh.org",
+			"sntrup761x25519-sha512", "sntrup761x25519-sha512@openssh.com", "mlkem768x25519-sha256"},
+		HostKey: {"ssh-ed25519", "ssh-ed25519-cert-v01@openssh.com", "sk-ssh-ed25519@openssh.com", "ecdsa-sha2-nistp256",
+			"ecdsa-sha2-nistp384", "ecdsa-sha2-nistp521", "webauthn-sk-ecdsa-sha2-nistp256@openssh.com", "ssh-rsa",
+			"rsa-sha2-256", "rsa-sha2-512", "rsa-sha2-512-cert-v01@openssh.com"},
+		Ciphers: {"3des-cbc", "aes128-cbc", "aes192-cbc", "aes256-cbc", "aes128-ctr", "aes192-ctr", "aes256-ctr",
+			"aes128-gcm@openssh.com", "aes256-gcm@openssh.com", "chacha20-poly1305@openssh.com"},
+		MACs: {"hmac-sha1", "hmac-sha1-96", "hmac-sha2-256", "hmac-sha2-512", "hmac-md5", "hmac-md5-96", "umac-64@openssh.com",
+			"umac-128@openssh.com", "hmac-sha1-etm@openssh.com", "hmac-sha1-96-etm@openssh.com", "hmac-sha2-256-etm@openssh.com",
+			"hmac-sha2-512-etm@openssh.com", "hmac-md5-etm@openssh.com", "hmac-md5-96-etm@openssh.com", "umac-64-etm@openssh.com",
+			"umac-128-etm@openssh.com"},
+	},
+	Defaults: Lists{
+		Kex: {"mlkem768x25519-sha256", "sntrup761x25519-sha512", "sntrup761x25519-sha512@openssh.com", "curve25519-sha256",
+			"curve25519-sha256@libssh.org", "ecdh-sha2-nistp256", "ecdh-sha2-nistp384", "ecdh-sha2-nistp521",
+			"diffie-hellman-group-exchange-sha256", "diffie-hellman-group16-sha512", "diffie-hellman-group18-sha512",
+			"diffie-hellman-group14-sha256"},
+		HostKey: {"ssh-ed25519-cert-v01@openssh.com", "rsa-sha2-512-cert-v01@openssh.com", "ssh-ed25519", "ecdsa-sha2-nistp256",
+			"ecdsa-sha2-nistp384", "ecdsa-sha2-nistp521", "sk-ssh-ed25519@openssh.com", "rsa-sha2-512", "rsa-sha2-256"},
+		Ciphers: {"chacha20-poly1305@openssh.com", "aes128-gcm@openssh.com", "aes256-gcm@openssh.com", "aes128-ctr", "aes192-ctr", "aes256-ctr"},
+		MACs: {"umac-64-etm@openssh.com", "umac-128-etm@openssh.com", "hmac-sha2-256-etm@openssh.com", "hmac-sha2-512-etm@openssh.com",
+			"hmac-sha1-etm@openssh.com", "umac-64@openssh.com", "umac-128@openssh.com", "hmac-sha2-256", "hmac-sha2-512", "hmac-sha1"},
+	},
+}
+
+// TestRankedStrongestFirst: karvi's ranked lists, post-quantum first, AES
+// 256 then 192 then 128 and GCM, CTR, CBC; Ranked is a copy.
+func TestRankedStrongestFirst(t *testing.T) {
 	want := Lists{
-		HostKey: {"ssh-ed25519", "ecdsa-sha2-nistp521", "ecdsa-sha2-nistp384", "ecdsa-sha2-nistp256", "rsa-sha2-512", "rsa-sha2-256", "ssh-rsa"},
-		Kex: {"mlkem768x25519-sha256", "sntrup761x25519-sha512@openssh.com", "curve25519-sha256", "curve25519-sha256@libssh.org",
-			"ecdh-sha2-nistp521", "ecdh-sha2-nistp384", "ecdh-sha2-nistp256", "diffie-hellman-group18-sha512", "diffie-hellman-group16-sha512",
-			"diffie-hellman-group-exchange-sha256", "diffie-hellman-group14-sha256", "diffie-hellman-group14-sha1"},
-		Ciphers: {"aes256-gcm@openssh.com", "chacha20-poly1305@openssh.com", "aes256-ctr", "aes256-cbc"},
-		MACs:    {"hmac-sha2-512-etm@openssh.com", "hmac-sha2-256-etm@openssh.com", "hmac-sha2-512", "hmac-sha2-256", "hmac-sha1"},
+		HostKey: {"ssh-mldsa-87", "ssh-mldsa-65", "ssh-mldsa44-ed25519", "ssh-mldsa-44", "ssh-ed25519",
+			"ecdsa-sha2-nistp521", "ecdsa-sha2-nistp384", "ecdsa-sha2-nistp256", "rsa-sha2-512", "rsa-sha2-256", "ssh-rsa"},
+		Kex: {"mlkem768x25519-sha256", "sntrup761x25519-sha512", "sntrup761x25519-sha512@openssh.com", "curve25519-sha256",
+			"curve25519-sha256@libssh.org", "ecdh-sha2-nistp521", "ecdh-sha2-nistp384", "ecdh-sha2-nistp256",
+			"diffie-hellman-group18-sha512", "diffie-hellman-group16-sha512", "diffie-hellman-group-exchange-sha256",
+			"diffie-hellman-group14-sha256", "diffie-hellman-group14-sha1"},
+		Ciphers: {"aes256-gcm@openssh.com", "chacha20-poly1305@openssh.com", "aes256-ctr", "aes256-cbc", "aes192-ctr",
+			"aes128-gcm@openssh.com", "aes128-ctr"},
+		MACs: {"hmac-sha2-512-etm@openssh.com", "hmac-sha2-256-etm@openssh.com", "hmac-sha2-512", "hmac-sha2-256", "hmac-sha1"},
 	}
-	if !reflect.DeepEqual(d, want) {
-		t.Fatalf("defaults %v", d)
+	r := Ranked()
+	if !reflect.DeepEqual(r, want) {
+		t.Fatalf("ranked %v", r)
 	}
-	d[Ciphers][0] = "changed"
-	if Defaults()[Ciphers][0] != "aes256-gcm@openssh.com" {
-		t.Fatal("Defaults shares its slices")
+	r[Ciphers][0] = "changed"
+	if Ranked()[Ciphers][0] != "aes256-gcm@openssh.com" {
+		t.Fatal("Ranked shares its slices")
 	}
 	for _, k := range Kinds {
-		if code, err := CheckList(k, Defaults()[k], Global); err != nil {
-			t.Fatalf("%s defaults: %s %v", k, code, err)
+		if code, err := CheckList(k, Ranked()[k], nil); err != nil {
+			t.Fatalf("%s ranked: %s %v", k, code, err)
 		}
 	}
 }
 
+// TestOfferIsAnOrder: each transport offers karvi's ranked names it
+// implements in karvi's order, then its own other defaults in its own
+// order, less every prohibited name; the states match the methods
+// mock-up's "on" rows for this host.
+func TestOfferIsAnOrder(t *testing.T) {
+	for _, c := range []struct {
+		transport string
+		m         Methods
+		want      Lists
+	}{
+		{"native", xcryptoLike, Lists{
+			Kex: {"mlkem768x25519-sha256", "curve25519-sha256", "curve25519-sha256@libssh.org", "ecdh-sha2-nistp521", "ecdh-sha2-nistp384", "ecdh-sha2-nistp256",
+				"diffie-hellman-group16-sha512", "diffie-hellman-group-exchange-sha256", "diffie-hellman-group14-sha256", "diffie-hellman-group14-sha1"},
+			HostKey: {"ssh-mldsa-87", "ssh-mldsa-65", "ssh-mldsa44-ed25519", "ssh-mldsa-44", "ssh-ed25519",
+				"ecdsa-sha2-nistp521", "ecdsa-sha2-nistp384", "ecdsa-sha2-nistp256", "rsa-sha2-512", "rsa-sha2-256", "ssh-rsa"},
+			Ciphers: {"aes256-gcm@openssh.com", "chacha20-poly1305@openssh.com", "aes256-ctr", "aes192-ctr", "aes128-gcm@openssh.com", "aes128-ctr"},
+			MACs:    {"hmac-sha2-512-etm@openssh.com", "hmac-sha2-256-etm@openssh.com", "hmac-sha2-512", "hmac-sha2-256", "hmac-sha1"},
+		}},
+		{"system", opensshLike, Lists{
+			Kex: {"mlkem768x25519-sha256", "sntrup761x25519-sha512", "sntrup761x25519-sha512@openssh.com", "curve25519-sha256",
+				"curve25519-sha256@libssh.org", "ecdh-sha2-nistp521", "ecdh-sha2-nistp384", "ecdh-sha2-nistp256",
+				"diffie-hellman-group18-sha512", "diffie-hellman-group16-sha512", "diffie-hellman-group-exchange-sha256",
+				"diffie-hellman-group14-sha256", "diffie-hellman-group14-sha1"},
+			HostKey: {"ssh-ed25519", "ecdsa-sha2-nistp521", "ecdsa-sha2-nistp384", "ecdsa-sha2-nistp256", "rsa-sha2-512", "rsa-sha2-256", "ssh-rsa"},
+			Ciphers: {"aes256-gcm@openssh.com", "chacha20-poly1305@openssh.com", "aes256-ctr", "aes256-cbc", "aes192-ctr",
+				"aes128-gcm@openssh.com", "aes128-ctr"},
+			MACs: {"hmac-sha2-512-etm@openssh.com", "hmac-sha2-256-etm@openssh.com", "hmac-sha2-512", "hmac-sha2-256", "hmac-sha1",
+				"umac-128-etm@openssh.com", "hmac-sha1-etm@openssh.com", "umac-128@openssh.com"},
+		}},
+	} {
+		got, err := Ranked().Offer(c.transport, c.m.Implements, c.m.Defaults, nil)
+		if err != nil || !reflect.DeepEqual(got, c.want) {
+			t.Errorf("%s offered %v %v\nwant %v", c.transport, got, err, c.want)
+		}
+	}
+}
+
+// TestWeakNamesOffered: the three names kept for compatibility are on
+// wherever the transport implements them.
+func TestWeakNamesOffered(t *testing.T) {
+	for _, c := range []struct {
+		m     Methods
+		kind  Kind
+		name  string
+		where string
+	}{
+		{xcryptoLike, Kex, "diffie-hellman-group14-sha1", "native"},
+		{opensshLike, Kex, "diffie-hellman-group14-sha1", "system"},
+		{xcryptoLike, HostKey, "ssh-rsa", "native"},
+		{opensshLike, HostKey, "ssh-rsa", "system"},
+		{opensshLike, Ciphers, "aes256-cbc", "system"},
+	} {
+		got, err := Ranked().Offer(c.where, c.m.Implements, c.m.Defaults, nil)
+		if err != nil || !slices.Contains(got[c.kind], c.name) {
+			t.Errorf("%s: %s not offered: %v %v", c.where, c.name, got[c.kind], err)
+		}
+	}
+}
+
+// TestCBCOnlyWhenConfigured: aes128-cbc and aes192-cbc, implemented and
+// in no default list, are off until a profile names them; a named one
+// follows the device's other names, before the transport's own.
+func TestCBCOnlyWhenConfigured(t *testing.T) {
+	for _, m := range []Methods{xcryptoLike, opensshLike} {
+		got, err := Ranked().Offer("t", m.Implements, m.Defaults, nil)
+		if err != nil || slices.Contains(got[Ciphers], "aes128-cbc") || slices.Contains(got[Ciphers], "aes192-cbc") {
+			t.Fatalf("defaults offered %v %v", got[Ciphers], err)
+		}
+	}
+	lists := Apply(Ranked(), map[string]any{"ciphers-append": []any{"aes128-cbc"}})
+	got, err := lists.Offer("native", xcryptoLike.Implements, xcryptoLike.Defaults, nil)
+	if err != nil || strings.Join(got[Ciphers], ",") != "aes256-gcm@openssh.com,chacha20-poly1305@openssh.com,aes256-ctr,aes192-ctr,aes128-gcm@openssh.com,aes128-ctr,aes128-cbc" {
+		t.Fatalf("appended offered %v %v", got[Ciphers], err)
+	}
+	// A replaced list leads; the transport's other defaults follow it.
+	lists = Apply(Ranked(), map[string]any{"ciphers": []any{"aes128-cbc", "aes192-cbc"}})
+	got, err = lists.Offer("system", opensshLike.Implements, opensshLike.Defaults, nil)
+	if err != nil || strings.Join(got[Ciphers], ",") != "aes128-cbc,aes192-cbc,chacha20-poly1305@openssh.com,aes128-gcm@openssh.com,aes256-gcm@openssh.com,aes128-ctr,aes192-ctr,aes256-ctr" {
+		t.Fatalf("replaced offered %v %v", got[Ciphers], err)
+	}
+	// A transport passes over a configured name it lacks.
+	got, err = lists.Offer("native", xcryptoLike.Implements, xcryptoLike.Defaults, nil)
+	if err != nil || got[Ciphers][0] != "aes128-cbc" || slices.Contains(got[Ciphers], "aes192-cbc") {
+		t.Fatalf("native offered %v %v", got[Ciphers], err)
+	}
+}
+
+// TestOfferNothingToOffer: a list the transport implements none of, with
+// no defaults of its own, is ssh_algorithms_unavailable.
+func TestOfferNothingToOffer(t *testing.T) {
+	_, err := Lists{HostKey: {"ssh-ed25519"}, Kex: {"curve25519-sha256"}, Ciphers: {"aes256-cbc"}, MACs: {"hmac-sha1"}}.Offer("native", xcryptoLike.Implements, nil, nil)
+	if errorcodes.Of(err) != "ssh_algorithms_unavailable" || !strings.HasSuffix(err.Error(), "native has no cipher algorithm left to offer: each name of the list (aes256-cbc) and its own defaults is prohibited or not implemented") {
+		t.Fatalf("unavailable: %v", err)
+	}
+}
+
+func TestProhibited(t *testing.T) {
+	for _, c := range []struct {
+		kind Kind
+		name string
+		want bool
+	}{
+		{HostKey, "ssh-dss", true},
+		{HostKey, "ssh-ed25519-cert-v01@openssh.com", true},
+		{HostKey, "ssh-mldsa-65-cert-v01@golang.org", true},
+		{HostKey, "ssh-mldsa44-ed25519-cert", true},
+		{HostKey, "sk-ssh-ed25519@openssh.com", true},
+		{HostKey, "webauthn-sk-ecdsa-sha2-nistp256@openssh.com", true},
+		{HostKey, "ssh-mldsa44-ed25519", false},
+		{HostKey, "ssh-rsa", false},
+		{Ciphers, "3des-cbc", true},
+		{Ciphers, "arcfour128", true},
+		{Ciphers, "none", true},
+		{Ciphers, "aes128-cbc", false},
+		{MACs, "hmac-md5-96-etm@openssh.com", true},
+		{MACs, "umac-64@openssh.com", true},
+		{MACs, "umac-128@openssh.com", false},
+		{Kex, "diffie-hellman-group1-sha1", false},
+	} {
+		if got := Prohibited(c.kind, c.name); got != c.want {
+			t.Errorf("%s %s: %t", c.kind, c.name, got)
+		}
+	}
+}
+
+// TestCheckList: a configured list may name any name a transport may
+// implement; an empty list, a name karvi prohibits, one the site prohibits,
+// and a name twice are refused. Whether a transport implements a name is
+// transportselect's check.
 func TestCheckList(t *testing.T) {
 	cases := []struct {
-		kind  Kind
-		names []string
-		scope Scope
-		code  string
+		kind     Kind
+		names    []string
+		prohibit []string
+		code     string
 	}{
-		{Ciphers, nil, Global, "config_ssh_algorithm_list_empty"},
-		{Ciphers, []string{"aes256-gcm@openssh.com", "aes256-gcm@openssh.com"}, Global, "config_ssh_algorithm_duplicate"},
-		{Ciphers, []string{"aes256-gcm"}, Global, "config_ssh_algorithm_unknown"},
-		{Kex, []string{"aes256-ctr"}, Global, "config_ssh_algorithm_unknown"},
-		{Ciphers, []string{"3des-cbc"}, Profile, "config_ssh_algorithm_forbidden"},
-		{Ciphers, []string{"blowfish-cbc"}, Profile, "config_ssh_algorithm_forbidden"},
-		{Ciphers, []string{"arcfour256"}, Profile, "config_ssh_algorithm_forbidden"},
-		{Ciphers, []string{"none"}, Profile, "config_ssh_algorithm_forbidden"},
-		{HostKey, []string{"ssh-dss"}, Profile, "config_ssh_algorithm_forbidden"},
-		{HostKey, []string{"ssh-ed25519-cert-v01@openssh.com"}, Profile, "config_ssh_algorithm_forbidden"},
-		{HostKey, []string{"sk-ssh-ed25519@openssh.com"}, Profile, "config_ssh_algorithm_forbidden"},
-		{MACs, []string{"hmac-md5"}, Profile, "config_ssh_algorithm_forbidden"},
-		{MACs, []string{"hmac-sha1-96"}, Profile, "config_ssh_algorithm_forbidden"},
-		{MACs, []string{"umac-64-etm@openssh.com"}, Profile, "config_ssh_algorithm_forbidden"},
-		{Ciphers, []string{"aes128-ctr"}, Global, "config_ssh_algorithm_profile_only"},
-		{Kex, []string{"diffie-hellman-group1-sha1"}, Global, "config_ssh_algorithm_profile_only"},
-		{MACs, []string{"umac-128@openssh.com"}, Global, "config_ssh_algorithm_profile_only"},
-		{Ciphers, []string{"aes128-cbc", "aes192-ctr"}, Profile, ""},
-		{Kex, []string{"diffie-hellman-group-exchange-sha1"}, Profile, ""},
-		{Ciphers, []string{"aes256-ctr"}, Global, ""},
+		{Ciphers, nil, nil, "config_ssh_algorithm_list_empty"},
+		{Ciphers, []string{"aes256-gcm@openssh.com", "aes256-gcm@openssh.com"}, nil, "config_ssh_algorithm_duplicate"},
+		{Ciphers, []string{"3des-cbc"}, nil, "config_ssh_algorithm_forbidden"},
+		{HostKey, []string{"ssh-ed25519", "ssh-rsa"}, []string{"ssh-rsa"}, "config_ssh_algorithm_forbidden"},
+		{Kex, []string{"sntrup761x25519-sha512"}, []string{"ssh-rsa"}, ""},
+		{HostKey, []string{"ssh-mldsa-87"}, nil, ""},
+		{Ciphers, []string{"aes128-ctr", "aes128-cbc", "aes192-cbc"}, nil, ""},
+		{Kex, []string{"diffie-hellman-group1-sha1"}, nil, ""},
+		{MACs, []string{"umac-128@openssh.com"}, nil, ""},
 	}
 	for _, c := range cases {
-		code, err := CheckList(c.kind, c.names, c.scope)
+		code, err := CheckList(c.kind, c.names, c.prohibit)
 		if code != c.code || (c.code == "") != (err == nil) {
-			t.Errorf("%s %q scope %d: code %q err %v, want %q", c.kind, c.names, c.scope, code, err, c.code)
+			t.Errorf("%s %q: code %q err %v, want %q", c.kind, c.names, code, err, c.code)
 		}
 	}
 }
 
 func TestCheckProfileAndApply(t *testing.T) {
-	global := Defaults()
+	global := Ranked()
 	ok := map[string]any{"kex-append": []any{"diffie-hellman-group1-sha1"}, "ciphers": []any{"aes128-ctr", "aes128-cbc"}}
-	if err := CheckProfile(ok, global, SourceKarvi); err != nil {
+	if err := CheckProfile(ok, global, nil); err != nil {
 		t.Fatal(err)
 	}
 	got := Apply(global, ok)
@@ -83,7 +264,7 @@ func TestCheckProfileAndApply(t *testing.T) {
 	if !reflect.DeepEqual(got[Ciphers], []string{"aes128-ctr", "aes128-cbc"}) || !reflect.DeepEqual(got[MACs], global[MACs]) {
 		t.Fatalf("applied %v", got)
 	}
-	if !reflect.DeepEqual(global, Defaults()) {
+	if !reflect.DeepEqual(global, Ranked()) {
 		t.Fatal("Apply changed the global lists")
 	}
 	for _, c := range []struct {
@@ -92,11 +273,12 @@ func TestCheckProfileAndApply(t *testing.T) {
 	}{
 		{map[string]any{}, "config_ssh_algorithms_profile_empty"},
 		{map[string]any{"kex": []any{"curve25519-sha256"}, "kex-append": []any{"diffie-hellman-group1-sha1"}}, "config_ssh_algorithms_profile_list_conflict"},
-		{map[string]any{"ciphers-append": []any{"aes256-ctr"}}, "config_ssh_algorithm_duplicate"},
+		{map[string]any{"ciphers-append": []any{"aes128-ctr"}}, "config_ssh_algorithm_duplicate"},
 		{map[string]any{"ciphers-append": []any{"3des-cbc"}}, "config_ssh_algorithm_forbidden"},
+		{map[string]any{"kex-append": []any{"diffie-hellman-group1-sha1"}}, "config_ssh_algorithm_forbidden"},
 		{map[string]any{"macs": []any{}}, "config_ssh_algorithm_list_empty"},
 	} {
-		err := CheckProfile(c.profile, global, SourceKarvi)
+		err := CheckProfile(c.profile, global, []string{"diffie-hellman-group1-sha1"})
 		pe, isProfile := err.(*ProfileError)
 		if !isProfile || pe.Code != c.code {
 			t.Errorf("%v: %v, want %s", c.profile, err, c.code)
@@ -104,79 +286,10 @@ func TestCheckProfileAndApply(t *testing.T) {
 	}
 }
 
-// TestCheckProfileSource: a profile may set its source, alone or with the
-// host-key list; a key exchange, cipher, or MAC list in a profile whose
-// devices take the transport's lists, by its own source or the global one,
-// is refused as unread, the message naming whose source it is.
-func TestCheckProfileSource(t *testing.T) {
-	global := Defaults()
-	for _, c := range []struct {
-		profile       map[string]any
-		source, field string
-		says          string
-	}{
-		{map[string]any{"source": SourceTransport}, SourceKarvi, "", ""},
-		{map[string]any{"source": SourceTransport, "host-key": []any{"ssh-ed25519"}}, SourceKarvi, "", ""},
-		{map[string]any{"source": SourceKarvi, "kex-append": []any{"diffie-hellman-group1-sha1"}}, SourceTransport, "", ""},
-		{map[string]any{"host-key": []any{"ssh-ed25519"}}, SourceTransport, "", ""},
-		{map[string]any{"source": SourceTransport, "kex-append": []any{"diffie-hellman-group1-sha1"}}, SourceKarvi, "kex-append", "the profile's source"},
-		{map[string]any{"ciphers": []any{"aes128-ctr"}}, SourceTransport, "ciphers", "ssh-algorithms.source"},
-		{map[string]any{"macs-append": []any{"umac-128@openssh.com"}}, SourceTransport, "macs-append", "ssh-algorithms.source"},
-	} {
-		err := CheckProfile(c.profile, global, c.source)
-		if c.field == "" {
-			if err != nil {
-				t.Errorf("%v under %s: %v", c.profile, c.source, err)
-			}
-			continue
-		}
-		pe, isProfile := err.(*ProfileError)
-		if !isProfile || pe.Code != "config_ssh_algorithms_profile_lists_unread" || pe.Field != c.field || !strings.Contains(pe.Error(), c.says) {
-			t.Errorf("%v under %s: %v, want lists_unread at %s naming %s", c.profile, c.source, err, c.field, c.says)
-		}
-	}
-}
-
-// TestSelectSource: a device's source is its profile's when the profile
-// sets one, else the global one (karvi's when empty); under the transport's
-// the lists hold the host-key list alone, the profile's host-key form
-// applied, and Offer and Describe pass over the lists not held.
-func TestSelectSource(t *testing.T) {
-	global := Defaults()
-	profiles := map[string]map[string]any{
-		"routers": {"source": SourceKarvi, "kex-append": []any{"diffie-hellman-group1-sha1"}},
-		"servers": {"source": SourceTransport, "host-key": []any{"ssh-ed25519"}},
-	}
-	rules := []map[string]any{{"profile": "routers", "site": "core"}, {"profile": "servers", "platform": "linux"}}
-	for _, c := range []struct {
-		source, site, platform string
-		want                   Selection
-	}{
-		{"", "edge", "cisco_ios", Selection{Lists: global, Rule: -1, Source: SourceKarvi}},
-		{SourceTransport, "edge", "cisco_ios", Selection{Lists: Lists{HostKey: global[HostKey]}, Rule: -1, Source: SourceTransport}},
-		{SourceTransport, "core", "cisco_ios", Selection{Lists: Apply(global, profiles["routers"]), Profile: "routers", Rule: 0, Source: SourceKarvi}},
-		{SourceKarvi, "edge", "linux", Selection{Lists: Lists{HostKey: {"ssh-ed25519"}}, Profile: "servers", Rule: 1, Source: SourceTransport}},
-	} {
-		got, err := Select(global, c.source, profiles, rules, matching.Fields{Name: "d1", Site: c.site, Platform: c.platform})
-		if err != nil || !reflect.DeepEqual(got, c.want) {
-			t.Errorf("source %q site %s platform %s: %+v %v, want %+v", c.source, c.site, c.platform, got, err, c.want)
-		}
-	}
-	transport := Lists{HostKey: global[HostKey]}
-	offered, err := transport.Offer("system", func(Kind, string) bool { return true })
-	if err != nil || !reflect.DeepEqual(offered, transport) {
-		t.Fatalf("offered %v %v", offered, err)
-	}
-	s := Selection{Lists: transport, Rule: -1, Source: SourceTransport}
-	if got := s.Describe(); got != "profile=global source=transport host-key="+strings.Join(global[HostKey], ",") {
-		t.Fatalf("describe %q", got)
-	}
-}
-
 func TestSelect(t *testing.T) {
-	global := Defaults()
+	global := Ranked()
 	profiles := map[string]map[string]any{
-		"old":  {"ciphers-append": []any{"aes128-ctr"}},
+		"old":  {"ciphers-append": []any{"aes128-cbc"}},
 		"lab":  {"kex-append": []any{"diffie-hellman-group1-sha1"}},
 		"lab2": {"macs-append": []any{"umac-128@openssh.com"}},
 	}
@@ -186,39 +299,108 @@ func TestSelect(t *testing.T) {
 		{"profile": "lab2", "address-cidr": "192.0.2.0/25"},
 	}
 	f := matching.Fields{Name: "r1", Address: netip.MustParseAddr("198.51.100.1"), Groups: []string{"core"}}
-	s, err := Select(global, "", profiles, rules, f)
+	s, err := Select(global, profiles, rules, f)
 	if err != nil || s.Profile != "" || s.Rule != -1 || !reflect.DeepEqual(s.Lists, global) {
 		t.Fatalf("unmatched: %+v %v", s, err)
 	}
+	if got := s.Describe(); got != "profile=global host-key="+strings.Join(global[HostKey], ",")+" kex="+strings.Join(global[Kex], ",")+" ciphers="+strings.Join(global[Ciphers], ",")+" macs="+strings.Join(global[MACs], ",") {
+		t.Fatalf("describe %q", got)
+	}
 	f.Groups = []string{"legacy"}
-	if s, err = Select(global, "", profiles, rules, f); err != nil || s.Profile != "old" || s.Rule != 0 || s.Lists[Ciphers][len(s.Lists[Ciphers])-1] != "aes128-ctr" {
+	if s, err = Select(global, profiles, rules, f); err != nil || s.Profile != "old" || s.Rule != 0 || s.Lists[Ciphers][len(s.Lists[Ciphers])-1] != "aes128-cbc" {
 		t.Fatalf("group rule: %+v %v", s, err)
 	}
+	if !strings.HasPrefix(s.Describe(), "profile=old rule=ssh-algorithms-map.0 host-key=") {
+		t.Fatalf("describe %q", s.Describe())
+	}
 	f.Groups, f.Address = nil, netip.MustParseAddr("192.0.2.10")
-	if s, err = Select(global, "", profiles, rules, f); err != nil || s.Profile != "lab2" {
+	if s, err = Select(global, profiles, rules, f); err != nil || s.Profile != "lab2" {
 		t.Fatalf("longest prefix: %+v %v", s, err)
 	}
 	rules = append(rules, map[string]any{"profile": "lab", "address-cidr": "192.0.2.0/25"})
-	if _, err = Select(global, "", profiles, rules, f); errorcodes.Of(err) != "ssh_algorithms_map_ambiguous" || !strings.Contains(err.Error(), "ssh-algorithms-map.2, ssh-algorithms-map.3") {
+	if _, err = Select(global, profiles, rules, f); errorcodes.Of(err) != "ssh_algorithms_map_ambiguous" || !strings.Contains(err.Error(), "ssh-algorithms-map.2, ssh-algorithms-map.3") {
 		t.Fatalf("ambiguous: %v", err)
 	}
 }
 
-func TestOffer(t *testing.T) {
-	implements := func(k Kind, name string) bool { return !strings.HasPrefix(name, "mlkem") && name != "aes256-cbc" }
-	got, err := Defaults().Offer("system", implements)
-	if err != nil || got[Kex][0] != "sntrup761x25519-sha512@openssh.com" || contains(got[Ciphers], "aes256-cbc") {
-		t.Fatalf("offer %v %v", got, err)
-	}
-	_, err = Lists{HostKey: {"ssh-ed25519"}, Kex: {"curve25519-sha256"}, Ciphers: {"aes256-cbc"}, MACs: {"hmac-sha1"}}.Offer("native", implements)
-	if errorcodes.Of(err) != "ssh_algorithms_unavailable" || !strings.Contains(err.Error(), "cipher algorithms (aes256-cbc) is implemented by native") {
-		t.Fatalf("unavailable: %v", err)
+func TestNegotiationFailed(t *testing.T) {
+	err := NegotiationFailed(Kex, []string{"curve25519-sha256"}, []string{"diffie-hellman-group1-sha1", "kex-strict-s-v00@openssh.com"})
+	if errorcodes.Of(err) != "ssh_algorithm_negotiation_failed" || !strings.HasSuffix(err.Error(), "no key exchange algorithm in common: karvi offered curve25519-sha256; the device offered diffie-hellman-group1-sha1") {
+		t.Fatalf("%v", err)
 	}
 }
 
-func TestNegotiationFailed(t *testing.T) {
-	err := NegotiationFailed(Kex, "karvi", []string{"curve25519-sha256"}, []string{"diffie-hellman-group1-sha1", "kex-strict-s-v00@openssh.com"})
-	if errorcodes.Of(err) != "ssh_algorithm_negotiation_failed" || !strings.HasSuffix(err.Error(), "no key exchange algorithm in common: karvi offered curve25519-sha256; the device offered diffie-hellman-group1-sha1") {
-		t.Fatalf("%v", err)
+// prohibitedNames are the names karvi prohibits, written out here, so a
+// name dropped from the package's own list fails: the listed names, and
+// examples of each host-key pattern (*-cert-v01@*, *-cert, sk-*,
+// webauthn-*).
+var prohibitedNames = Lists{
+	HostKey: {"ssh-dss", "ssh-ed25519-cert-v01@openssh.com", "rsa-sha2-512-cert-v01@openssh.com", "ssh-mldsa-65-cert-v01@golang.org",
+		"ssh-mldsa44-ed25519-cert", "sk-ssh-ed25519@openssh.com", "sk-ecdsa-sha2-nistp256@openssh.com", "webauthn-sk-ecdsa-sha2-nistp256@openssh.com"},
+	Ciphers: {"3des-cbc", "blowfish-cbc", "cast128-cbc", "rijndael-cbc@lysator.liu.se", "arcfour", "arcfour128", "arcfour256", "none"},
+	MACs: {"hmac-md5", "hmac-md5-etm@openssh.com", "hmac-md5-96", "hmac-md5-96-etm@openssh.com",
+		"hmac-sha1-96", "hmac-sha1-96-etm@openssh.com", "umac-64@openssh.com", "umac-64-etm@openssh.com"},
+}
+
+// TestProhibitedNamesNeverPass: CheckList refuses, and Offer drops, every
+// name karvi prohibits, from a configured list and from a transport's own
+// defaults alike, even where the transport implements it.
+func TestProhibitedNamesNeverPass(t *testing.T) {
+	all := func(Kind, string) bool { return true }
+	for kind, names := range prohibitedNames {
+		for _, name := range names {
+			code, err := CheckList(kind, []string{name}, nil)
+			if code != "config_ssh_algorithm_forbidden" || err == nil || err.Error() != fmt.Sprintf("%q is prohibited", name) {
+				t.Errorf("%s %s: %q %v", kind, name, code, err)
+			}
+			lists := Ranked()
+			lists[kind] = append(lists[kind], name)
+			offered, err := lists.Offer("t", all, Lists{kind: {name}}, nil)
+			if err != nil || slices.Contains(offered[kind], name) {
+				t.Errorf("%s %s offered: %v %v", kind, name, offered[kind], err)
+			}
+		}
+	}
+}
+
+// TestSiteProhibitions: a name in ssh-algorithms.prohibit, of any list, is
+// refused in a configured list with a message that names the setting, and
+// never offered, from the device's lists or the transport's own defaults.
+// Nothing left to offer is ssh_algorithms_unavailable.
+func TestSiteProhibitions(t *testing.T) {
+	prohibit := []string{"hmac-sha1", "ssh-rsa", "curve25519-sha256"}
+	if code, err := CheckList(MACs, []string{"hmac-sha2-256", "hmac-sha1"}, prohibit); code != "config_ssh_algorithm_forbidden" || err.Error() != `"hmac-sha1" is prohibited by ssh-algorithms.prohibit` {
+		t.Fatalf("site: %q %v", code, err)
+	}
+	if code, err := CheckList(Ciphers, []string{"3des-cbc"}, []string{"3des-cbc"}); code != "config_ssh_algorithm_forbidden" || err.Error() != `"3des-cbc" is prohibited` {
+		t.Fatalf("karvi's own first: %q %v", code, err)
+	}
+	for _, m := range []Methods{xcryptoLike, opensshLike} {
+		got, err := Ranked().Offer("t", m.Implements, m.Defaults, prohibit)
+		if err != nil {
+			t.Fatal(err)
+		}
+		for _, k := range Kinds {
+			for _, name := range prohibit {
+				if slices.Contains(got[k], name) {
+					t.Errorf("%s %s offered: %v", k, name, got[k])
+				}
+			}
+		}
+	}
+	_, err := Lists{HostKey: {"ssh-rsa"}, Kex: {"curve25519-sha256"}, Ciphers: {"aes256-ctr"}, MACs: {"hmac-sha1"}}.Offer("native", xcryptoLike.Implements, Lists{MACs: {"hmac-sha1"}}, prohibit)
+	if errorcodes.Of(err) != "ssh_algorithms_unavailable" || !strings.HasSuffix(err.Error(), "native has no host key algorithm left to offer: each name of the list (ssh-rsa) and its own defaults is prohibited or not implemented") {
+		t.Fatalf("unavailable: %v", err)
+	}
+	if code, err := CheckProhibit(nil); code != "" || err != nil {
+		t.Fatalf("empty: %q %v", code, err)
+	}
+	if code, err := CheckProhibit([]string{"ssh-rsa", "hmac-sha1", "ssh-rsa"}); code != "config_ssh_algorithm_duplicate" || err == nil {
+		t.Fatalf("twice: %q %v", code, err)
+	}
+	for name, want := range map[string]bool{"3des-cbc": true, "umac-64@openssh.com": true, "sk-ssh-ed25519@openssh.com": true, "ssh-rsa": false, "hmac-sha1": false} {
+		if ProhibitedAnyKind(name) != want {
+			t.Errorf("ProhibitedAnyKind(%s) != %t", name, want)
+		}
 	}
 }

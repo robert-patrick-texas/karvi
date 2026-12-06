@@ -175,12 +175,41 @@ func Reachable(t testing.TB, dir string) []string {
 func AssertUnreachable(t testing.TB, dir string, forbidden ...string) {
 	t.Helper()
 	for _, imp := range Reachable(t, dir) {
-		for _, f := range forbidden {
-			if imp == f || (strings.HasSuffix(f, "/") && strings.HasPrefix(imp, f)) {
-				t.Errorf("%s reaches %s", dir, imp)
+		if isForbidden(imp, forbidden) {
+			t.Errorf("%s reaches %s", dir, imp)
+		}
+	}
+}
+
+// AssertNoImport fails when dir, or a module package it reaches, imports a
+// forbidden package or one under a forbidden prefix ending in "/": the
+// exclusion for a package outside the module, which Reachable does not
+// list.
+func AssertNoImport(t testing.TB, dir string, forbidden ...string) {
+	t.Helper()
+	root, module := moduleRoot(t)
+	dirs := []string{dir}
+	for _, imp := range Reachable(t, dir) {
+		dirs = append(dirs, filepath.Join(root, strings.TrimPrefix(imp, module+"/")))
+	}
+	for _, d := range dirs {
+		for _, imp := range Imports(t, d) {
+			if isForbidden(imp, forbidden) {
+				t.Errorf("%s: %s imports %s", dir, d, imp)
 			}
 		}
 	}
+}
+
+// isForbidden says whether imp is a forbidden package or under a forbidden
+// prefix ending in "/".
+func isForbidden(imp string, forbidden []string) bool {
+	for _, f := range forbidden {
+		if imp == f || (strings.HasSuffix(f, "/") && strings.HasPrefix(imp, f)) {
+			return true
+		}
+	}
+	return false
 }
 
 // moduleRoot finds go.mod above the working directory and reads the module

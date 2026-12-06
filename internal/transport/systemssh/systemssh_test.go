@@ -92,7 +92,7 @@ func TestManagedAuthentication(t *testing.T) {
 		t.Skip("no OpenSSH client to read the file")
 	}
 	// The lists this client implements, as Open writes them.
-	if base.offered, err = base.offeredAlgorithms(binaryCapabilities(cfg, ssh).implements); err != nil {
+	if base.offered, err = base.offeredAlgorithms(methods(base.Config, ssh, nil)); err != nil {
 		t.Fatal(err)
 	}
 	path := filepath.Join(home, "managed.conf")

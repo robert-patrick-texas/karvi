@@ -17,6 +17,32 @@ they were published in.
 
 ## Unreleased
 
+### New features
+
+- **The newest SSH methods are on.** `native` offers the ML-DSA host keys
+  (`ssh-mldsa-87`, `ssh-mldsa-65`, `ssh-mldsa44-ed25519`, `ssh-mldsa-44`)
+  first. `system` offers `sntrup761x25519-sha512` beside its `@openssh.com`
+  name. Each transport offers karvi's ranked names it implements, then its
+  own other defaults. It never offers a name karvi prohibits.
+- **A list may name any method a transport implements.** `config check`,
+  `config show`, and each activity check every configured name against
+  `native` (x/crypto) and the OpenSSH of `ssh.transports.system` and of
+  each `exec:` slot (`ssh -Q`). A name none implements is refused
+  (`config_ssh_algorithm_unknown`). When an OpenSSH cannot be asked and
+  no other implements the name, the refusal says why:
+  `transport_system_executable_unavailable` when the OpenSSH cannot be
+  found, `transport_system_query_failed` when `ssh -Q` fails or times out.
+  `[ssh-algorithms]` now takes the names once kept for a profile;
+  `config_ssh_algorithm_profile_only` is retired.
+- **`ssh-algorithms.prohibit` keeps methods out.** Its names, of any list,
+  join karvi's own prohibitions: neither transport offers them, its own
+  defaults included, and a list that names one is refused. A profile
+  cannot lift one.
+- **`--debug` shows `system`'s offer.** One line, `system SSH offer
+  target=… host-key=… kex=… ciphers=… macs=…`, as `native` shows its own.
+  An `ssh -Q` or `ssh -G` that fails gets a line naming it and why:
+  `system SSH query …`.
+
 ### Breaking changes
 
 - **Planning no longer judges the type of the operator's keys.** It still
@@ -27,9 +53,30 @@ they were published in.
   `authentication_failed`; over `native`, the message names each key passed
   over and why. A key may now carry an empty fingerprint in the credential
   package and the plan report.
+- **`ssh-algorithms.source` is removed.** Each transport now adds its own
+  defaults after karvi's lists. A file, variable, or `--set` that sets it,
+  or a profile's `source`, is refused as an unknown key
+  (`config_unknown_key`).
+  `config_ssh_algorithms_profile_lists_unread` is retired.
+- **AES-128, AES-192, and `umac-128` are on by default.** karvi's ranked
+  ciphers add `aes192-ctr`, `aes128-gcm@openssh.com`, and `aes128-ctr`.
+  `system` also offers OpenSSH's `umac-128-etm@openssh.com`,
+  `umac-128@openssh.com`, and `hmac-sha1-etm@openssh.com`. A profile that
+  appends a cipher now in the global list is refused as a duplicate.
+  `aes128-cbc` and `aes192-cbc` stay off until a list names them.
+- **A list is an order, not a limit.** A transport offers a device's list,
+  then its own defaults that the list does not name. A profile's replaced
+  list now leads the offer; it no longer keeps other names out. To keep a
+  method out, name it in `ssh-algorithms.prohibit`. A list of names the
+  transport lacks gives way to its defaults. `ssh_algorithms_unavailable`
+  now means the transport has nothing left to offer.
 
 ### Other notes
 
+- **The suites' stand-ins for OpenSSH skip `ssh -G`.** The system transport
+  runs `ssh -G -F none` once a process to read OpenSSH's own lists. The
+  stand-ins skip it as they skip `ssh -Q`. `native-smoke-test.sh`'s legacy
+  device (S12a, S12b) offers `aes128-cbc`, since `aes128-ctr` is now on.
 - **Work happens on `main`.** The `dev` branch is retired; a release tags a
   commit on `main` (`CONTRIBUTING.md`).
 - **Two checks no longer lean on the host they run on.**

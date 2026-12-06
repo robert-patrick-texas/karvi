@@ -7,6 +7,8 @@ import (
 	"net"
 	"os"
 	"path/filepath"
+	"reflect"
+	"slices"
 	"strings"
 	"testing"
 	"time"
@@ -450,40 +452,55 @@ func TestFakeRefusesExec(t *testing.T) {
 	}
 }
 
-func TestXCryptoImplements(t *testing.T) {
-	for name, want := range map[string]bool{"mlkem768x25519-sha256": true, "sntrup761x25519-sha512@openssh.com": false, "curve25519-sha256": true, "curve25519-sha256@libssh.org": true, "diffie-hellman-group1-sha1": true} {
-		if got := xcryptoImplements(sshalgorithms.Kex, name); got != want {
-			t.Errorf("kex %s: %t", name, got)
-		}
+// TestNativeOffer: native offers karvi's ranked names x/crypto implements,
+// then x/crypto's other defaults, less the prohibited names: the
+// methods mock-up's native "on" rows. aes128-cbc, implemented and in no
+// default list, is offered only when configured, and then the
+// encrypt-then-MAC MACs are left out.
+func TestNativeOffer(t *testing.T) {
+	offered, dropped, err := offer(nil, nil)
+	want := sshalgorithms.Lists{
+		sshalgorithms.Kex: {"mlkem768x25519-sha256", "curve25519-sha256", "curve25519-sha256@libssh.org", "ecdh-sha2-nistp521", "ecdh-sha2-nistp384", "ecdh-sha2-nistp256",
+			"diffie-hellman-group16-sha512", "diffie-hellman-group-exchange-sha256", "diffie-hellman-group14-sha256", "diffie-hellman-group14-sha1"},
+		sshalgorithms.HostKey: {"ssh-mldsa-87", "ssh-mldsa-65", "ssh-mldsa44-ed25519", "ssh-mldsa-44", "ssh-ed25519",
+			"ecdsa-sha2-nistp521", "ecdsa-sha2-nistp384", "ecdsa-sha2-nistp256", "rsa-sha2-512", "rsa-sha2-256", "ssh-rsa"},
+		sshalgorithms.Ciphers: {"aes256-gcm@openssh.com", "chacha20-poly1305@openssh.com", "aes256-ctr", "aes192-ctr", "aes128-gcm@openssh.com", "aes128-ctr"},
+		sshalgorithms.MACs:    {"hmac-sha2-512-etm@openssh.com", "hmac-sha2-256-etm@openssh.com", "hmac-sha2-512", "hmac-sha2-256", "hmac-sha1"},
 	}
-	for name, want := range map[string]bool{"aes256-cbc": false, "aes192-cbc": false, "aes128-cbc": true, "aes256-gcm@openssh.com": true, "chacha20-poly1305@openssh.com": true} {
-		if got := xcryptoImplements(sshalgorithms.Ciphers, name); got != want {
-			t.Errorf("cipher %s: %t", name, got)
-		}
-	}
-	if !xcryptoImplements(sshalgorithms.MACs, "hmac-sha2-512-etm@openssh.com") || xcryptoImplements(sshalgorithms.MACs, "umac-128@openssh.com") {
-		t.Error("macs")
-	}
-	offered, dropped, err := offer(nil)
-	if err != nil || dropped || strings.Join(offered[sshalgorithms.Ciphers], ",") != "aes256-gcm@openssh.com,chacha20-poly1305@openssh.com,aes256-ctr" || !strings.HasPrefix(strings.Join(offered[sshalgorithms.Kex], ","), "mlkem768x25519-sha256,curve25519-sha256,curve25519-sha256@libssh.org,") {
+	if err != nil || dropped || !reflect.DeepEqual(offered, want) {
 		t.Fatalf("defaults offered %v dropped=%t %v", offered, dropped, err)
 	}
-	offered, dropped, err = offer(sshalgorithms.Apply(sshalgorithms.Defaults(), map[string]any{"ciphers-append": []any{"aes128-cbc"}}))
-	if err != nil || !dropped || strings.Join(offered[sshalgorithms.MACs], ",") != "hmac-sha2-512,hmac-sha2-256,hmac-sha1" {
+	offered, dropped, err = offer(sshalgorithms.Apply(sshalgorithms.Ranked(), map[string]any{"ciphers-append": []any{"aes128-cbc"}}), nil)
+	if err != nil || !dropped || strings.Join(offered[sshalgorithms.Ciphers], ",") != "aes256-gcm@openssh.com,chacha20-poly1305@openssh.com,aes256-ctr,aes192-ctr,aes128-gcm@openssh.com,aes128-ctr,aes128-cbc" || strings.Join(offered[sshalgorithms.MACs], ",") != "hmac-sha2-512,hmac-sha2-256,hmac-sha1" {
 		t.Fatalf("aes128-cbc offered %v dropped=%t %v", offered, dropped, err)
 	}
-	_, _, err = offer(sshalgorithms.Apply(sshalgorithms.Defaults(), map[string]any{"ciphers": []any{"aes256-cbc"}}))
-	if errorcodes.Of(err) != "ssh_algorithms_unavailable" {
-		t.Fatalf("aes256-cbc only: %v", err)
+	// A list of names native lacks gives way to x/crypto's own.
+	offered, _, err = offer(sshalgorithms.Apply(sshalgorithms.Ranked(), map[string]any{"ciphers": []any{"aes256-cbc"}}), nil)
+	if err != nil || strings.Join(offered[sshalgorithms.Ciphers], ",") != "aes128-gcm@openssh.com,aes256-gcm@openssh.com,chacha20-poly1305@openssh.com,aes128-ctr,aes192-ctr,aes256-ctr" {
+		t.Fatalf("aes256-cbc only: %v %v", offered[sshalgorithms.Ciphers], err)
+	}
+}
+
+// TestNativeOfferProhibit: a name ssh-algorithms.prohibit names leaves
+// native's offer, x/crypto's own defaults included. x/crypto sends
+// curve25519-sha256@libssh.org beside curve25519-sha256 whenever its list
+// lacks it, so prohibiting the alias takes curve25519-sha256 out too.
+func TestNativeOfferProhibit(t *testing.T) {
+	offered, _, err := offer(nil, []string{"ssh-rsa", "hmac-sha1", "diffie-hellman-group14-sha1"})
+	if err != nil || slices.Contains(offered[sshalgorithms.HostKey], "ssh-rsa") || slices.Contains(offered[sshalgorithms.MACs], "hmac-sha1") ||
+		slices.Contains(offered[sshalgorithms.Kex], "diffie-hellman-group14-sha1") || !slices.Contains(offered[sshalgorithms.Kex], "curve25519-sha256") {
+		t.Fatalf("offered %v %v", offered, err)
+	}
+	offered, _, err = offer(nil, []string{"curve25519-sha256@libssh.org"})
+	if err != nil || slices.Contains(offered[sshalgorithms.Kex], "curve25519-sha256") || slices.Contains(offered[sshalgorithms.Kex], "curve25519-sha256@libssh.org") || offered[sshalgorithms.Kex][0] != "mlkem768x25519-sha256" {
+		t.Fatalf("alias prohibited: %v %v", offered[sshalgorithms.Kex], err)
 	}
 }
 
 func TestDialAlgorithmLists(t *testing.T) {
 	absent := filepath.Join(t.TempDir(), "absent")
-	profile := func(p map[string]any) sshalgorithms.Lists { return sshalgorithms.Apply(sshalgorithms.Defaults(), p) }
-	// ssh-algorithms.source "transport": the host-key list alone, x/crypto's
-	// own key exchanges, ciphers, and MACs.
-	transport := sshalgorithms.Lists{sshalgorithms.HostKey: sshalgorithms.Defaults()[sshalgorithms.HostKey]}
+	profile := func(p map[string]any) sshalgorithms.Lists { return sshalgorithms.Apply(sshalgorithms.Ranked(), p) }
+	legacy := fakedevice.Options{RSASHA1Only: true, KeyExchanges: []string{"diffie-hellman-group14-sha1"}, Ciphers: []string{"aes128-ctr"}, MACs: []string{"hmac-sha1"}}
 	cases := []struct {
 		name   string
 		device fakedevice.Options
@@ -491,15 +508,13 @@ func TestDialAlgorithmLists(t *testing.T) {
 		code   string
 		detail string
 	}{
-		{"legacy device, defaults", fakedevice.Options{RSASHA1Only: true, KeyExchanges: []string{"diffie-hellman-group14-sha1"}, Ciphers: []string{"aes128-ctr"}, MACs: []string{"hmac-sha1"}}, nil, "ssh_algorithm_negotiation_failed", "no cipher algorithm in common: karvi offered aes256-gcm@openssh.com,chacha20-poly1305@openssh.com,aes256-ctr; the device offered aes128-ctr"},
-		{"legacy device, a profile appending aes128-ctr", fakedevice.Options{RSASHA1Only: true, KeyExchanges: []string{"diffie-hellman-group14-sha1"}, Ciphers: []string{"aes128-ctr"}, MACs: []string{"hmac-sha1"}}, profile(map[string]any{"ciphers-append": []any{"aes128-ctr"}}), "", ""},
+		{"legacy device, defaults", legacy, nil, "", ""},
+		{"aes128-cbc device, defaults", fakedevice.Options{Ciphers: []string{"aes128-cbc"}}, nil, "ssh_algorithm_negotiation_failed", "no cipher algorithm in common: karvi offered aes256-gcm@openssh.com,chacha20-poly1305@openssh.com,aes256-ctr,aes192-ctr,aes128-gcm@openssh.com,aes128-ctr; the device offered aes128-cbc"},
 		{"group1-only device, defaults", fakedevice.Options{KeyExchanges: []string{"diffie-hellman-group1-sha1"}}, nil, "ssh_algorithm_negotiation_failed", "no key exchange algorithm in common"},
 		{"group1-only device, a profile appending group1", fakedevice.Options{KeyExchanges: []string{"diffie-hellman-group1-sha1"}}, profile(map[string]any{"kex-append": []any{"diffie-hellman-group1-sha1"}}), "", ""},
 		{"aes128-cbc device with ETM MACs, a profile appending aes128-cbc", fakedevice.Options{Ciphers: []string{"aes128-cbc"}, MACs: []string{"hmac-sha2-512-etm@openssh.com", "hmac-sha2-512"}}, profile(map[string]any{"ciphers-append": []any{"aes128-cbc"}}), "", ""},
-		{"a MAC the device lacks", fakedevice.Options{MACs: []string{"hmac-sha1-96"}, Ciphers: []string{"aes128-ctr"}}, profile(map[string]any{"ciphers-append": []any{"aes128-ctr"}}), "ssh_algorithm_negotiation_failed", "no MAC algorithm in common"},
-		{"legacy device, the transport's lists", fakedevice.Options{RSASHA1Only: true, KeyExchanges: []string{"diffie-hellman-group14-sha1"}, Ciphers: []string{"aes128-ctr"}, MACs: []string{"hmac-sha1"}}, transport, "", ""},
-		{"a device with only hmac-sha1-96, the transport's lists", fakedevice.Options{MACs: []string{"hmac-sha1-96"}, Ciphers: []string{"aes128-ctr"}}, transport, "", ""},
-		{"an aes128-cbc device, the transport's lists", fakedevice.Options{Ciphers: []string{"aes128-cbc"}}, transport, "ssh_algorithm_negotiation_failed", "no cipher algorithm in common: native offered aes128-gcm@openssh.com,aes256-gcm@openssh.com,chacha20-poly1305@openssh.com,aes128-ctr,aes192-ctr,aes256-ctr; the device offered aes128-cbc"},
+		{"a MAC the device lacks", fakedevice.Options{MACs: []string{"hmac-sha1-96"}, Ciphers: []string{"aes128-ctr"}}, nil, "ssh_algorithm_negotiation_failed", "no MAC algorithm in common"},
+		{"a replaced list leads, x/crypto's own follow", legacy, profile(map[string]any{"ciphers": []any{"aes256-gcm@openssh.com"}}), "", ""},
 	}
 	for _, c := range cases {
 		srv := startFake(t, c.device)

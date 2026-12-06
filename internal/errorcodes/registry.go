@@ -64,6 +64,7 @@ const (
 	retiredV0370        = "v0.37.0"
 	retiredV0390        = "v0.39.0"
 	retiredV0420        = "v0.42.0"
+	retiredV0440        = "v0.44.0"
 )
 
 var entries = []Entry{
@@ -160,21 +161,19 @@ var entries = []Entry{
 	failure("config_session_init_map_catch_all_missing", "config", exitConfig, false, "The final `session-init-map` rule is not the catch-all `name = \"*\"` rule."),
 	failure("config_session_init_map_profile_unknown", "config", exitConfig, false, "A `session-init-map` rule names a session-init profile that does not exist."),
 	failure("config_session_init_map_profile_missing", "config", exitConfig, false, "A `session-init-map` rule has no `profile`."),
-	failure("config_ssh_algorithm_unknown", "config", exitConfig, false, "An SSH algorithm list names an algorithm karvi does not know for that list."),
-	failure("config_ssh_algorithm_forbidden", "config", exitConfig, false, "An SSH algorithm list names a refused algorithm: `ssh-dss`, a certificate or security-key host-key algorithm, `3des-cbc`, a non-AES CBC cipher, `arcfour`, `none`, an MD5, truncated, or 64-bit MAC."),
-	failure("config_ssh_algorithm_profile_only", "config", exitConfig, false, "`[ssh-algorithms]` names an algorithm allowed only in an `ssh-algorithms-profile` (the SHA-1 group key exchanges, AES-192, AES-128, UMAC-128)."),
+	failure("config_ssh_algorithm_unknown", "config", exitConfig, false, "An SSH algorithm list names an algorithm no SSH transport implements for that list, or `ssh-algorithms.prohibit` one none implements for any list: not x/crypto (`native`), nor the OpenSSH of `ssh.transports.system` or of any `exec:` slot (`ssh -Q`)."),
+	failure("config_ssh_algorithm_forbidden", "config", exitConfig, false, "An SSH algorithm list names a prohibited algorithm: `ssh-dss`, a certificate, security-key, or `webauthn-` host-key algorithm, `3des-cbc`, a non-AES CBC cipher, `arcfour`, `none`, an MD5, truncated, or 64-bit MAC, or a name in `ssh-algorithms.prohibit`, which the message names."),
 	failure("config_ssh_algorithm_list_empty", "config", exitConfig, false, "An SSH algorithm list is empty."),
 	failure("config_ssh_algorithm_duplicate", "config", exitConfig, false, "An SSH algorithm list names an algorithm twice, or a profile appends one already in the global list."),
 	failure("config_ssh_algorithms_profile_list_conflict", "config", exitConfig, false, "An `ssh-algorithms-profile` sets both a list and its `-append` form."),
-	failure("config_ssh_algorithms_profile_empty", "config", exitConfig, false, "An `ssh-algorithms-profile` sets no list and no `source`."),
-	failure("config_ssh_algorithms_profile_lists_unread", "config", exitConfig, false, "An `ssh-algorithms-profile` sets a key exchange, cipher, or MAC list while its devices take the transport's lists (its `source`, else `ssh-algorithms.source`, is `transport`); set `source = \"karvi\"` in it."),
+	failure("config_ssh_algorithms_profile_empty", "config", exitConfig, false, "An `ssh-algorithms-profile` sets no list."),
 	failure("config_ssh_algorithms_map_profile_missing", "config", exitConfig, false, "An `ssh-algorithms-map` rule has no `profile`."),
 	failure("config_ssh_algorithms_map_profile_unknown", "config", exitConfig, false, "An `ssh-algorithms-map` rule names a profile that does not exist."),
 	failure("config_ssh_algorithms_map_catch_all", "config", exitConfig, false, "An `ssh-algorithms-map` rule matches every device; fleet-wide lists belong in `[ssh-algorithms]`."),
 	failure("config_value_out_of_range", "config", exitConfig, false, "An integer, number, or duration key is outside the range its registry row states (`Min`, `Max`, `ZeroDisables`); the message names the key and the range."),
 	failure("config_dispatch_admission_poll_min_exceeds_max", "config", exitConfig, false, "`dispatch.admission-poll-min` exceeds `dispatch.admission-poll-max`."),
 	failure("ssh_algorithms_map_ambiguous", "config", exitConfig, false, "Two `ssh-algorithms-map` rules match a device with the same longest address prefix; the device is not contacted."),
-	failure("ssh_algorithms_unavailable", "config", exitConfig, false, "None of a device's configured algorithms for one list is implemented by the selected transport; the device is not contacted."),
+	failure("ssh_algorithms_unavailable", "config", exitConfig, false, "The selected transport has nothing to offer for one of a device's lists: of the list's names and its own defaults, it implements none that karvi or `ssh-algorithms.prohibit` does not prohibit; the device is not contacted."),
 	failure("config_session_init_commands_missing", "config", exitConfig, false, "A `session-init` profile has no `commands`; `[]` declares a profile that sends nothing."),
 	failure("config_session_init_command_invalid", "config", exitConfig, false, "A `session-init` profile command contains a NUL character."),
 	failure("config_session_init_command_timeout_out_of_range", "config", exitConfig, false, "A `session-init` profile's `command-timeout` is outside 1s to 12h."),
@@ -225,6 +224,7 @@ var entries = []Entry{
 	failure("transport_mode_unknown", "internal", exitDep, false, "Transport selection was asked for an activity mode other than login, command, or run."),
 	failure("transport_selector_invalid", "config", exitDep, false, "A transport selector from the command line or inventory is not a valid slot name."),
 	failure("transport_system_executable_unavailable", "dependency", exitDep, false, "The `system` transport slot maps to an OpenSSH executable that cannot be found."),
+	failure("transport_system_query_failed", "dependency", exitDep, false, "`ssh -Q` failed or timed out, so karvi could not check a configured name that `native` lacks. The message names the command and why."),
 	fallback("transport_unavailable", "dependency", exitDep, "Transport selection failed with an error that carries no specific code."),
 
 	// Name resolution.
@@ -279,7 +279,7 @@ var entries = []Entry{
 	// Host keys.
 	failure("host_key_changed", "connection", exitHost, false, "The presented host key differs from the enrolled key."),
 	failure("host_key_revoked", "connection", exitHost, false, "The presented host key is one the trust store marks `@revoked` for the host."),
-	failure("ssh_algorithm_negotiation_failed", "connection", exitConn, false, "The device offers nothing from one of karvi's SSH algorithm lists (key exchange, cipher, MAC, or an unfiltered host-key list)."),
+	failure("ssh_algorithm_negotiation_failed", "connection", exitConn, false, "The device offers nothing the transport offered for one list (key exchange, cipher, MAC, or an unfiltered host-key list)."),
 	failure("host_key_changed_during_enrollment", "connection", exitHost, false, "Another process enrolled a different key for the host while karvi was accepting a new key."),
 	failure("host_key_directory_invalid", "permission", exitHost, false, "The trust-store directory cannot be created or inspected."),
 	failure("host_key_enrollment_empty", "connection", exitHost, false, "Host-key acceptance was requested with no presented keys."),
@@ -873,4 +873,6 @@ var entries = []Entry{
 	retired("config_key_removed", retiredV0420, "A configuration key that karvi had removed was set in a file, the environment, or `--set`, refused by a message naming the key, the release that removed it, and what replaces it; it is refused as any key karvi does not have, its environment variable as any unknown variable.", "config_unknown_key", "config_unknown_environment"),
 	retired("config_ssh_legacy_hosts_removed", retiredV0420, "`ssh.legacy-hosts` or `ssh.ancient-hosts` was set, refused by a message naming the `[[ssh-algorithms-map]]` profiles; each is refused as any key karvi does not have, its environment variable as any unknown variable.", "config_unknown_key", "config_unknown_environment"),
 	retired("platform_default_transport_invalid", retiredV0420, "`platform.<name>.default-transport` was not `default`, `native`, `telnet`, or a valid slot name; the field, read by no transport choice, is removed, and a table that sets it is refused as an unknown key.", "config_unknown_key"),
+	retired("config_ssh_algorithm_profile_only", retiredV0440, "`[ssh-algorithms]` named an algorithm allowed only in an `ssh-algorithms-profile`; any list now takes a name either transport implements, and refuses one neither implements.", "config_ssh_algorithm_unknown"),
+	retired("config_ssh_algorithms_profile_lists_unread", retiredV0440, "An `ssh-algorithms-profile` set a key exchange, cipher, or MAC list while its devices took the transport's lists; `ssh-algorithms.source` and a profile's `source` are removed, and each is refused as any key karvi does not have.", "config_unknown_key"),
 }

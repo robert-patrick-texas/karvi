@@ -112,10 +112,10 @@ target=… address=… kex=… hostkey=… cipher=… mac=…`. A handshake that
 names none, but a device chooses the same at every connection, so a completed
 one names what a failed one used. A key the server takes is named as it signs,
 with its algorithm: `native SSH connection key signs path=…
-algorithm=rsa-sha2-512`; a key the server refuses writes no line. `--set 'ssh-algorithms.source="transport"'`
-takes karvi's key exchange, cipher, and MAC lists out of the comparison: a
-device that connects under it and fails without is refused by karvi's lists,
-and the failure's `karvi offered` against `the device offered` names the list.
+algorithm=rsa-sha2-512`; a key the server refuses writes no line. A failed
+negotiation names the list at fault: its `karvi offered` against `the device
+offered`. `karvi offered` is the transport's whole offer, its own defaults
+included.
 [`docs/COMMAND-TROUBLESHOOTING.md`](COMMAND-TROUBLESHOOTING.md) reads a
 command's capture.
 

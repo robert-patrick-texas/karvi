@@ -24,8 +24,8 @@ func TestCommandModeUsesOneInteractiveShellAndBypassesControlMaster(t *testing.T
 	script := `#!/bin/sh
 log="$0.log"
 printf 'START:%s\n' "$*" >> "$log"
-# The algorithm capability queries.
-[ "$1" = -Q ] && exit 0
+# The algorithm queries.
+case "$1" in -Q|-G) exit 0 ;; esac
 case " $* " in
   *" -O check "*|*" -M "*)
     printf 'FORBIDDEN-CONTROLMASTER\n' >> "$log"
@@ -112,9 +112,9 @@ done
 	if strings.Count(text, "START:-F ") != 1 {
 		t.Fatalf("OpenSSH session process count != 1:\n%s", text)
 	}
-	for _, query := range []string{"kex", "cipher", "mac", "HostKeyAlgorithms"} {
-		if strings.Count(text, "START:-Q "+query+"\n") != 1 {
-			t.Fatalf("ssh -Q %s not queried once:\n%s", query, text)
+	for _, query := range []string{"-Q kex", "-Q cipher", "-Q mac", "-Q HostKeyAlgorithms", "-G -F none -- example.invalid"} {
+		if strings.Count(text, "START:"+query+"\n") != 1 {
+			t.Fatalf("ssh %s not run once:\n%s", query, text)
 		}
 	}
 	if strings.Contains(text, "FORBIDDEN-CONTROLMASTER") || strings.Contains(text, "MISSING-CONTROLPATH-NONE") {
@@ -141,9 +141,10 @@ func TestUnansweredKeepalivesAreTheirOwnCode(t *testing.T) {
 	}
 }
 
-// TestShellSessionsEndTheOptionsBeforeTheDevice: the command session, the
-// interactive login, and ssh -G each end OpenSSH's options with "--" before
-// the device, and give nothing after it.
+// TestShellSessionsEndTheOptionsBeforeTheDevice: the command session and
+// the interactive login each end OpenSSH's options with "--" before the
+// device, and give nothing after it; ssh -G, for OpenSSH's own lists, runs
+// once, with no configuration file and no device.
 func TestShellSessionsEndTheOptionsBeforeTheDevice(t *testing.T) {
 	home := t.TempDir()
 	scratch := testdir.Short(t)
@@ -186,7 +187,6 @@ done
 	if err := d.Interactive(context.Background(), strings.NewReader(""), &stdout, &stderr); err != nil {
 		t.Fatalf("interactive: %v (%s)", err, stderr.String())
 	}
-	d.sessionFailure().effective()
 	data, err := os.ReadFile(bin + ".log")
 	if err != nil {
 		t.Fatal(err)
@@ -198,7 +198,7 @@ done
 			continue
 		case strings.HasSuffix(line, "|-tt|--|192.0.2.10|"):
 			shells++
-		case strings.HasPrefix(line, "-G|") && strings.HasSuffix(line, "|--|192.0.2.10|"):
+		case line == "-G|-F|none|--|example.invalid|":
 			evaluations++
 		default:
 			t.Errorf("command line without -- before the device: %s", line)

@@ -196,11 +196,11 @@ on-error = "continue"
 profile = "init"
 name = "*"'
 ALGORITHM_PROFILE='[ssh-algorithms-profile.legacy-ios]
-ciphers-append = ["aes128-ctr"]
+ciphers-append = ["aes128-cbc"]
 [[ssh-algorithms-map]]
 profile = "legacy-ios"
 name = "fake-iosxe"'
-LEGACY='-rsa-sha1-only -kex diffie-hellman-group14-sha1 -ciphers aes128-ctr -macs hmac-sha1'
+LEGACY='-rsa-sha1-only -kex diffie-hellman-group14-sha1 -ciphers aes128-cbc -macs hmac-sha1'
 OPEN='"enable"|"<secret>"|"terminal length 0"|"terminal width 512"|'
 NOT_ATTEMPTED=not_attempted_prior_command_failure
 REJECTED=device_error:device_command_error
