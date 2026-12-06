@@ -173,6 +173,9 @@ func TestCompleteCases(t *testing.T) {
 		{name: "path option inline", line: []string{"run"}, current: "--cf=", files: true, exact: nil},
 		{name: "setup words", line: []string{"setup"}, current: "", exact: []string{"--help", "shared", "tab"}},
 		{name: "setup tab options", line: []string{"setup", "tab"}, current: "", exact: []string{"--help"}},
+		{name: "s words", line: nil, current: "s", exact: []string{"setup", "ssh", "stream"}},
+		{name: "ssh words", line: []string{"ss"}, current: "", exact: []string{"--help", "methods"}},
+		{name: "ssh methods options", line: []string{"ssh", "m"}, current: "-", exact: []string{"--help"}},
 		{name: "hidden word not offered", line: nil, current: "__", exact: nil},
 	} {
 		got, files := complete(tc.line, tc.current)

@@ -270,7 +270,7 @@ func TestParseEveryPrefixOfEveryWord(t *testing.T) {
 	suffix := map[string][]string{
 		"login": {"r1"}, "command": {"r1", "show", "clock"}, "run": {"--target", "r1", "show", "clock"},
 		"daemon": {"status"}, "config": {"show"}, "job": {"cancel", "260915-170000-00"}, "cancel": {"260915-170000-00"}, "follow": {"260915-170000-00"},
-		"setup": {"shared"},
+		"setup": {"shared"}, "ssh": {"methods"},
 	}
 	check := func(parent []string, cmds []*command, code string) {
 		words := commandWords(cmds)
@@ -320,6 +320,8 @@ func TestParseEveryPrefixOfEveryWord(t *testing.T) {
 							wantPath = "job cancel"
 						} else if oracle[0] == "setup" {
 							wantPath = "setup shared"
+						} else if oracle[0] == "ssh" {
+							wantPath = "ssh methods"
 						}
 						if inv.Path != wantPath {
 							t.Errorf("%q: path %q, want %q", args, inv.Path, wantPath)
@@ -342,6 +344,7 @@ func TestParseEveryPrefixOfEveryWord(t *testing.T) {
 	check(nil, commandTable, "cli_command_ambiguous")
 	check([]string{"daemon"}, lookupCommand("daemon").subs, "cli_subcommand_ambiguous")
 	check([]string{"config"}, lookupCommand("config").subs, "cli_subcommand_ambiguous")
+	check([]string{"ssh"}, lookupCommand("ssh").subs, "cli_subcommand_ambiguous")
 }
 
 func TestParseAliases(t *testing.T) {

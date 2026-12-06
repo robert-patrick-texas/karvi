@@ -19,30 +19,35 @@ func Implemented(cfg configload.Snapshot, binary string) (sshalgorithms.Lists, m
 	return sshalgorithms.OpenSSHImplemented(binary, childEnvironment(cfg))
 }
 
-// methods is what the system transport offers through binary: the names
-// it implements and its own defaults (sshalgorithms.OpenSSH), ssh -Q and
-// ssh -G run with the environment the transport gives ssh. A list the
-// binary did not answer -Q for passes as written: every real OpenSSH
-// answers, and a stand-in that does not is given the device's list. Each
-// query that failed is a debug line naming it and why.
-func methods(cfg configload.Snapshot, binary string, debug func(string)) (func(sshalgorithms.Kind, string) bool, sshalgorithms.Lists) {
-	m, failed := sshalgorithms.OpenSSH(binary, childEnvironment(cfg))
+// methods is what the OpenSSH at binary implements and its own defaults
+// (sshalgorithms.OpenSSH), ssh -Q and ssh -G run with the environment the
+// transport gives ssh. failed holds each query that failed, and each is a
+// debug line naming it and why.
+func methods(cfg configload.Snapshot, binary string, debug func(string)) (m sshalgorithms.Methods, failed []error) {
+	m, failed = sshalgorithms.OpenSSH(binary, childEnvironment(cfg))
 	if debug != nil {
 		for _, err := range failed {
 			debug("system SSH query " + errorcodes.Text(err))
 		}
 	}
+	return m, failed
+}
+
+// implementsBy is m.Implements, but a list the binary did not answer -Q
+// for passes as written: every real OpenSSH answers, and a stand-in that
+// does not is given the device's list.
+func implementsBy(m sshalgorithms.Methods) func(sshalgorithms.Kind, string) bool {
 	return func(kind sshalgorithms.Kind, name string) bool {
 		if _, answered := m.Implemented[kind]; !answered {
 			return true
 		}
 		return m.Implements(kind, name)
-	}, m.Defaults
+	}
 }
 
 // HostKeyPolicy is policy as system reads a device's stored keys: through
-// the host-key algorithms the OpenSSH at binary implements (methods: every
-// one when ssh -Q does not answer), with ssh-algorithms.prohibit beside
+// the host-key algorithms the OpenSSH at binary implements (implementsBy:
+// every one when ssh -Q does not answer), with ssh-algorithms.prohibit beside
 // karvi's own prohibitions. Open and the dry run both use it. OpenSSH is
 // asked only when a stored key needs it, so a dry run of a device with
 // none runs no OpenSSH.
@@ -50,7 +55,10 @@ func HostKeyPolicy(policy hostkey.Policy, cfg configload.Snapshot, binary string
 	var once sync.Once
 	var implements func(sshalgorithms.Kind, string) bool
 	policy.Implements = func(algorithm string) bool {
-		once.Do(func() { implements, _ = methods(cfg, binary, nil) })
+		once.Do(func() {
+			m, _ := methods(cfg, binary, nil)
+			implements = implementsBy(m)
+		})
 		return implements(sshalgorithms.HostKey, algorithm)
 	}
 	policy.Prohibit = cfg.SSHAlgorithmsProhibit()

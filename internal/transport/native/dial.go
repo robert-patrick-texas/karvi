@@ -462,16 +462,7 @@ func (c *connection) keepalive(client *ssh.Client) {
 // why, in few words.
 func (c *connection) signers() (out []ssh.Signer, passed []string) {
 	for _, path := range c.req.Keys {
-		data, err := os.ReadFile(path)
-		var signer ssh.Signer
-		if err == nil {
-			signer, err = ssh.ParsePrivateKey(data)
-			clear(data)
-		}
-		var named ssh.MultiAlgorithmSigner
-		if err == nil {
-			named, err = algorithmSigner(signer)
-		}
+		named, err := readSigner(path)
 		if err != nil {
 			c.debugf("native SSH connection key passed over path=%q: %v", path, err)
 			passed = append(passed, path+" ("+passReason(err)+")")

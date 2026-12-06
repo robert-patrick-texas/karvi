@@ -54,7 +54,7 @@ func TestPageTable(t *testing.T) {
 			t.Errorf("%s: %d regions", p.file, len(p.regions))
 		}
 	}
-	for _, w := range []string{"login", "command", "run", "crun", "stream", "daemon", "job", "config", "setup", "watch", "version"} {
+	for _, w := range []string{"login", "command", "run", "crun", "stream", "daemon", "job", "config", "ssh", "setup", "watch", "version"} {
 		if !words["karvi-"+w+".1"] {
 			t.Errorf("no page for %s", w)
 		}

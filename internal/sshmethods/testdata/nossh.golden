@@ -1,0 +1,49 @@
+native  golang.org/x/crypto v0.60.0
+system  not found
+kex                                     native  system
+  mlkem768x25519-sha256                 on      -
+  curve25519-sha256                     on      -
+  ecdh-sha2-nistp521                    on      -
+  ecdh-sha2-nistp384                    on      -
+  ecdh-sha2-nistp256                    on      -
+  diffie-hellman-group16-sha512         on      -
+  diffie-hellman-group-exchange-sha256  on      -
+  diffie-hellman-group14-sha256         on      -
+  diffie-hellman-group14-sha1           on      -       weak
+  diffie-hellman-group1-sha1            off     -
+  diffie-hellman-group-exchange-sha1    off     -
+host key                                native  system
+  ssh-mldsa-87                          on      -
+  ssh-mldsa-65                          on      -
+  ssh-mldsa44-ed25519                   on      -
+  ssh-mldsa-44                          on      -
+  ssh-ed25519                           on      -
+  ecdsa-sha2-nistp521                   on      -
+  ecdsa-sha2-nistp384                   on      -
+  ecdsa-sha2-nistp256                   on      -
+  rsa-sha2-512                          on      -
+  rsa-sha2-256                          on      -
+  ssh-rsa                               on      -       weak
+  prohibited  ssh-dss *-cert *-cert-v01@* sk-* webauthn-*
+cipher                                  native  system
+  aes256-gcm@openssh.com                on      -
+  chacha20-poly1305@openssh.com         on      -
+  aes256-ctr                            on      -
+  aes192-ctr                            on      -
+  aes128-gcm@openssh.com                on      -
+  aes128-ctr                            on      -
+  aes128-cbc                            off     -
+  prohibited  3des-cbc blowfish-cbc cast128-cbc rijndael-cbc@lysator.liu.se
+              arcfour arcfour128 arcfour256 none
+mac                                     native  system
+  hmac-sha2-512-etm@openssh.com         on      -
+  hmac-sha2-256-etm@openssh.com         on      -
+  hmac-sha2-512                         on      -
+  hmac-sha2-256                         on      -
+  hmac-sha1                             on      -
+  prohibited  hmac-md5 hmac-md5-etm@openssh.com hmac-md5-96
+              hmac-md5-96-etm@openssh.com hmac-sha1-96
+              hmac-sha1-96-etm@openssh.com umac-64@openssh.com
+              umac-64-etm@openssh.com
+your keys            native  system
+  ~/.ssh/id_ed25519  yes     -

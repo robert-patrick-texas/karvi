@@ -215,6 +215,8 @@ func Main(args []string, stdin io.Reader, stdout, stderr io.Writer) (code int) {
 		return configShow(inv, streams)
 	case "config colors":
 		return configColors(inv, streams)
+	case "ssh methods":
+		return sshMethods(inv, streams)
 	case "daemon start":
 		return daemonStart(ctx, inv, streams)
 	case "daemon serve":

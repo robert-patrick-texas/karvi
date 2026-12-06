@@ -66,15 +66,38 @@ var prohibited = map[Kind][]string{
 		"hmac-sha1-96", "hmac-sha1-96-etm@openssh.com", "umac-64@openssh.com", "umac-64-etm@openssh.com"},
 }
 
-// Prohibited says whether karvi prohibits name for kind: the names listed,
-// and every certificate (*-cert-v01@*, *-cert), security-key (sk-*), and
-// webauthn-* host-key algorithm. Names compare exactly.
+// prohibitedForms are the forms karvi prohibits for kind beyond its listed
+// names, * standing for any text: every certificate, security-key, and
+// webauthn host-key algorithm.
+var prohibitedForms = map[Kind][]string{HostKey: {"*-cert", "*-cert-v01@*", "sk-*", "webauthn-*"}}
+
+// Prohibited says whether karvi prohibits name for kind: a name listed,
+// or one a form matches (formMatches). Names compare exactly.
 func Prohibited(kind Kind, name string) bool {
-	if slices.Contains(prohibited[kind], name) {
-		return true
+	return slices.Contains(prohibited[kind], name) || slices.ContainsFunc(prohibitedForms[kind], func(form string) bool {
+		return formMatches(form, name)
+	})
+}
+
+// formMatches says whether name matches form, each * standing for any
+// text, a slash included; every other character compares exactly.
+func formMatches(form, name string) bool {
+	parts := strings.Split(form, "*")
+	if len(parts) == 1 {
+		return form == name
 	}
-	return kind == HostKey && (strings.Contains(name, "-cert-v01@") || strings.HasSuffix(name, "-cert") ||
-		strings.HasPrefix(name, "sk-") || strings.HasPrefix(name, "webauthn-"))
+	rest, ok := strings.CutPrefix(name, parts[0])
+	if !ok {
+		return false
+	}
+	for _, part := range parts[1 : len(parts)-1] {
+		i := strings.Index(rest, part)
+		if i < 0 {
+			return false
+		}
+		rest = rest[i+len(part):]
+	}
+	return strings.HasSuffix(rest, parts[len(parts)-1])
 }
 
 // ProhibitedAnyKind says whether karvi prohibits name for some kind. A name

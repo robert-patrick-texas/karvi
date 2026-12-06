@@ -182,6 +182,7 @@ Commands:
   job list|follow|cancel         List the jobs, or follow or cancel one by its ID
   config generate|validate|show|colors
                                  Configuration tools
+  ssh methods                    This host's SSH methods and keys, by transport
   setup shared|tab               Site preparations as root: the shared trees, tab completion
   watch                          Render safe activity scoreboards
   version                        Print build, schema, and SSH transport versions
@@ -721,6 +722,25 @@ not, and a scratch root's folder absent that the operator cannot make, which
 the activity warns about. The lines come from the configuration this
 invocation loads, which its job runs under on every path; a running daemon
 keeps only its socket, state, and log under the basedir it started with.
+`
+const sshHelp = `Usage:
+  karvi ssh methods
+
+ssh methods shows the SSH methods each transport has on this host: native
+(x/crypto) and system (the OpenSSH that ssh.transports.system names). Each
+kind lists karvi's names first, then each transport's others. on: the
+transport offers it. off: it does not; a profile can add it. -: the
+transport lacks it. weak marks a method kept for old devices. A host key's
+on is the offer to a device with no stored key; a stored key narrows it.
+A kind with prohibited names ends with a prohibited line: karvi's, then
+those of ssh-algorithms.prohibit. A site name no transport has gets its own
+prohibited line.
+
+Then each file of ssh.identities: for each transport yes, no, or - when
+OpenSSH or ssh-keygen cannot be asked; the line ends with the reasons. A
+file planning skips shows skipped and why. OpenSSH is asked through
+ssh-keygen -y, never with a prompt. It reaches no device and writes
+nothing. --help shows this text.
 `
 const daemonHelp = `Usage:
   karvi daemon start [--foreground]

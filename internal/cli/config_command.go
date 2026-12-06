@@ -9,6 +9,7 @@ import (
 	"strings"
 
 	"github.com/robert-patrick-texas/karvi/configschema"
+	"github.com/robert-patrick-texas/karvi/credentials"
 	"github.com/robert-patrick-texas/karvi/internal/app"
 	"github.com/robert-patrick-texas/karvi/internal/configload"
 	"github.com/robert-patrick-texas/karvi/internal/display"
@@ -88,24 +89,28 @@ func configValidate(inv *Invocation, streams app.IO) int {
 
 // loadConfigSnapshot loads the configuration the invocation names, as config
 // show and config colors read it: the roots, --set values, and flag values
-// of the global options, validated as a loaded configuration is. A failure
-// is reported and its exit returned with ok false.
-func loadConfigSnapshot(inv *Invocation, stderr io.Writer) (configload.Snapshot, int, bool) {
+// of the global options, validated as a loaded configuration is, the
+// configured transports too unless transports is false (ssh methods shows
+// an unusable OpenSSH as a finding). It returns the operator it loaded
+// for. A failure is reported and its exit returned with ok false.
+func loadConfigSnapshot(inv *Invocation, stderr io.Writer, transports bool) (configload.Snapshot, credentials.Operator, int, bool) {
 	g := inv.Global
 	op, err := osutil.CurrentOperator()
 	if err != nil {
-		return configload.Snapshot{}, g.reportError(stderr, "operator_identity_unavailable", err), false
+		return configload.Snapshot{}, op, g.reportError(stderr, "operator_identity_unavailable", err), false
 	}
 	snap, err := configload.Load(configload.Options{ExplicitRoots: g.configs, Sets: g.sets, FlagValues: g.flags(), HomeDir: op.Home, Operator: op.Username})
 	if err == nil {
 		g.show(snap)
 		app.SayWarnings(g.say, snap)
-		err = transportselect.ValidateConfigured(snap)
+		if transports {
+			err = transportselect.ValidateConfigured(snap)
+		}
 	}
 	if err != nil {
-		return configload.Snapshot{}, g.reportError(stderr, "config_load_failed", app.ConfigLoadError(err)), false
+		return configload.Snapshot{}, op, g.reportError(stderr, "config_load_failed", app.ConfigLoadError(err)), false
 	}
-	return snap, 0, true
+	return snap, op, 0, true
 }
 
 // colorRoles are the display.colors roles, in the order the colour test
@@ -120,7 +125,7 @@ var colorRoles = []string{"accent", "address", "border", "dynamic-border", "erro
 // (display.color, display.theme, a terminal), so a pipe prints the words
 // alone and the escape column still says what a terminal would get.
 func configColors(inv *Invocation, streams app.IO) int {
-	snap, code, ok := loadConfigSnapshot(inv, streams.Stderr)
+	snap, _, code, ok := loadConfigSnapshot(inv, streams.Stderr, true)
 	if !ok {
 		return code
 	}
@@ -172,7 +177,7 @@ func configShow(inv *Invocation, streams app.IO) int {
 		}
 		return inv.Global.usageError(streams.Stderr, "config_show_format_conflict", "--format %s beside %s", format, beside)
 	}
-	snap, code, ok := loadConfigSnapshot(inv, streams.Stderr)
+	snap, _, code, ok := loadConfigSnapshot(inv, streams.Stderr, true)
 	if !ok {
 		return code
 	}

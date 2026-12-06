@@ -264,7 +264,8 @@ func TestNoKeyLearnedAfterLogin(t *testing.T) {
 	}
 	cfg := loadPolicyConfig(t, home, "ssh.include-user-config=true", "ssh.host-key-policy=insecure")
 	f := Factory{Config: cfg, Home: home, BaseDir: home}
-	if f.offered, err = f.offeredAlgorithms(methods(cfg, ssh, nil)); err != nil {
+	m, _ := methods(cfg, ssh, nil)
+	if f.offered, err = f.offeredAlgorithms(m); err != nil {
 		t.Fatal(err)
 	}
 	text, err := f.renderConfig()

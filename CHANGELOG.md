@@ -42,6 +42,10 @@ they were published in.
   target=… host-key=… kex=… ciphers=… macs=…`, as `native` shows its own.
   An `ssh -Q` or `ssh -G` that fails gets a line naming it and why:
   `system SSH query …`.
+- **`karvi ssh methods` shows this host's SSH methods and keys.** Each
+  transport's methods in karvi's order (`on`, `off`, `-`, `weak`), the
+  prohibited names, and whether each transport takes each key of
+  `ssh.identities`.
 
 ### Bugs fixed
 
@@ -90,6 +94,8 @@ they were published in.
   of such a type is prohibited, by karvi (`ssh-dss`, `sk-`) or
   `ssh-algorithms.prohibit`. The device fails before any connection with
   `host_key_type_prohibited` on both transports, not `host_key_changed`.
+- **`ssh` is a command word.** `karvi ssh` and `karvi ss` no longer log in
+  to a device of that name; `karvi login ssh` does.
 
 ### Other notes
 

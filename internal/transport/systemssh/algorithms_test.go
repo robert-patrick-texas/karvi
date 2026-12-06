@@ -54,7 +54,8 @@ func TestGeneratedConfigOffersTheOrder(t *testing.T) {
 	bin := fakeQueryBinary(t, true)
 	lists := sshalgorithms.Apply(cfg.SSHAlgorithms(), map[string]any{"ciphers-append": []any{"aes128-cbc"}})
 	f := Factory{Config: cfg, Home: home, BaseDir: filepath.Join(home, ".local", "share", "karvi"), Algorithms: lists}
-	f.offered, err = f.offeredAlgorithms(methods(cfg, bin, nil))
+	m, _ := methods(cfg, bin, nil)
+	f.offered, err = f.offeredAlgorithms(m)
 	if err != nil {
 		t.Fatal(err)
 	}

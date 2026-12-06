@@ -382,6 +382,13 @@ var commandTable = []*command{
 			{path: "config colors", word: "colors", shape: shapePlain, options: []*option{optHelp}, help: func() string { return configHelp }},
 			{path: "config help", word: "help", shape: shapePlain, hidden: true, options: []*option{optHelp}, help: func() string { return configHelp }},
 		}},
+	// ssh: this host's SSH methods and keys, read from the transports and
+	// the configuration, no device reached; one subcommand a word.
+	{path: "ssh", word: "ssh", shape: shapePlain, options: []*option{optHelp}, help: func() string { return sshHelp },
+		subs: []*command{
+			{path: "ssh methods", word: "methods", shape: shapePlain, options: []*option{optHelp}, help: func() string { return sshHelp }},
+			{path: "ssh help", word: "help", shape: shapePlain, hidden: true, options: []*option{optHelp}, help: func() string { return sshHelp }},
+		}},
 	// setup: the site's one-time privileged preparations; shared creates
 	// the shared directory and its three trees as root, tab places the
 	// bash completion file.

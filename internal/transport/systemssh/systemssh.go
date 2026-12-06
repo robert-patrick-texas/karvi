@@ -112,9 +112,9 @@ func (f Factory) Open(ctx context.Context, req platform.OpenRequest) (platform.D
 	}
 	f.Binary = binary
 	f.identities, f.passwordless = req.Keys, len(req.Keys) > 0 && req.Password == nil
-	implements, defaults := methods(f.Config, binary, f.Debug)
+	asked, _ := methods(f.Config, binary, f.Debug)
 	f.hostKey = HostKeyPolicy(f.hostKey, f.Config, binary)
-	if f.offered, err = f.offeredAlgorithms(implements, defaults); err != nil {
+	if f.offered, err = f.offeredAlgorithms(asked); err != nil {
 		return nil, err
 	}
 	if f.Debug != nil {
@@ -449,7 +449,8 @@ func (f Factory) renderConfig() (string, error) {
 	offered := f.offered
 	if offered == nil {
 		var err error
-		if offered, err = f.offeredAlgorithms(func(sshalgorithms.Kind, string) bool { return true }, nil); err != nil {
+		// No answers from the binary: the device's lists pass as written.
+		if offered, err = f.offeredAlgorithms(sshalgorithms.Methods{}); err != nil {
 			return "", err
 		}
 	}
@@ -731,16 +732,22 @@ func safeDiagnostic(stderr string, err error) string {
 	return s
 }
 
-// offeredAlgorithms is what the binary offers for the device's lists: their
-// names it implements, then its own defaults, less the names karvi and
-// ssh-algorithms.prohibit prohibit; the host-key list then filtered by the
-// trust store.
-func (f Factory) offeredAlgorithms(implements func(sshalgorithms.Kind, string) bool, defaults sshalgorithms.Lists) (sshalgorithms.Lists, error) {
+// listOffer is what the binary of methods m offers for the device's lists,
+// the global lists when it has none: their names it implements
+// (implementsBy), then its own defaults, less the names karvi and
+// ssh-algorithms.prohibit prohibit.
+func (f Factory) listOffer(m sshalgorithms.Methods) (sshalgorithms.Lists, error) {
 	lists := f.Algorithms
 	if len(lists) == 0 {
 		lists = f.Config.SSHAlgorithms()
 	}
-	offered, err := lists.Offer("system", implements, defaults, f.Config.SSHAlgorithmsProhibit())
+	return lists.Offer("system", implementsBy(m), m.Defaults, f.Config.SSHAlgorithmsProhibit())
+}
+
+// offeredAlgorithms is listOffer with the host-key list then filtered by
+// the trust store.
+func (f Factory) offeredAlgorithms(m sshalgorithms.Methods) (sshalgorithms.Lists, error) {
+	offered, err := f.listOffer(m)
 	if err != nil {
 		return nil, err
 	}

@@ -107,7 +107,7 @@ type credentialsBackend = credentials.Backend
 // New builds the resolver over the configured backends with the process
 // environment and terminal as its input provider (SetInput changes it).
 func New(cfg configload.Snapshot, operator credentials.Operator, warn func(string)) (*Resolver, error) {
-	r := &Resolver{cfg: cfg, backends: map[string]credentials.Backend{}, formulas: map[string]formulaSpec{}, backendProfile: map[string]string{}, warn: warn, input: TTYInput{}, keyRules: fileRules(cfg, operator, operatorkeys.Backend, "user", false)}
+	r := &Resolver{cfg: cfg, backends: map[string]credentials.Backend{}, formulas: map[string]formulaSpec{}, backendProfile: map[string]string{}, warn: warn, input: TTYInput{}, keyRules: OperatorKeyRules(cfg, operator)}
 	profiles, err := transform.Credentials(cfg.NamedTables("credential-transform"))
 	if err != nil {
 		return nil, err

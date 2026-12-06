@@ -1,0 +1,60 @@
+native  golang.org/x/crypto v0.60.0
+system  OpenSSH_10.2p1
+kex                                     native  system
+  mlkem768x25519-sha256                 on      on
+  sntrup761x25519-sha512                -       on
+  sntrup761x25519-sha512@openssh.com    -       on
+  curve25519-sha256                     on      on
+  curve25519-sha256@libssh.org          -       on
+  ecdh-sha2-nistp521                    on      on
+  ecdh-sha2-nistp384                    on      on
+  ecdh-sha2-nistp256                    on      on
+  diffie-hellman-group18-sha512         -       on
+  diffie-hellman-group16-sha512         on      on
+  diffie-hellman-group-exchange-sha256  on      on
+  diffie-hellman-group14-sha256         on      on
+  diffie-hellman-group14-sha1           on      on      weak
+  diffie-hellman-group1-sha1            off     off
+  diffie-hellman-group-exchange-sha1    off     off
+host key                                native  system
+  ssh-mldsa-87                          on      -
+  ssh-mldsa-65                          on      -
+  ssh-mldsa44-ed25519                   on      -
+  ssh-mldsa-44                          on      -
+  ssh-ed25519                           on      on
+  ecdsa-sha2-nistp521                   on      on
+  ecdsa-sha2-nistp384                   on      on
+  ecdsa-sha2-nistp256                   on      on
+  rsa-sha2-512                          on      on
+  rsa-sha2-256                          on      on
+  ssh-rsa                               on      on      weak
+  prohibited  ssh-dss *-cert *-cert-v01@* sk-* webauthn-*
+cipher                                  native  system
+  aes256-gcm@openssh.com                on      on
+  chacha20-poly1305@openssh.com         on      on
+  aes256-ctr                            on      on
+  aes256-cbc                            -       on      weak
+  aes192-ctr                            on      on
+  aes128-gcm@openssh.com                on      on
+  aes128-ctr                            on      on
+  aes128-cbc                            off     off
+  aes192-cbc                            -       off
+  prohibited  3des-cbc blowfish-cbc cast128-cbc rijndael-cbc@lysator.liu.se
+              arcfour arcfour128 arcfour256 none
+mac                                     native  system
+  hmac-sha2-512-etm@openssh.com         on      on
+  hmac-sha2-256-etm@openssh.com         on      on
+  hmac-sha2-512                         on      on
+  hmac-sha2-256                         on      on
+  hmac-sha1                             on      on
+  umac-128-etm@openssh.com              -       on
+  hmac-sha1-etm@openssh.com             -       on
+  umac-128@openssh.com                  -       on
+  prohibited  hmac-md5 hmac-md5-etm@openssh.com hmac-md5-96
+              hmac-md5-96-etm@openssh.com hmac-sha1-96
+              hmac-sha1-96-etm@openssh.com umac-64@openssh.com
+              umac-64-etm@openssh.com
+your keys            native  system
+  ~/.ssh/id_ed25519  yes     yes
+  ~/.ssh/id_mldsa44  yes     no      OpenSSH can't load it
+  ~/.ssh/id_rsa      skipped: protected by a passphrase
