@@ -268,6 +268,7 @@ var detailFuncs = map[string]string{
 	"internal/sshalgorithms/sshalgorithms.go:CheckList":                   "returns its rule code alongside the message",
 	"internal/sshalgorithms/sshalgorithms.go:CheckProfile":                "returns a ProfileError carrying its rule code",
 	"internal/fakedevice/server.go:*":                                     "the engineering fixture's server-side diagnostics; never an operator error",
+	"cmd/karvi-fake-device/main.go:*":                                     "the engineering fixture's flag diagnostics; never an operator error",
 	"internal/credentialbackend/redis/redistest/redistest.go:*":           "the Redis tests' server-side diagnostics; never an operator error",
 }
 

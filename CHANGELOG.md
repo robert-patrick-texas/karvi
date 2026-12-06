@@ -34,6 +34,13 @@ they were published in.
   checkout that holds `STATUS.md` or `CLAUDE.local.md` at its root no longer
   fails it. `scripts/lib/tree-test.sh` holds `tree_kept` to the bundle, and
   check-deb's loop to its text.
+- **The fake device can stand in for `ssh check`'s devices.** It serves
+  ML-DSA host keys, and every host key comes from its one seed. It can
+  change one key and keep the others. It sets its version line, its
+  host-key offer, its `server-sig-algs`, and which login methods it allows.
+  It refuses an algorithm it cannot offer. It logs every login request, one
+  JSON line each (`login:` on its stderr), so a test can see which keys a
+  client tried.
 
 ## 0.43.0 - 2026-12-05
 
