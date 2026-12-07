@@ -15,7 +15,7 @@ block headed Unreleased takes its table, and "None." under an empty heading,
 when the release is made. The blocks before the first table keep the form
 they were published in.
 
-## Unreleased
+## 0.44.0 - 2026-12-07
 
 ### New features
 
@@ -184,6 +184,14 @@ they were published in.
   It refuses an algorithm it cannot offer. It logs every login request, one
   JSON line each (`login:` on its stderr), so a test can see which keys a
   client tried.
+
+|                        | 0.43.0  | 0.44.0  |
+| ---------------------- | ------- | ------- |
+| configuration registry | 35      | 36      |
+| Lines of Code: Go      | 145,854 | 162,767 |
+| Lines of Code: Other   | 11,286  | 11,338  |
+
+Every other value is 0.43.0's.
 
 ## 0.43.0 - 2026-12-05
 
