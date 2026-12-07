@@ -25,12 +25,11 @@ import (
 // PreparePool bounds the concurrent lookups of PrepareDaemon.
 const PreparePool = 16
 
-// Transformed is the name-transform step alone: the name after the profile,
-// the suffix action the trace shows, and the profile applied.
+// Transformed is the name-transform step alone: the name after the profile
+// and the suffix action the trace shows.
 type Transformed struct {
 	Name         string
 	SuffixAction string
-	Profile      string
 }
 
 // Transform applies the device's name-transform profile to its name without
@@ -50,7 +49,7 @@ func Transform(cfg configload.Snapshot, d inventory.Device) (Transformed, error)
 	if err != nil {
 		return Transformed{}, err
 	}
-	out := Transformed{Name: name, SuffixAction: executionplan.SuffixActionNone, Profile: profile}
+	out := Transformed{Name: name, SuffixAction: executionplan.SuffixActionNone}
 	for _, s := range trace {
 		if s.Operation == "add-suffix" && s.Before != s.After {
 			out.SuffixAction = executionplan.SuffixActionPrefix + strings.TrimPrefix(s.After, s.Before)

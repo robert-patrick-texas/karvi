@@ -91,6 +91,13 @@ they were published in.
 - **`accept-new` refuses a device name a store line would misread.** A name
   with a space, a comma or a pattern character wrote a line naming other
   hosts; now the device fails with `host_key_identity_invalid`.
+- **`login` names a device as a run does.** With a name transform that
+  changes a direct target's name, `login` used the changed name for the
+  trust store, the credential lookup, `ssh-algorithms-map` rules, its
+  records and its messages. A key `login` learned was new to a run, and the
+  reverse, and a credential source that matches by name could give `login`
+  another user. Now the changed name serves only the DNS query; `--debug`
+  shows it as `transformed_name`.
 
 ### Breaking changes
 

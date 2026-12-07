@@ -130,7 +130,7 @@ func ExecuteLogin(ctx context.Context, opts LoginOptions, streams IO) ActivityRe
 		return failedResult("name_resolution_error", opts.Shortcut.refusal(d, err))
 	}
 	d = resolution.Device
-	debug(fmt.Sprintf("login resolved target=%q address=%s source=%s candidates=%d duration=%s", d.CanonicalName, resolution.SelectedAddress.String(), resolution.AddressSource, len(resolution.AddressCandidates), resolution.Duration))
+	debug(fmt.Sprintf("login resolved target=%q transformed_name=%q address=%s source=%s candidates=%d duration=%s", d.CanonicalName, resolution.TransformedName, resolution.SelectedAddress.String(), resolution.AddressSource, len(resolution.AddressCandidates), resolution.Duration))
 	// The platform used is resolved once, before the definition is fetched:
 	// an unknown row platform refuses the login here, before credentials,
 	// and a fallen-back or not-set one prints its warning line, login's

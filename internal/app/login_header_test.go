@@ -42,31 +42,49 @@ func fakeLoginWith(t *testing.T, script string, stdout io.Writer, auditFile stri
 	t.Setenv("NETPASS", "S3cret")
 	t.Setenv("PATH", t.TempDir())
 	dir := t.TempDir()
+	common := loginCommon(t, dir, fakeSSH(t, dir, script), nil, `audit.file="`+auditFile+`"`, fmt.Sprintf("audit.file-required=%t", required))
+	var stderr bytes.Buffer
+	streams := IO{Stdin: strings.NewReader(""), Stdout: stdout, Stderr: &stderr}
+	result := ExecuteLogin(context.Background(), LoginOptions{CommonOptions: common, Targets: []records.TargetInput{{Kind: "target", Value: "127.0.0.1"}}, Platform: "cisco_ios", Transport: "system"}, streams)
+	return result, filepath.Join(dir, "scoreboards"), stderr.String()
+}
+
+// fakeSSH writes script (sh) into dir as a stand-in for OpenSSH and returns
+// its path.
+func fakeSSH(t *testing.T, dir, script string) string {
+	t.Helper()
 	fake := filepath.Join(dir, "fake-ssh")
 	if err := os.WriteFile(fake, []byte("#!/bin/sh\n"+script), 0o755); err != nil {
 		t.Fatal(err)
 	}
-	base, trust, boards := filepath.Join(dir, "base"), filepath.Join(dir, "trust"), filepath.Join(dir, "scoreboards")
+	return fake
+}
+
+// loginCommon is a login's options for the operator jsmith, everything
+// kept under dir: the base and trust store folders made there (0700), the
+// scoreboards, the audit file audit.jsonl, the trust store
+// trust/known_hosts, OpenSSH at ssh, no colour, and no prompt. roots are
+// configuration files; each of sets is added, one naming a key again
+// taking its place.
+func loginCommon(t *testing.T, dir, ssh string, roots []string, sets ...string) CommonOptions {
+	t.Helper()
+	base, trust := filepath.Join(dir, "base"), filepath.Join(dir, "trust")
 	for _, d := range []string{base, trust} {
 		if err := os.Mkdir(d, 0o700); err != nil {
 			t.Fatal(err)
 		}
 	}
-	cfg, err := configload.Load(configload.Options{HomeDir: dir, SkipAuto: true, Environment: []string{}, Sets: []string{
-		`basedir="` + base + `"`, `scoreboards="` + boards + `"`,
-		`audit.journald-required=false`, `audit.file="` + auditFile + `"`, fmt.Sprintf("audit.file-required=%t", required),
+	cfg, err := configload.Load(configload.Options{ExplicitRoots: roots, HomeDir: dir, SkipAuto: true, Environment: []string{}, Sets: append([]string{
+		`basedir="` + base + `"`, `scoreboards="` + filepath.Join(dir, "scoreboards") + `"`,
+		`audit.journald-required=false`, `audit.file="` + filepath.Join(dir, "audit.jsonl") + `"`,
 		`ssh.known-hosts-file="` + filepath.Join(trust, "known_hosts") + `"`,
-		`ssh.transports.system="` + fake + `"`, `display.color="never"`,
+		`ssh.transports.system="` + ssh + `"`, `display.color="never"`,
 		"creds.interactive-prompt=false",
-	}})
+	}, sets...)})
 	if err != nil {
 		t.Fatal(err)
 	}
-	common := CommonOptions{Config: cfg, Operator: credentials.Operator{Username: "jsmith", UID: os.Getuid(), Home: dir}}
-	var stderr bytes.Buffer
-	streams := IO{Stdin: strings.NewReader(""), Stdout: stdout, Stderr: &stderr}
-	result := ExecuteLogin(context.Background(), LoginOptions{CommonOptions: common, Targets: []records.TargetInput{{Kind: "target", Value: "127.0.0.1"}}, Platform: "cisco_ios", Transport: "system"}, streams)
-	return result, boards, stderr.String()
+	return CommonOptions{Config: cfg, Operator: credentials.Operator{Username: "jsmith", UID: os.Getuid(), Home: dir}}
 }
 
 // loginSnapshot is the one scoreboard file in boards, decoded.

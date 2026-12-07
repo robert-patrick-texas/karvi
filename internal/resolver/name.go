@@ -21,13 +21,9 @@ type Capabilities struct {
 }
 type Resolution struct {
 	Device            inventory.Device
-	InputTarget       string
 	TransformedName   string
-	DNSQueryName      string
-	DNSSuffixAction   string
 	AddressCandidates []string
 	SelectedAddress   netip.Addr
-	AddressFamily     string
 	AddressSource     string
 	Notices           []string
 	Duration          time.Duration
@@ -66,23 +62,22 @@ func ProbeFamilies() Capabilities {
 type LookupFunc func(ctx context.Context, network, host string) ([]netip.Addr, error)
 
 // Resolve is login's resolution of its device: the name transform, then the
-// literal management address or a DNS lookup. lookup is the DNS lookup; nil
-// is the host's resolver.
+// literal management address or a DNS lookup. The device keeps the set's
+// name, as a run's does: the name after the transform is TransformedName,
+// and only the DNS query uses it. lookup is the DNS lookup; nil is the
+// host's resolver.
 func Resolve(ctx context.Context, cfg configload.Snapshot, d inventory.Device, caps Capabilities, lookup LookupFunc) (Resolution, error) {
 	if lookup == nil {
 		lookup = net.DefaultResolver.LookupNetIP
 	}
 	started := time.Now()
-	r := Resolution{Device: d, InputTarget: d.SuppliedName(), TransformedName: d.CanonicalName, DNSSuffixAction: "add-suffix:none", AddressCandidates: []string{}}
+	r := Resolution{Device: d, TransformedName: d.CanonicalName, AddressCandidates: []string{}}
 	tr, err := Transform(cfg, d)
 	if err != nil {
 		return r, err
 	}
 	name := tr.Name
 	r.TransformedName = name
-	r.Device.CanonicalName = name
-	r.Device.NameTransform = tr.Profile
-	r.DNSSuffixAction = tr.SuffixAction
 	if d.ManagementAddress.IsValid() {
 		addr := d.ManagementAddress.Unmap()
 		if !familyAvailable(addr, caps) {
@@ -91,7 +86,6 @@ func Resolve(ctx context.Context, cfg configload.Snapshot, d inventory.Device, c
 		r.SelectedAddress = addr
 		r.AddressCandidates = []string{addr.String()}
 		r.AddressSource = "inventory"
-		r.AddressFamily = family(addr)
 		r.Duration = time.Since(started)
 		return r, nil
 	}
@@ -102,12 +96,10 @@ func Resolve(ctx context.Context, cfg configload.Snapshot, d inventory.Device, c
 	if notice != "" {
 		r.Notices = append(r.Notices, notice)
 	}
-	r.DNSQueryName = name
 	fam, valid, err := queryDNS(ctx, name, order, dnsTimeout(cfg), lookup)
 	if err != nil {
 		return r, err
 	}
-	r.AddressFamily = fam
 	r.AddressSource = "dns"
 	r.SelectedAddress = valid[0]
 	for _, a := range valid {
