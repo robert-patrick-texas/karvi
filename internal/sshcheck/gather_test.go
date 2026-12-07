@@ -176,6 +176,25 @@ func TestGatherNoKeysWithoutTheOption(t *testing.T) {
 	}
 }
 
+// TestGatherUserUnknown: a user a run's lookup did not find is the
+// report's, with its code. The login probe asks as Target.User (the
+// operator's name), and --keys asks nothing: each key is skipped, the user
+// unknown, and one planning skips keeps planning's reason.
+func TestGatherUserUnknown(t *testing.T) {
+	cfg, op := config(t, standIn(t))
+	c := &calls{offer: deviceOffer(), login: systemssh.Login{Methods: list("password publickey")}}
+	target := router1
+	target.UserUnknown = "credential_username_missing"
+	r := Gather(context.Background(), target, Options{Config: cfg, Operator: op, Keys: true, Probes: c.probes()})
+	if want := []string{"offer", "scan", "login"}; !slices.Equal(c.asked, want) || c.args["login"][3] != "jsmith" {
+		t.Fatalf("asked %q, login %v", c.asked, c.args["login"])
+	}
+	want := []Key{{Shown: "~/.ssh/id_ed25519", Answer: "skipped", Why: "user unknown"}, {Shown: "~/.ssh/id_locked", Answer: "skipped", Why: "protected by a passphrase"}}
+	if r.User != "jsmith" || r.UserUnknown != "credential_username_missing" || !r.KeysAsked || !reflect.DeepEqual(r.Keys, want) {
+		t.Fatalf("%+v", r)
+	}
+}
+
 // TestGatherFailed: an offer that cannot be read ends the check there,
 // the reason in ReadOffer's own few words; nothing else reaches the device
 // or the store (a store that is a folder would fail).

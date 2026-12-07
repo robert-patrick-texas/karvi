@@ -45,9 +45,11 @@ type Report struct {
 	// StoreFailed says why a run would refuse the store or why it could
 	// not be read, StoreCode its code; "" when neither.
 	StoreFailed, StoreCode string
-	// User is the user the login probe and --keys asked as.
-	User  string
-	Login Login
+	// User is the user the login probe and --keys asked as; UserUnknown
+	// is the code of why the user a run logs in as is unknown, "" when it
+	// is known.
+	User, UserUnknown string
+	Login             Login
 	// KeysAsked is --keys: Keys are then the operator's keys and the
 	// device's answers.
 	KeysAsked bool
@@ -139,6 +141,8 @@ const (
 	notRead      = "not read"
 	noneFound    = "none found"
 	keysTitle    = "your keys"
+	unknownWord  = "unknown"
+	userUnknown  = "user unknown"
 )
 
 const (
@@ -279,11 +283,11 @@ func (r Report) row(t Transport, kind sshalgorithms.Kind) (text, role string) {
 
 // Lines are the report's lines, each trimmed at its right: the device
 // line; for each kind the device's list and each transport's choice; the
-// host keys; the login part, the user asked as first; with --keys the
-// operator's keys; with --enroll or --replace the store part. A list
-// wraps at 80 columns under its first name. Every column is as wide as
-// its widest cell. Text from the device is made visible (termtext.Visible)
-// before it is laid out.
+// host keys; the login part, the user asked as first (or unknown and its
+// code, orange); with --keys the operator's keys; with --enroll or
+// --replace the store part. A list wraps at 80 columns under its first
+// name. Every column is as wide as its widest cell. Text from the device
+// is made visible (termtext.Visible) before it is laid out.
 func (r Report) Lines(style display.LineStyle) []string {
 	return append(r.checkLines(style), r.storeLines(style)...)
 }
@@ -358,7 +362,11 @@ func (r Report) checkLines(style display.LineStyle) []string {
 	out = append(out, table(style, rows)...)
 
 	render(display.Cell{Text: "login", Role: "label"})
-	labelled("user", []string{v(r.User)}, "")
+	if r.UserUnknown != "" {
+		render(display.Cell{Width: indent}, display.Cell{Text: "user", Width: labelW}, word(unknownWord, "warning"), display.Cell{Text: r.UserUnknown, Role: "warning"})
+	} else {
+		labelled("user", []string{v(r.User)}, "")
+	}
 	switch {
 	case r.Login.Problem != "":
 		// The reason once, wrapped as a list is; neither row was read.

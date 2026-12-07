@@ -2427,7 +2427,7 @@
         "warn",
         "fail"
       ],
-      "documentation": "An enabled helper that cannot be run (no file at its path, or one the operator cannot execute): `skip` passes it by silently, `warn` says why first, `fail` refuses the invocation (`credential_helper_unavailable`). A helper present but unsafe, or one that fails, refuses it under any value."
+      "documentation": "An enabled helper that cannot be run (no file at its path, or one the operator cannot execute): `skip` passes it by silently, `warn` says why first, `fail` refuses the invocation (`credential_helper_unavailable`). A helper present but unsafe, or one that fails, refuses it under any value. `ssh check` alone goes on, each device's user `unknown`."
     },
     {
       "path": "creds.helper-timeout",

@@ -1110,30 +1110,31 @@ interrupt (it is the input's end, as everywhere else).
 **The credential helper runs once per invocation in the client, and its values
 reach the credential readers alone.** Under `creds.helper-enabled`, `true` by
 default, an invocation that resolves credentials (`login`, `command`, `run`,
-`crun`) runs `creds.helper` once, at its first credential step, before any
-backend or fallback is asked, and holds its values for the invocation; a stream
-runs it at its first job and holds its values until `--restart`. `creds.helper`
-is `karvi-credh` by default, a bare name being the file beside the running
-executable, never searched on `PATH`, and any other value a place. The values
-may set any portable variable name and sit behind the provider's lookup ahead
-of the process environment; they configure nothing, enter no child's
-environment, and reach the daemon only inside the sealed credentials, `--debug`
-naming the path and the names. A helper that cannot be run is passed by under
-`creds.helper-unavailable = "skip"`, the default, after a warning under `warn`,
-and refuses the invocation under `fail` (`credential_helper_unavailable`); one
-that ran and failed always refuses it (`credential_helper_failed`), at planning
-before any device; a failure is never held, so a stream's next job runs it
-again. `--no-credh` sets `creds.helper-enabled = false` for the invocation.
-*Why:* a site's script fetches secrets from a password manager, a vault client,
-or a keyring into karvi's memory alone, where `eval "$(script)"` gives them to
-every program the shell starts; the daemon resolves nothing, so the helper runs
-where resolution runs; a helper that unlocks a store must not ask at every
-`--go`. *Not taken:* per device with the device's name (a credential backend, a
-type of its own); lazily at the first lookup (a failure landing on whichever
-device asked first); per job of a stream; at the stream's start; a failure held
-until `--restart`; the daemon running it; the credential names alone; the
-process environment winning; `PATH` searched; a `required` boolean; going on
-after a non-zero exit.
+`crun`, `ssh check`) runs `creds.helper` once, at its first credential step,
+before any backend or fallback is asked, and holds its values for the
+invocation; a stream runs it at its first job and holds its values until
+`--restart`. `creds.helper` is `karvi-credh` by default, a bare name being the
+file beside the running executable, never searched on `PATH`, and any other
+value a place. The values may set any portable variable name and sit behind the
+provider's lookup ahead of the process environment; they configure nothing,
+enter no child's environment, and reach the daemon only inside the sealed
+credentials, `--debug` naming the path and the names. A helper that cannot be
+run is passed by under `creds.helper-unavailable = "skip"`, the default, after a
+warning under `warn`, and refuses the invocation under `fail`
+(`credential_helper_unavailable`); one that ran and failed always refuses it
+(`credential_helper_failed`), at planning before any device; a failure is never
+held, so a stream's next job runs it again. `ssh check` alone goes on after any
+helper failure: each device's user is `unknown`. `--no-credh` sets
+`creds.helper-enabled = false` for the invocation. *Why:* a site's script
+fetches secrets from a password manager, a vault client, or a keyring into
+karvi's memory alone, where `eval "$(script)"` gives them to every program the
+shell starts; the daemon resolves nothing, so the helper runs where resolution
+runs; a helper that unlocks a store must not ask at every `--go`. *Not taken:*
+per device with the device's name (a credential backend, a type of its own);
+lazily at the first lookup (a failure landing on whichever device asked first);
+per job of a stream; at the stream's start; a failure held until `--restart`;
+the daemon running it; the credential names alone; the process environment
+winning; `PATH` searched; a `required` boolean; going on after a non-zero exit.
 
 **The helper's output is read, never evaluated.** Line by line: a blank line
 and a comment skipped; otherwise an optional `export` and one or more
@@ -2006,12 +2007,17 @@ process, `dispatch.parallel-workers` at a time, with no daemon, job, or record.
 It reads the device's offer, each host key by one key exchange per type (as
 `ssh-keyscan` does), and, through OpenSSH with no key, agent, or password, the
 login methods and `server-sig-algs`; `--keys` (one device) asks the device about
-each key and signs with none. It shows what each transport would choose, and
-each host key against the store. One device exits as `command` does for the same
-failure; more exit 101 when any line is red, as a run does. Without an option it
-writes nothing. `--enroll` adds each presented key the store lacks, and refuses
-a changed one. `--replace` edits every plain line that names the device (alone,
-beside aliases, or hashed) as `sed s/old/new/` would. It removes each line of a
+each key and signs with none. Both ask as the user a run logs in as, found by a
+run's own credential lookup with no enable secret. karvi asks nothing at the
+terminal; the credential helper runs once, as in a run. The check drops the
+password at once. A user not found is `unknown` and its code, orange: the probe
+asks as the operator, `--keys` asks nothing, and the exit is unchanged. It shows
+what each transport would choose, and each host key against the store. One
+device exits as `command` does for the same failure; more exit 101 when any line
+is red, as a run does. Without an option it writes nothing. `--enroll` adds each
+presented key the store lacks, and refuses a changed one. `--replace` edits
+every plain line that names the device (alone, beside aliases, or hashed) as
+`sed s/old/new/` would. It removes each line of a
 type the device no longer presents, or that is prohibited or `native` cannot
 read, and adds a new one. A pattern line refuses the device
 (`host_key_line_pattern`), and so does a line already changed for another device

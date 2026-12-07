@@ -478,3 +478,77 @@ func TestErrorSetsItsFieldsApartFromItsMessage(t *testing.T) {
 		}
 	}
 }
+
+// recordedMaterial is svc-net's credential, recording its Destroy; once
+// destroyed it gives empty values, as secrets.Material does.
+type recordedMaterial struct{ destroyed bool }
+
+func (*recordedMaterial) UsernameSet() bool       { return true }
+func (*recordedMaterial) PasswordSet() bool       { return true }
+func (*recordedMaterial) EnablePasswordSet() bool { return false }
+func (m *recordedMaterial) WithUsername(fn func([]byte) error) error {
+	return fn(m.value("svc-net"))
+}
+func (m *recordedMaterial) WithPassword(fn func([]byte) error) error {
+	return fn(m.value("S3cret"))
+}
+func (*recordedMaterial) WithEnablePassword(func([]byte) error) error { return nil }
+func (m *recordedMaterial) Destroy()                                  { m.destroyed = true }
+func (m *recordedMaterial) value(v string) []byte {
+	if m.destroyed {
+		return nil
+	}
+	return []byte(v)
+}
+
+// heldStore is an operator-keyed store that gives fresh material at each
+// call, and keeps it.
+type heldStore struct{ answers []*recordedMaterial }
+
+func (*heldStore) Name() string                  { return "store" }
+func (*heldStore) Mode() credentials.BackendMode { return credentials.OperatorKeyed }
+func (h *heldStore) Resolve(context.Context, credentials.ResolveRequest) credentials.BackendResult {
+	m := &recordedMaterial{}
+	h.answers = append(h.answers, m)
+	return credentials.BackendResult{Outcome: credentials.Success, Credential: credentials.Credential{Material: m, Backend: "store"}}
+}
+
+// TestDestroyWipesTheHeldAnswers: an operator-keyed store's answer is held
+// for every device, each device given its own copy; Destroy destroys the
+// held answer's material, which no device's copy does. A lookup after
+// Destroy asks the store again.
+func TestDestroyWipesTheHeldAnswers(t *testing.T) {
+	cfg, err := configload.Load(configload.Options{SkipAuto: true, Environment: []string{}, Sets: []string{"creds.interactive-prompt=false", `creds.backend-sequence=["store"]`}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	op := credentials.Operator{Username: "jsmith", UID: os.Getuid(), Home: t.TempDir()}
+	r, err := New(cfg, op, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	store := &heldStore{}
+	r.RegisterBackend("store", store)
+	r.backendProfile["store"] = "default"
+	resolve := func(name string) {
+		t.Helper()
+		got, err := r.Resolve(context.Background(), op, inventory.Direct(name, "cisco_ios", "system", 22))
+		if err != nil || got.DeviceUsername != "svc-net" {
+			t.Fatalf("%s: %q %v", name, got.DeviceUsername, err)
+		}
+		got.Credential.Material.Destroy()
+	}
+	resolve("router1")
+	resolve("router2")
+	if len(store.answers) != 1 || store.answers[0].destroyed {
+		t.Fatalf("store asked %d times, the held answer destroyed %t", len(store.answers), len(store.answers) > 0 && store.answers[0].destroyed)
+	}
+	r.Destroy()
+	if !store.answers[0].destroyed {
+		t.Fatal("the held answer outlived Destroy")
+	}
+	resolve("router3")
+	if len(store.answers) != 2 {
+		t.Fatalf("after Destroy the store was asked %d times in all, want 2", len(store.answers))
+	}
+}

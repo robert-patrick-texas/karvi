@@ -13,6 +13,7 @@ import (
 	"github.com/robert-patrick-texas/karvi/internal/audit"
 	"github.com/robert-patrick-texas/karvi/internal/buildinfo"
 	"github.com/robert-patrick-texas/karvi/internal/configload"
+	"github.com/robert-patrick-texas/karvi/internal/credentialbackend"
 	"github.com/robert-patrick-texas/karvi/internal/errorcodes"
 	"github.com/robert-patrick-texas/karvi/internal/executor"
 	"github.com/robert-patrick-texas/karvi/internal/exitcode"
@@ -53,9 +54,9 @@ type SSHCheckOptions struct {
 // resolved as a run's draft does (planner.CheckTargets): each device's
 // address, port, platform, and the algorithm lists its profile selects.
 // It reads the devices dispatch.parallel-workers at a time in this
-// process, with no daemon, job, record, credential, or prompt. The login
-// probe and --keys name the device user NETUSER names, else the
-// operator's own.
+// process, with no daemon, job, record, or prompt. The login probe and
+// --keys ask as the user a run logs in as (checkUsers); when that is
+// unknown, the probe asks as the operator and --keys asks nothing.
 //
 // One device prints its report (sshcheck), more than one a line each and
 // a count line. Without --enroll or --replace the store is read where it
@@ -76,10 +77,6 @@ func ExecuteSSHCheck(ctx context.Context, opts SSHCheckOptions, streams IO) Acti
 	if err != nil {
 		return failedResult("host_key_trust_store_unavailable", err)
 	}
-	user := os.Getenv("NETUSER")
-	if user == "" {
-		user = operator.Username
-	}
 	targets := make([]sshcheck.Target, len(resolved))
 	for i, ct := range resolved {
 		algorithms, err := executor.SSHAlgorithms(cfg, executionplan.ProjectDevice(ct.Device), ct.Address)
@@ -87,7 +84,7 @@ func ExecuteSSHCheck(ctx context.Context, opts SSHCheckOptions, streams IO) Acti
 			return failedResult(errorcodes.Of(err), err)
 		}
 		debug(fmt.Sprintf("ssh check device target=%q platform=%q ssh algorithms %s", ct.Device.CanonicalName, ct.Device.Platform, algorithms.Describe()))
-		targets[i] = sshcheck.Target{Name: ct.Device.CanonicalName, Address: ct.Address.String(), Port: ct.Port, User: user, Lists: algorithms.Lists}
+		targets[i] = sshcheck.Target{Name: ct.Device.CanonicalName, Address: ct.Address.String(), Port: ct.Port, Lists: algorithms.Lists}
 	}
 	// A sink a site requires that cannot open stops the check before any
 	// device is read, the store unchanged.
@@ -98,6 +95,7 @@ func ExecuteSSHCheck(ctx context.Context, opts SSHCheckOptions, streams IO) Acti
 		}
 		defer sink.Close()
 	}
+	checkUsers(ctx, opts, streams, resolved, targets, debug)
 	workers := planner.ParallelWorkers(cfg, osutil.EffectiveCPU().EffectiveCPUs)
 	debug(fmt.Sprintf("ssh check devices=%d workers=%d", len(targets), workers))
 	readOpts := sshcheck.Options{Config: cfg, Operator: operator, Policy: policy, Keys: opts.Keys, Timeout: cfg.Duration("ssh.connect-timeout"), Debug: debug, Probes: opts.Probes}
@@ -160,6 +158,44 @@ func sshCheckDevices(ctx context.Context, opts SSHCheckOptions, streams IO) ([]p
 		return nil, "execution_plan_invalid", err
 	}
 	return resolved, "", nil
+}
+
+// checkUsers sets each target's user: the user a run logs in as, found by
+// a run's own credential lookup in its username-only mode
+// (credentialbackend.UsernameOnly), which asks nothing at the terminal.
+// The resolver and its input are built once, as karvi login builds them,
+// so the credential helper runs once. The password is dropped at once, and
+// the resolver's held answers once every device is resolved. A user not
+// found is unknown, with its code, and the target asks as the operator; a
+// failure of the helper or of the resolver leaves every device's user
+// unknown with its code. Credentials never stop the check.
+func checkUsers(ctx context.Context, opts SSHCheckOptions, streams IO, resolved []planner.CheckTarget, targets []sshcheck.Target, debug func(string)) {
+	cfg, operator := opts.Config, opts.Operator
+	r, err := credentialbackend.New(cfg, operator, func(s string) { jobexec.WriteWarning(streams.Stderr, cfg, s) })
+	if err == nil {
+		defer r.Destroy()
+		var input credentialbackend.InputProvider
+		if input, err = credentialInput(ctx, opts.CommonOptions, streams); err == nil {
+			r.SetInput(input)
+			r.UsernameOnly()
+		}
+	}
+	for i, ct := range resolved {
+		failure := err
+		if failure == nil {
+			got, e := r.Resolve(ctx, operator, ct.Credential)
+			if e == nil {
+				got.Credential.Material.Destroy()
+				targets[i].User = got.DeviceUsername
+				debug(fmt.Sprintf("ssh check credential target=%q device_user=%q backend=%q policy=%q", ct.Device.CanonicalName, got.DeviceUsername, got.Credential.Backend, got.Credential.Policy))
+				continue
+			}
+			failure = e
+		}
+		failure = errorcodes.Ensure(failure, "credential_resolution_failed")
+		targets[i].User, targets[i].UserUnknown = operator.Username, errorcodes.Of(failure)
+		debug(fmt.Sprintf("ssh check credential target=%q device_user=unknown error=%q", ct.Device.CanonicalName, errorcodes.Message(failure)))
+	}
 }
 
 // readDevices reads each target (sshcheck.Read), workers at a time, and

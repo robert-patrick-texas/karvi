@@ -763,7 +763,7 @@ Report (one device):
                                  ok, changed, revoked; a type not read shows why
   new, gone                      Type not stored; stored type not presented
   failed CODE                    The store or its folder fails a run's checks
-  user                           NETUSER, else yours; no credential source read
+  user                           The user a run logs in as, or unknown CODE
   methods                        Login methods the device allows
   keys                           Key types it takes (server-sig-algs)
   your keys                      With --keys: the device's answer per key
@@ -859,6 +859,8 @@ Options:
   --port N                       Destination port of every device
 ` + hostKeyPolicyHelp + `  --ssh-known-hosts-file PATH|auto
                                  Unified karvi trust store
+  --no-credh                     Run no credential helper this invocation
+                                 (creds.helper-enabled=false)
   --ipv4, --4                    Prefer IPv4 when both families are available
   --ipv6, --6                    Prefer IPv6 when both families are available
   --debug                        What each read found, on standard error

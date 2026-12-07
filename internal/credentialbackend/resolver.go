@@ -87,8 +87,8 @@ type Resolver struct {
 	// operator name (ask).
 	heldMu sync.Mutex
 	held   map[heldKey]*heldAnswer
-	// omitEnable is OmitEnable's.
-	omitEnable bool
+	// omitEnable is OmitEnable's, usernameOnly UsernameOnly's.
+	omitEnable, usernameOnly bool
 }
 
 // heldKey names one operator-keyed answer: the backend asked and the
@@ -429,12 +429,19 @@ func (r *Resolver) fallback(ctx context.Context, operator credentials.Operator, 
 // credential_prompt_interrupted, an empty answer the field's missing code,
 // at once and before any later prompt; Ctrl-D on an empty line, like a
 // missing terminal, is credential_prompt_unavailable. An answer makes the
-// source interactive-tty.
+// source interactive-tty. Under UsernameOnly nothing is asked: the username
+// is missing, and the password stays empty.
 func (r *Resolver) prompt(ctx context.Context, device inventory.Device, policyName string, askEnable bool, username, password, enable, source *string) error {
 	if !r.cfg.Bool("creds.interactive-prompt") {
 		return nil
 	}
 	ask := func(field string, masked bool, into *string) error {
+		if r.usernameOnly {
+			if field == FieldUsername {
+				return &Error{Code: emptyAnswerCodes[field], Message: "a run asks for the username at the terminal", Policy: policyName}
+			}
+			return nil
+		}
 		req := PromptRequest{Field: field, Masked: masked, Target: device.CanonicalName}
 		v, e := r.input.Prompt(ctx, req)
 		switch {
@@ -471,12 +478,13 @@ func (r *Resolver) prompt(ctx context.Context, device inventory.Device, policyNa
 // operatorKeys judges ssh.identities once per resolver, at the first
 // device whose fallback reaches the keys; every later device shares the
 // judgement and its notices. Each skipped key is a warning line once, as a
-// platform not set is, beside the notice on each device's first record.
+// platform not set is, beside the notice on each device's first record;
+// under UsernameOnly the notice alone.
 func (r *Resolver) operatorKeys() operatorkeys.Result {
 	r.keysOnce.Do(func() {
 		r.keys = operatorkeys.Judge(r.keyRules, r.cfg.Strings("ssh.identities"))
 		for _, skip := range r.keys.Skipped {
-			if r.warn != nil {
+			if r.warn != nil && !r.usernameOnly {
 				r.warn(fmt.Sprintf("operator_key_skipped: %s", skippedMessage(skip)))
 			}
 		}
@@ -626,6 +634,22 @@ func (r *Resolver) ask(ctx context.Context, name string, b credentials.Backend, 
 	return result
 }
 
+// Destroy destroys the material of the answers ask holds and drops them,
+// so no held secret outlives the lookups. A later lookup asks again. Call
+// it once the last lookup has returned.
+func (r *Resolver) Destroy() {
+	r.heldMu.Lock()
+	defer r.heldMu.Unlock()
+	for _, h := range r.held {
+		h.mu.Lock()
+		if h.result.Outcome == credentials.Success && h.result.Credential.Material != nil {
+			h.result.Credential.Material.Destroy()
+		}
+		h.mu.Unlock()
+	}
+	r.held = nil
+}
+
 // copyMaterial is a copy of m's fields, so destroying either leaves the
 // other whole; a field m does not set is unset in the copy.
 func copyMaterial(m credentials.Material) (credentials.Material, error) {
@@ -656,6 +680,7 @@ func copyMaterial(m credentials.Material) (credentials.Material, error) {
 // finalize judges the credential that ended the walk by the ordinary
 // completeness rules and n: an enable field the device does not use is
 // dropped, and a --sudo device's Resolved names its password's source.
+// UsernameOnly requires no password.
 func (r *Resolver) finalize(c credentials.Credential, backend, policyName string, n need, requirePassword bool) (credentials.Resolved, error) {
 	username, password, enable, err := materialStrings(c.Material)
 	if err != nil {
@@ -679,7 +704,7 @@ func (r *Resolver) finalize(c credentials.Credential, backend, policyName string
 		c.Material.Destroy()
 		return credentials.Resolved{}, &Error{Code: "credential_incomplete", Message: "username is required", Backend: backend, Policy: policyName}
 	}
-	if requirePassword && password == "" {
+	if requirePassword && !r.usernameOnly && password == "" {
 		c.Material.Destroy()
 		return credentials.Resolved{}, &Error{Code: "credential_password_missing", Message: "password is required for the selected authentication policy", Backend: backend, Policy: policyName}
 	}

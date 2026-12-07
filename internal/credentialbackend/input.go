@@ -80,6 +80,13 @@ func (r *Resolver) SetInput(p InputProvider) { r.input = p }
 // is dropped.
 func (r *Resolver) OmitEnable() { r.omitEnable = true }
 
+// UsernameOnly makes the resolver find the username alone, for ssh check,
+// by a run's own walk. It makes no prompt. A username a run would ask for
+// is credential_username_missing; a password it would ask for stays empty.
+// No password is required. No enable secret is resolved (OmitEnable). A
+// skipped operator key is not warned of; its notice stays on the answer.
+func (r *Resolver) UsernameOnly() { r.usernameOnly, r.omitEnable = true, true }
+
 // RegisterBackend adds or replaces a backend adapter under name, for adapters
 // built outside the configuration table and for tests.
 func (r *Resolver) RegisterBackend(name string, b credentialsBackend) { r.backends[name] = b }

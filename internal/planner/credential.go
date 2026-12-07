@@ -245,14 +245,22 @@ func (p *CredentialPlanner) deviceView(plan executionplan.ExecutionPlan, t execu
 		d = inventory.Direct(t.InputTarget, t.Device.Platform, t.Device.Transport, t.Device.Port)
 		d.ID, d.Name, d.CanonicalName, d.Site, d.Groups = t.Device.ID, t.Device.Name, t.Device.CanonicalName, t.Device.Site, t.Device.Groups
 	}
-	d.ManagementAddress = t.AddressPlan.Selected
-	d.Addresses = []inventory.Address{{Address: t.AddressPlan.Selected, Role: inventory.RoleManagement, Source: t.AddressPlan.SelectedSource}}
+	d = credentialView(d, p.setPlatform, t.Device.Platform, t.AddressPlan)
 	d.Transport, d.TransportExplicit, d.Port = t.Device.Transport, true, t.Device.Port
-	// The maps match the set platform (blank for not set or fallen back);
-	// the enable rule reads the platform used, the plan's.
-	d.Platform = p.setPlatform(d)
-	d.PlatformUsed = t.Device.Platform
 	d.Sudo = t.Channel == executionplan.ChannelExec && slices.Contains(plan.ListFor(&t).Sudo, true)
+	return d
+}
+
+// credentialView is d, a set's device, with the address and platforms a
+// run's credential lookup reads: the selected address, which address-cidr
+// rules match; the set platform, which the maps match (blank for not set
+// or fallen back); and used, the platform used, which the enable rule and
+// the fallback read. ssh check's targets take the same view.
+func credentialView(d inventory.Device, setPlatform func(inventory.Device) string, used string, address executionplan.AddressPlan) inventory.Device {
+	d.ManagementAddress = address.Selected
+	d.Addresses = []inventory.Address{{Address: address.Selected, Role: inventory.RoleManagement, Source: address.SelectedSource}}
+	d.Platform = setPlatform(d)
+	d.PlatformUsed = used
 	return d
 }
 

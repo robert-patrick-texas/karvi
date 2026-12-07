@@ -200,12 +200,15 @@ $ karvi ssh check --site austin --ssh-host-key-policy secure; echo "exit $?"
 exit 101
 ```
 
-- **`login`:** it asks as `NETUSER`, else your login name. It reads no
-  credential source, so a user a source maps to the device is not the one
-  asked. A device's own text, such as an SSH debug message, can make this
-  part wrong. OpenSSH writes its log to `/dev/stdout` here. On a host
-  without it (a chroot without `/proc`), the part shows `Couldn't open
-  logfile`.
+- **`login`:** it asks as the user a run logs in as, found by a run's own
+  credential lookup. karvi asks nothing at the terminal; the credential
+  helper runs once, as in a run. The check drops the password. When no
+  source gives a user, `user` shows `unknown` and the code, and it asks as
+  your login name; `--keys` then asks nothing.
+  `--debug` names each user's source. A device's own text, such as an SSH
+  debug message, can make this part wrong. OpenSSH writes its log to
+  `/dev/stdout` here. On a host without it (a chroot without `/proc`), the
+  part shows `Couldn't open logfile`.
 - **`your keys`** (`--keys`, one device only): whether the device takes each
   file of `ssh.identities`.
 - **`store`** (`--enroll` or `--replace`): each key added and removed, or why

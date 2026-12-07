@@ -59,6 +59,10 @@ type fleet struct {
 	mu      sync.Mutex
 	devices map[string]fleetDevice
 	read    []string
+	// login is the user each device's login probe asked as, by address;
+	// keysAsked the users --keys asked as.
+	login     map[string]string
+	keysAsked []string
 	// onOffer, when set, runs as a device's offer is read.
 	onOffer func(ctx context.Context, address string)
 	// onScan, when set, runs as a device's host keys are read.
@@ -102,9 +106,18 @@ func (f *fleet) probes() sshcheck.Probes {
 			return presented, d.unread
 		},
 		LoginOffer: func(ctx context.Context, cfg configload.Snapshot, binary, address string, port int, user string, prohibit []string, timeout time.Duration) (systemssh.Login, error) {
+			f.mu.Lock()
+			defer f.mu.Unlock()
+			if f.login == nil {
+				f.login = map[string]string{}
+			}
+			f.login[address] = user
 			return systemssh.Login{Methods: []string{"publickey"}}, nil
 		},
 		KeysTaken: func(ctx context.Context, address string, port int, user string, paths, prohibit []string, timeout time.Duration) []native.KeyAnswer {
+			f.mu.Lock()
+			defer f.mu.Unlock()
+			f.keysAsked = append(f.keysAsked, user)
 			return nil
 		},
 	}
@@ -114,7 +127,8 @@ func (f *fleet) probes() sshcheck.Probes {
 // the spool, the store (in a folder of mode 0700), and the audit file,
 // sharedroot none, no journald required, an OpenSSH that is not found (the
 // system rows say so), and an inventory of router1 to router4 at austin,
-// 192.0.2.11 to 192.0.2.14, linux.
+// 192.0.2.11 to 192.0.2.14, linux. The operator, jsmith, has a key, so a
+// run logs in to each as jsmith.
 type checkEnv struct {
 	dir, store, audit string
 	common            CommonOptions
@@ -135,7 +149,8 @@ func newCheckEnv(t *testing.T, sets ...string) checkEnv {
 	if err := os.WriteFile(inv, []byte(rows), 0o600); err != nil {
 		t.Fatal(err)
 	}
-	cfg, err := configload.Load(configload.Options{HomeDir: dir, SkipAuto: true, Environment: []string{}, Sets: append([]string{
+	home := filepath.Join(dir, "home")
+	cfg, err := configload.Load(configload.Options{HomeDir: home, SkipAuto: true, Environment: []string{}, Sets: append([]string{
 		fmt.Sprintf("basedir=%q", filepath.Join(dir, "base")), `sharedroot="none"`, fmt.Sprintf("spooldir=%q", filepath.Join(dir, "spool")),
 		fmt.Sprintf("ssh.known-hosts-file=%q", e.store), fmt.Sprintf("ssh.transports.system=%q", filepath.Join(dir, "ssh")),
 		"audit.journald-required=false", fmt.Sprintf("audit.file=%q", e.audit),
@@ -143,8 +158,14 @@ func newCheckEnv(t *testing.T, sets ...string) checkEnv {
 	if err != nil {
 		t.Fatal(err)
 	}
-	t.Setenv("NETUSER", "jsmith")
-	e.common = CommonOptions{Config: cfg, Operator: credentials.Operator{Username: "jsmith", UID: os.Getuid(), Home: filepath.Join(dir, "home")}, Inventory: []string{inv}}
+	if err := os.MkdirAll(filepath.Join(home, ".ssh"), 0o700); err != nil {
+		t.Fatal(err)
+	}
+	key, _ := sshkeytest.Ed25519(t, "")
+	if err := os.WriteFile(filepath.Join(home, ".ssh", "id_ed25519"), key, 0o600); err != nil {
+		t.Fatal(err)
+	}
+	e.common = CommonOptions{Config: cfg, Operator: credentials.Operator{Username: "jsmith", UID: os.Getuid(), Home: home}, Inventory: []string{inv}}
 	return e
 }
 

@@ -2,6 +2,7 @@ package planner
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"maps"
 	"net"
@@ -298,6 +299,71 @@ func TestCheckTargetsRefuseTheWholeSet(t *testing.T) {
 		_, runErr := runDraft(t, tc.cfg, tc.set, AddressOptions{Capabilities: &dual, Lookup: newFakeDNS(answers).lookup, Overrides: tc.overrides})
 		if runErr == nil || runErr.Error() != err.Error() || errorcodes.ExitFor(err, 1) != errorcodes.ExitFor(runErr, 1) {
 			t.Errorf("%s: the check refused %v, the run %v", tc.name, err, runErr)
+		}
+	}
+}
+
+// TestCheckTargetsCredentialViewIsTheRuns: each check target's Credential
+// is the device a run's credential lookup is given: its name, site, groups
+// and credkeyref; the address the run reaches, which address-cidr rules
+// match; the set platform, which the maps match (blank for a platform not
+// set or fallen back); and the platform used, which the fallback reads. A
+// daemon-authority device's address is the one this process prepares.
+func TestCheckTargetsCredentialViewIsTheRuns(t *testing.T) {
+	cfg := testConfig(t, `platform-resolution.on-unknown="warn"`, `platform-resolution.default="cisco_ios"`, "name.allow-daemon-resolution=true")
+	dns := checkDevice(t, "router3")
+	dns.Site, dns.Groups, dns.CredKeyRef = "austin", []string{"core"}, "core-admin"
+	literal := checkDevice(t, "router1")
+	literal.ManagementAddress = netip.MustParseAddr("192.0.2.11")
+	notSet := checkDevice(t, "router8")
+	notSet.Platform = ""
+	fallen := checkDevice(t, "router5")
+	fallen.Platform = "c9999"
+	daemon := checkDevice(t, "router2") // daemon by the command line
+	set := TargetSet{Devices: []inventory.Device{dns, literal, notSet, fallen, daemon}, Order: executionplan.OrderDefault}
+	answers := map[string]string{"router3": "192.0.2.13", "router8": "192.0.2.18", "router5": "192.0.2.15", "router2": "192.0.2.12"}
+	overrides := map[string]string{"name:router2": "daemon"}
+	checks, err := CheckTargets(context.Background(), cfg, set, AddressOptions{Capabilities: &dual, Lookup: newFakeDNS(answers).lookup, Overrides: overrides})
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	plan, err := runDraft(t, cfg, set, AddressOptions{Capabilities: &dual, Lookup: newFakeDNS(answers).lookup, Overrides: overrides})
+	if err != nil {
+		t.Fatal(err)
+	}
+	p, err := NewCredentialPlanner(cfg, operator, set.Devices, plantest.DraftedAt, CredentialOptions{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer p.Destroy()
+	var mu sync.Mutex
+	run := map[string]inventory.Device{}
+	p.resolver = resolverFunc(func(_ context.Context, _ credentials.Operator, d inventory.Device) (credentials.Resolved, error) {
+		mu.Lock()
+		defer mu.Unlock()
+		run[d.ID] = d
+		return credentials.Resolved{}, errors.New("recorded")
+	})
+	_ = p.Resolve(context.Background(), plan)
+
+	// view is what the lookup reads of a device.
+	view := func(d inventory.Device) string {
+		return fmt.Sprintf("%s %s site=%s groups=%v credkeyref=%s platform=%q used=%q", d.CanonicalName, d.ManagementAddress, d.Site, d.Groups, d.CredKeyRef, d.Platform, d.PlatformUsed)
+	}
+	want := []string{
+		`router3 192.0.2.13 site=austin groups=[core] credkeyref=core-admin platform="cisco_ios" used="cisco_ios"`,
+		`router1 192.0.2.11 site= groups=[] credkeyref= platform="cisco_ios" used="cisco_ios"`,
+		`router8 192.0.2.18 site= groups=[] credkeyref= platform="" used="cisco_ios"`,
+		`router5 192.0.2.15 site= groups=[] credkeyref= platform="" used="generic"`,
+		`router2 192.0.2.12 site= groups=[] credkeyref= platform="cisco_ios" used="cisco_ios"`,
+	}
+	if len(checks) != len(want) || len(run) != len(want) {
+		t.Fatalf("%d check targets, %d resolved in the run", len(checks), len(run))
+	}
+	for i, c := range checks {
+		if got := view(c.Credential); got != want[i] || got != view(run[c.Device.ID]) {
+			t.Errorf("target %d: the check's view\n%s\nthe run's\n%s\nwant\n%s", i, got, view(run[c.Device.ID]), want[i])
 		}
 	}
 }

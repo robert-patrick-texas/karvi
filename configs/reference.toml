@@ -710,7 +710,7 @@ helper-enabled = true
 # An enabled helper that cannot be run (no file at its path, or one the operator cannot
 # execute): skip passes it by silently, warn says why first, fail refuses the invocation
 # (credential_helper_unavailable). A helper present but unsafe, or one that fails, refuses it
-# under any value.
+# under any value. ssh check alone goes on, each device's user unknown.
 helper-unavailable = "skip"
 # 1s–1h. How long the helper may run; then SIGTERM to it and every process it started that
 # is still its descendant, two seconds on SIGKILL, and credential_helper_failed.

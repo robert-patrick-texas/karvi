@@ -325,3 +325,35 @@ func TestLoginLines(t *testing.T) {
 		t.Fatalf("%q", got)
 	}
 }
+
+// TestUserUnknownLines: a user not found is unknown and its code, orange,
+// on the user row; the methods are still shown, and each key is skipped
+// as other skipped keys are. Nothing turns red: the exit is the known
+// user's.
+func TestUserUnknownLines(t *testing.T) {
+	r := cases()["mock"]
+	r.UserUnknown = "credential_username_missing"
+	r.Login = Login{Methods: list("password publickey keyboard-interactive")}
+	r.KeysAsked, r.Keys = true, []Key{{Shown: "/home/jsmith/.ssh/id_ed25519", Answer: "skipped", Why: "user unknown"}}
+	want := "\nlogin\n  user     unknown  credential_username_missing\n  methods  password publickey keyboard-interactive\n  keys     not sent\nyour keys\n  /home/jsmith/.ssh/id_ed25519  skipped  user unknown\n"
+	if got := text(r); !strings.HasSuffix(got, want) {
+		t.Fatalf("got\n%s\nwant the end\n%s", got, want)
+	}
+	orange := func(s string) string { return display.ANSIStyle(s, "orange", true, true) }
+	coloured := r.Lines(colours)
+	if got, want := coloured[len(coloured)-5], "  user     "+orange("unknown")+"  "+orange("credential_username_missing"); got != want {
+		t.Errorf("%q, want %q", got, want)
+	}
+	if got, want := coloured[len(coloured)-1], "  /home/jsmith/.ssh/id_ed25519  "+orange("skipped")+"  "+orange("user unknown"); got != want {
+		t.Errorf("%q, want %q", got, want)
+	}
+	known := cases()["mock"]
+	if r.Exit() != 0 || r.Exit() != known.Exit() || strings.Contains(strings.Join(coloured, "\n"), display.ANSIPrefix("red", true)) {
+		t.Errorf("exit %d, the known user's %d", r.Exit(), known.Exit())
+	}
+	// A login part not read still names the user unknown.
+	r.Login = Login{Problem: "OpenSSH not found"}
+	if got, want := text(r), "\nlogin\n  user     unknown  credential_username_missing\n  methods  OpenSSH not found\n  keys     not read\n"; !strings.Contains(got, want) {
+		t.Errorf("got\n%s\nwant\n%s", got, want)
+	}
+}

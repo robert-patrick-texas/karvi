@@ -29,8 +29,12 @@ type Target struct {
 	Name    string
 	Address string
 	Port    int
-	// User is the user the login probe and --keys name.
+	// User is the user the login probe and --keys ask as: the user a run
+	// logs in as, or the operator's login name when that is unknown.
 	User string
+	// UserUnknown is the code of why the user a run logs in as is
+	// unknown; "" when it is known. --keys then asks nothing.
+	UserUnknown string
 	// Lists are the device's lists: its profile's, else the global ones.
 	Lists sshalgorithms.Lists
 }
@@ -101,7 +105,7 @@ func Read(ctx context.Context, t Target, o Options) Reading {
 		debug = func(string) {}
 	}
 	g := Reading{target: t, policy: o.Policy, debug: debug}
-	r := Report{Device: hostkey.Identity(t.Name, t.Port), Address: net.JoinHostPort(t.Address, strconv.Itoa(t.Port)), User: t.User, KeysAsked: o.Keys}
+	r := Report{Device: hostkey.Identity(t.Name, t.Port), Address: net.JoinHostPort(t.Address, strconv.Itoa(t.Port)), User: t.User, UserUnknown: t.UserUnknown, KeysAsked: o.Keys}
 	debug(fmt.Sprintf("ssh check target=%q address=%s port=%d user=%q host_key_policy=%s known_hosts=%s", t.Name, t.Address, t.Port, t.User, o.Policy.Mode, o.Policy.KnownHostsFile))
 	offer, err := o.Probes.ReadOffer(ctx, t.Address, t.Port, o.Timeout)
 	if err != nil {
@@ -233,7 +237,8 @@ func narrowed(offered sshalgorithms.Lists, policy hostkey.Policy, identity strin
 
 // keys are the operator's keys (sshmethods.Keys) and the device's answer
 // for each: one planning skips keeps planning's reason and is not asked
-// about; the device is asked about the others as t.User.
+// about; the device is asked about the others as t.User. With the user
+// unknown none is asked about: each is skipped, user unknown.
 func keys(ctx context.Context, t Target, o Options, prohibit []string) []Key {
 	files := sshmethods.Keys(o.Config, o.Operator)
 	var paths []string
@@ -243,7 +248,7 @@ func keys(ctx context.Context, t Target, o Options, prohibit []string) []Key {
 		}
 	}
 	answers := map[string]native.KeyAnswer{}
-	if len(paths) > 0 {
+	if len(paths) > 0 && t.UserUnknown == "" {
 		for _, a := range o.Probes.KeysTaken(ctx, t.Address, t.Port, t.User, paths, prohibit, o.Timeout) {
 			answers[a.Path] = a
 		}
@@ -252,6 +257,10 @@ func keys(ctx context.Context, t Target, o Options, prohibit []string) []Key {
 	for _, f := range files {
 		if f.Skipped != "" {
 			out = append(out, Key{Shown: f.Shown, Answer: "skipped", Why: f.Skipped})
+			continue
+		}
+		if t.UserUnknown != "" {
+			out = append(out, Key{Shown: f.Shown, Answer: "skipped", Why: userUnknown})
 			continue
 		}
 		a := answers[f.Path]

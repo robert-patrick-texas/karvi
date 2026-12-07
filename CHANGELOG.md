@@ -54,9 +54,14 @@ they were published in.
   each host key the device offers, one key exchange per type, and compares
   it with the trust store: `ok`, `new`, `changed`, `revoked`, or `gone`.
   OpenSSH, run with no key, agent, or password, reads the login methods and
-  `server-sig-algs`; the check names the user it asked as. `--keys` asks
-  whether one device takes each key of `ssh.identities`, and signs with
-  none. More than one device shows a line each and a count line.
+  `server-sig-algs`. It asks as the user a run logs in as, found by a run's
+  own credential lookup. karvi asks nothing at the terminal; the credential
+  helper runs once, as in a run, and `--no-credh` turns it off. The check
+  keeps the username and drops the password. A user not found shows
+  `unknown` and the code, orange; the check then asks as you. `--keys` asks
+  whether one device takes each key of `ssh.identities` (none when the user
+  is unknown), and signs with none. More than one device shows a line each
+  and a count line.
   `--enroll` adds the keys a device presents that the store lacks;
   `--replace` puts the keys it presents in place of the stored ones, on
   every line that names the device. Both read

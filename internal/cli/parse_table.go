@@ -176,8 +176,9 @@ var (
 	optPing          = flagOpt("ping")
 	optNoPing        = flagOpt("noping")
 	// --no-credh is creds.helper-enabled = false for the invocation, a
-	// flag-origin value as --nof's key is: login, command, run, crun, and
-	// stream, where a draft line gives it to the jobs that hold it.
+	// flag-origin value as --nof's key is: login, command, run, crun, ssh
+	// check, and stream, where a draft line gives it to the jobs that hold
+	// it.
 	optNoCredh       = flagOpt("no-credh")
 	optAddrAuthority = enumOpt("address-authority", "client", "daemon") // command, login: the first device
 	// In run the value names the target: TARGET=client|daemon.
@@ -306,12 +307,13 @@ var (
 
 // ssh check options: run's target inputs, its pool and address
 // authority, command's --platform, --management-address, and --port, the
-// store, --keys, and --enroll or --replace, which write the store.
+// store, --keys, --enroll or --replace, which write the store, and
+// --no-credh.
 var (
 	optKeys             = flagOpt("keys")
 	optEnroll           = flagOpt("enroll")
 	optReplace          = flagOpt("replace")
-	sshCheckOptionTable = []*option{optTarget, optTl, optTf, optTfr, optSite, optGroup, optSelectPlatform, optAll, optExclude, optInventory, optOrder, optWorkers, optAddrAuthorityRun, optIPv4, optIPv6, optKeys, optEnroll, optReplace, optPlatform, optPI, optPN, optPR, optPJ, optPA, optPL, optPS, optPG, optAddress, optPort, optHostKeyPolicy, optKnownHosts, optDebug, optHelp}
+	sshCheckOptionTable = []*option{optTarget, optTl, optTf, optTfr, optSite, optGroup, optSelectPlatform, optAll, optExclude, optInventory, optOrder, optWorkers, optAddrAuthorityRun, optIPv4, optIPv6, optKeys, optEnroll, optReplace, optPlatform, optPI, optPN, optPR, optPJ, optPA, optPL, optPS, optPG, optAddress, optPort, optHostKeyPolicy, optKnownHosts, optNoCredh, optDebug, optHelp}
 )
 
 // setup shared options.

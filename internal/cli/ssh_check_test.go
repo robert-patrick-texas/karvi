@@ -165,24 +165,28 @@ func runMain(args ...string) (int, string, string) {
 // does: the inventory's address, port, and platform, the profile its
 // address selects (native's choice follows the profile's kex), and the
 // policy and store as configured (--debug names them). The login probe
-// names NETUSER, else the operator's own name. The report's device is the
-// store's name for it. It makes nothing: no base, no spool, no trust
-// store.
+// asks as the user a run logs in as: on linux the operator's own name, by
+// the keys, though NETUSER is set. The report's device is the store's name
+// for it. It makes nothing: no base, no spool, no trust store.
 func TestSSHCheckFindsTheDevice(t *testing.T) {
 	system := sshStandIn(t)
 	sets, _, unmade := sshCheckSets(t, system)
 	c := fakeProbes(t)
+	op, err := osutil.CurrentOperator()
+	if err != nil {
+		t.Fatal(err)
+	}
 	t.Setenv("NETUSER", "jsmith")
 	code, out, errText := runMain(append(sets, "ssh", "check", "router1")...)
 	if code != 0 || errText != "" {
 		t.Fatalf("exit %d stderr %q\n%s", code, errText, out)
 	}
-	if !strings.HasPrefix(out, "[router1]:2222  192.0.2.10:2222  OpenSSH_10.2p1\nkex\n  device   mlkem768x25519-sha256 curve25519-sha256\n  native   curve25519-sha256\n") || !strings.Contains(out, "\nlogin\n  user     jsmith\n  methods  publickey\n") {
+	if !strings.HasPrefix(out, "[router1]:2222  192.0.2.10:2222  OpenSSH_10.2p1\nkex\n  device   mlkem768x25519-sha256 curve25519-sha256\n  native   curve25519-sha256\n") || !strings.Contains(out, "\nlogin\n  user     "+op.Username+"\n  methods  publickey\n") {
 		t.Fatalf("output:\n%s", out)
 	}
 	for name, want := range map[string][]any{
 		"offer": {"192.0.2.10", 2222, 10 * time.Second},
-		"login": {system, "192.0.2.10", 2222, "jsmith"},
+		"login": {system, "192.0.2.10", 2222, op.Username},
 	} {
 		if fmt.Sprint(c.asked[name]) != fmt.Sprint(want) {
 			t.Errorf("%s: %v, want %v", name, c.asked[name], want)
@@ -198,17 +202,12 @@ func TestSSHCheckFindsTheDevice(t *testing.T) {
 	// Under secure, with no stored key of the device, a run over either
 	// transport fails host_key_not_enrolled: each host-key row says so,
 	// and the exit is a host-key failure's.
-	t.Setenv("NETUSER", "")
 	code, out, errText = runMain(append(sets, "ssh", "check", "--management-address", "198.51.100.7", "--port", "22", "--ssh-host-key-policy", "secure", "--debug", "router1")...)
 	if code != 109 || !strings.HasPrefix(out, "router1  198.51.100.7:22  ") || !strings.Contains(out, "\n  native   mlkem768x25519-sha256\n") || !strings.Contains(out, "\n  native   host_key_not_enrolled\n  system   host_key_not_enrolled\n") {
 		t.Fatalf("exit %d\n%s", code, out)
 	}
 	if want := "host_key_policy=secure known_hosts=" + filepath.Join(unmade, "known_hosts") + "\n"; !strings.Contains(errText, want) {
 		t.Errorf("no %q in\n%s", want, errText)
-	}
-	op, err := osutil.CurrentOperator()
-	if err != nil {
-		t.Fatal(err)
 	}
 	if fmt.Sprint(c.asked["login"]) != fmt.Sprint([]any{system, "198.51.100.7", 22, op.Username}) || !strings.Contains(out, "\n  user     "+op.Username+"\n") {
 		t.Errorf("login %v\n%s", c.asked["login"], out)
@@ -262,19 +261,22 @@ func TestSSHCheckAutoStore(t *testing.T) {
 }
 
 // TestSSHCheckKeys: --keys asks the device about the keys planning reads,
-// as the device's user, and shows each answer; a key planning skips shows
-// its reason.
+// as the device's user (on linux the operator), and shows each answer; a
+// key planning skips shows its reason, and no warning line.
 func TestSSHCheckKeys(t *testing.T) {
 	sets, keys, _ := sshCheckSets(t, sshStandIn(t))
 	c := fakeProbes(t)
-	t.Setenv("NETUSER", "jsmith")
+	op, err := osutil.CurrentOperator()
+	if err != nil {
+		t.Fatal(err)
+	}
 	code, out, errText := runMain(append(sets, "ssh", "check", "router1", "--keys")...)
 	if code != 0 || errText != "" {
 		t.Fatalf("exit %d %q\n%s", code, errText, out)
 	}
 	ed, unknown, locked := filepath.Join(keys, "id_ed25519"), filepath.Join(keys, "id_"+testopenssh.Refused), filepath.Join(keys, "id_locked")
 	asked := c.asked["keys"]
-	if len(asked) != 4 || asked[2] != "jsmith" || !slices.Equal(asked[3].([]string), []string{ed, unknown}) {
+	if len(asked) != 4 || asked[2] != op.Username || !slices.Equal(asked[3].([]string), []string{ed, unknown}) {
 		t.Fatalf("keys asked %v", asked)
 	}
 	want := "\nyour keys\n  " + ed + "  refused\n  " + unknown + "  refused\n  " + locked + "   skipped  protected by a passphrase\n"
@@ -384,5 +386,41 @@ func TestSSHCheckExclude(t *testing.T) {
 	code, out, errText := runMain(append(sets, "ssh", "check", "router*", "--exclude", "router2")...)
 	if code != 0 || errText != "" || !strings.HasPrefix(out, "[router1]:2222  192.0.2.10:2222  OpenSSH_10.2p1\n") || !slices.Equal(c.offers, []string{"192.0.2.10"}) {
 		t.Fatalf("exit %d %q %v\n%s", code, errText, c.offers, out)
+	}
+}
+
+// TestSSHCheckNoCredh: ssh check runs the credential helper once, as a run
+// does, and a helper that fails leaves the user unknown with its code. Under
+// --no-credh the helper does not run. The option is creds.helper-enabled =
+// false in the lock-aware flag layer, sourced to --no-credh, as on run: the
+// form a site's lock refuses (configload's TestNoCredhLock).
+func TestSSHCheckNoCredh(t *testing.T) {
+	sets, _, _ := sshCheckSets(t, sshStandIn(t))
+	fakeProbes(t)
+	op, err := osutil.CurrentOperator()
+	if err != nil {
+		t.Fatal(err)
+	}
+	dir := t.TempDir()
+	runs, helper := filepath.Join(dir, "runs"), filepath.Join(dir, "credh")
+	if err := os.WriteFile(helper, []byte(fmt.Sprintf("#!/bin/sh\necho x >>%s\nexit 4\n", runs)), 0o700); err != nil {
+		t.Fatal(err)
+	}
+	count := func() int { b, _ := os.ReadFile(runs); return strings.Count(string(b), "x") }
+	sets = append(sets, "--set", fmt.Sprintf("creds.helper=%q", helper))
+	code, out, _ := runMain(append(sets, "ssh", "check", "router1")...)
+	if code != 0 || count() != 1 || !strings.Contains(out, "\n  user     unknown  credential_helper_failed\n") {
+		t.Fatalf("exit %d, helper ran %d\n%s", code, count(), out)
+	}
+	code, out, errText := runMain(append(sets, "ssh", "check", "router1", "--no-credh")...)
+	if code != 0 || errText != "" || count() != 1 || !strings.Contains(out, "\n  user     "+op.Username+"\n") {
+		t.Fatalf("--no-credh: exit %d %q, helper ran %d\n%s", code, errText, count(), out)
+	}
+	inv, err := Parse([]string{"ssh", "check", "router1", "--no-credh"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if f := inv.flags()["creds.helper-enabled"]; f.Value != false || f.Option != "--no-credh" {
+		t.Errorf("--no-credh sets %+v", f)
 	}
 }

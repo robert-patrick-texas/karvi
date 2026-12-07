@@ -12,6 +12,7 @@ import (
 
 	"github.com/robert-patrick-texas/karvi/internal/adapters/sshkey/sshkeytest"
 	"github.com/robert-patrick-texas/karvi/internal/fakedevice"
+	"github.com/robert-patrick-texas/karvi/internal/osutil"
 	"github.com/robert-patrick-texas/karvi/internal/testdir"
 )
 
@@ -19,7 +20,8 @@ import (
 // the fake device standing in: its version line, its lists and each
 // transport's choice, each host key against the store (the stored ed25519
 // key ok, the ECDSA key new), the login part from this host's OpenSSH,
-// and with --keys the operator's key it takes. Nothing logs in: no request
+// and with --keys the operator's key it takes, asked as the operator, the
+// user a run logs in to a linux device as. Nothing logs in: no request
 // the device logged carries a signature, and no session opened. Once the
 // device is gone the check fails, exit 110.
 func TestSSHCheckAgainstTheFakeDevice(t *testing.T) {
@@ -27,9 +29,13 @@ func TestSSHCheckAgainstTheFakeDevice(t *testing.T) {
 	if err != nil {
 		t.Skip("no OpenSSH on PATH")
 	}
+	op, err := osutil.CurrentOperator()
+	if err != nil {
+		t.Fatal(err)
+	}
 	key, _ := sshkeytest.Ed25519(t, "")
 	seed := make([]byte, 32)
-	dev, err := fakedevice.Start(fakedevice.Options{HostKeySeed: seed, ExtraHostKeys: []string{"ecdsa256"}, ServerVersion: "SSH-2.0-Cisco-1.25", Username: "jsmith", AuthorizedKeys: sshkeytest.Authorized(t, key)})
+	dev, err := fakedevice.Start(fakedevice.Options{HostKeySeed: seed, ExtraHostKeys: []string{"ecdsa256"}, ServerVersion: "SSH-2.0-Cisco-1.25", Username: op.Username, AuthorizedKeys: sshkeytest.Authorized(t, key)})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -51,7 +57,6 @@ func TestSSHCheckAgainstTheFakeDevice(t *testing.T) {
 		t.Fatal(err)
 	}
 	sets = append(sets, "--set", fmt.Sprintf("ssh.known-hosts-file=%q", store), "--set", fmt.Sprintf("ssh.identities=[%q]", filepath.Join(keys, "id_ed25519")))
-	t.Setenv("NETUSER", "jsmith")
 	code, out, errText := runMain(append(sets, "ssh", "check", "--inventory="+inv, "router1", "--keys")...)
 	if code != 0 || errText != "" {
 		t.Fatalf("exit %d %q\n%s", code, errText, out)
@@ -120,7 +125,6 @@ func checkFakeStore(t *testing.T, dev *fakedevice.Server, stored string, args ..
 		t.Fatal(err)
 	}
 	sets = append(sets, "--set", fmt.Sprintf("ssh.known-hosts-file=%q", store))
-	t.Setenv("NETUSER", "jsmith")
 	code, out, errText := runMain(append(append(sets, "ssh", "check", "--inventory="+inv, "router1"), args...)...)
 	t.Logf("karvi ssh check router1 %s (exit %d):\n%s", strings.Join(args, " "), code, out)
 	if errText != "" {

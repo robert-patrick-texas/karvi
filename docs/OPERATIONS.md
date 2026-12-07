@@ -1412,14 +1412,16 @@ helper = "/usr/local/lib/karvi/credh"
   creds.helper` prints the file that runs on its `resolved:` line. The package
   installs no `karvi-credh`, so the default is absent until a site places one.
 - **When it runs.** Once per invocation that resolves credentials (`login`,
-  `command`, `run` and its dry run, `crun`), at its first credential step,
-  before any backend or fallback is asked, whether or not a device then reads
-  a variable; `config validate`, `daemon`, `job`, `prune`, `version`, and the
-  daemon never run it. A `stream` runs it at its first job and holds its values
-  for every later job until `--restart`, after which the next job runs it again,
-  so a rotated secret is fetched without leaving the stream. A failure refuses
-  the invocation, or the stream's job, at planning, before any device is
-  reached; nothing is held, and the stream's next job runs it again.
+  `command`, `run` and its dry run, `crun`, `ssh check`), at its first
+  credential step, before any backend or fallback is asked, whether or not a
+  device then reads a variable; `config validate`, `daemon`, `job`, `prune`,
+  `version`, and the daemon never run it. A `stream` runs it at its first job
+  and holds its values for every later job until `--restart`, after which the
+  next job runs it again, so a rotated secret is fetched without leaving the
+  stream. A failure refuses the invocation, or the stream's job, at planning,
+  before any device is reached; nothing is held, and the stream's next job runs
+  it again. `ssh check` alone goes on after any helper failure: each device's
+  user is `unknown` with the helper's code.
 - **How it runs.** With no argument, standard input `/dev/null`, the operator's
   working directory, and karvi's environment as karvi received it, unfiltered,
   so an agent's socket, a keyring's session bus, and a vault client's settings
@@ -1457,7 +1459,7 @@ helper = "/usr/local/lib/karvi/credh"
 
 - **Its exit.** Exit 0 has its output read. Anything else is
   `credential_helper_failed` (exit 6), naming the path and the status or the
-  signal, its output unread: karvi never goes on without the values of a helper
+  signal, its output unread: karvi never logs in without the values of a helper
   that failed.
 
   ```text
@@ -1475,11 +1477,11 @@ helper = "/usr/local/lib/karvi/credh"
   two seconds more while a process it left holds the output open: a helper that
   never exits is refused 60 seconds from its start, 62 if it ignores SIGTERM, 64
   at most.
-- **`--no-credh`**, on `login`, `command`, `run`, `crun`, and `stream`, sets
-  `creds.helper-enabled = false` for the invocation, a site's lock refusing it
-  (`config_lock_violation`, exit 3). In a stream it is a run option: on the
-  stream's command line it covers every job, as a draft line the jobs whose
-  draft holds it.
+- **`--no-credh`**, on `login`, `command`, `run`, `crun`, `ssh check`, and
+  `stream`, sets `creds.helper-enabled = false` for the invocation, a site's
+  lock refusing it (`config_lock_violation`, exit 3). In a stream it is a run
+  option: on the stream's command line it covers every job, as a draft line the
+  jobs whose draft holds it.
 - **`--debug`** names the path, the names it set, and the time, never a value:
   `credential helper ran path="…" names=NETUSER,NETPASS,NETENABLE elapsed=…`.
 - **Under a timer** there is no terminal, so a collection's helper answers

@@ -18,6 +18,12 @@ type CheckTarget struct {
 	// (ResolvePlatforms). Its CanonicalName is the name a run's session keys
 	// the host-key store under.
 	Device inventory.Device
+	// Credential is the set's device as a run's credential lookup is given
+	// it (credentialView): the address reached, the set platform, and the
+	// platform used. Its transport is the inventory's, not the kind a run
+	// selects; the lookup reads it only where the keys fallback refuses
+	// telnet.
+	Credential inventory.Device
 	// Address is the address a run reaches: the client's selection, or, for
 	// a daemon-authority device, the selection this process makes as run
 	// --no-daemon does (resolver.PrepareDaemon).
@@ -63,9 +69,11 @@ func CheckTargets(ctx context.Context, cfg configload.Snapshot, set TargetSet, o
 		return nil, err
 	}
 	out := make([]CheckTarget, len(set.Devices))
+	setPlatform := SetPlatformFunc(cfg)
 	for i, d := range set.Devices {
+		view := credentialView(d, setPlatform, platforms[i].Platform, plan.Targets[i].AddressPlan)
 		d.Platform = platforms[i].Platform
-		out[i] = CheckTarget{Device: d, Address: plan.Targets[i].AddressPlan.Selected, Port: int(resolver.EffectivePort(d, transportselect.KindNative, cfg))}
+		out[i] = CheckTarget{Device: d, Credential: view, Address: plan.Targets[i].AddressPlan.Selected, Port: int(resolver.EffectivePort(d, transportselect.KindNative, cfg))}
 	}
 	return out, nil
 }
