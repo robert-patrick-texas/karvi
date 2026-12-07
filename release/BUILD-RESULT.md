@@ -1,10 +1,10 @@
-# karvi v0.43.0 build and qualification result
+# karvi v0.44.0 build and qualification result
 
 ## Result
 
 The build, with the native transport compiled in beside the external `system`
-transport, is **qualified as an engineering candidate**. What v0.43.0
-(2026-12-05) adds, fixes, and breaks is in [`CHANGELOG.md`](../CHANGELOG.md),
+transport, is **qualified as an engineering candidate**. What v0.44.0
+(2026-12-07) adds, fixes, and breaks is in [`CHANGELOG.md`](../CHANGELOG.md),
 under New features, Bugs fixed, and Breaking changes. It is not a production
 claim and not a real-device qualification: the native transport is proven
 against the fake device built from the tree, its IOS XE and Linux personas.
@@ -12,36 +12,35 @@ against the fake device built from the tree, its IOS XE and Linux personas.
 ## Build identity
 
 ```text
-version:                  0.43.0
-commit:                   source-release-v0.43.0
-build:                    snrOMsuFLj5yQT1Y4VPO
+version:                  0.44.0
+commit:                   source-release-v0.44.0
+build:                    jg43igX6Cm_pmy_TCkUP
 dependencies:             vendored (go.mod, go.sum, vendor/); no network
 native:                   compiled-in
 CGO:                      disabled
 ```
 
-|                               | 0.42.0  | 0.43.0      |
-| ----------------------------- | ------- | ----------- |
-| Go                            | 1.27.4  | 1.27.4      |
-| `github.com/yuin/goldmark/v2` | —       | **v2.1.16** |
-| `github.com/yuin/goldmark`    | v1.8.7  | **—**       |
-| `golang.org/x/crypto`         | v0.59.0 | **v0.60.0** |
-| `golang.org/x/sys`            | v0.50.0 | v0.50.0     |
-| `golang.org/x/term`           | v0.48.0 | v0.48.0     |
-| configuration schema          | 6       | 6           |
-| configuration registry        | 35      | 35          |
-| execution plan                | 17      | 17          |
-| command record                | 5       | 5           |
-| plan report                   | 4       | 4           |
-| scoreboard                    | 5       | 5           |
-| audit                         | 4       | 4           |
-| job manifest and summary      | 5       | 5           |
-| metrics                       | 1       | 1           |
-| daemon IPC                    | 12      | 12          |
-| credential package            | 2       | 2           |
-| inventory                     | 1       | 1           |
-| Lines of Code: Go             | 144,528 | 145,854     |
-| Lines of Code: Other          | 9,995   | 11,286      |
+|                               | 0.43.0  | 0.44.0  |
+| ----------------------------- | ------- | ------- |
+| Go                            | 1.27.4  | 1.27.4  |
+| `github.com/yuin/goldmark/v2` | v2.1.16 | v2.1.16 |
+| `golang.org/x/crypto`         | v0.60.0 | v0.60.0 |
+| `golang.org/x/sys`            | v0.50.0 | v0.50.0 |
+| `golang.org/x/term`           | v0.48.0 | v0.48.0 |
+| configuration schema          | 6       | 6       |
+| configuration registry        | 35      | **36**  |
+| execution plan                | 17      | 17      |
+| command record                | 5       | 5       |
+| plan report                   | 4       | 4       |
+| scoreboard                    | 5       | 5       |
+| audit                         | 4       | 4       |
+| job manifest and summary      | 5       | 5       |
+| metrics                       | 1       | 1       |
+| daemon IPC                    | 12      | 12      |
+| credential package            | 2       | 2       |
+| inventory                     | 1       | 1       |
+| Lines of Code: Go             | 145,854 | 162,767 |
+| Lines of Code: Other          | 11,286  | 11,338  |
 
 The authoritative `go.mod` names the Go 1.27 floor and requires goldmark,
 `x/crypto`, `x/sys`, and `x/term`; `evidence/go-version-m.txt` shows the
@@ -52,7 +51,7 @@ transports.
 
 The release source passed, with Go 1.27.4:
 
-- 1,574 top-level named Go tests across 98 packages in vendor mode, 0
+- 1,838 top-level named Go tests across 101 packages in vendor mode, 0
   failures (`evidence/core-qualification.log`);
 - `go vet` across all packages, and the Go race detector across all
   packages in the release verifier's run
@@ -93,7 +92,7 @@ The release source passed, with Go 1.27.4:
   and listens on `daemon.sock`, which this client never reaches; the drain is
   the daemon-upgrade suite's, against a fixture daemon of an older schema and of
   another build. The compatibility example ran before the number was committed,
-  beside the released v0.42.0 daemon, started from the released executable of
+  beside the released v0.43.0 daemon, started from the released executable of
   the tree's `bin/` before the rebuild, at this client's IPC schema and of
   another build: the client's `daemon status` stacked the two builds
   (`compatible: false`); its run's exercise drained the idle daemon and started
@@ -126,8 +125,8 @@ The release source passed, with Go 1.27.4:
   same bytes, its executables the bundle's `CHECKSUMS.sha256`, and checked by
   `scripts/check-deb.sh` against it.
 
-The release verifier had first passed on a clean clone of `dev` at
-`ca16c3a` before the number was assigned (the maintainer's release tools
+The release verifier had first passed on a clean clone of `main` at
+`05b6207` before the number was assigned (the maintainer's release tools
 run it there, since a clone has no shipped bytes to check; the logs are kept
 with the maintainer's release evidence). The must-not-appear checks of the
 suites ran enforced throughout.
@@ -138,10 +137,10 @@ Evidence for this release is in `evidence/`.
 
 | Executable | Bytes | SHA-256 |
 |---|---:|---|
-| `bin/karvi-linux-amd64` | 13,295,776 | `49917484c02c896f536e46bb55dbc61aa52b832a74e7a20f0807bcf72bfa9b7c` |
-| `bin/karvi-askpass-linux-amd64` | 3,932,320 | `fdace0c55d20187193e27ae7f2a7c76670394b78a2d4285ea76af688bc73178f` |
-| `bin/karvi-prune-linux-amd64` | 3,825,824 | `40cc604a84b7ee7ffcac123a6bda60e02e11dc7e38d4f3f2a4f2c83a1a87f253` |
-| `bin/karvi-audit-linux-amd64` | 3,981,472 | `d759d7ac3832fa03614f1a98ba99c0eb5bada529990ed6b49961cd16ac5082fe` |
+| `bin/karvi-linux-amd64` | 13,688,992 | `0b40e5ae86fc7e438f540c40e742415a1b9d0b422bb3646929f3bea80ea66a81` |
+| `bin/karvi-askpass-linux-amd64` | 3,936,416 | `b3b5cd1a2cf4823e478a17c29aa466a0ab3e7e9d956c94e437c7fe10a25b9c38` |
+| `bin/karvi-prune-linux-amd64` | 3,825,824 | `0d94f875ee7d4eef96247b9356e5f748fd40fee0b3cc6b64f617a2fb33b002e4` |
+| `bin/karvi-audit-linux-amd64` | 3,989,664 | `6c918f0ab69f05e7ee21c56bc182f7ffac1887a004414330bb83adb7458caffb` |
 | `bin/secret-scan` | 3,683,018 | `e6bca731d95bc720b2f6f6508d6a084971bdccdcf52172c2e1e751e0671202e8` |
 
 ## Operational upgrade sequence
