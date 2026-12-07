@@ -47,6 +47,7 @@
 <li><a href="docs/EXAMPLES.html">karvi worked examples</a></li>
 <li><a href="CHANGELOG.html" aria-current="page">Changelog</a>
 <ul class="sections">
+<li><a href="#0440---2026-12-07">0.44.0 - 2026-12-07</a></li>
 <li><a href="#0430---2026-12-05">0.43.0 - 2026-12-05</a></li>
 <li><a href="#0420---2026-11-12">0.42.0 - 2026-11-12</a></li>
 <li><a href="#0410---2026-11-08">0.41.0 - 2026-11-08</a></li>
@@ -83,8 +84,8 @@
 <li><a href="docs/BUILD-QUALIFICATION.html">Build qualification</a></li>
 <li><a href="docs/CISCO-IOSXE-QUALIFICATION.html">Cisco IOS XE qualification</a></li>
 <li><a href="docs/DEVICE-QUALIFICATION-RUNBOOK.html">Device qualification runbook</a></li>
-<li><a href="release/BUILD-RESULT.html">karvi v0.43.0 build and qualification result</a></li>
-<li><a href="release/DOWNLOADS.html">karvi v0.43.0 artifact index</a></li>
+<li><a href="release/BUILD-RESULT.html">karvi v0.44.0 build and qualification result</a></li>
+<li><a href="release/DOWNLOADS.html">karvi v0.44.0 artifact index</a></li>
 </ul>
 <p class="group">The project</p>
 <ul>
@@ -133,6 +134,7 @@
 <li><a href="docs/EXAMPLES.html">karvi worked examples</a></li>
 <li><a href="CHANGELOG.html" aria-current="page">Changelog</a>
 <ul class="sections">
+<li><a href="#0440---2026-12-07">0.44.0 - 2026-12-07</a></li>
 <li><a href="#0430---2026-12-05">0.43.0 - 2026-12-05</a></li>
 <li><a href="#0420---2026-11-12">0.42.0 - 2026-11-12</a></li>
 <li><a href="#0410---2026-11-08">0.41.0 - 2026-11-08</a></li>
@@ -169,8 +171,8 @@
 <li><a href="docs/BUILD-QUALIFICATION.html">Build qualification</a></li>
 <li><a href="docs/CISCO-IOSXE-QUALIFICATION.html">Cisco IOS XE qualification</a></li>
 <li><a href="docs/DEVICE-QUALIFICATION-RUNBOOK.html">Device qualification runbook</a></li>
-<li><a href="release/BUILD-RESULT.html">karvi v0.43.0 build and qualification result</a></li>
-<li><a href="release/DOWNLOADS.html">karvi v0.43.0 artifact index</a></li>
+<li><a href="release/BUILD-RESULT.html">karvi v0.44.0 build and qualification result</a></li>
+<li><a href="release/DOWNLOADS.html">karvi v0.44.0 artifact index</a></li>
 </ul>
 <p class="group">The project</p>
 <ul>
@@ -196,10 +198,204 @@ notes and the release's <code>release/BUILD-RESULT.md</code> show every value. T
 block headed Unreleased takes its table, and &quot;None.&quot; under an empty heading,
 when the release is made. The blocks before the first table keep the form
 they were published in.</p>
-<h2 id="0430---2026-12-05">0.43.0 - 2026-12-05 <a class="anchor" href="#0430---2026-12-05" aria-label="Link to this section">#</a></h2>
+<h2 id="0440---2026-12-07">0.44.0 - 2026-12-07 <a class="anchor" href="#0440---2026-12-07" aria-label="Link to this section">#</a></h2>
 <h3 id="new-features">New features <a class="anchor" href="#new-features" aria-label="Link to this section">#</a></h3>
-<p>None.</p>
+<ul>
+<li><strong>The newest SSH methods are on.</strong> <code>native</code> offers the ML-DSA host keys
+(<code>ssh-mldsa-87</code>, <code>ssh-mldsa-65</code>, <code>ssh-mldsa44-ed25519</code>, <code>ssh-mldsa-44</code>)
+first. <code>system</code> offers <code>sntrup761x25519-sha512</code> beside its <code>@openssh.com</code>
+name. Each transport offers karvi's ranked names it implements, then its
+own other defaults. It never offers a name karvi prohibits.</li>
+<li><strong>A list may name any method a transport implements.</strong> <code>config check</code>,
+<code>config show</code>, and each activity check every configured name against
+<code>native</code> (x/crypto) and the OpenSSH of <code>ssh.transports.system</code> and of
+each <code>exec:</code> slot (<code>ssh -Q</code>). A name none implements is refused
+(<code>config_ssh_algorithm_unknown</code>). When an OpenSSH cannot be asked and
+no other implements the name, the refusal says why:
+<code>transport_system_executable_unavailable</code> when the OpenSSH cannot be
+found, <code>transport_system_query_failed</code> when <code>ssh -Q</code> fails or times out.
+<code>[ssh-algorithms]</code> now takes the names once kept for a profile;
+<code>config_ssh_algorithm_profile_only</code> is retired.</li>
+<li><strong><code>ssh-algorithms.prohibit</code> keeps methods out.</strong> Its names, of any list,
+join karvi's own prohibitions: neither transport offers them, its own
+defaults included, and a list that names one is refused. A profile
+cannot lift one.</li>
+<li><strong><code>--debug</code> shows <code>system</code>'s offer.</strong> One line, <code>system SSH offer target=… host-key=… kex=… ciphers=… macs=…</code>, as <code>native</code> shows its own.
+An <code>ssh -Q</code> or <code>ssh -G</code> that fails gets a line naming it and why:
+<code>system SSH query …</code>.</li>
+<li><strong><code>karvi ssh methods</code> shows this host's SSH methods and keys.</strong> Each
+transport's methods in karvi's order (<code>on</code>, <code>off</code>, <code>-</code>, <code>weak</code>), the
+prohibited names, and whether each transport takes each key of
+<code>ssh.identities</code>.</li>
+<li><strong><code>karvi ssh check</code> shows each device's SSH, up to the login, and can
+write its host keys.</strong> It takes <code>run</code>'s target inputs, finds each device
+as a run does, and reads <code>dispatch.parallel-workers</code> devices at a time in
+its own process. One device shows its report: the device's version and
+lists, and what <code>native</code> and <code>system</code> would choose from each. It reads
+each host key the device offers, one key exchange per type, and compares
+it with the trust store: <code>ok</code>, <code>new</code>, <code>changed</code>, <code>revoked</code>, or <code>gone</code>.
+OpenSSH, run with no key, agent, or password, reads the login methods and
+<code>server-sig-algs</code>. It asks as the user a run logs in as, found by a run's
+own credential lookup. karvi asks nothing at the terminal; the credential
+helper runs once, as in a run, and <code>--no-credh</code> turns it off. The check
+keeps the username and drops the password. A user not found shows
+<code>unknown</code> and the code, orange; the check then asks as you. <code>--keys</code> asks
+whether one device takes each key of <code>ssh.identities</code> (none when the user
+is unknown), and signs with none. More than one device shows a line each
+and a count line.
+<code>--enroll</code> adds the keys a device presents that the store lacks;
+<code>--replace</code> puts the keys it presents in place of the stored ones, on
+every line that names the device. Both read
+every device first, then rewrite the store once, keep <code>known_hosts.old</code>,
+print each key added and removed, and write each change to the audit log
+(<code>ssh.enroll</code>, <code>ssh.replace</code>; the audit schema takes both). Without them
+it writes nothing. When anything shows red, one device exits as <code>command</code>
+does for the same failure: 110, 109, or 5 for a name a store line would
+misread (<code>--enroll</code>, <code>--replace</code>). More exit 101. An audit event not
+written exits 111. The fake device refuses a version line SSH does not
+allow.</li>
+</ul>
 <h3 id="bugs-fixed">Bugs fixed <a class="anchor" href="#bugs-fixed" aria-label="Link to this section">#</a></h3>
+<ul>
+<li><strong>The schemas' job ID fields take karvi's job IDs.</strong> Ten <code>job_id</code> and
+<code>activity_id</code> fields of four schemas required the long identifier, so they
+refused each job ID karvi writes, such as <code>261205-213609-03</code>. Ten more
+fields, in the audit, job manifest, job summary, command record and
+scoreboard schemas, did not check the form. The scoreboard's two fields
+took a number too. All 20 now require the job ID's form.</li>
+<li><strong><code>system</code> no longer learns a key a device adds after login.</strong> The
+generated configuration sets <code>UpdateHostKeys no</code>, which an included
+<code>~/.ssh/config</code> could turn on.</li>
+<li><strong><code>--exercise</code> judges a stored key as the run does.</strong> It could call a
+device ready that the run then refused. To judge a stored key it may run
+<code>ssh -Q</code> and <code>ssh -G</code> on this host; it never reaches the device.</li>
+<li><strong><code>accept-new</code> refuses a device name a store line would misread.</strong> A name
+with a space, a comma or a pattern character wrote a line naming other
+hosts; now the device fails with <code>host_key_identity_invalid</code>.</li>
+<li><strong><code>login</code> names a device as a run does.</strong> With a name transform that
+changes a direct target's name, <code>login</code> used the changed name for the
+trust store, the credential lookup, <code>ssh-algorithms-map</code> rules, its
+records and its messages. A key <code>login</code> learned was new to a run, and the
+reverse, and a credential source that matches by name could give <code>login</code>
+another user. Now the changed name serves only the DNS query; <code>--debug</code>
+shows it as <code>transformed_name</code>.</li>
+<li><strong>A hashed store line matches a device name in capitals.</strong> <code>ssh</code> looks a
+name up in lower case; karvi hashed it as written. So for a device such
+as <code>RTR1</code>, whose key a hashed line held, <code>accept-new</code> learned a second
+key.</li>
+</ul>
+<h3 id="breaking-changes">Breaking changes <a class="anchor" href="#breaking-changes" aria-label="Link to this section">#</a></h3>
+<ul>
+<li><strong>Planning no longer judges the type of the operator's keys.</strong> It still
+skips a DSA key, a key under a passphrase, and a hardware-backed (<code>sk-</code>)
+key in <code>ssh.identities</code>. It keeps every other file, one holding no key
+too, for both transports. Each passes over a key it cannot read. When
+either transport reads none of the keys, the device fails with
+<code>authentication_failed</code>; over <code>native</code>, the message names each key passed
+over and why. A key may now carry an empty fingerprint in the credential
+package and the plan report.</li>
+<li><strong><code>ssh-algorithms.source</code> is removed.</strong> Each transport now adds its own
+defaults after karvi's lists. A file, variable, or <code>--set</code> that sets it,
+or a profile's <code>source</code>, is refused as an unknown key
+(<code>config_unknown_key</code>).
+<code>config_ssh_algorithms_profile_lists_unread</code> is retired.</li>
+<li><strong>AES-128, AES-192, and <code>umac-128</code> are on by default.</strong> karvi's ranked
+ciphers add <code>aes192-ctr</code>, <code>aes128-gcm@openssh.com</code>, and <code>aes128-ctr</code>.
+<code>system</code> also offers OpenSSH's <code>umac-128-etm@openssh.com</code>,
+<code>umac-128@openssh.com</code>, and <code>hmac-sha1-etm@openssh.com</code>. A profile that
+appends a cipher now in the global list is refused as a duplicate.
+<code>aes128-cbc</code> and <code>aes192-cbc</code> stay off until a list names them.</li>
+<li><strong>A list is an order, not a limit.</strong> A transport offers a device's list,
+then its own defaults that the list does not name, except the weak ones. A
+profile's replaced list now leads the offer; it no longer keeps other
+names out. To keep a method out, name it in <code>ssh-algorithms.prohibit</code>. A
+list of names the transport lacks gives way to its defaults.
+<code>ssh_algorithms_unavailable</code> now means the transport has nothing left to
+offer.</li>
+<li><strong>A weak method is offered only when a list names it.</strong> A transport's own
+defaults no longer add <code>diffie-hellman-group14-sha1</code>, <code>ssh-rsa</code>, or
+<code>aes256-cbc</code>. karvi's lists name all three, so a device that uses them is
+offered them as before. A list that leaves one out now turns it off over
+<code>native</code> too. <code>ssh check</code> still offers each one a transport has.</li>
+<li><strong>A device whose stored keys a transport cannot read is new to it.</strong>
+Under <code>accept-new</code> the transport learns the key the device presents, and
+the notice names the stored key it cannot read. <code>secure</code> refuses with
+<code>host_key_not_enrolled</code>. Both failed with <code>host_key_changed</code> before.</li>
+<li><strong>A store of prohibited key types alone has its own code.</strong> Every method
+of such a type is prohibited, by karvi (<code>ssh-dss</code>, <code>sk-</code>) or
+<code>ssh-algorithms.prohibit</code>. The device fails before any connection with
+<code>host_key_type_prohibited</code> on both transports, not <code>host_key_changed</code>.</li>
+<li><strong>karvi reads a store line's host names as OpenSSH does.</strong> Only <code>*</code> and
+<code>?</code> are wildcards; <code>[</code>, <code>]</code> and <code>\</code> match only themselves. Case is
+ignored for ASCII letters alone. A hashed name needs OpenSSH's 20-byte
+salt and exact base64; a hashed name beside other names matches nothing.
+A line's fields split on space and tab alone. A line that matched a
+device only by the old reading, such as <code>rtr[1]</code> for <code>rtr1</code>, no longer
+matches it, and such a <code>@revoked</code> line no longer revokes. <code>ssh check --replace</code> now edits a line that also names the device, such as
+<code>router1,rtr[1]</code>; it refused such a line as a pattern.</li>
+<li><strong><code>ssh</code> is a command word.</strong> <code>karvi ssh</code> and <code>karvi ss</code> no longer log in
+to a device of that name; <code>karvi login ssh</code> does.</li>
+</ul>
+<h3 id="other-notes">Other notes <a class="anchor" href="#other-notes" aria-label="Link to this section">#</a></h3>
+<ul>
+<li><strong>The suites' stand-ins for OpenSSH skip <code>ssh -G</code>.</strong> The system transport
+runs <code>ssh -G -F none</code> once a process to read OpenSSH's own lists. The
+stand-ins skip it as they skip <code>ssh -Q</code>. <code>native-smoke-test.sh</code>'s legacy
+device (S12a, S12b) offers <code>aes128-cbc</code>, since <code>aes128-ctr</code> is now on.</li>
+<li><strong>Work happens on <code>main</code>.</strong> The <code>dev</code> branch is retired; a release tags a
+commit on <code>main</code> (<code>CONTRIBUTING.md</code>).</li>
+<li><strong>Two checks no longer lean on the host they run on.</strong>
+<code>TestDaemonSockets</code> resolves its relative <code>daemon.sockets</code> in a short
+working folder of its own and checks the exact path, so it passes in a
+tree checked out under a long path. <code>spool-smoke-test.sh</code>'s S4 cancel and
+lost rows and its S8 row run the fake device's <code>show hold</code> where they ran
+<code>show big</code>, so the cut and the scoreboard's beats come while the prompt
+is held, however fast the lines went.</li>
+<li><strong><code>check-deb.sh</code> leaves out a checkout's working notes.</strong> It compares the
+tree's root documents with the package's, less the ones a copy of the
+tree leaves out, through <code>tree_kept</code> in <code>scripts/lib/tree.sh</code>, so a
+checkout that holds <code>STATUS.md</code> or <code>CLAUDE.local.md</code> at its root no longer
+fails it. <code>scripts/lib/tree-test.sh</code> holds <code>tree_kept</code> to the bundle, and
+check-deb's loop to its text.</li>
+<li><strong>The fake device can stand in for <code>ssh check</code>'s devices.</strong> It serves
+ML-DSA host keys, and every host key comes from its one seed. It can
+change one key and keep the others. It sets its version line, its
+host-key offer, its <code>server-sig-algs</code>, and which login methods it allows.
+It refuses an algorithm it cannot offer. It logs every login request, one
+JSON line each (<code>login:</code> on its stderr), so a test can see which keys a
+client tried.</li>
+</ul>
+<table>
+<thead>
+<tr>
+<th></th>
+<th>0.43.0</th>
+<th>0.44.0</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>configuration registry</td>
+<td>35</td>
+<td>36</td>
+</tr>
+<tr>
+<td>Lines of Code: Go</td>
+<td>145,854</td>
+<td>162,767</td>
+</tr>
+<tr>
+<td>Lines of Code: Other</td>
+<td>11,286</td>
+<td>11,338</td>
+</tr>
+</tbody>
+</table>
+<p>Every other value is 0.43.0's.</p>
+<h2 id="0430---2026-12-05">0.43.0 - 2026-12-05 <a class="anchor" href="#0430---2026-12-05" aria-label="Link to this section">#</a></h2>
+<h3 id="new-features-1">New features <a class="anchor" href="#new-features-1" aria-label="Link to this section">#</a></h3>
+<p>None.</p>
+<h3 id="bugs-fixed-1">Bugs fixed <a class="anchor" href="#bugs-fixed-1" aria-label="Link to this section">#</a></h3>
 <ul>
 <li><strong>An RSA key over <code>native</code> signs with SHA-2.</strong> Over <code>native</code> an RSA key of
 <code>ssh.identities</code> signed with <code>ssh-rsa</code> (SHA-1) alone, so a server without
@@ -278,9 +474,9 @@ a connection no longer ends it at a re-key. The algorithm lists <code>native</co
 offers are unchanged, and none holds an ML-DSA host-key algorithm.
 <code>govulncheck</code> finds no advisory, before or after the move.</li>
 </ul>
-<h3 id="breaking-changes">Breaking changes <a class="anchor" href="#breaking-changes" aria-label="Link to this section">#</a></h3>
+<h3 id="breaking-changes-1">Breaking changes <a class="anchor" href="#breaking-changes-1" aria-label="Link to this section">#</a></h3>
 <p>None.</p>
-<h3 id="other-notes">Other notes <a class="anchor" href="#other-notes" aria-label="Link to this section">#</a></h3>
+<h3 id="other-notes-1">Other notes <a class="anchor" href="#other-notes-1" aria-label="Link to this section">#</a></h3>
 <ul>
 <li><strong>The fake device ends a connection as a device does.</strong>
 <code>fakedevice.Server.End</code> resets or closes every open connection, and the
@@ -449,7 +645,7 @@ the path out of the line first.</li>
 </table>
 <p>Every other value is 0.42.0's.</p>
 <h2 id="0420---2026-11-12">0.42.0 - 2026-11-12 <a class="anchor" href="#0420---2026-11-12" aria-label="Link to this section">#</a></h2>
-<h3 id="new-features-1">New features <a class="anchor" href="#new-features-1" aria-label="Link to this section">#</a></h3>
+<h3 id="new-features-2">New features <a class="anchor" href="#new-features-2" aria-label="Link to this section">#</a></h3>
 <ul>
 <li><strong>A run's text display can be gathered: <code>--gather</code>,
 <code>display.run.gather</code>.</strong> Set true (false by default), a run's text display
@@ -567,7 +763,7 @@ own limit applies. OpenSSH's own questions stay
 refused. Without a controlling terminal, and in <code>command</code>, <code>run</code>, <code>crun</code>,
 and <code>stream</code>, a prompt is answered by the rule alone.</li>
 </ul>
-<h3 id="bugs-fixed-1">Bugs fixed <a class="anchor" href="#bugs-fixed-1" aria-label="Link to this section">#</a></h3>
+<h3 id="bugs-fixed-2">Bugs fixed <a class="anchor" href="#bugs-fixed-2" aria-label="Link to this section">#</a></h3>
 <ul>
 <li>
 <p><strong>A followed job's display failing at its end no longer says the job
@@ -850,7 +1046,7 @@ Go 1.27.3, GO-2026-6859 (an HTTP/1 server's crash in <code>net/http</code>), and
 names none at Go 1.27.4.</p>
 </li>
 </ul>
-<h3 id="breaking-changes-1">Breaking changes <a class="anchor" href="#breaking-changes-1" aria-label="Link to this section">#</a></h3>
+<h3 id="breaking-changes-2">Breaking changes <a class="anchor" href="#breaking-changes-2" aria-label="Link to this section">#</a></h3>
 <ul>
 <li><strong>The registry artifact's keys no longer carry <code>since</code>.</strong> Each key in
 <code>schema/config-schema.json</code> carried a <code>since</code>, meant as the release it first
@@ -910,7 +1106,7 @@ and a credential with no other key fails with
 DSA file; a DSA key in OpenSSH's own format, or under a passphrase, was
 skipped before and still is.</li>
 </ul>
-<h3 id="other-notes-1">Other notes <a class="anchor" href="#other-notes-1" aria-label="Link to this section">#</a></h3>
+<h3 id="other-notes-2">Other notes <a class="anchor" href="#other-notes-2" aria-label="Link to this section">#</a></h3>
 <ul>
 <li><strong><code>tools/release-numbers</code> prints the release's numbers and checks the
 documents that carry them.</strong> <code>go run ./tools/release-numbers</code> prints a
@@ -3919,7 +4115,7 @@ operator's private archive. Their executables are not installed anywhere
 outside the operator's own environment, and every release is installed as
 new.</p>
 
-<footer>Generated from <code>CHANGELOG.md</code> at <code>karvi-v0.43.0</code>.</footer>
+<footer>Generated from <code>CHANGELOG.md</code> at <code>karvi-v0.44.0</code>.</footer>
 </main>
 </body>
 </html>

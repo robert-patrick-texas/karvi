@@ -39,6 +39,7 @@
 <li><a href="#mapping-values">Mapping values</a></li>
 <li><a href="#selection-precedence">Selection precedence</a></li>
 <li><a href="#the-device-session">The device session</a></li>
+<li><a href="#ssh-methods-and-keys">SSH methods and keys</a></li>
 <li><a href="#build-composition">Build composition</a></li>
 <li><a href="#current-limitations">Current limitations</a></li>
 </ul></li>
@@ -65,8 +66,8 @@
 <li><a href="BUILD-QUALIFICATION.html">Build qualification</a></li>
 <li><a href="CISCO-IOSXE-QUALIFICATION.html">Cisco IOS XE qualification</a></li>
 <li><a href="DEVICE-QUALIFICATION-RUNBOOK.html">Device qualification runbook</a></li>
-<li><a href="../release/BUILD-RESULT.html">karvi v0.43.0 build and qualification result</a></li>
-<li><a href="../release/DOWNLOADS.html">karvi v0.43.0 artifact index</a></li>
+<li><a href="../release/BUILD-RESULT.html">karvi v0.44.0 build and qualification result</a></li>
+<li><a href="../release/DOWNLOADS.html">karvi v0.44.0 artifact index</a></li>
 </ul>
 <p class="group">The project</p>
 <ul>
@@ -107,6 +108,7 @@
 <li><a href="#mapping-values">Mapping values</a></li>
 <li><a href="#selection-precedence">Selection precedence</a></li>
 <li><a href="#the-device-session">The device session</a></li>
+<li><a href="#ssh-methods-and-keys">SSH methods and keys</a></li>
 <li><a href="#build-composition">Build composition</a></li>
 <li><a href="#current-limitations">Current limitations</a></li>
 </ul></li>
@@ -133,8 +135,8 @@
 <li><a href="BUILD-QUALIFICATION.html">Build qualification</a></li>
 <li><a href="CISCO-IOSXE-QUALIFICATION.html">Cisco IOS XE qualification</a></li>
 <li><a href="DEVICE-QUALIFICATION-RUNBOOK.html">Device qualification runbook</a></li>
-<li><a href="../release/BUILD-RESULT.html">karvi v0.43.0 build and qualification result</a></li>
-<li><a href="../release/DOWNLOADS.html">karvi v0.43.0 artifact index</a></li>
+<li><a href="../release/BUILD-RESULT.html">karvi v0.44.0 build and qualification result</a></li>
+<li><a href="../release/DOWNLOADS.html">karvi v0.44.0 artifact index</a></li>
 </ul>
 <p class="group">The project</p>
 <ul>
@@ -271,16 +273,7 @@ handshake on both transports: OpenSSH's own check on <code>system</code>, karvi'
 callback in x/crypto's handshake on <code>native</code>, which runs no
 <code>ssh-keyscan</code> pre-scan and no subprocess.
 <a href="SSH-HOST-KEY-POLICY.html"><code>docs/SSH-HOST-KEY-POLICY.md</code></a>.</li>
-<li><strong>Algorithms.</strong> Both transports offer karvi's lists under <code>[ssh-algorithms]</code>,
-strongest first, with per-host profiles (<code>[ssh-algorithms-profile.NAME]</code>)
-selected by <code>[[ssh-algorithms-map]]</code> rules for devices that need an
-allowed-only name; each transport offers the names it implements. Under
-<code>ssh-algorithms.source = &quot;transport&quot;</code>, or a profile's <code>source</code>, a device's
-key exchanges, ciphers, and MACs are its transport's own (OpenSSH's compiled
-defaults or an included <code>~/.ssh/config</code>'s, x/crypto's), while the host-key
-list stays karvi's.
-<code>configs/reference.toml</code> holds the lists and their comments;
-<a href="SSH-HOST-KEY-POLICY.html"><code>docs/SSH-HOST-KEY-POLICY.md</code></a> the rules.</li>
+<li><strong>Algorithms.</strong> <a href="#ssh-methods-and-keys">SSH methods and keys</a>, below.</li>
 <li><strong>Timeouts and keepalives.</strong> <a href="TIMEOUTS.html"><code>docs/TIMEOUTS.md</code></a>; one
 command's own <code>--timeout</code> and <code>--maxbytes</code> are
 <a href="COMMAND-SESSION.html"><code>docs/COMMAND-SESSION.md</code></a>'s.</li>
@@ -303,6 +296,79 @@ requested-command records path by path (<code>tools/paritycheck</code>); a diffe
 by design is pinned per transport (<code>-pin</code>), not excluded. The cases are
 listed in the script.</li>
 </ul>
+<h2 id="ssh-methods-and-keys">SSH methods and keys <a class="anchor" href="#ssh-methods-and-keys" aria-label="Link to this section">#</a></h2>
+<p>Each transport offers the names of karvi's lists that it has, in their order,
+then its own defaults. A list sets an order, not a limit, except for the weak
+names below. <code>configs/reference.toml</code> holds karvi's lists. For each list (key
+exchange, host key, cipher, MAC), the offer is:</p>
+<ol>
+<li>The device's list: <code>[ssh-algorithms]</code>, or the profile
+(<code>[ssh-algorithms-profile.NAME]</code>) a <code>[[ssh-algorithms-map]]</code> rule selects.
+The transport skips a name it lacks.</li>
+<li>Then the transport's own defaults that the list does not name: x/crypto's
+on <code>native</code>; on <code>system</code>, OpenSSH's built-in lists (<code>ssh -G -F none</code>). An
+included <code>~/.ssh/config</code> does not change them.</li>
+<li>Less every prohibited name, and each weak name the list does not name.</li>
+</ol>
+<p>The host-key list is then narrowed to the key types the store holds for the
+device
+(<a href="SSH-HOST-KEY-POLICY.html#which-key-types-are-offered"><code>docs/SSH-HOST-KEY-POLICY.md</code></a>).
+A transport with nothing left to offer for a list fails with
+<code>ssh_algorithms_unavailable</code>.</p>
+<ul>
+<li><strong>Weak.</strong> karvi's lists name <code>diffie-hellman-group14-sha1</code>, <code>ssh-rsa</code>, and
+<code>aes256-cbc</code>, for devices that offer nothing stronger. A list that leaves
+one out turns it off.</li>
+<li><strong>Off until a list names them.</strong> A name a transport has that is in neither
+karvi's list nor its defaults: <code>aes128-cbc</code>, <code>aes192-cbc</code>, and
+<code>diffie-hellman-group1-sha1</code> among them. A list in <code>[ssh-algorithms]</code> or a
+profile turns one on.</li>
+<li><strong>Prohibited.</strong> karvi prohibits <code>ssh-dss</code>, certificate, security-key
+(<code>sk-</code>), and <code>webauthn-</code> host keys, non-AES CBC ciphers, <code>arcfour</code>, <code>none</code>,
+and the MD5, truncated, and 64-bit MACs. <code>ssh-algorithms.prohibit</code> adds a
+site's names, of any list. A list that names a prohibited name is refused
+(<code>config_ssh_algorithm_forbidden</code>); a profile cannot lift one. On <code>native</code>,
+prohibiting <code>curve25519-sha256@libssh.org</code> also removes
+<code>curve25519-sha256</code>: x/crypto sends the two together.</li>
+<li><strong>Checked at load.</strong> A command checks every configured name as it loads
+the configuration, <code>config validate</code> and <code>config show</code> among them.
+<code>ssh methods</code> and <code>ssh check</code> do not: they show an OpenSSH that cannot be
+asked. A name is accepted when <code>native</code> has it, or the OpenSSH of
+<code>ssh.transports.system</code> or of an <code>exec:</code> slot (<code>ssh -Q</code>). Else it is refused
+(<code>config_ssh_algorithm_unknown</code>). When an OpenSSH cannot be asked and no
+other transport has the name, the refusal says why:
+<code>transport_system_executable_unavailable</code> or
+<code>transport_system_query_failed</code>.</li>
+</ul>
+<p><strong>The operator's keys.</strong> Planning skips a file of <code>ssh.identities</code> that fails
+the file checks (owner, mode, type, size). It also skips a DSA key, a key
+under a passphrase, and a hardware (<code>sk-</code>) key (<code>operator_key_skipped</code>). It
+does not judge a key's type: every other file goes to the device's transport.
+The transport passes over a key it cannot use. <code>native</code> names each such key
+in <code>authentication_failed</code>'s message (<code>native passed over: PATH (unsupported)</code>). OpenSSH says why in its own words (<code>Load key &quot;…&quot;: invalid format</code>). A device that takes none of the keys left, with no password, fails
+with <code>authentication_failed</code>.</p>
+<p><code>karvi ssh methods</code> shows this host's offer for <code>[ssh-algorithms]</code>, and your
+keys (<code>karvi ssh methods --help</code> explains each column). <code>karvi ssh check DEVICE</code> shows one device's offer, its profile included. From a host with
+OpenSSH 10.2 (<code>$LAB</code> is the example's folder):</p>
+<pre><code class="language-text">$ karvi ssh methods; echo &quot;exit $?&quot;
+native  golang.org/x/crypto v0.60.0
+system  OpenSSH_10.2p1
+…
+cipher                                  native  system
+  aes256-gcm@openssh.com                on      on
+…
+  aes256-cbc                            -       on      weak
+…
+  aes128-cbc                            off     off
+  aes192-cbc                            -       off
+  prohibited  3des-cbc blowfish-cbc cast128-cbc rijndael-cbc@lysator.liu.se
+              arcfour arcfour128 arcfour256 none
+…
+your keys                       native  system
+  $LAB/home/.ssh/id_mldsa    no      no      x/crypto can't read it; OpenSSH can't load it
+  $LAB/home/.ssh/id_ed25519  yes     yes
+exit 0
+</code></pre>
 <h2 id="build-composition">Build composition <a class="anchor" href="#build-composition" aria-label="Link to this section">#</a></h2>
 <p>There is one build, from the committed <code>go.mod</code>, <code>go.sum</code>, and <code>vendor/</code>:</p>
 <pre><code class="language-bash">make build
@@ -330,7 +396,7 @@ open production gates of <a href="../ROADMAP.html"><code>ROADMAP.md</code></a>. 
 use the system process contract; a future device-handler protocol will require
 its own versioned interface before general third-party handlers are advertised.</p>
 
-<footer>Generated from <code>docs/SSH-TRANSPORTS.md</code> at <code>karvi-v0.43.0</code>.</footer>
+<footer>Generated from <code>docs/SSH-TRANSPORTS.md</code> at <code>karvi-v0.44.0</code>.</footer>
 </main>
 </body>
 </html>

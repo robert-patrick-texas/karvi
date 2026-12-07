@@ -74,8 +74,8 @@
 <li><a href="BUILD-QUALIFICATION.html">Build qualification</a></li>
 <li><a href="CISCO-IOSXE-QUALIFICATION.html">Cisco IOS XE qualification</a></li>
 <li><a href="DEVICE-QUALIFICATION-RUNBOOK.html">Device qualification runbook</a></li>
-<li><a href="../release/BUILD-RESULT.html">karvi v0.43.0 build and qualification result</a></li>
-<li><a href="../release/DOWNLOADS.html">karvi v0.43.0 artifact index</a></li>
+<li><a href="../release/BUILD-RESULT.html">karvi v0.44.0 build and qualification result</a></li>
+<li><a href="../release/DOWNLOADS.html">karvi v0.44.0 artifact index</a></li>
 </ul>
 <p class="group">The project</p>
 <ul>
@@ -151,8 +151,8 @@
 <li><a href="BUILD-QUALIFICATION.html">Build qualification</a></li>
 <li><a href="CISCO-IOSXE-QUALIFICATION.html">Cisco IOS XE qualification</a></li>
 <li><a href="DEVICE-QUALIFICATION-RUNBOOK.html">Device qualification runbook</a></li>
-<li><a href="../release/BUILD-RESULT.html">karvi v0.43.0 build and qualification result</a></li>
-<li><a href="../release/DOWNLOADS.html">karvi v0.43.0 artifact index</a></li>
+<li><a href="../release/BUILD-RESULT.html">karvi v0.44.0 build and qualification result</a></li>
+<li><a href="../release/DOWNLOADS.html">karvi v0.44.0 artifact index</a></li>
 </ul>
 <p class="group">The project</p>
 <ul>
@@ -1177,30 +1177,31 @@ interrupt (it is the input's end, as everywhere else).</p>
 <p><strong>The credential helper runs once per invocation in the client, and its values
 reach the credential readers alone.</strong> Under <code>creds.helper-enabled</code>, <code>true</code> by
 default, an invocation that resolves credentials (<code>login</code>, <code>command</code>, <code>run</code>,
-<code>crun</code>) runs <code>creds.helper</code> once, at its first credential step, before any
-backend or fallback is asked, and holds its values for the invocation; a stream
-runs it at its first job and holds its values until <code>--restart</code>. <code>creds.helper</code>
-is <code>karvi-credh</code> by default, a bare name being the file beside the running
-executable, never searched on <code>PATH</code>, and any other value a place. The values
-may set any portable variable name and sit behind the provider's lookup ahead
-of the process environment; they configure nothing, enter no child's
-environment, and reach the daemon only inside the sealed credentials, <code>--debug</code>
-naming the path and the names. A helper that cannot be run is passed by under
-<code>creds.helper-unavailable = &quot;skip&quot;</code>, the default, after a warning under <code>warn</code>,
-and refuses the invocation under <code>fail</code> (<code>credential_helper_unavailable</code>); one
-that ran and failed always refuses it (<code>credential_helper_failed</code>), at planning
-before any device; a failure is never held, so a stream's next job runs it
-again. <code>--no-credh</code> sets <code>creds.helper-enabled = false</code> for the invocation.
-<em>Why:</em> a site's script fetches secrets from a password manager, a vault client,
-or a keyring into karvi's memory alone, where <code>eval &quot;$(script)&quot;</code> gives them to
-every program the shell starts; the daemon resolves nothing, so the helper runs
-where resolution runs; a helper that unlocks a store must not ask at every
-<code>--go</code>. <em>Not taken:</em> per device with the device's name (a credential backend, a
-type of its own); lazily at the first lookup (a failure landing on whichever
-device asked first); per job of a stream; at the stream's start; a failure held
-until <code>--restart</code>; the daemon running it; the credential names alone; the
-process environment winning; <code>PATH</code> searched; a <code>required</code> boolean; going on
-after a non-zero exit.</p>
+<code>crun</code>, <code>ssh check</code>) runs <code>creds.helper</code> once, at its first credential step,
+before any backend or fallback is asked, and holds its values for the
+invocation; a stream runs it at its first job and holds its values until
+<code>--restart</code>. <code>creds.helper</code> is <code>karvi-credh</code> by default, a bare name being the
+file beside the running executable, never searched on <code>PATH</code>, and any other
+value a place. The values may set any portable variable name and sit behind the
+provider's lookup ahead of the process environment; they configure nothing,
+enter no child's environment, and reach the daemon only inside the sealed
+credentials, <code>--debug</code> naming the path and the names. A helper that cannot be
+run is passed by under <code>creds.helper-unavailable = &quot;skip&quot;</code>, the default, after a
+warning under <code>warn</code>, and refuses the invocation under <code>fail</code>
+(<code>credential_helper_unavailable</code>); one that ran and failed always refuses it
+(<code>credential_helper_failed</code>), at planning before any device; a failure is never
+held, so a stream's next job runs it again. <code>ssh check</code> alone goes on after any
+helper failure: each device's user is <code>unknown</code>. <code>--no-credh</code> sets
+<code>creds.helper-enabled = false</code> for the invocation. <em>Why:</em> a site's script
+fetches secrets from a password manager, a vault client, or a keyring into
+karvi's memory alone, where <code>eval &quot;$(script)&quot;</code> gives them to every program the
+shell starts; the daemon resolves nothing, so the helper runs where resolution
+runs; a helper that unlocks a store must not ask at every <code>--go</code>. <em>Not taken:</em>
+per device with the device's name (a credential backend, a type of its own);
+lazily at the first lookup (a failure landing on whichever device asked first);
+per job of a stream; at the stream's start; a failure held until <code>--restart</code>;
+the daemon running it; the credential names alone; the process environment
+winning; <code>PATH</code> searched; a <code>required</code> boolean; going on after a non-zero exit.</p>
 <p><strong>The helper's output is read, never evaluated.</strong> Line by line: a blank line
 and a comment skipped; otherwise an optional <code>export</code> and one or more
 assignments, a portable variable name, <code>=</code> with no blank beside it, and a value
@@ -1293,33 +1294,39 @@ table already holds a class of devices' settings. <em>Not taken:</em> a key's by
 the credential package; two boolean fields in place of <code>fallback</code>; the map
 matching base drivers (every existing alias would change policy); <code>ssh-agent</code>
 ahead of the key files (it follows them as a <code>keys</code> source).</p>
-<p><strong>The operator's keys are a list in order, judged at planning, and the record
+<p><strong>The operator's keys are a list in order, checked at planning, and the record
 names the method that authenticated.</strong> <code>ssh.identities</code> names the files, offered
 in its order: by default <code>~/.ssh/id_ed25519</code>, <code>~/.ssh/id_ecdsa</code>,
 <code>~/.ssh/id_rsa</code>, <code>~</code> the home the password database names; a site may lock it. A
-file that does not exist is passed over; one that exists is judged in the client
-at planning: the operator's own regular file with no group or other access
-(<code>0600</code> or <code>0400</code>), a symbolic link under the credential file rule, parsed
-without a passphrase, of a type both transports sign with (no hardware-backed
-<code>_sk</code> key, no DSA key). A key that fails is skipped with the notice
-<code>operator_key_skipped</code>, naming the file and the reason and never the contents,
-on the device's first record and in the dry run. A DSA key whose file names
-its type is skipped by a reason of its own, ahead of a passphrase's. A key
-under a passphrase is skipped by the passphrase's in each form (PEM,
-OpenSSH's format, PKCS#8), judged by the file's first block, the one read; a
-PKCS#8 file under a passphrase names no key type. With no key left the
-device fails with
+file that does not exist is passed over; one that exists is checked in the
+client at planning: the operator's own regular file with no group or other
+access (<code>0600</code> or <code>0400</code>), a symbolic link under the credential file rule, at
+most 64 KiB, and neither a DSA key nor a key that needs a person (a passphrase,
+a hardware-backed <code>sk-</code> key). Planning does not judge the key's type: every
+other file goes to the device's transport, one that holds no key too. A key
+that fails is skipped with the notice <code>operator_key_skipped</code>, naming the file
+and the reason and never the contents, on the device's first record and in the
+dry run.
+A DSA key whose file names its type is skipped by a reason of its own, ahead of
+a passphrase's. A key under a passphrase is skipped by the passphrase's in each
+form (PEM, OpenSSH's format, PKCS#8), in any block of the file; a PKCS#8 file
+under a passphrase names no key type. With no key left the device fails with
 <code>credential_operator_keys_missing</code> (exit 6), listing the files examined. The
 credential is the operator's login name and the keys' paths, its backend
 <code>builtin-operator-keys</code>; the dry run shows each key's fingerprint as seen at
-planning. At the connection the connecting process (the daemon for <code>run</code>, the
-client for <code>command</code>) reads the files as they are then, compared with nothing:
+planning, or its path alone where the file shows none. At the connection the
+connecting process (the daemon for <code>run</code>, the client for <code>command</code>) reads the
+files as they are then, compared with nothing:
 the system transport's managed configuration sets <code>PubkeyAuthentication yes</code>,
 <code>IdentitiesOnly yes</code>, <code>IdentityAgent none</code>, and one <code>IdentityFile</code> per key, with
 password and keyboard-interactive off when the credential has no password; the
 native transport offers the keys as signers, the password methods only beside a
-password. On both, <code>ssh.keyboard-interactive-authentication</code> and
-<code>ssh.password-authentication</code> each, set false, leaves its method out. Both
+password. Each transport passes over a key it cannot read: <code>native</code> a file
+x/crypto does not parse, OpenSSH one it cannot load. A device that takes no
+key, and has no password to fall back on, fails with <code>authentication_failed</code>;
+over <code>native</code> the message names each key passed over and why. On both,
+<code>ssh.keyboard-interactive-authentication</code> and <code>ssh.password-authentication</code>
+each, set false, leaves its method out. Both
 transports try the methods in one order, <code>publickey</code>, <code>keyboard-interactive</code>
 (a prompt answered by what it asks for, above), then <code>password</code>, since some
 servers allow keyboard-interactive and refuse password
@@ -1823,6 +1830,14 @@ loosened for a behaviour IOS XE may not have, or the fake changed to match a
 device nobody observed. <em>Not taken:</em> every 255 a success (a refused or lost
 connection is 255 as well); the fake changed now.</p>
 <h2 id="6-host-keys-and-ssh-algorithms">6. Host keys and SSH algorithms <a class="anchor" href="#6-host-keys-and-ssh-algorithms" aria-label="Link to this section">#</a></h2>
+<p><strong>Run until something breaks; judge no key or method ahead of the run.</strong> A
+transport uses any method that is not prohibited (below). A device that does
+not match fails with an error that says why. Planning checks only the key file
+(<a href="#4-credentials">section 4</a>). <code>karvi ssh methods</code> (this host) and <code>karvi ssh check</code> (a device) give the diagnostics; only <code>ssh methods</code> asks OpenSSH about a
+key (<code>ssh-keygen -y</code>). <em>Why:</em> a judgement ahead of the run copies each
+transport's rules, and is wrong the day a transport reads a new key type or
+method. <em>Not taken:</em> <code>ssh-keygen -y</code> on each key at planning; a list of allowed
+methods as a gate.</p>
 <p><strong>One host-key policy for every mode and transport.</strong> <code>ssh.host-key-policy</code> is
 <code>accept-new</code> (the default: enroll an unknown key, reject a changed one),
 <code>secure</code> (require a pre-enrolled key), or <code>insecure</code> (accept and warn); each
@@ -1937,54 +1952,99 @@ the keys before a refused one printed first; a JSON form of the keys' view, a
 new contract for readers that take two lines with <code>sed</code>.</p>
 <p><strong>The host-key identity is the canonical name and, off port 22, the port.</strong>
 Both transports enroll and look up <code>name</code> on port 22 and <code>[name]:PORT</code>
-elsewhere; the address is not part of it. <em>Why:</em> different ports on one host
-may be different SSH servers with different keys, and the two transports had
-used different entry forms.</p>
-<p><strong>Host-key algorithms strongest first, filtered to the enrolled types.</strong> One
-preference list serves both transports (ed25519, the ECDSA curves, RSA with
-SHA-2, <code>ssh-rsa</code> last); with entries for the identity the offer is filtered to
-the enrolled key types, and a device offering none is <code>host_key_changed</code>.
-<em>Why:</em> x/crypto's default order preferred ECDSA and gave a false
-<code>host_key_changed</code> against a store holding the device's ed25519 key.</p>
+elsewhere; the address is not part of it. karvi writes no store line for a
+name a line would misread: one that is empty, or holds white space, a comma,
+<code>*</code>, <code>?</code>, <code>!</code>, <code>[</code>, <code>]</code>, or <code>\</code>, or begins with <code>@</code>, <code>#</code>, or <code>|</code>
+(<code>host_key_identity_invalid</code>). The <code>[name]:PORT</code> form stays valid. Under
+<code>accept-new</code>, <code>system</code> refuses such a device before it connects, and <code>native</code>
+before it stores a key. <code>ssh check --enroll</code> and <code>--replace</code> refuse it too.
+<em>Why:</em> different ports on one host may be different SSH servers with different
+keys. The two transports had used different entry forms. A line <code>router1,* KEY</code>
+trusts the key for every host. <code>[</code> and <code>]</code> would blur the <code>[name]:PORT</code> form.
+OpenSSH reads <code>\\</code> in <code>HostKeyAlias</code> as <code>\</code>.</p>
+<p><strong>Host-key algorithms strongest first, filtered to the stored types the
+transport reads.</strong> One preference list serves both transports (ML-DSA, ed25519,
+the ECDSA curves, RSA with SHA-2, <code>ssh-rsa</code> last). A transport reads a stored
+key type when it implements an algorithm that verifies it: <code>native</code> by
+x/crypto's lists, <code>system</code> by <code>ssh -Q</code>. When the store holds a type the
+transport reads, the offer keeps only those types, and any other key is
+<code>host_key_changed</code>. When it holds none, the device is new to that transport:
+<code>accept-new</code> learns the key it presents, and the notice <code>host_key_enrolled</code>
+names the stored type the transport cannot read; <code>secure</code> refuses it
+(<code>host_key_not_enrolled</code>). A store with no type the transport reads and a
+prohibited type is <code>host_key_type_prohibited</code> before any connection, and no key
+is learned. <code>insecure</code> offers the whole list. No key a device adds is learned on
+its own: <code>system</code> sets <code>UpdateHostKeys no</code>. <em>Why:</em> x/crypto's default order
+preferred ECDSA and gave a false <code>host_key_changed</code> against a store holding the
+device's ed25519 key; one store serves two transports that read different
+types, and OpenSSH's own rule makes a key it cannot read new, not changed.
+<em>Not taken:</em> one judgement of the stored keys for both transports (an ML-DSA
+key <code>native</code> learned would make <code>system</code> fail with <code>host_key_changed</code>); a key a
+device adds learned through OpenSSH's <code>hostkeys-00@openssh.com</code> proof.</p>
 <p><strong>SSH algorithms are configured once for both transports.</strong> <code>[ssh-algorithms]</code>
 holds ordered <code>host-key</code>, <code>kex</code>, <code>ciphers</code>, and <code>macs</code> lists with defaults
-strongest first (AES by key size, GCM then CTR then CBC; AES-192 and AES-128
-out of the defaults); weak names are refused everywhere and some names are
-allowed only in a per-host profile. <code>[ssh-algorithms-profile.NAME]</code> sets or
-appends lists, and <code>[[ssh-algorithms-map]]</code> rules select a profile by name,
-CIDR, platform, site, or group; a legacy device is reached through a profile
-the operator configured, which is itself the record of the exception. Each
-transport offers the names it implements, in the configured order, and a list
-with none is refused before connecting. <em>Why:</em> the operator's order, and the
-exception's record in configuration rather than a per-device audit field.
+strongest first (post-quantum first; AES by key size, GCM then CTR then CBC);
+a prohibited name is refused in every list. <code>[ssh-algorithms-profile.NAME]</code>
+sets or appends lists, and <code>[[ssh-algorithms-map]]</code> rules select a profile by
+name, CIDR, platform, site, or group; a legacy device is reached through a
+profile the operator configured, which is itself the record of the exception.
+Each transport offers a device's lists as an order (below). <em>Why:</em> the
+operator's order, and the exception's record in configuration rather than a
+per-device audit field.
 <em>Not taken:</em> fixed classes of legacy hosts, each with its own algorithm block;
 a <code>crypto_exception</code> field on every record.</p>
-<p><strong>A device's key exchange, cipher, and MAC lists may be its transport's own.</strong>
-<code>ssh-algorithms.source</code> is <code>karvi</code> (alias <code>auto</code>), the lists above, or
-<code>transport</code>: karvi writes no key exchange, cipher, or MAC line into the
-generated OpenSSH configuration and leaves x/crypto's unset, so OpenSSH takes
-its compiled defaults or an included <code>~/.ssh/config</code>'s, and x/crypto its own,
-the names karvi refuses or allows only in a profile among them. The host-key
-list is <code>ssh-algorithms.host-key</code> under either, narrowed to the stored key
-types, so what a first contact stores depends on neither the transport nor the
-setting. A profile may set <code>source</code>, and a device's source is its profile's,
-else the global one; a profile whose key exchange, cipher, or MAC lists would go
-unread under its devices' source is
-<code>config_ssh_algorithms_profile_lists_unread</code>, while the global lists stay valid
-under either. The device's debug line says the source, and a negotiation failure
-under <code>transport</code> names the transport's own offer, x/crypto's from its error,
-OpenSSH's from <code>ssh -G</code> with the session's arguments, run at most once per job
-and binary, every later failure of the job taking its lists. <em>Why:</em> the system
-transport following OpenSSH's choices as OpenSSH changes them, an included
-<code>~/.ssh/config</code> able to set the lists, and a device that <code>ssh</code> reaches compared
-without karvi's lists; a site that needs karvi's refusals keeps <code>karvi</code>, and
-can lock it. <em>Not taken:</em> the transports' own host-key order (a first contact
-storing ECDSA over native and Ed25519 over <code>system</code>, <code>ssh-dss</code> among x/crypto's
-names, OpenSSH's without <code>ssh-rsa</code>); the defaults filtered by karvi's refusals
-(karvi writing lines again, and over native a copy of x/crypto's lists); each
-list's source chosen apart; <code>/etc/ssh/ssh_config</code> read under the setting
-(<a href="EXAMPLES.html#54-the-transports-own-ssh-algorithm-lists-2026-10-10"><code>docs/EXAMPLES.md</code>, chapter
-54</a>).</p>
+<p><strong>A list is an order, not a gate; a site keeps a method out by name.</strong> A
+transport offers the names of a device's list that it implements, in the list's
+order, then its own other defaults in its own order, except the weak names
+below. The defaults are x/crypto's for <code>native</code>; for <code>system</code>, OpenSSH's
+compiled lists (<code>ssh -G -F none</code>). It never offers a prohibited name: karvi's
+(<code>ssh-dss</code>, certificate, <code>sk-</code>, and <code>webauthn-</code> host keys; <code>3des-cbc</code>,
+<code>blowfish-cbc</code>, <code>cast128-cbc</code>, <code>rijndael-cbc@lysator.liu.se</code>, the <code>arcfour</code>
+ciphers, and <code>none</code>; MD5, truncated, and 64-bit MACs) or a name of
+<code>ssh-algorithms.prohibit</code>, which a profile cannot lift. A list with nothing
+left to offer fails before connecting (<code>ssh_algorithms_unavailable</code>). A
+configured name is accepted when <code>native</code> or a configured OpenSSH implements it
+(<code>ssh.transports.system</code> and each <code>exec:</code> slot, asked by <code>ssh -Q</code>); one none
+implements is refused at load (<code>config_ssh_algorithm_unknown</code>), and a transport
+skips a name it lacks. karvi's lists name three for older devices, marked
+<code>weak</code>: <code>diffie-hellman-group14-sha1</code>, <code>ssh-rsa</code>, and <code>aes256-cbc</code>; a list that
+leaves one out turns it off. <code>aes192-cbc</code> and <code>aes128-cbc</code> are offered only
+where a list names them. <em>Why:</em> a method a newer transport brings works the
+day it arrives, where a gate would make it wait for a karvi release; a site
+refuses a method in one line. <em>Not taken:</em>
+<code>ssh-algorithms.source</code>, a setting choosing karvi's lists or the transport's
+own (the order serves both); the transports' lists copied into karvi.</p>
+<p><strong><code>karvi ssh check</code> reads a device up to the login, and writes the store only
+when asked.</strong> It finds each device as a run does and reads it in its own
+process, <code>dispatch.parallel-workers</code> at a time, with no daemon, job, or record.
+It reads the device's offer, each host key by one key exchange per type (as
+<code>ssh-keyscan</code> does), and, through OpenSSH with no key, agent, or password, the
+login methods and <code>server-sig-algs</code>; <code>--keys</code> (one device) asks the device about
+each key and signs with none. Both ask as the user a run logs in as, found by a
+run's own credential lookup with no enable secret. karvi asks nothing at the
+terminal; the credential helper runs once, as in a run. The check drops the
+password at once. A user not found is <code>unknown</code> and its code, orange: the probe
+asks as the operator, <code>--keys</code> asks nothing, and the exit is unchanged. It shows
+what each transport would choose, and each host key against the store. One
+device exits as <code>command</code> does for the same failure; more exit 101 when any line
+is red, as a run does. Without an option it writes nothing. <code>--enroll</code> adds each
+presented key the store lacks, and refuses a changed one. <code>--replace</code> edits
+every plain line that names the device (alone, beside aliases, or hashed) as
+<code>sed s/old/new/</code> would. It removes each line of a
+type the device no longer presents, or that is prohibited or <code>native</code> cannot
+read, and adds a new one. A pattern line refuses the device
+(<code>host_key_line_pattern</code>), and so does a line already changed for another device
+of the command (<code>host_key_line_conflict</code>). Both read every device first, then
+rewrite the store once under its lock. They keep <code>known_hosts.old</code> and every
+<code>@revoked</code> line, never add a revoked or prohibited key or one <code>native</code> cannot
+read, make a missing store under every policy, and write <code>ssh.enroll</code> or
+<code>ssh.replace</code> to the audit log. OpenSSH appends to the store without that lock,
+so an append just before the rename lands only in <code>known_hosts.old</code>. <em>Why:</em> a
+device upgrade that changes its keys or methods shows before a run fails; one
+step replaces a fleet's changed keys, under <code>secure</code> as under <code>accept-new</code>. <em>Not
+taken:</em> a mode of <code>login</code> or of the dry run; <code>version --ssh</code>; a daemon job with
+records; <code>--enroll</code> with a fingerprint; a prompt; a line that also names other
+hosts refused (an alias names the same device).</p>
 <p><strong><code>--debug</code> names what the native handshake chose.</strong> Once its handshake
 completes, the native transport writes <code>native SSH connection negotiated</code>
 with the key exchange, the host-key algorithm, the cipher, and the MAC (<code>kex=</code>,
@@ -2377,7 +2437,9 @@ enrollment, ICMP capability, output preflight, dispatch arithmetic, capacity)
 and writes <code>exercise.json</code> in the job folder; no session, probe, or command
 path exists in exercise mode, and the report has no command status field, so
 it cannot claim success by construction. Status <code>exercise</code>, exit 0 or the
-first error finding's exit. <em>Why:</em> the proof of &quot;no device contact&quot; is
+first error finding's exit. The host-key check reads the stored keys as the
+device's transport would; for <code>system</code> it may run <code>ssh -Q</code> and <code>ssh -G</code> on this
+host, never reaching the device. <em>Why:</em> the proof of &quot;no device contact&quot; is
 structural; the exercise predicts the live refusal exactly.</p>
 <p><strong><code>commit_job</code> answers at acceptance; the job runs on its own goroutine.</strong>
 Acceptance is the moment the manifest is durable and the <code>start</code> audit event is
@@ -2955,11 +3017,15 @@ audit translating its words alone; the compound causes shortened now.</p>
 masked.</strong> Every event is <code>&lt;kind&gt;.&lt;event&gt;</code>: <code>cmd</code>, <code>run</code>, or <code>crun</code>, the
 summary's <code>kind</code>, with <code>start</code>, <code>command</code> (one per device per command, a
 command never sent included), <code>cancel</code>, and <code>end</code>; <code>login.start</code> and
-<code>login.end</code>; <code>crun.after</code>. Each names the job (<code>KARVI_JOB_ID</code>, a <code>cmd</code> job's
-included) or the login (<code>KARVI_LOGIN_ID</code>) and the operator (<code>KARVI_OPERATOR</code>,
-the account it ran as, a daemon's job its client's; <code>KARVI_LOGINUSER</code> when the
-kernel's login UID names another account); a <code>command</code> event and a login's
-name the device (<code>KARVI_DEVICE</code>, its canonical name). The message is one line
+<code>login.end</code>; <code>crun.after</code>; <code>ssh.enroll</code> and <code>ssh.replace</code>. An <code>ssh.*</code> event is
+one per device whose store lines <code>ssh check</code> changed. It names no job or login.
+Its outcome is <code>success</code>, its severity <code>warning</code> when it removed a key. Its
+<code>details</code> hold the store's path and each key added and removed. Each names the
+operator (<code>KARVI_OPERATOR</code>, the account it ran as, a daemon's job its client's;
+<code>KARVI_LOGINUSER</code> when the kernel's login UID names another account), and a
+job's or a login's event its job (<code>KARVI_JOB_ID</code>, a <code>cmd</code> job's included) or
+login (<code>KARVI_LOGIN_ID</code>); a <code>command</code> event, a login's, and an <code>ssh.*</code> event name the device
+(<code>KARVI_DEVICE</code>, its canonical name). The message is one line
 of <code>key=value</code> pairs, <code>karvi.audit=&lt;kind&gt;.&lt;event&gt;</code> first and the statement
 last, quoted always; the outcome is the record's word, and a <code>start</code> and a
 <code>cancel</code> carry none. A <code>command</code> event carries its statement as sent and a
@@ -4138,14 +4204,10 @@ compared byte for byte by the verifiers. Layers apply in order: files, the
 auto-discovered global configuration. <em>Why:</em> the registry is the operator's view
 of what karvi reads, and a row nothing reads misleads.</p>
 <p><strong>An alias is stored as the value it stands for.</strong> One table in the registry
-holds a key's other words, <code>dispatch.order</code>'s <code>name</code> for <code>sorted</code> and
-<code>ssh-algorithms.source</code>'s <code>auto</code> for <code>karvi</code>, a profile's <code>source</code> alike, and
+holds a key's other words, <code>dispatch.order</code>'s <code>name</code> for <code>sorted</code>, and
 the read stores the value from every layer, so <code>config show</code>, the digest, and
 every record carry one word for one meaning. <em>Why:</em> <code>name</code> was kept as written,
-one behaviour under two digests. <em>Not taken:</em> <code>default</code> as <code>karvi</code>'s alias (on
-that key it reads as the transports' defaults)
-(<a href="EXAMPLES.html#54-the-transports-own-ssh-algorithm-lists-2026-10-10"><code>docs/EXAMPLES.md</code>, chapter
-54</a>).</p>
+one behaviour under two digests.</p>
 <p><strong>The reference configuration is rendered table by table, and it loads.</strong>
 <code>configs/reference.toml</code> and <code>karvi config generate</code> give the top-level keys
 first, with no table, then each table once, in the order of its first row in
@@ -4460,9 +4522,10 @@ the page set: <code>karvi.1</code> from the top help (the command words, the glo
 options, the abbreviation rule) and <code>karvi-WORD.1</code> from each command word's
 help (<code>karvi-login.1</code>, <code>karvi-command.1</code>, <code>karvi-run.1</code>, <code>karvi-crun.1</code>,
 <code>karvi-stream.1</code>, <code>karvi-daemon.1</code>, <code>karvi-job.1</code>, <code>karvi-config.1</code>,
-<code>karvi-setup.1</code>, <code>karvi-watch.1</code>, <code>karvi-version.1</code>), all in section 1, each the
-terminal reference for its word; an alias has no page. <code>man karvi WORD</code> reaches
-a word's page through man-db's joining of the words, as <code>man karvi-WORD</code> does.
+<code>karvi-ssh.1</code>, <code>karvi-setup.1</code>, <code>karvi-watch.1</code>, <code>karvi-version.1</code>), all in
+section 1, each the terminal reference for its word; an alias has no page.
+<code>man karvi WORD</code> reaches a word's page through man-db's joining of the words,
+as <code>man karvi-WORD</code> does.
 <em>Why:</em> each help text is one page, so a page is the unit the help already has
 and a new word without a page is found; one page would print the target-input,
 platform, and transport blocks that <code>login</code>, <code>command</code>, <code>run</code>, and <code>crun</code> share
@@ -4669,7 +4732,7 @@ requirement identifiers, decision numbers, and worked sessions behind these
 entries are in the operator's private archive; a reader who needs a rule's
 evidence finds it in the code and its tests, which are the reference.</p>
 
-<footer>Generated from <code>docs/DESIGN.md</code> at <code>karvi-v0.43.0</code>.</footer>
+<footer>Generated from <code>docs/DESIGN.md</code> at <code>karvi-v0.44.0</code>.</footer>
 </main>
 </body>
 </html>

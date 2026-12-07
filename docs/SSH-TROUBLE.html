@@ -31,6 +31,7 @@
 <li><a href="#2-what-karvi-shows">2. What karvi shows</a></li>
 <li><a href="#3-command-beside-the-login">3. command beside the login</a></li>
 <li><a href="#4-on-the-device">4. On the device</a></li>
+<li><a href="#5-karvi-ssh-check">5. karvi ssh check</a></li>
 </ul></li>
 <li><a href="DISPLAY-CONFIGURATION.html">Display configuration</a></li>
 <li><a href="LOGIN-TRANSCRIPTS.html">Login transcript behavior</a></li>
@@ -61,8 +62,8 @@
 <li><a href="BUILD-QUALIFICATION.html">Build qualification</a></li>
 <li><a href="CISCO-IOSXE-QUALIFICATION.html">Cisco IOS XE qualification</a></li>
 <li><a href="DEVICE-QUALIFICATION-RUNBOOK.html">Device qualification runbook</a></li>
-<li><a href="../release/BUILD-RESULT.html">karvi v0.43.0 build and qualification result</a></li>
-<li><a href="../release/DOWNLOADS.html">karvi v0.43.0 artifact index</a></li>
+<li><a href="../release/BUILD-RESULT.html">karvi v0.44.0 build and qualification result</a></li>
+<li><a href="../release/DOWNLOADS.html">karvi v0.44.0 artifact index</a></li>
 </ul>
 <p class="group">The project</p>
 <ul>
@@ -95,6 +96,7 @@
 <li><a href="#2-what-karvi-shows">2. What karvi shows</a></li>
 <li><a href="#3-command-beside-the-login">3. command beside the login</a></li>
 <li><a href="#4-on-the-device">4. On the device</a></li>
+<li><a href="#5-karvi-ssh-check">5. karvi ssh check</a></li>
 </ul></li>
 <li><a href="DISPLAY-CONFIGURATION.html">Display configuration</a></li>
 <li><a href="LOGIN-TRANSCRIPTS.html">Login transcript behavior</a></li>
@@ -125,8 +127,8 @@
 <li><a href="BUILD-QUALIFICATION.html">Build qualification</a></li>
 <li><a href="CISCO-IOSXE-QUALIFICATION.html">Cisco IOS XE qualification</a></li>
 <li><a href="DEVICE-QUALIFICATION-RUNBOOK.html">Device qualification runbook</a></li>
-<li><a href="../release/BUILD-RESULT.html">karvi v0.43.0 build and qualification result</a></li>
-<li><a href="../release/DOWNLOADS.html">karvi v0.43.0 artifact index</a></li>
+<li><a href="../release/BUILD-RESULT.html">karvi v0.44.0 build and qualification result</a></li>
+<li><a href="../release/DOWNLOADS.html">karvi v0.44.0 artifact index</a></li>
 </ul>
 <p class="group">The project</p>
 <ul>
@@ -232,6 +234,11 @@ kind is for the session being diagnosed, not for production use.</p>
 the port, the platform, the credential backend and the device user name, the
 SSH algorithm profile, the ICMP gate's result, and <code>system SSH interactive session starting binary=… address=… port=… host_key_policy=…</code>. Check the
 address and the port first.</li>
+<li><strong><code>--debug</code>, what <code>system</code> offers:</strong> <code>system SSH offer target=… address=… host_key_policy=… host-key=… kex=… ciphers=… macs=…</code> names each list as
+OpenSSH gets it. The host keys are narrowed to the stored types. Before
+that line, an <code>ssh -Q</code> or <code>ssh -G</code> that failed or timed out writes
+<code>system SSH query …</code>, with the command and why. The offer then lacks that
+answer.</li>
 <li><strong><code>--debug</code> and the footer after it:</strong> <code>system SSH interactive session failed code=… diagnostic=…</code> carries what OpenSSH wrote at <code>ERROR</code>, classified
 (<code>authentication_failed</code>, <code>connection_timeout</code>, <code>session_keepalive_timeout</code>,
 <code>host_key_changed</code>, …, each in <a href="ERROR-CODES.html"><code>docs/ERROR-CODES.md</code></a>); the
@@ -262,23 +269,24 @@ copy of karvi's configuration finds the setting. Under <code>--debug</code>, <co
 what its handshake chose once it completes: <code>native SSH connection negotiated target=… address=… kex=… hostkey=… cipher=… mac=…</code>. A handshake that fails
 names none, but a device chooses the same at every connection, so a completed
 one names what a failed one used. A key the server takes is named as it signs,
-with its algorithm: <code>native SSH connection key signs path=… algorithm=rsa-sha2-512</code>; a key the server refuses writes no line. <code>--set 'ssh-algorithms.source=&quot;transport&quot;'</code>
-takes karvi's key exchange, cipher, and MAC lists out of the comparison: a
-device that connects under it and fails without is refused by karvi's lists,
-and the failure's <code>karvi offered</code> against <code>the device offered</code> names the list.
+with its algorithm: <code>native SSH connection key signs path=… algorithm=rsa-sha2-512</code>; a key the server refuses writes no line. A failed
+negotiation names the list at fault: its <code>karvi offered</code> against <code>the device offered</code>. <code>karvi offered</code> is the transport's whole offer, its own defaults
+included.
 <a href="COMMAND-TROUBLESHOOTING.html"><code>docs/COMMAND-TROUBLESHOOTING.md</code></a> reads a
 command's capture.</p>
 <p>A failure that only some connections meet, <code>cipher: message authentication failed</code> or <code>invalid packet length</code> just after the key exchange, is the device
 and karvi deriving different keys under one key exchange. The candidates are
 the key exchanges both hold, in karvi's order from the first, which is the one
 the negotiated line names: <code>--set 'ssh-algorithms.kex=[&quot;NAME&quot;]'</code> before the
-command word pins one, and twenty runs of each tell the one at fault. Catalyst
+command word puts one first, so the device chooses it, and twenty runs of each
+tell the one at fault. Catalyst
 9300 switches on IOS XE 26.1.2 failed about a third of their connections under
 <code>mlkem768x25519-sha256</code>, which karvi and the switch both put first, and one on
 26.2.1 none. Over <code>system</code> the
 same holds where the host's OpenSSH implements it (OpenSSH 10; 9.6 does not, and
 offers the next in common). Until a switch moves to a release without the fault,
-a profile its map rule selects leaves the key exchange out on both transports
+a profile its map rule selects puts other key exchanges first on both
+transports, so the switch chooses one of them
 (<a href="EXAMPLES.html#94-the-negotiated-ssh-algorithms-in---debug-2026-11-03"><code>docs/EXAMPLES.md</code>, chapter 94</a>):</p>
 <pre><code class="language-toml">[ssh-algorithms-profile.iosxe-26-1]
 kex = [&quot;curve25519-sha256&quot;, &quot;curve25519-sha256@libssh.org&quot;, &quot;ecdh-sha2-nistp521&quot;, &quot;ecdh-sha2-nistp384&quot;, &quot;ecdh-sha2-nistp256&quot;]
@@ -287,12 +295,72 @@ kex = [&quot;curve25519-sha256&quot;, &quot;curve25519-sha256@libssh.org&quot;, 
 profile = &quot;iosxe-26-1&quot;
 device-group = &quot;iosxe-26-1&quot;   # or name, address-cidr, site, platform
 </code></pre>
+<p>The transport's own defaults follow the profile's list, so
+<code>mlkem768x25519-sha256</code> stays in the offer, after them. To keep it out on
+every device, name it in <code>ssh-algorithms.prohibit</code>.</p>
 <h2 id="4-on-the-device">4. On the device <a class="anchor" href="#4-on-the-device" aria-label="Link to this section">#</a></h2>
 <p>From the console or a session that works: <code>show users</code> and <code>show line vty</code> (is
 the session there, and in what state), <code>show ip ssh</code>, <code>show aaa servers</code>, <code>show logging</code>, and <code>debug ip ssh detail</code> during an attempt. They say whether the
 device got past authentication on its side.</p>
+<h2 id="5-karvi-ssh-check">5. <code>karvi ssh check</code> <a class="anchor" href="#5-karvi-ssh-check" aria-label="Link to this section">#</a></h2>
+<p><code>karvi ssh check DEVICE</code> reads the device's SSH up to the login, then stops: no
+key signs and no password is sent. It takes <code>run</code>'s target inputs and finds
+each device as a run does. <code>karvi ssh check --help</code> and <code>karvi-ssh(1)</code> explain
+each part of the report and each state.
+<a href="SSH-HOST-KEY-POLICY.html#enroll-and-replace-with-karvi-ssh-check"><code>docs/SSH-HOST-KEY-POLICY.md</code></a>
+covers <code>--enroll</code> and <code>--replace</code>.</p>
+<p>One device gives a report:</p>
+<pre><code class="language-text">$ karvi ssh check router1 --ssh-host-key-policy secure; echo &quot;exit $?&quot;
+[router1]:2201  127.0.0.1:2201  Cisco-1.25
+kex
+  device   mlkem768x25519-sha256 curve25519-sha256 curve25519-sha256@libssh.org
+           …
+  native   mlkem768x25519-sha256
+  system   mlkem768x25519-sha256
+…
+host keys
+  ssh-ed25519          SHA256:U9ca4mvvduHYLIgylSlGO4qGIRfx7F3Uwhcld5VQv44  ok
+  ecdsa-sha2-nistp256  SHA256:90Uzw8mmqr9mz553TGzdA20r7x24HJtlHXghr0oq+6Q  ok
+…
+exit 0
+</code></pre>
+<p>More than one device gives a line each and a count line:</p>
+<pre><code class="language-text">$ karvi ssh check --site austin --ssh-host-key-policy secure; echo &quot;exit $?&quot;
+[router1]:2201  new           no stored keys; offers ssh-ed25519, ecdsa-sha2-nistp256
+[router2]:2202  new           no stored keys; offers ssh-ed25519
+[router3]:2203  new           no stored keys; offers ssh-ed25519
+[router4]:2204  incompatible  kex: device offers diffie-hellman-group1-sha1
+4 devices: 3 new, 1 incompatible
+exit 101
+</code></pre>
+<ul>
+<li><strong><code>login</code>:</strong> it asks as the user a run logs in as, found by a run's own
+credential lookup. karvi asks nothing at the terminal; the credential
+helper runs once, as in a run. The check drops the password. When no
+source gives a user, <code>user</code> shows <code>unknown</code> and the code, and it asks as
+your login name; <code>--keys</code> then asks nothing.
+<code>--debug</code> names each user's source. A device's own text, such as an SSH
+debug message, can make this part wrong. OpenSSH writes its log to
+<code>/dev/stdout</code> here. On a host without it (a chroot without <code>/proc</code>), the
+part shows <code>Couldn't open logfile</code>.</li>
+<li><strong><code>your keys</code></strong> (<code>--keys</code>, one device only): whether the device takes each
+file of <code>ssh.identities</code>.</li>
+<li><strong><code>store</code></strong> (<code>--enroll</code> or <code>--replace</code>): each key added and removed, or why
+the store is unchanged.</li>
+</ul>
+<p>The exit:</p>
+<ul>
+<li><strong>One device:</strong> 0 when nothing is red. Else the first red's exit, as
+<code>command</code> exits for the same failure: 110 (device not read, or no method in
+common), 109 (host key). With <code>--enroll</code> or <code>--replace</code>, also 110 for a key
+type not read, and 5 for <code>host_key_identity_invalid</code>.</li>
+<li><strong>More than one device:</strong> 0, or 101 when a line is red.</li>
+<li><strong>An audit event not written:</strong> 111.</li>
+<li><strong>A refusal before any device is read</strong> exits with its code's exit
+(<code>--keys</code> with two devices: 4).</li>
+</ul>
 
-<footer>Generated from <code>docs/SSH-TROUBLE.md</code> at <code>karvi-v0.43.0</code>.</footer>
+<footer>Generated from <code>docs/SSH-TROUBLE.md</code> at <code>karvi-v0.44.0</code>.</footer>
 </main>
 </body>
 </html>

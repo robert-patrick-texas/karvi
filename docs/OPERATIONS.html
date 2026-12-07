@@ -97,8 +97,8 @@
 <li><a href="BUILD-QUALIFICATION.html">Build qualification</a></li>
 <li><a href="CISCO-IOSXE-QUALIFICATION.html">Cisco IOS XE qualification</a></li>
 <li><a href="DEVICE-QUALIFICATION-RUNBOOK.html">Device qualification runbook</a></li>
-<li><a href="../release/BUILD-RESULT.html">karvi v0.43.0 build and qualification result</a></li>
-<li><a href="../release/DOWNLOADS.html">karvi v0.43.0 artifact index</a></li>
+<li><a href="../release/BUILD-RESULT.html">karvi v0.44.0 build and qualification result</a></li>
+<li><a href="../release/DOWNLOADS.html">karvi v0.44.0 artifact index</a></li>
 </ul>
 <p class="group">The project</p>
 <ul>
@@ -197,8 +197,8 @@
 <li><a href="BUILD-QUALIFICATION.html">Build qualification</a></li>
 <li><a href="CISCO-IOSXE-QUALIFICATION.html">Cisco IOS XE qualification</a></li>
 <li><a href="DEVICE-QUALIFICATION-RUNBOOK.html">Device qualification runbook</a></li>
-<li><a href="../release/BUILD-RESULT.html">karvi v0.43.0 build and qualification result</a></li>
-<li><a href="../release/DOWNLOADS.html">karvi v0.43.0 artifact index</a></li>
+<li><a href="../release/BUILD-RESULT.html">karvi v0.44.0 build and qualification result</a></li>
+<li><a href="../release/DOWNLOADS.html">karvi v0.44.0 artifact index</a></li>
 </ul>
 <p class="group">The project</p>
 <ul>
@@ -249,15 +249,15 @@ of its executable, equal the client's. The next submission (<code>run</code>, <c
 <code>--exercise</code>, <code>--detach</code>, a stream's job, or <code>daemon start</code>) drains a daemon of
 another build. Holding no job, it exits at once, and the client starts one of
 its own build in the same invocation:</p>
-<pre><code>daemon drained version=0.42.0 build=x5hKubdZrt7zz0uU5WFB
+<pre><code>daemon drained version=0.43.0 build=snrOMsuFLj5yQT1Y4VPO
 daemon started socket=/home/neteng/.local/share/karvi/socket/d.sock
 </code></pre>
 <p>Holding jobs, the drained daemon finishes them and exits after the last,
 killing nothing. Until then every submission is refused, the daemon's build
 over the client's:</p>
 <pre><code>daemon_draining: 1 job running; none submitted; retry when it exits, or --no-daemon
-  daemon build x5hKubdZrt7zz0uU5WFB 0.42.0
-  client build snrOMsuFLj5yQT1Y4VPO 0.43.0
+  daemon build snrOMsuFLj5yQT1Y4VPO 0.43.0
+  client build jg43igX6Cm_pmy_TCkUP 0.44.0
 </code></pre>
 <p>Meanwhile <code>karvi run --no-daemon</code> runs in the foreground, and <code>karvi job follow</code> and <code>karvi job cancel</code> reach the draining daemon's jobs, as a client of
 any build does at the same IPC schema. <code>karvi daemon status</code> stacks each of the
@@ -1049,11 +1049,14 @@ password database names, each an absolute path or one under the home; a site
 may lock the list. At planning a file that does not exist is passed over, and
 one that exists is used only when it is the operator's own regular file with
 mode <code>0600</code> or <code>0400</code> (a symbolic link under
-<code>security.allow-credential-symlinks</code>), opens without a passphrase, and is
-neither hardware-backed nor a DSA key. Any other is skipped with the notice
-<code>operator_key_skipped</code>, naming the file and the reason, as a warning line, a
-dry-run finding, and on each device's first record. The dry run shows each
-key used with its fingerprint:</p>
+<code>security.allow-credential-symlinks</code>), at most 64 KiB, opens without a
+passphrase, and is neither hardware-backed (<code>sk-</code>) nor a DSA key. Any other is
+skipped with the notice <code>operator_key_skipped</code>, naming the file and the reason,
+as a warning line, a dry-run finding, and on each device's first record.
+Planning does not judge a key's type: every other file goes to both
+transports, and each passes over a key it cannot use (below). The dry run
+shows each key used with its fingerprint, or its path alone where the file
+shows none:</p>
 <pre><code class="language-text">- name:srv1: planned
   credential: bound 20261005T055915.472140-0400-2zmnvah6w9h7jap1d0fr (policy=default backend=builtin-operator-keys user=netops; value not displayed)
   key: /home/neteng/.ssh/id_ed25519 SHA256:gqWb9XUFl9LR7ILFQuaLvkS1Esy9lHfYs8O1LZE8eDY
@@ -1067,10 +1070,13 @@ for <code>command</code> and <code>login</code>) reads the key files as they are
 nothing, and offers them in order, each spending one of the server's
 authentication attempts (<code>MaxAuthTries</code>, 6 by default in OpenSSH). The system
 transport writes <code>IdentitiesOnly yes</code>, <code>IdentityAgent none</code>, and an
-<code>IdentityFile</code> per key, and the native transport offers the keys as signers;
-neither offers a password method for a credential with keys and no password,
-so a server that refuses every key is <code>authentication_failed</code> (exit 108) with
-no prompt. Under <code>ssh.include-user-config</code> (the default) the operator's
+<code>IdentityFile</code> per key, and the native transport offers the keys as signers.
+Each passes over a key it cannot read: <code>native</code> a file x/crypto does not
+parse, OpenSSH one it cannot load. <code>karvi ssh methods</code> shows which keys each
+transport takes. Neither offers a password method for a credential with keys
+and no password, so a server that refuses every key is <code>authentication_failed</code>
+(exit 108) with no prompt. Over <code>native</code> the message names each key passed
+over and why. Under <code>ssh.include-user-config</code> (the default) the operator's
 <code>~/.ssh/config</code> is still included after karvi's settings, and OpenSSH adds its
 <code>IdentityFile</code> lines after karvi's keys even under <code>IdentitiesOnly</code>: the system
 transport may offer such a key once karvi's are refused.</p>
@@ -1489,14 +1495,16 @@ installs no <code>karvi-credh</code>, so the default is absent until a site plac
 </li>
 <li>
 <p><strong>When it runs.</strong> Once per invocation that resolves credentials (<code>login</code>,
-<code>command</code>, <code>run</code> and its dry run, <code>crun</code>), at its first credential step,
-before any backend or fallback is asked, whether or not a device then reads
-a variable; <code>config validate</code>, <code>daemon</code>, <code>job</code>, <code>prune</code>, <code>version</code>, and the
-daemon never run it. A <code>stream</code> runs it at its first job and holds its values
-for every later job until <code>--restart</code>, after which the next job runs it again,
-so a rotated secret is fetched without leaving the stream. A failure refuses
-the invocation, or the stream's job, at planning, before any device is
-reached; nothing is held, and the stream's next job runs it again.</p>
+<code>command</code>, <code>run</code> and its dry run, <code>crun</code>, <code>ssh check</code>), at its first
+credential step, before any backend or fallback is asked, whether or not a
+device then reads a variable; <code>config validate</code>, <code>daemon</code>, <code>job</code>, <code>prune</code>,
+<code>version</code>, and the daemon never run it. A <code>stream</code> runs it at its first job
+and holds its values for every later job until <code>--restart</code>, after which the
+next job runs it again, so a rotated secret is fetched without leaving the
+stream. A failure refuses the invocation, or the stream's job, at planning,
+before any device is reached; nothing is held, and the stream's next job runs
+it again. <code>ssh check</code> alone goes on after any helper failure: each device's
+user is <code>unknown</code> with the helper's code.</p>
 </li>
 <li>
 <p><strong>How it runs.</strong> With no argument, standard input <code>/dev/null</code>, the operator's
@@ -1536,7 +1544,7 @@ its helper mandatory.</p>
 <li>
 <p><strong>Its exit.</strong> Exit 0 has its output read. Anything else is
 <code>credential_helper_failed</code> (exit 6), naming the path and the status or the
-signal, its output unread: karvi never goes on without the values of a helper
+signal, its output unread: karvi never logs in without the values of a helper
 that failed.</p>
 <pre><code class="language-text">credential_helper_failed: client planning: credential helper PATH exited 1; run it by hand to see its message
 </code></pre>
@@ -1555,11 +1563,11 @@ never exits is refused 60 seconds from its start, 62 if it ignores SIGTERM, 64
 at most.</p>
 </li>
 <li>
-<p><strong><code>--no-credh</code></strong>, on <code>login</code>, <code>command</code>, <code>run</code>, <code>crun</code>, and <code>stream</code>, sets
-<code>creds.helper-enabled = false</code> for the invocation, a site's lock refusing it
-(<code>config_lock_violation</code>, exit 3). In a stream it is a run option: on the
-stream's command line it covers every job, as a draft line the jobs whose
-draft holds it.</p>
+<p><strong><code>--no-credh</code></strong>, on <code>login</code>, <code>command</code>, <code>run</code>, <code>crun</code>, <code>ssh check</code>, and
+<code>stream</code>, sets <code>creds.helper-enabled = false</code> for the invocation, a site's
+lock refusing it (<code>config_lock_violation</code>, exit 3). In a stream it is a run
+option: on the stream's command line it covers every job, as a draft line the
+jobs whose draft holds it.</p>
 </li>
 <li>
 <p><strong><code>--debug</code></strong> names the path, the names it set, and the time, never a value:
@@ -2851,8 +2859,9 @@ run: its records, its display, its footer or jsonl summary line, its
 exit. Global options go before the word: <code>karvi --quiet --config FILE stream</code>.</li>
 </ul>
 <h2 id="the-audit-trail">The audit trail <a class="anchor" href="#the-audit-trail" aria-label="Link to this section">#</a></h2>
-<p>Every job and every login writes its audit events to journald, always, and to
-<code>audit.file</code>, one JSON line each, when the key names a file. An event is one
+<p>Every job, every login, and each store change of <code>ssh check</code> writes its audit
+events to journald, always, and to <code>audit.file</code>, one JSON line each, when the
+key names a file. An event is one
 journald entry: its message, one line of <code>key=value</code> pairs; the fields that
 match it; and the whole event as JSON in <code>KARVI_AUDIT_JSON</code>, the line
 <code>audit.file</code> holds (<code>schema/audit.schema.json</code>). A job's events
@@ -2866,9 +2875,12 @@ a job's <code>command</code> events name its every device;</li>
 <li><code>cancel</code>, when a cancel is asked;</li>
 <li><code>crun.after</code>, a collection's hook.</li>
 </ul>
-<p>A login writes <code>login.start</code> and <code>login.end</code>. A run through the daemon of two
-devices, <code>dead-iosxe</code> unreachable, the second statement an SNMP community,
-read back by its job ID:</p>
+<p>A login writes <code>login.start</code> and <code>login.end</code>. <code>karvi ssh check --enroll</code> or
+<code>--replace</code> writes <code>ssh.enroll</code> or <code>ssh.replace</code> for each device whose trust
+store lines it changed. That event has no job or login ID; its JSON holds the
+store's path and each key added and removed.</p>
+<p>A run through the daemon of two devices, <code>dead-iosxe</code> unreachable, the second
+statement an SNMP community, read back by its job ID:</p>
 <pre><code class="language-text">$ journalctl SYSLOG_IDENTIFIER=karvi KARVI_JOB_ID=261017-131831-00 -o cat
 karvi.audit=run.start operator=netops job=261017-131831-00
 karvi.audit=run.command operator=netops outcome=success job=261017-131831-00 device=fake-iosxe command=&quot;show clock&quot;
@@ -2887,9 +2899,11 @@ another account, the person behind <code>sudo</code>;</li>
 <li><code>outcome</code>, which a <code>start</code> and a <code>cancel</code> leave out: a <code>command</code> event's is
 its record's <code>status</code> (<code>job list --target</code>'s OUTCOME), an <code>end</code>'s the
 summary's <code>final_status</code> (<code>job list</code>'s STATUS), a login's <code>complete</code> or
-<code>error</code>, and <code>crun.after</code>'s <code>success</code> or <code>fail</code>;</li>
+<code>error</code>, <code>crun.after</code>'s <code>success</code> or <code>fail</code>, and an <code>ssh.*</code> event's
+<code>success</code>;</li>
 <li><code>job</code> or <code>login</code>, the ID;</li>
-<li><code>device</code>, the device's canonical name, on a <code>command</code> event and a login's;</li>
+<li><code>device</code>, the device's canonical name, on a <code>command</code> event, a login's, and
+an <code>ssh.*</code> event;</li>
 <li><code>command</code>, the statement as sent, on a <code>command</code> event alone, quoted
 always, so that a statement holding spaces, <code>=</code>, or quotes stays one value.</li>
 </ul>
@@ -2959,7 +2973,7 @@ journald's and the forwarder's; <code>karvi-prune</code> never touches it (&quot
 records, and scoreboards as authoritative. Human headers, borders, and footers
 are projections only.</p>
 
-<footer>Generated from <code>docs/OPERATIONS.md</code> at <code>karvi-v0.43.0</code>.</footer>
+<footer>Generated from <code>docs/OPERATIONS.md</code> at <code>karvi-v0.44.0</code>.</footer>
 </main>
 </body>
 </html>

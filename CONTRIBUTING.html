@@ -55,8 +55,8 @@
 <li><a href="docs/BUILD-QUALIFICATION.html">Build qualification</a></li>
 <li><a href="docs/CISCO-IOSXE-QUALIFICATION.html">Cisco IOS XE qualification</a></li>
 <li><a href="docs/DEVICE-QUALIFICATION-RUNBOOK.html">Device qualification runbook</a></li>
-<li><a href="release/BUILD-RESULT.html">karvi v0.43.0 build and qualification result</a></li>
-<li><a href="release/DOWNLOADS.html">karvi v0.43.0 artifact index</a></li>
+<li><a href="release/BUILD-RESULT.html">karvi v0.44.0 build and qualification result</a></li>
+<li><a href="release/DOWNLOADS.html">karvi v0.44.0 artifact index</a></li>
 </ul>
 <p class="group">The project</p>
 <ul>
@@ -119,8 +119,8 @@
 <li><a href="docs/BUILD-QUALIFICATION.html">Build qualification</a></li>
 <li><a href="docs/CISCO-IOSXE-QUALIFICATION.html">Cisco IOS XE qualification</a></li>
 <li><a href="docs/DEVICE-QUALIFICATION-RUNBOOK.html">Device qualification runbook</a></li>
-<li><a href="release/BUILD-RESULT.html">karvi v0.43.0 build and qualification result</a></li>
-<li><a href="release/DOWNLOADS.html">karvi v0.43.0 artifact index</a></li>
+<li><a href="release/BUILD-RESULT.html">karvi v0.44.0 build and qualification result</a></li>
+<li><a href="release/DOWNLOADS.html">karvi v0.44.0 artifact index</a></li>
 </ul>
 <p class="group">The project</p>
 <ul>
@@ -235,8 +235,10 @@ A script that copies the tree tars it through <code>TREE_EXCLUDES</code> in
 <code>scripts/lib/tree.sh</code>, which leaves out git's folder and what a checkout may
 hold at its root that git ignores and no release publishes (a tool's
 <code>.claude/</code>, and the working notes <code>STATUS.md</code>, <code>CLAUDE.local.md</code>, and
-<code>local-notes/</code>); <code>scripts/lib/tree-test.sh</code> bundles a model tree that holds
-each and fails on a script's own <code>.git</code> exclude.
+<code>local-notes/</code>). <code>scripts/check-deb.sh</code> skips the same names at the root
+through <code>tree_kept</code> there. <code>scripts/lib/tree-test.sh</code> bundles a model tree
+that holds each, checks <code>tree_kept</code> against the bundle, and fails on a
+script's own <code>.git</code> exclude or a <code>check-deb.sh</code> without <code>tree_kept</code>.
 A script writes each variable in a recursive <code>rm</code>'s paths as <code>${name:?}</code>.
 Then an empty or unset value stops the command: <code>&quot;$TMP/base&quot;</code> with <code>TMP</code>
 empty is <code>/base</code>. <code>scripts/lib/lab-test.sh</code> fails on a bare variable there,
@@ -251,8 +253,8 @@ The package needs the command's manual page in <code>packaging/man/</code> and a
 <code>statically-linked-binary</code> line in <code>packaging/debian/karvi.lintian-overrides</code>.
 If either is missing, lintian fails the package in <code>scripts/check-deb.sh</code>.</p>
 <h2 id="branches-and-releases">Branches and releases <a class="anchor" href="#branches-and-releases" aria-label="Link to this section">#</a></h2>
-<p>Development happens on <code>dev</code>; <code>main</code> moves only at a release, to the tagged
-commit <code>karvi-vX.Y.Z</code>. A release ships a source bundle and a Debian package,
+<p>Development happens on <code>main</code>. A release tags a commit there,
+<code>karvi-vX.Y.Z</code>. A release ships a source bundle and a Debian package,
 each with its checksum, and an aggregate checksum file. The release tools
 refuse a tree that holds anything git does not track. The one exception is
 <code>bin/</code>: it must hold exactly the files and links that
@@ -260,7 +262,7 @@ refuse a tree that holds anything git does not track. The one exception is
 renamed option or removed key is not aliased, and every build replaces the
 daemon. <a href="ROADMAP.html"><code>ROADMAP.md</code></a> lists what is open, in order.</p>
 
-<footer>Generated from <code>CONTRIBUTING.md</code> at <code>karvi-v0.43.0</code>.</footer>
+<footer>Generated from <code>CONTRIBUTING.md</code> at <code>karvi-v0.44.0</code>.</footer>
 </main>
 </body>
 </html>

@@ -161,6 +161,7 @@
 <li><a href="#113-why-a-connection-ended-in-command_session_lost-2026-11-12">113. Why a connection ended, in command_session_lost (2026-11-12)</a></li>
 <li><a href="#114-a-pkcs8-key-under-a-passphrase-named-as-one-2026-11-13">114. A PKCS#8 key under a passphrase named as one (2026-11-13)</a></li>
 <li><a href="#115-clean-up-before-0430-2026-12-05">115. Clean-up before 0.43.0 (2026-12-05)</a></li>
+<li><a href="#116-ssh-keys-and-methods-2026-12-06">116. SSH keys and methods (2026-12-06)</a></li>
 </ul></li>
 <li><a href="../CHANGELOG.html">Changelog</a></li>
 <li><a href="../ROADMAP.html">Roadmap</a></li>
@@ -172,8 +173,8 @@
 <li><a href="BUILD-QUALIFICATION.html">Build qualification</a></li>
 <li><a href="CISCO-IOSXE-QUALIFICATION.html">Cisco IOS XE qualification</a></li>
 <li><a href="DEVICE-QUALIFICATION-RUNBOOK.html">Device qualification runbook</a></li>
-<li><a href="../release/BUILD-RESULT.html">karvi v0.43.0 build and qualification result</a></li>
-<li><a href="../release/DOWNLOADS.html">karvi v0.43.0 artifact index</a></li>
+<li><a href="../release/BUILD-RESULT.html">karvi v0.44.0 build and qualification result</a></li>
+<li><a href="../release/DOWNLOADS.html">karvi v0.44.0 artifact index</a></li>
 </ul>
 <p class="group">The project</p>
 <ul>
@@ -336,6 +337,7 @@
 <li><a href="#113-why-a-connection-ended-in-command_session_lost-2026-11-12">113. Why a connection ended, in command_session_lost (2026-11-12)</a></li>
 <li><a href="#114-a-pkcs8-key-under-a-passphrase-named-as-one-2026-11-13">114. A PKCS#8 key under a passphrase named as one (2026-11-13)</a></li>
 <li><a href="#115-clean-up-before-0430-2026-12-05">115. Clean-up before 0.43.0 (2026-12-05)</a></li>
+<li><a href="#116-ssh-keys-and-methods-2026-12-06">116. SSH keys and methods (2026-12-06)</a></li>
 </ul></li>
 <li><a href="../CHANGELOG.html">Changelog</a></li>
 <li><a href="../ROADMAP.html">Roadmap</a></li>
@@ -347,8 +349,8 @@
 <li><a href="BUILD-QUALIFICATION.html">Build qualification</a></li>
 <li><a href="CISCO-IOSXE-QUALIFICATION.html">Cisco IOS XE qualification</a></li>
 <li><a href="DEVICE-QUALIFICATION-RUNBOOK.html">Device qualification runbook</a></li>
-<li><a href="../release/BUILD-RESULT.html">karvi v0.43.0 build and qualification result</a></li>
-<li><a href="../release/DOWNLOADS.html">karvi v0.43.0 artifact index</a></li>
+<li><a href="../release/BUILD-RESULT.html">karvi v0.44.0 build and qualification result</a></li>
+<li><a href="../release/DOWNLOADS.html">karvi v0.44.0 artifact index</a></li>
 </ul>
 <p class="group">The project</p>
 <ul>
@@ -26990,8 +26992,103 @@ fails at the device. Before, karvi skipped the key before it connected. The
 ROADMAP's <a href="../ROADMAP.html#next">Next</a> holds four items on SSH keys and
 methods, for one design session. The first would skip such a key before
 connecting, over <code>system</code> only.</p>
+<h2 id="116-ssh-keys-and-methods-2026-12-06">116. SSH keys and methods (2026-12-06) <a class="anchor" href="#116-ssh-keys-and-methods-2026-12-06" aria-label="Link to this section">#</a></h2>
+<p><strong>What it gains.</strong> Methods and key types a newer OpenSSH or x/crypto turns
+on, post-quantum ones included, work with no change to karvi's lists.</p>
+<p><strong>The rules, as built.</strong> The operator's rule: &quot;Run until something breaks.
+Use any method that is not prohibited. When the device does not match, fail
+with an error. Give the admin diagnostics to see why. Do not judge keys or
+methods ahead of a run.&quot;</p>
+<ul>
+<li><strong>Keys.</strong> Before it connects, karvi skips DSA keys, keys under a
+passphrase, and <code>sk-</code> keys. Each transport passes over a key it cannot use.</li>
+<li><strong>Methods.</strong> Each transport offers karvi's ranked names it has, then its
+own defaults, none prohibited. <code>ssh-algorithms.prohibit</code> prohibits more.</li>
+<li><strong>Host keys.</strong> A device whose stored keys a transport cannot read is new to
+it: <code>accept-new</code> learns the key, <code>secure</code> refuses. If one of them is
+prohibited, it fails with <code>host_key_type_prohibited</code> instead.</li>
+<li><strong>Two commands.</strong> <code>karvi ssh methods</code> shows this host's methods and keys.
+<code>karvi ssh check</code> shows each device's, and can write its host keys.</li>
+</ul>
+<p><strong>The executed example.</strong> <code>$LAB</code> is the lab folder. <code>karvi</code> is a wrapper with
+the lab's settings and keys: <code>id_mldsa</code> (OpenSSL ML-DSA-44), then
+<code>id_ed25519</code>. A new <code>secure</code> site enrolls, then runs. <code>id_mldsa</code> alone fails
+at the device, with each transport's reason; after it, <code>id_ed25519</code> logs in:</p>
+<pre><code class="language-text">$ karvi ssh methods; echo &quot;exit $?&quot;
+…
+host key                                native  system
+…
+  ssh-rsa                               on      on      weak
+  prohibited  ssh-dss *-cert *-cert-v01@* sk-* webauthn-*
+…
+your keys                       native  system
+  $LAB/home/.ssh/id_mldsa    no      no      x/crypto can't read it; OpenSSH can't load it
+  $LAB/home/.ssh/id_ed25519  yes     yes
+…
+$ karvi ssh check --site austin --ssh-host-key-policy secure; echo &quot;exit $?&quot;
+…
+[router4]:2204  incompatible  kex: device offers diffie-hellman-group1-sha1
+4 devices: 3 new, 1 incompatible
+exit 101
+…
+$ karvi ssh check --site austin --exclude router4 --ssh-host-key-policy secure --enroll; echo &quot;exit $?&quot;
+[router1]:2201  enrolled  added ssh-ed25519, ecdsa-sha2-nistp256
+…
+$ karvi run --no-daemon --site austin --exclude router4 --ssh-host-key-policy secure &quot;show clock&quot;; echo &quot;exit $?&quot;
+…
+exit 0
+…
+$ karvi --set ssh.identities=[\&quot;$LAB/home/.ssh/id_mldsa\&quot;] run --no-daemon -t srv1 --transport native &quot;uname -snrm&quot;; echo &quot;exit $?&quot;
+…
+karvi: target=srv1 … error=authentication_failed: … native passed over: $LAB/home/.ssh/id_mldsa (unsupported)
+…
+$ karvi --set ssh.identities=[\&quot;$LAB/home/.ssh/id_mldsa\&quot;] run --no-daemon -t srv1 --transport system &quot;uname -snrm&quot;; echo &quot;exit $?&quot;
+…
+karvi: target=srv1 … error=authentication_failed: Load key &quot;$LAB/home/.ssh/id_mldsa&quot;: invalid format
+…
+$ karvi run --no-daemon -t srv1 --transport system &quot;uname -snrm&quot;; echo &quot;exit $?&quot;
+…
+exit 0
+</code></pre>
+<p>By hand, router1's lines gained a name, and a line <code>*:2202</code> holds a pattern.
+Then router1 got a new key. <code>--replace</code> edits a line like <code>sed s/old/new/</code>:</p>
+<pre><code class="language-text">$ karvi run --no-daemon -t router1 --ssh-host-key-policy secure &quot;show clock&quot;; echo &quot;exit $?&quot;
+…
+karvi: target=router1 status=connection_error error=host_key_changed: …
+…
+$ karvi ssh check --site austin --exclude router4 --ssh-host-key-policy secure --enroll; echo &quot;exit $?&quot;
+[router1]:2201  refused  ssh-ed25519 changed: use --replace
+…
+$ karvi ssh check --site austin --exclude router4 --ssh-host-key-policy secure --replace; echo &quot;exit $?&quot;
+[router1]:2201  replaced  added ssh-ed25519; removed ssh-ed25519
+[router2]:2202  refused   line 6 holds a pattern; ecdsa-sha2-nistp256 gone
+…
+$ cut -d&quot; &quot; -f1,2 $LAB/kh/known_hosts
+[router1]:2201,[router1.example.net]:2201 ssh-ed25519
+…
+$ diff &lt;(ssh-keygen -lf $LAB/kh/known_hosts.old) &lt;(ssh-keygen -lf $LAB/kh/known_hosts)
+1c1
+&lt; 256 SHA256:U9ca4mvvduHYLIgylSlGO4qGIRfx7F3Uwhcld5VQv44 karvi-ssh-check (ED25519)
+---
+&gt; 256 SHA256:R9d6L2L5fFjNAwhiLJteH+OAzthSWUPH042K8Xh/uJ4 karvi-ssh-check (ED25519)
+$ karvi-audit -d router1 -g replace -n 1 --nocolor
+JOB-ID                OPERATOR      MODE  EVENT   OUTCOME                      DEVICE             COMMAND
+                       netops       ssh   replace success                     router1
+</code></pre>
+<p><strong>Not taken.</strong> <code>ssh-keygen -y</code> before a run: the rule judges no key ahead. An
+allow-list as a gate: a new method would wait for a karvi release. A run that
+learns, unasked, a key a device adds: <code>--enroll</code> adds it on request.
+<code>--replace</code> refusing a line with other names: they are often aliases.</p>
+<p><strong>Left for later.</strong> <a href="#115-clean-up-before-0430-2026-12-05">Chapter 115</a>'s
+Left for later was settled the other way: karvi does not skip a key a
+transport cannot read before it connects; the transport passes over it, as
+<code>id_mldsa</code> shows. The ROADMAP's <a href="../ROADMAP.html#later">Later</a> gains two items.
+One turns off the three <code>weak</code> methods after 2026-12-31. One refuses at
+inventory load a device name a <code>known_hosts</code> line would misread. An open
+fault: karvi reads <code>[</code> and <code>\</code> in a <code>known_hosts</code> host name as pattern
+characters. OpenSSH reads only <code>*</code>, <code>?</code> and <code>!</code>.</p>
 
-<footer>Generated from <code>docs/EXAMPLES.md</code> at <code>karvi-v0.43.0</code>.</footer>
+<footer>Generated from <code>docs/EXAMPLES.md</code> at <code>karvi-v0.44.0</code>.</footer>
 </main>
 </body>
 </html>

@@ -63,8 +63,8 @@
 <li><a href="BUILD-QUALIFICATION.html">Build qualification</a></li>
 <li><a href="CISCO-IOSXE-QUALIFICATION.html">Cisco IOS XE qualification</a></li>
 <li><a href="DEVICE-QUALIFICATION-RUNBOOK.html">Device qualification runbook</a></li>
-<li><a href="../release/BUILD-RESULT.html">karvi v0.43.0 build and qualification result</a></li>
-<li><a href="../release/DOWNLOADS.html">karvi v0.43.0 artifact index</a></li>
+<li><a href="../release/BUILD-RESULT.html">karvi v0.44.0 build and qualification result</a></li>
+<li><a href="../release/DOWNLOADS.html">karvi v0.44.0 artifact index</a></li>
 </ul>
 <p class="group">The project</p>
 <ul>
@@ -129,8 +129,8 @@
 <li><a href="BUILD-QUALIFICATION.html">Build qualification</a></li>
 <li><a href="CISCO-IOSXE-QUALIFICATION.html">Cisco IOS XE qualification</a></li>
 <li><a href="DEVICE-QUALIFICATION-RUNBOOK.html">Device qualification runbook</a></li>
-<li><a href="../release/BUILD-RESULT.html">karvi v0.43.0 build and qualification result</a></li>
-<li><a href="../release/DOWNLOADS.html">karvi v0.43.0 artifact index</a></li>
+<li><a href="../release/BUILD-RESULT.html">karvi v0.44.0 build and qualification result</a></li>
+<li><a href="../release/DOWNLOADS.html">karvi v0.44.0 artifact index</a></li>
 </ul>
 <p class="group">The project</p>
 <ul>
@@ -440,7 +440,7 @@ of 111, 106, 113, 114, 102, 103, 104, and 105 is the exit.</p>
 <td>authentication</td>
 <td style="text-align:right">108</td>
 <td style="text-align:center">no</td>
-<td>The device rejects the supplied credentials, or, outside a login, asks for one again.</td>
+<td>The device rejects the supplied credentials, or, outside a login, asks for one again. Over <code>native</code>, the message names each key passed over and why.</td>
 </tr>
 <tr>
 <td><code>base_directory_unavailable</code></td>
@@ -573,7 +573,7 @@ of 111, 106, 113, 114, 102, 103, 104, and 105 is the exit.</p>
 <td>usage</td>
 <td style="text-align:right">4</td>
 <td style="text-align:center">no</td>
-<td><code>login</code> or <code>command</code> has no target input (device, <code>--target</code>, <code>--tf</code>, <code>--tfr</code>, <code>--site</code>, <code>--device-group</code>, or <code>--all</code>).</td>
+<td><code>login</code>, <code>command</code>, or <code>ssh check</code> has no target input (DEVICE, <code>--target</code>, <code>--tf</code>, <code>--tfr</code>, <code>--site</code>, <code>--device-group</code>, or <code>--all</code>).</td>
 </tr>
 <tr>
 <td><code>cli_option_ambiguous</code></td>
@@ -1525,7 +1525,7 @@ of 111, 106, 113, 114, 102, 103, 104, and 105 is the exit.</p>
 <td>config</td>
 <td style="text-align:right">2</td>
 <td style="text-align:center">no</td>
-<td>An SSH algorithm list names a refused algorithm: <code>ssh-dss</code>, a certificate or security-key host-key algorithm, <code>3des-cbc</code>, a non-AES CBC cipher, <code>arcfour</code>, <code>none</code>, an MD5, truncated, or 64-bit MAC.</td>
+<td>An SSH algorithm list names a prohibited algorithm: <code>ssh-dss</code>, a certificate, security-key, or <code>webauthn-</code> host-key algorithm, <code>3des-cbc</code>, a non-AES CBC cipher, <code>arcfour</code>, <code>none</code>, an MD5, truncated, or 64-bit MAC, or a name in <code>ssh-algorithms.prohibit</code>, which the message names.</td>
 </tr>
 <tr>
 <td><code>config_ssh_algorithm_list_empty</code></td>
@@ -1535,18 +1535,11 @@ of 111, 106, 113, 114, 102, 103, 104, and 105 is the exit.</p>
 <td>An SSH algorithm list is empty.</td>
 </tr>
 <tr>
-<td><code>config_ssh_algorithm_profile_only</code></td>
-<td>config</td>
-<td style="text-align:right">2</td>
-<td style="text-align:center">no</td>
-<td><code>[ssh-algorithms]</code> names an algorithm allowed only in an <code>ssh-algorithms-profile</code> (the SHA-1 group key exchanges, AES-192, AES-128, UMAC-128).</td>
-</tr>
-<tr>
 <td><code>config_ssh_algorithm_unknown</code></td>
 <td>config</td>
 <td style="text-align:right">2</td>
 <td style="text-align:center">no</td>
-<td>An SSH algorithm list names an algorithm karvi does not know for that list.</td>
+<td>An SSH algorithm list names an algorithm that no SSH transport implements for that list: not <code>native</code> (x/crypto), nor the OpenSSH of <code>ssh.transports.system</code> or of an <code>exec:</code> slot (<code>ssh -Q</code>). <code>ssh-algorithms.prohibit</code> is refused the same way for a name none implements for any list.</td>
 </tr>
 <tr>
 <td><code>config_ssh_algorithms_map_catch_all</code></td>
@@ -1574,7 +1567,7 @@ of 111, 106, 113, 114, 102, 103, 104, and 105 is the exit.</p>
 <td>config</td>
 <td style="text-align:right">2</td>
 <td style="text-align:center">no</td>
-<td>An <code>ssh-algorithms-profile</code> sets no list and no <code>source</code>.</td>
+<td>An <code>ssh-algorithms-profile</code> sets no list.</td>
 </tr>
 <tr>
 <td><code>config_ssh_algorithms_profile_list_conflict</code></td>
@@ -1582,13 +1575,6 @@ of 111, 106, 113, 114, 102, 103, 104, and 105 is the exit.</p>
 <td style="text-align:right">2</td>
 <td style="text-align:center">no</td>
 <td>An <code>ssh-algorithms-profile</code> sets both a list and its <code>-append</code> form.</td>
-</tr>
-<tr>
-<td><code>config_ssh_algorithms_profile_lists_unread</code></td>
-<td>config</td>
-<td style="text-align:right">2</td>
-<td style="text-align:center">no</td>
-<td>An <code>ssh-algorithms-profile</code> sets a key exchange, cipher, or MAC list while its devices take the transport's lists (its <code>source</code>, else <code>ssh-algorithms.source</code>, is <code>transport</code>); set <code>source = &quot;karvi&quot;</code> in it.</td>
 </tr>
 <tr>
 <td><code>config_ssh_identities_invalid</code></td>
@@ -2690,11 +2676,39 @@ of 111, 106, 113, 114, 102, 103, 104, and 105 is the exit.</p>
 <td>The operator's home directory cannot be determined for the trust store.</td>
 </tr>
 <tr>
+<td><code>host_key_identity_invalid</code></td>
+<td>inventory</td>
+<td style="text-align:right">5</td>
+<td style="text-align:center">no</td>
+<td>A device's name would be misread by OpenSSH: it is empty, holds white space or a comma, holds a pattern character (<code>*</code>, <code>?</code>, <code>!</code>), a bracket (<code>[</code>, <code>]</code>) or <code>\</code>, or begins with a marker (<code>@</code>, <code>#</code>, or a bar). karvi writes no store line for it. Under <code>accept-new</code>, <code>system</code> refuses the device before it connects, and <code>native</code> before it stores a key; <code>ssh check --enroll</code> and <code>--replace</code> refuse it too. Rename the device.</td>
+</tr>
+<tr>
+<td><code>host_key_line_conflict</code></td>
+<td>connection</td>
+<td style="text-align:right">109</td>
+<td style="text-align:center">no</td>
+<td><code>ssh check --replace</code> would change a trust store line that it already changed for another device of the same command: one line names both devices. The message names the line. The later device's lines stay as they were. The two devices disagree on the line's key: find the right key, then split the line by hand.</td>
+</tr>
+<tr>
+<td><code>host_key_line_pattern</code></td>
+<td>connection</td>
+<td style="text-align:right">109</td>
+<td style="text-align:center">no</td>
+<td><code>ssh check --replace</code> would change a trust store line whose host field holds a pattern (<code>*</code> or <code>?</code>) or a negation (<code>!</code>). The message names the line. The device's lines stay as they were: edit that line by hand.</td>
+</tr>
+<tr>
 <td><code>host_key_not_enrolled</code></td>
 <td>connection</td>
 <td style="text-align:right">109</td>
 <td style="text-align:center">no</td>
 <td><code>secure</code> policy is in effect and no matching key or trust store is enrolled.</td>
+</tr>
+<tr>
+<td><code>host_key_not_read</code></td>
+<td>connection</td>
+<td style="text-align:right">110</td>
+<td style="text-align:center">no</td>
+<td><code>ssh check --enroll</code> or <code>--replace</code> could not read a host-key type the device offers (its key exchange failed), or the device offers no host key. The device's lines stay as they were.</td>
 </tr>
 <tr>
 <td><code>host_key_policy_invalid</code></td>
@@ -2722,7 +2736,7 @@ of 111, 106, 113, 114, 102, 103, 104, and 105 is the exit.</p>
 <td>connection</td>
 <td style="text-align:right">109</td>
 <td style="text-align:center">no</td>
-<td><code>ssh-keyscan</code> returns key data that is not valid base64.</td>
+<td><code>ssh-keyscan</code> returns key data that is not valid base64. <code>ssh check --enroll</code> or <code>--replace</code> gives it too for a host key whose type name or size is not valid, and leaves that device's lines as they were.</td>
 </tr>
 <tr>
 <td><code>host_key_trust_store_chmod_failed</code></td>
@@ -2779,6 +2793,13 @@ of 111, 106, 113, 114, 102, 103, 104, and 105 is the exit.</p>
 <td style="text-align:right">109</td>
 <td style="text-align:center">no</td>
 <td>The trust store exists but cannot be inspected.</td>
+</tr>
+<tr>
+<td><code>host_key_type_prohibited</code></td>
+<td>connection</td>
+<td style="text-align:right">109</td>
+<td style="text-align:center">no</td>
+<td>The trust store holds no key for the device that the transport reads, and every method of a stored key type is prohibited, by karvi or by <code>ssh-algorithms.prohibit</code>. The device fails before any connection, and no key is learned. <code>karvi ssh check --replace</code> replaces the stored keys.</td>
 </tr>
 <tr>
 <td><code>icmp_capability_unavailable</code></td>
@@ -3905,7 +3926,7 @@ of 111, 106, 113, 114, 102, 103, 104, and 105 is the exit.</p>
 <td>connection</td>
 <td style="text-align:right">110</td>
 <td style="text-align:center">no</td>
-<td>The device offers nothing from one of karvi's SSH algorithm lists (key exchange, cipher, MAC, or an unfiltered host-key list).</td>
+<td>The device has no method in common with the transport's offer for one list: key exchange, cipher, MAC, or host key. When the trust store narrowed the host-key list, the device fails with <code>host_key_changed</code> instead.</td>
 </tr>
 <tr>
 <td><code>ssh_algorithms_map_ambiguous</code></td>
@@ -3919,7 +3940,21 @@ of 111, 106, 113, 114, 102, 103, 104, and 105 is the exit.</p>
 <td>config</td>
 <td style="text-align:right">2</td>
 <td style="text-align:center">no</td>
-<td>None of a device's configured algorithms for one list is implemented by the selected transport; the device is not contacted.</td>
+<td>The selected transport has nothing to offer for one of a device's lists: each name of the list and of its own defaults is prohibited, not implemented, or weak and not in the list. The device is not contacted.</td>
+</tr>
+<tr>
+<td><code>ssh_check_keys_one_device</code></td>
+<td>usage</td>
+<td style="text-align:right">4</td>
+<td style="text-align:center">no</td>
+<td><code>ssh check --keys</code> is given more than one device. No device is read; the message says how many matched.</td>
+</tr>
+<tr>
+<td><code>ssh_check_options_conflict</code></td>
+<td>usage</td>
+<td style="text-align:right">4</td>
+<td style="text-align:center">no</td>
+<td><code>ssh check</code> is given both <code>--enroll</code> and <code>--replace</code>.</td>
 </tr>
 <tr>
 <td><code>ssh_config_write_failed</code></td>
@@ -4349,6 +4384,13 @@ of 111, 106, 113, 114, 102, 103, 104, and 105 is the exit.</p>
 <td>The <code>system</code> transport slot maps to an OpenSSH executable that cannot be found.</td>
 </tr>
 <tr>
+<td><code>transport_system_query_failed</code></td>
+<td>dependency</td>
+<td style="text-align:right">8</td>
+<td style="text-align:center">no</td>
+<td><code>ssh -Q</code> failed or timed out, so karvi could not check a configured name that <code>native</code> lacks. The message names the command and why.</td>
+</tr>
+<tr>
 <td><code>transport_unavailable</code></td>
 <td>dependency</td>
 <td style="text-align:right">8</td>
@@ -4663,7 +4705,7 @@ of 111, 106, 113, 114, 102, 103, 104, and 105 is the exit.</p>
 <td>notice</td>
 <td style="text-align:right">—</td>
 <td style="text-align:center">no</td>
-<td>A file of <code>ssh.identities</code> exists and is not used: a symbolic link where <code>security.allow-credential-symlinks</code> is false, not a regular file, not the operator's, readable by group or others, protected by a passphrase, a DSA key, or of a type neither transport signs with (a hardware-backed key); the notice names the file and the reason, never the contents, on the dry run and the device's first record.</td>
+<td>A file of <code>ssh.identities</code> exists and is not used: a symbolic link while <code>security.allow-credential-symlinks</code> is false, not a regular file, not the operator's, a mode other than 0600 or 0400, unreadable, over 64 KiB, a DSA key, protected by a passphrase, or a hardware-backed (<code>sk-</code>) key. The notice names the file and the reason, never the contents, on the dry run and the device's first record. Planning does not judge a key's type: every other key goes to both transports, and each passes over a key it cannot read.</td>
 </tr>
 <tr>
 <td><code>output_text_write_failed</code></td>
@@ -5054,6 +5096,18 @@ of 111, 106, 113, 114, 102, 103, 104, and 105 is the exit.</p>
 <td>v0.11.0 to v0.17.0</td>
 <td><code>config_unknown_key</code></td>
 <td><code>sessions.idle-timeout</code> exceeded a nonzero <code>ssh.control-persist</code>; both keys were read by this rule alone and were removed at v0.14.0.</td>
+</tr>
+<tr>
+<td><code>config_ssh_algorithm_profile_only</code></td>
+<td>v0.44.0</td>
+<td><code>config_ssh_algorithm_unknown</code></td>
+<td><code>[ssh-algorithms]</code> named an algorithm allowed only in an <code>ssh-algorithms-profile</code>; any list now takes a name <code>native</code> or a configured OpenSSH implements, and refuses one none implements.</td>
+</tr>
+<tr>
+<td><code>config_ssh_algorithms_profile_lists_unread</code></td>
+<td>v0.44.0</td>
+<td><code>config_unknown_key</code></td>
+<td>An <code>ssh-algorithms-profile</code> set a key exchange, cipher, or MAC list while its devices took the transport's lists; <code>ssh-algorithms.source</code> and a profile's <code>source</code> are removed, and each is refused as any key karvi does not have.</td>
 </tr>
 <tr>
 <td><code>config_ssh_auth_mechanisms_disabled</code></td>
@@ -5466,7 +5520,7 @@ of 111, 106, 113, 114, 102, 103, 104, and 105 is the exit.</p>
 </tbody>
 </table>
 
-<footer>Generated from <code>docs/ERROR-CODES.md</code> at <code>karvi-v0.43.0</code>.</footer>
+<footer>Generated from <code>docs/ERROR-CODES.md</code> at <code>karvi-v0.44.0</code>.</footer>
 </main>
 </body>
 </html>
