@@ -21,8 +21,10 @@ func fingerprintOf(t *testing.T, blob string) string {
 }
 
 // hashed is the host field OpenSSH's HashKnownHosts writes for name.
-func hashed(name string) string {
-	salt := []byte("karvi compare salt 1")
+func hashed(name string) string { return hashedWith([]byte("karvi compare salt 1"), name) }
+
+// hashedWith is the hashed host field for name under salt.
+func hashedWith(salt []byte, name string) string {
 	mac := hmac.New(sha1.New, salt)
 	mac.Write([]byte(name))
 	return "|1|" + base64.StdEncoding.EncodeToString(salt) + "|" + base64.StdEncoding.EncodeToString(mac.Sum(nil))

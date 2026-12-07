@@ -672,7 +672,7 @@ func TestSSHCheckEnrollRefusesAMisreadName(t *testing.T) {
 	e.common.Inventory = []string{inv}
 	f := &fleet{devices: map[string]fleetDevice{"192.0.2.19": {keys: []ssh.PublicKey{sshkeytest.HostKey(t, "ed25519")}}}}
 	result, out, _ := e.check(t, f, SSHCheckOptions{Enroll: true}, "site=lab")
-	if result.ExitCode != exitcode.ExitInventoryError || !strings.HasPrefix(out, "rtr?9  192.0.2.19:22  OpenSSH_10.2p1  refused\n") || !strings.HasSuffix(out, "\nstore\n  unchanged  host_key_identity_invalid: device name \"rtr?9\" would be misread in\n             known_hosts\n") {
+	if result.ExitCode != exitcode.ExitInventoryError || !strings.HasPrefix(out, "rtr?9  192.0.2.19:22  OpenSSH_10.2p1  refused\n") || !strings.HasSuffix(out, "\nstore\n  unchanged  host_key_identity_invalid: device name \"rtr?9\" would be misread by\n             OpenSSH\n") {
 		t.Fatalf("exit %d %q\n%s", result.ExitCode, result.Error, out)
 	}
 	if _, err := os.Stat(e.store); err == nil {

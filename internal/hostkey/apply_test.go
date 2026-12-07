@@ -229,7 +229,7 @@ func TestApplyReplaceEditsInPlace(t *testing.T) {
 		return hashed("router1") + "\t ssh-ed25519\t" + blobOf(key) + "  # by ssh-keygen -H\r\n"
 	}
 	wrote(t, hashedLine(oldEd), replace, Outcome{Added: changesOf(t, newEd), Removed: changesOf(t, oldEd)}, hashedLine(newEd))
-	for _, hosts := range []string{"router1,192.0.2.10", "192.0.2.10,ROUTER1", hashed("router1") + ",192.0.2.10"} {
+	for _, hosts := range []string{"router1,192.0.2.10", "192.0.2.10,ROUTER1"} {
 		t.Run(hosts, func(t *testing.T) {
 			wrote(t, "# x\n"+line(hosts, oldEd)+"\n", replace,
 				Outcome{Added: changesOf(t, newEd), Removed: changesOf(t, oldEd)}, "# x\n"+line(hosts, newEd)+"\n")
@@ -261,16 +261,14 @@ func TestApplyReplaceEditsInPlace(t *testing.T) {
 }
 
 // TestApplyReplaceRefusesAPatternLine: a line --replace would change whose
-// host field holds a pattern (*, ?, or [ or \ outside OpenSSH's [name]:port
-// form) or a negation (!) refuses the device
+// host field holds a pattern (* or ?) or a negation (!) refuses the device
 // with host_key_line_pattern, naming each such line, and the store stays.
 // A pattern line that holds the presented key changes nothing and refuses
 // nothing; a hashed token is no pattern.
 func TestApplyReplaceRefusesAPatternLine(t *testing.T) {
 	oldEd, newEd, rsa, p256 := sshKey("ssh-ed25519", 1), sshKey("ssh-ed25519", 2), sshKey("ssh-rsa", 3), sshKey("ecdsa-sha2-nistp256", 4)
 	replace := Update{Host: "router1", Presented: []Presented{newEd}, Replace: true}
-	for _, hosts := range []string{"router*", "router?", "*.example.com,router1", "router1,*.example.net", "router1,!router2", "router1,192.0.2.1?",
-		"router1,rtr[1]", "router1,rtr\\1", "router1,[rtr[1]]:2222", "router1,[rtr\\1]:2222", "router1,[router1]", "router1,rtr[1", "router1,rtr]1"} {
+	for _, hosts := range []string{"router*", "router?", "*.example.com,router1", "router1,*.example.net", "router1,!router2", "router1,192.0.2.1?"} {
 		t.Run(hosts, func(t *testing.T) {
 			refused(t, "# pattern\n"+line(hosts, oldEd)+"\n", replace, "host_key_line_pattern", "line 2 holds a pattern")
 			refused(t, "# pattern\n"+line(hosts, rsa)+"\n", replace, "host_key_line_pattern", "line 2 holds a pattern")
@@ -279,27 +277,103 @@ func TestApplyReplaceRefusesAPatternLine(t *testing.T) {
 	refused(t, line("router1", oldEd)+"\n# x\n"+line("router1,!router2", rsa)+"\n"+line("r*", p256)+"\n", replace,
 		"host_key_line_pattern", "lines 3, 4 hold a pattern")
 
-	// karvi's matcher reads [ and \ as pattern characters: a token holding
-	// them matches the device it names no more than *.
-	for _, hosts := range []string{"rtr[1]", "rtr\\1", "rtr[0-9]"} {
-		refused(t, line(hosts, oldEd)+"\n", Update{Host: "rtr1", Presented: []Presented{newEd}, Replace: true}, "host_key_line_pattern", "line 1 holds a pattern")
-	}
 	// OpenSSH's port form wraps a plain name in brackets.
 	for _, aliases := range []string{"[router1]:2222,[192.0.2.10]:2222", "[router1]:2222,[router1.example.net]:2222"} {
 		wrote(t, line(aliases, oldEd)+"\n", Update{Host: "router1", Port: 2222, Presented: []Presented{newEd}, Replace: true},
 			Outcome{Added: changesOf(t, newEd), Removed: changesOf(t, oldEd)}, line(aliases, newEd)+"\n")
 	}
-	// A line the device matches only through karvi's pattern reading of a
-	// token (path.Match reads [router1]:2222 as a class: r:2222 matches) is
-	// not the device's own: it holds a pattern for it.
-	refused(t, line("[router1]:2222", oldEd)+"\n", Update{Host: "r:2222", Presented: []Presented{newEd}, Replace: true}, "host_key_line_pattern", "line 1 holds a pattern")
-	refused(t, line("[router1]:2222", rsa)+"\n", Update{Host: "r:2222", Presented: []Presented{newEd}, Replace: true}, "host_key_line_pattern", "line 1 holds a pattern")
 	wrote(t, line("router1,[router1]:2222", oldEd)+"\n", replace,
 		Outcome{Added: changesOf(t, newEd), Removed: changesOf(t, oldEd)}, line("router1,[router1]:2222", newEd)+"\n")
 
 	before := line("router*", newEd) + "\n" + line("router1", oldEd) + "\n"
 	wrote(t, before, replace, Outcome{Removed: changesOf(t, oldEd)}, line("router*", newEd)+"\n"+line("router1", newEd)+"\n")
 	sameOutcome(t, unchanged(t, line("router*,!router2", newEd)+"\n", replace), Outcome{})
+}
+
+// TestHoldsPattern: a host field holds a pattern when a token holds * or
+// ?, and a negation when one begins with !; [, ] and \ are a name's own.
+func TestHoldsPattern(t *testing.T) {
+	for hosts, want := range map[string]bool{"rtr[1]": false, `rtr\4`: false, "router1,[router1]:2222": false,
+		"rtr*": true, "r?r1": true, "!rtr1": true, "router1,!router2": true} {
+		if got := holdsPattern(hosts); got != want {
+			t.Errorf("holdsPattern(%q) = %t", hosts, got)
+		}
+	}
+}
+
+// TestStoreReadsHostFieldsAsOpenSSH: a line rtr[1] names the host rtr[1]
+// alone, as OpenSSH reads it, so rtr1 has no key there: secure refuses
+// rtr1 as not enrolled, and --replace for rtr1 adds rtr1's own line and
+// leaves that one as it was. The same for \, a class, and rtr1's hash in a
+// comma list (plain text there). A line that also names the device itself
+// is the device's own: --replace edits it.
+func TestStoreReadsHostFieldsAsOpenSSH(t *testing.T) {
+	oldEd, newEd := sshKey("ssh-ed25519", 1), sshKey("ssh-ed25519", 2)
+	for _, hosts := range []string{"rtr[1]", `rtr\1`, "rtr[0-9]", "rtr2," + hashed("rtr1"), hashed("rtr1") + ",rtr2"} {
+		t.Run(hosts, func(t *testing.T) {
+			before := line(hosts, oldEd) + "\n"
+			secure := Policy{Mode: Secure, KnownHostsFile: store(t, before)}
+			if _, err := Verify(secure, "rtr1", 22, oldEd.Type, oldEd.Wire); codeOf(err) != "host_key_not_enrolled" {
+				t.Fatalf("secure rtr1: %v", err)
+			}
+			wrote(t, before, Update{Host: "rtr1", Presented: []Presented{newEd}, Replace: true},
+				Outcome{Added: changesOf(t, newEd)}, before+added("rtr1", newEd))
+		})
+	}
+	before := line("[router1]:2222", oldEd) + "\n"
+	wrote(t, before, Update{Host: "r:2222", Presented: []Presented{newEd}, Replace: true},
+		Outcome{Added: changesOf(t, newEd)}, before+added("r:2222", newEd))
+
+	replace := Update{Host: "router1", Presented: []Presented{newEd}, Replace: true}
+	for _, hosts := range []string{"router1,rtr[1]", `router1,rtr\1`, "router1,[rtr[1]]:2222", `router1,[rtr\1]:2222`, "router1,[router1]", "router1,rtr[1", "router1,rtr]1"} {
+		wrote(t, line(hosts, oldEd)+"\n", replace, Outcome{Added: changesOf(t, newEd), Removed: changesOf(t, oldEd)}, line(hosts, newEd)+"\n")
+	}
+
+	// ssh lowers a name before it looks up its hash: rtr1's hashed line is
+	// RTR1's, and accept-new learns no second key.
+	file := store(t, line(hashed("rtr1"), oldEd)+"\n")
+	if v, err := Verify(Policy{Mode: AcceptNew, KnownHostsFile: file}, "RTR1", 22, oldEd.Type, oldEd.Wire); err != nil || v.Stored {
+		t.Fatalf("RTR1: %+v %v", v, err)
+	}
+}
+
+// TestStoreLineFieldsAsOpenSSH: OpenSSH splits a store line on space and
+// tab alone, up to its newline, and its base64 decoder skips \r, \v and \f
+// in a key. A no-break space, a vertical tab or a form feed after the name
+// joins it to the type: no key for rtr1. A CRLF line, or a form feed in the
+// key, gives rtr1's key. --replace keeps a \r, \f or \v after the key. A
+// line whose key is \r, \v or \f alone, or whose type is no SSH name, is
+// no key line: OpenSSH skips it.
+func TestStoreLineFieldsAsOpenSSH(t *testing.T) {
+	ed, newEd := sshKey("ssh-ed25519", 1), sshKey("ssh-ed25519", 2)
+	blob := blobOf(ed)
+	for text, want := range map[string]bool{
+		"rtr1\xc2\xa0ssh-ed25519 " + blob + "\n":                  false,
+		"rtr1\vssh-ed25519 " + blob + "\n":                        false,
+		"rtr1\fssh-ed25519 " + blob + "\n":                        false,
+		"rtr1 ssh-ed25519 " + blob + "\r\n":                       true,
+		"rtr1 ssh-ed25519 " + blob + "\f\n":                       true,
+		"rtr1 ssh-ed25519 " + blob[:10] + "\f" + blob[10:] + "\n": true,
+		" \t rtr1 \t ssh-ed25519\t" + blob + " comment\r\n":       true,
+	} {
+		enrolled, _, err := storeKeys(store(t, text), []string{"rtr1"})
+		if got := err == nil && slices.Equal(enrolled, []keyRecord{{Type: ed.Type, Blob: blob}}); got != want {
+			t.Errorf("%q: %v %v, want %t", text, enrolled, err, want)
+		}
+	}
+	for _, end := range []string{"\r\n", "\f\n", "\v\n"} {
+		wrote(t, line("rtr1", ed)+end, Update{Host: "rtr1", Presented: []Presented{newEd}, Replace: true},
+			Outcome{Added: changesOf(t, newEd), Removed: changesOf(t, ed)}, line("rtr1", newEd)+end)
+	}
+	for _, text := range []string{"rtr1 ssh-ed25519 \r\n", "rtr1 ssh-ed25519 \f\n", "rtr1 ssh-ed25519 \v\n", "rtr1 ssh-ed25519\r " + blob + "\n", "rtr1 ssh-ed25519\r !!!\n"} {
+		file := store(t, text)
+		if enrolled, _, err := storeKeys(file, []string{"rtr1"}); err != nil || len(enrolled) != 0 {
+			t.Errorf("%q: %v %v, want no key", text, enrolled, err)
+		}
+		if _, err := Verify(Policy{Mode: Secure, KnownHostsFile: file}, "rtr1", 22, ed.Type, ed.Wire); codeOf(err) != "host_key_not_enrolled" {
+			t.Errorf("%q secure: %v", text, err)
+		}
+	}
 }
 
 // TestApplyRevoked: a presented key a matching @revoked line marks stops

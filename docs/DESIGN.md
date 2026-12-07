@@ -1945,8 +1945,8 @@ name a line would misread: one that is empty, or holds white space, a comma,
 before it stores a key. `ssh check --enroll` and `--replace` refuse it too.
 *Why:* different ports on one host may be different SSH servers with different
 keys. The two transports had used different entry forms. A line `router1,* KEY`
-trusts the key for every host, and karvi's own matcher reads `[`, `]`, and `\`
-as a pattern.
+trusts the key for every host. `[` and `]` would blur the `[name]:PORT` form.
+OpenSSH reads `\\` in `HostKeyAlias` as `\`.
 
 **Host-key algorithms strongest first, filtered to the stored types the
 transport reads.** One preference list serves both transports (ML-DSA, ed25519,

@@ -78,11 +78,10 @@ type fileLine struct {
 // hashed: the presented key of the line's type takes the old key's place
 // (only the base64 changes, as sed s/OLD/NEW/), a line of a type not
 // presented goes, and a presented key no line holds is added. A line it
-// would change that holds a pattern or a negation, or that names the
-// device only as a pattern, refuses the device (host_key_line_pattern); so
-// does a line an earlier update of this call changed or added
-// (host_key_line_conflict). Every other line stays byte for byte. With no
-// change, nothing is written.
+// would change that holds a pattern or a negation refuses the device
+// (host_key_line_pattern); so does a line an earlier update of this call
+// changed or added (host_key_line_conflict). Every other line stays byte
+// for byte. With no change, nothing is written.
 //
 // OpenSSH appends to the store without karvi's lock. Just before the
 // rename, a store that moved since the read is read again and every update
@@ -219,7 +218,7 @@ func applyUpdate(p Policy, lines []fileLine, u Update) ([]fileLine, Outcome) {
 			if sameKey(presented, d.Key) {
 				continue
 			}
-			if holdsPattern(d.Hosts) || !namesItself(d.Hosts, identity) {
+			if holdsPattern(d.Hosts) {
 				patterned = append(patterned, lines[d.index].number)
 				continue
 			}
@@ -323,22 +322,12 @@ func presentedKeys(p Policy, identity string, keys []Presented) ([]keyRecord, er
 
 // holdsPattern says whether a host field holds a pattern or a negation:
 // editing its line would change the key of hosts the device does not name.
-// A token is one when it holds *, ? or !, or, outside the brackets of
-// OpenSSH's port form [name]:PORT (portFormName), [, ] or \, which karvi's
-// matcher (path.Match) also reads as pattern characters. A hashed name
-// holds none of them (base64 has none).
+// A field holds one when it holds *, ? or ! (patternMatches); [, ] and \
+// are a name's own. A hashed name holds none of them (base64 has none).
+// A device's line without them names the device itself: its hash, or a
+// token equal to its name, ASCII case aside (hostFieldMatches).
 func holdsPattern(hosts string) bool {
-	return slices.ContainsFunc(strings.Split(hosts, ","), func(token string) bool {
-		return strings.ContainsAny(token, "*?!") || strings.ContainsAny(portFormName(token), `[]\`)
-	})
-}
-
-// namesItself says whether a host field names identity itself in a token:
-// the same name, case aside, or its hash (tokenNames). A line the device
-// matches only through karvi's pattern reading of a token (path.Match reads
-// [router1]:2222 as a class that r:2222 matches) is not its own.
-func namesItself(hosts, identity string) bool {
-	return slices.ContainsFunc(strings.Split(hosts, ","), func(token string) bool { return tokenNames(token, identity) })
+	return strings.ContainsAny(hosts, "*?!")
 }
 
 // linesPhrase names lines by number and says one thing of them, as one or

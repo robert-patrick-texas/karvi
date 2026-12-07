@@ -98,6 +98,10 @@ they were published in.
   reverse, and a credential source that matches by name could give `login`
   another user. Now the changed name serves only the DNS query; `--debug`
   shows it as `transformed_name`.
+- **A hashed store line matches a device name in capitals.** `ssh` looks a
+  name up in lower case; karvi hashed it as written. So for a device such
+  as `RTR1`, whose key a hashed line held, `accept-new` learned a second
+  key.
 
 ### Breaking changes
 
@@ -140,6 +144,15 @@ they were published in.
   of such a type is prohibited, by karvi (`ssh-dss`, `sk-`) or
   `ssh-algorithms.prohibit`. The device fails before any connection with
   `host_key_type_prohibited` on both transports, not `host_key_changed`.
+- **karvi reads a store line's host names as OpenSSH does.** Only `*` and
+  `?` are wildcards; `[`, `]` and `\` match only themselves. Case is
+  ignored for ASCII letters alone. A hashed name needs OpenSSH's 20-byte
+  salt and exact base64; a hashed name beside other names matches nothing.
+  A line's fields split on space and tab alone. A line that matched a
+  device only by the old reading, such as `rtr[1]` for `rtr1`, no longer
+  matches it, and such a `@revoked` line no longer revokes. `ssh check
+  --replace` now edits a line that also names the device, such as
+  `router1,rtr[1]`; it refused such a line as a pattern.
 - **`ssh` is a command word.** `karvi ssh` and `karvi ss` no longer log in
   to a device of that name; `karvi login ssh` does.
 

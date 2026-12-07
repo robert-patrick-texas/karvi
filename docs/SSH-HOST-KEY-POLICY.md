@@ -215,10 +215,9 @@ write the store:
   line holds is added as a new line, `IDENTITY TYPE KEY karvi-ssh-check`. So
   `--replace` also enrolls a new device.
 - **A pattern line.** A line `--replace` would change may hold a pattern
-  (`*`, `?`, or `[`, `]`, `\` outside the `[name]:PORT` form) or a negation
-  (`!`). karvi then refuses the device (`host_key_line_pattern`), and the
-  message names the line. Edit that line by hand. A pattern line that holds
-  the presented key is left as it is.
+  (`*` or `?`) or a negation (`!`). karvi then refuses the device
+  (`host_key_line_pattern`), and the message names the line. Edit that line
+  by hand. A pattern line that holds the presented key is left as it is.
 - **A line two devices share.** When `--replace` already changed a line for
   another device of the same command, karvi refuses the later device
   (`host_key_line_conflict`). The two devices disagree on the line's key.

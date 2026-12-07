@@ -177,6 +177,75 @@ func TestIdentityPerPort(t *testing.T) {
 	}
 }
 
+// TestHostFieldMatchesAsOpenSSH: a host field matches a name as OpenSSH
+// reads it; each verdict is ssh-keygen -F's (OpenSSH 10.2). * matches any
+// run of bytes, none too; ? one byte; every other byte itself, ASCII case
+// aside. ! before a token refuses the names it matches. A field that
+// begins with | is one hashed name, compared whole as OpenSSH writes it
+// (|1|, a 20-byte salt, base64 as written); in a comma list, |1| is plain
+// text. A hashed name is the hash of the name in lower case: ssh lowers
+// the name before it looks it up (ssh-keygen -F does not).
+func TestHostFieldMatchesAsOpenSSH(t *testing.T) {
+	kelvin, longS := "\xe2\x84\xaa", "\xc5\xbf" // U+212A and U+017F, which Unicode folds to k and s
+	// slop is field with the base64 character before its last = moved
+	// by one: a bit past the hash's last byte is set.
+	slop := func(field string) string {
+		const b64 = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/"
+		i := strings.LastIndex(field, "=") - 1
+		return field[:i] + string(b64[strings.IndexByte(b64, field[i])+1]) + field[i+1:]
+	}
+	for _, c := range []struct {
+		field, name string
+		want        bool
+	}{
+		{"rtr[1]", "rtr1", false},
+		{"rtr[1]", "rtr[1]", true},
+		{`rtr\4`, `rtr\4`, true},
+		{`rtr\4`, "rtr4", false},
+		{"r?r3", "rtr3", true},
+		{"r?", "r", false},
+		{"*.example.net", "rtr1.example.net", true},
+		{"RTR2", "rtr2", true},
+		{"R*", "rtr1", true},
+		{"r*", "r", true},
+		{"[router1]:2222", "[router1]:2222", true},
+		{"[router1]:2222", "r:2222", false},
+		{"[a-z]*", "rtr1", false},
+		{"!rtr1,rtr*", "rtr1", false},
+		{"!rtr1,rtr*", "rtr2", true},
+		{"*.example.net", "a/b.example.net", true},
+		{"r??", "rö", true},
+		{"RÖ*", "rö1", false},
+		{"ROUTÉR", "routér", false},
+		{"ROUTÉR", "routÉr", true},
+		{"rtr" + kelvin, "rtrk", false},
+		{"rtr" + kelvin, "rtrK", false},
+		{longS + "tr1", "str1", false},
+		{hashed("rtr1"), "rtr1", true},
+		{hashed("rtr1"), "rtr2", false},
+		{hashed("rtr1") + ",rtr2", "rtr2", false},
+		{hashed("rtr1") + ",rtr2", "rtr1", false},
+		{"rtr2," + hashed("rtr1"), "rtr1", false},
+		{"rtr2," + hashed("rtr1"), "rtr2", true},
+		{"!" + hashed("rtr1") + ",rtr*", "rtr1", true},
+		{"|rtr1", "|rtr1", false},
+		{"rtr1,|rtr2", "|rtr2", true},
+		{"rtr*1", "rtr1", true},
+		{"rtr[1]", "rtr{1}", false},
+		{hashed("rtr1"), "RTR1", true},
+		{hashed("[rtr1]:2222"), "[RTR1]:2222", true},
+		{hashed("routÉr"), "ROUTÉR", true},
+		{hashed("routér"), "ROUTÉR", false},
+		{"|2|" + strings.TrimPrefix(hashed("rtr1"), "|1|"), "rtr1", false},
+		{hashedWith(make([]byte, 16), "rtr1"), "rtr1", false},
+		{slop(hashed("rtr1")), "rtr1", false},
+	} {
+		if got := hostFieldMatches(c.field, []string{c.name}); got != c.want {
+			t.Errorf("%q against %q: %t, want %t", c.field, c.name, got, c.want)
+		}
+	}
+}
+
 func installKeyscanOnPath(t *testing.T, blob string) {
 	t.Helper()
 	dir := t.TempDir()
@@ -276,9 +345,10 @@ func TestStoreKeysKeepsTheKeysBeforeALongLine(t *testing.T) {
 
 // TestEnrollRefusesAMisreadName: a device name a known_hosts host field
 // would read as more than one name, or as a pattern, a marker, a comment
-// or a hashed name, or that karvi's own matcher reads as a pattern ([, ]
-// or \ in the name), is host_key_identity_invalid, and nothing is
-// written. The [name]:port form stays valid, whatever the name begins
+// or a hashed name, or whose name holds [ or ] (they would blur the
+// [name]:port form) or \ (OpenSSH's option parser, which reads
+// HostKeyAlias, reads \\ as \), is host_key_identity_invalid, and nothing
+// is written. The [name]:port form stays valid, whatever the name begins
 // with.
 func TestEnrollRefusesAMisreadName(t *testing.T) {
 	key := []keyRecord{{Type: "ssh-ed25519", Blob: fakeKey(1)}}
@@ -291,7 +361,8 @@ func TestEnrollRefusesAMisreadName(t *testing.T) {
 			t.Fatalf("%q port %d: store %q", c.name, c.port, after)
 		}
 	}
-	for identity, valid := range map[string]bool{"[router1]:2222": true, "[rtr[1]]:2222": false, "[rtr\\1]:2222": false, "[rtr]1]:2222": false, "[]:2222": false} {
+	for identity, valid := range map[string]bool{"[router1]:2222": true, "[rtr[1]]:2222": false, "[rtr\\1]:2222": false, "[rtr]1]:2222": false, "[]:2222": false,
+		"rtr[1]": false, "rtr]": false, "[rtr1": false, `rtr\4`: false, `rtr\\4`: false} {
 		if err := CheckIdentity(identity); (err == nil) != valid {
 			t.Fatalf("%q: %v", identity, err)
 		}

@@ -13,7 +13,6 @@ import (
 	"io"
 	"os"
 	"os/exec"
-	"path"
 	"sort"
 	"strconv"
 	"strings"
@@ -22,6 +21,7 @@ import (
 	"unicode"
 
 	"github.com/robert-patrick-texas/karvi/internal/errorcodes"
+	"github.com/robert-patrick-texas/karvi/internal/sshalgorithms"
 )
 
 // Comparison describes a live host key compared with enrolled keys.
@@ -329,9 +329,13 @@ func eachStoreLine(r io.Reader, fn func(raw []byte) error) error {
 // than @revoked: @cert-authority holds no key of the device (the native
 // transport takes no certificates, and OpenSSH reads such lines itself),
 // and OpenSSH reads any other marker as invalid. A matching line whose key
-// is not base64 is an error.
+// is not base64 is an error. As OpenSSH, it reads a line up to its newline,
+// and its key without the \r, \v and \f that OpenSSH's base64 decoder
+// skips; KeyAt ends before those at the key's end, so an edit keeps them.
+// A line whose key is empty then, or whose type is no SSH name, is not
+// read either: OpenSSH skips it.
 func readStoreLine(raw []byte, candidates []string) (line storeLine, ok bool, err error) {
-	text := string(raw)
+	text, _, _ := strings.Cut(string(raw), "\n")
 	spans := fieldSpans(text)
 	field := func(i int) string { return text[spans[i][0]:spans[i][1]] }
 	if len(spans) == 0 || strings.HasPrefix(field(0), "#") {
@@ -346,24 +350,32 @@ func readStoreLine(raw []byte, candidates []string) (line storeLine, ok bool, er
 	if len(spans) < 3 || !hostFieldMatches(field(0), candidates) {
 		return storeLine{}, false, nil
 	}
-	line.Hosts, line.Key, line.KeyAt = field(0), keyRecord{Type: field(1), Blob: field(2)}, spans[2]
+	blob := field(2)
+	line.Hosts, line.KeyAt = field(0), spans[2]
+	line.KeyAt[1] = line.KeyAt[0] + len(strings.TrimRight(blob, "\r\v\f"))
+	line.Key = keyRecord{Type: field(1), Blob: strings.NewReplacer("\r", "", "\v", "", "\f", "").Replace(blob)}
+	if line.Key.Blob == "" || !sshalgorithms.ValidName(line.Key.Type) {
+		return storeLine{}, false, nil
+	}
 	if _, err := base64.StdEncoding.DecodeString(line.Key.Blob); err != nil {
 		return storeLine{}, false, errorcodes.Errorf("host_key_trust_store_entry_invalid", "matching known_hosts entry contains invalid key data: %w", err)
 	}
 	return line, true, nil
 }
 
-// fieldSpans are where each field of s starts and ends: the runs of
-// characters other than space that strings.Fields gives.
+// fieldSpans are where each field of s starts and ends: the runs of bytes
+// other than space and tab, the only separators OpenSSH reads in a store
+// line.
 func fieldSpans(s string) [][2]int {
 	var spans [][2]int
 	start := -1
-	for i, r := range s {
+	for i := 0; i < len(s); i++ {
+		blank := s[i] == ' ' || s[i] == '\t'
 		switch {
-		case unicode.IsSpace(r) && start >= 0:
+		case blank && start >= 0:
 			spans = append(spans, [2]int{start, i})
 			start = -1
-		case !unicode.IsSpace(r) && start < 0:
+		case !blank && start < 0:
 			start = i
 		}
 	}
@@ -388,7 +400,20 @@ func revokedError(host, file string, presented, revoked []keyRecord) error {
 	return &Error{Code: "host_key_revoked", Host: host, Path: file, Err: fmt.Errorf("presented=%s", strings.Join(fingerprints(hit), ","))}
 }
 
+// hostFieldMatches says whether a host field names a candidate, as OpenSSH
+// reads the field. One that begins with | is one hashed name, compared
+// whole (hashNames). Any other is a comma list of patterns
+// (patternMatches), where |1| is plain text; a candidate that a token
+// after ! matches is refused.
 func hostFieldMatches(field string, candidates []string) bool {
+	if strings.HasPrefix(field, "|") {
+		for _, candidate := range candidates {
+			if hashNames(field, candidate) {
+				return true
+			}
+		}
+		return false
+	}
 	positive := false
 	for _, token := range strings.Split(field, ",") {
 		negated := strings.HasPrefix(token, "!")
@@ -397,7 +422,7 @@ func hostFieldMatches(field string, candidates []string) bool {
 		}
 		matched := false
 		for _, candidate := range candidates {
-			if hostTokenMatches(token, candidate) {
+			if patternMatches(token, candidate) {
 				matched = true
 				break
 			}
@@ -412,38 +437,65 @@ func hostFieldMatches(field string, candidates []string) bool {
 	return positive
 }
 
-func hostTokenMatches(token, candidate string) bool {
-	if tokenNames(token, candidate) {
-		return true
+// patternMatches says whether name matches a host field's token as
+// OpenSSH's match_pattern reads it: * matches any run of bytes, none
+// included, ? one byte, and every other byte only itself, ASCII case
+// aside. [, ] and \ are not special.
+func patternMatches(pattern, name string) bool {
+	pattern, name = lowerASCII(pattern), lowerASCII(name)
+	// star is the last * met and from where in name its run ends, so a
+	// later mismatch can give the * one more byte and try again.
+	p, n, star, from := 0, 0, -1, 0
+	for n < len(name) {
+		switch {
+		case p < len(pattern) && pattern[p] == '*':
+			star, from = p, n
+			p++
+		case p < len(pattern) && (pattern[p] == '?' || pattern[p] == name[n]):
+			p++
+			n++
+		case star >= 0:
+			from++
+			p, n = star+1, from
+		default:
+			return false
+		}
 	}
-	if strings.HasPrefix(token, "|1|") {
-		return false
+	for p < len(pattern) && pattern[p] == '*' {
+		p++
 	}
-	ok, err := path.Match(strings.ToLower(token), strings.ToLower(candidate))
-	return err == nil && ok
+	return p == len(pattern)
 }
 
-// tokenNames says whether a host field's token names candidate itself: the
-// same name, case aside, or its hash (OpenSSH's HashKnownHosts, |1|).
-func tokenNames(token, candidate string) bool {
-	if strings.EqualFold(token, candidate) {
-		return true
-	}
-	if strings.HasPrefix(token, "|1|") {
-		parts := strings.Split(token, "|")
-		if len(parts) != 4 {
-			return false
+// lowerASCII is s with A to Z in lower case, as OpenSSH folds a host name;
+// every other byte stays.
+func lowerASCII(s string) string {
+	b := []byte(s)
+	for i, c := range b {
+		if 'A' <= c && c <= 'Z' {
+			b[i] = c + 'a' - 'A'
 		}
-		salt, err1 := base64.StdEncoding.DecodeString(parts[2])
-		expected, err2 := base64.StdEncoding.DecodeString(parts[3])
-		if err1 != nil || err2 != nil {
-			return false
-		}
-		mac := hmac.New(sha1.New, salt)
-		_, _ = mac.Write([]byte(candidate))
-		return hmac.Equal(mac.Sum(nil), expected)
 	}
-	return false
+	return string(b)
+}
+
+// hashNames says whether a hashed host field (OpenSSH's HashKnownHosts,
+// |1|SALT|HASH) is the hash of candidate in lower case, as ssh looks a
+// name up. As OpenSSH, it takes a 20-byte salt alone and compares the
+// field with the text it would write.
+func hashNames(field, candidate string) bool {
+	rest, ok := strings.CutPrefix(field, "|1|")
+	if !ok {
+		return false
+	}
+	salt64, _, _ := strings.Cut(rest, "|")
+	salt, err := base64.StdEncoding.DecodeString(salt64)
+	if err != nil || len(salt) != sha1.Size {
+		return false
+	}
+	mac := hmac.New(sha1.New, salt)
+	_, _ = mac.Write([]byte(lowerASCII(candidate)))
+	return field == "|1|"+base64.StdEncoding.EncodeToString(salt)+"|"+base64.StdEncoding.EncodeToString(mac.Sum(nil))
 }
 
 // Identity is the name a device's host key is enrolled and checked under on
@@ -565,12 +617,14 @@ func keyLine(identity string, key keyRecord, comment string) (string, error) {
 // negation, a marker, a comment or a hashed name: one that holds a space
 // of any kind, a comma, *, ? or !, or begins with @, # or |. Its name (the
 // identity, or the part between [ and ]:PORT) must not be empty or hold
-// [, ] or \, which karvi's own matcher reads as a pattern (path.Match).
-// The [name]:port form Identity makes stays valid.
+// [ or ], which would blur the port form (portFormName), or \: the system
+// transport passes the identity as -o HostKeyAlias, and OpenSSH's option
+// parser reads \\ as \ (so rtr\\1 would reach it as rtr\1). The
+// [name]:port form Identity makes stays valid.
 func CheckIdentity(identity string) error {
 	name := portFormName(identity)
 	if name == "" || strings.ContainsAny(name, `[]\`) || strings.ContainsAny(identity, ",*?!") || strings.ContainsFunc(identity, unicode.IsSpace) || strings.ContainsAny(identity[:1], "@#|") {
-		return &Error{Code: "host_key_identity_invalid", Err: fmt.Errorf("device name %q would be misread in known_hosts", identity)}
+		return &Error{Code: "host_key_identity_invalid", Err: fmt.Errorf("device name %q would be misread by OpenSSH", identity)}
 	}
 	return nil
 }

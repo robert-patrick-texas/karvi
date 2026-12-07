@@ -157,7 +157,7 @@ func scopeCases() map[string][]Report {
 	noCipher.Offer.Lists[sshalgorithms.Ciphers] = list("3des-cbc")
 	noCipher.Store = &StorePart{}
 	misread := reached("router9", row("ssh-ed25519", fpEd, hostkey.KeyNew))
-	misread.Store = refusal("host_key_identity_invalid", `device name "router9" would be misread in known_hosts`)
+	misread.Store = refusal("host_key_identity_invalid", `device name "router9" would be misread by OpenSSH`)
 	pattern := reached("router10", row("ssh-ed25519", fpEd, hostkey.KeyChanged))
 	pattern.Store = refusal("host_key_line_pattern", "line 5 holds a pattern")
 	pattern.Store.Replace = true
@@ -364,7 +364,7 @@ func TestApplied(t *testing.T) {
 		"host_key_line_pattern":     {"line 5 holds a pattern", "line 5 holds a pattern"},
 		"host_key_line_conflict":    {"line 1 was changed for another device in this command", "line 1 was changed for another device in this command"},
 		"host_key_revoked":          {"presented=ssh-ed25519 " + fpEd, ""},
-		"host_key_identity_invalid": {`device name "r*" would be misread in known_hosts`, "host_key_identity_invalid"},
+		"host_key_identity_invalid": {`device name "r*" would be misread by OpenSSH`, "host_key_identity_invalid"},
 		"host_key_enrollment_empty": {"why", "host_key_enrollment_empty"},
 	} {
 		part := Applied(hostkey.Outcome{Err: &hostkey.Error{Code: code, Host: "router1", Path: "/srv/karvi/known_hosts", Err: errors.New(c.why)}}, false)
