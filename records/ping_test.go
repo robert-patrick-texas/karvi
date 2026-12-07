@@ -4,6 +4,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/robert-patrick-texas/karvi/executionplan/plantest"
 	"github.com/robert-patrick-texas/karvi/internal/canary/canarytest"
 	"github.com/robert-patrick-texas/karvi/internal/errorcodes"
 )
@@ -21,11 +22,11 @@ func fixtureRecord() CommandRecord {
 	now := time.Date(2026, 9, 14, 12, 0, 0, 0, time.UTC)
 	zero := int64(0)
 	return CommandRecord{
-		SchemaVersion: CommandSchemaVersion, RecordID: "20260914T120000.000000+0000-0123456789abcdefghjk", JobID: "job", ActivityID: "job", ActivityType: "run", Sequence: 1,
+		SchemaVersion: CommandSchemaVersion, RecordID: "20260914T120000.000000+0000-0123456789abcdefghjk", JobID: plantest.JobID, ActivityID: plantest.JobID, ActivityType: "run", Sequence: 1,
 		Operator: Operator{Username: "netops", UID: 1000}, Device: DeviceProjection{ID: "name:core-a", Name: "core-a", CanonicalName: "core-a", Groups: []string{}},
 		InputTarget: "core-a", TransformedName: "core-a", DNSSuffixAction: "none", AddressCandidates: []string{"10.0.0.1"}, SelectedAddress: "10.0.0.1", AddressFamily: "ipv4", AddressSource: "inventory",
 		AddressAuthority: "client", ClientAddressCandidates: []string{"10.0.0.1"}, AddressResolutionActor: "client",
-		Platform: "cisco_ios", Transport: "system", Port: 22, ConnectionReused: nil,
+		Platform: "cisco_ios", Transport: "system", Port: 22, Channel: ChannelShell, ConnectionReused: nil,
 		Credential:    &CredentialProjection{Policy: "default", DeviceUsername: "u", Backend: "env", MatchedOn: map[string]any{}, CredentialID: "c", Protection: "local-peer"},
 		Ping:          fixturePing(),
 		Dispatch:      DispatchContext{Mode: "serial", ServerID: "local", WorkerID: "w1", ScopePosition: 1, DesiredWidth: 1, EffectiveInflight: 1},
@@ -103,27 +104,29 @@ func TestPingReportValidationVectors(t *testing.T) {
 	}
 }
 
+// fixtureSummary is a finished job's summary with no ping block.
+func fixtureSummary() Summary {
+	now := time.Date(2026, 9, 14, 12, 0, 0, 0, time.UTC)
+	return Summary{
+		SchemaVersion: JobSchemaVersion, JobID: plantest.JobID, ActivityID: plantest.JobID, StartedAt: now, EndedAt: now, DurationNS: 0, FinalStatus: "complete", ExitCode: 0, ExitName: "success",
+		TerminalCauses: []string{}, DispatchOrder: "default", PlanID: "plan", PlanDigest: "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef", Mode: "live", Kind: "run",
+		AddressAuthorityCounts: map[string]int{"client": 2}, Devices: []SummaryDevice{{Name: "a", Outcome: "success"}, {Name: "b", Outcome: "fail"}}, DeviceCounts: map[string]int{"total": 2}, RequestedCommandCounts: map[string]int{}, SessionInitCounts: map[string]int{},
+		Halt: nil, Output: map[string]any{}, AuditSinkStatus: map[string]any{}, Bottleneck: map[string]any{}, Recovery: map[string]any{}, Paths: map[string]string{},
+	}
+}
+
 // TestSummaryPingBlockMatchesTheSchema: a live summary with
 // the block, an exercise summary with capability and zero counters, and a
 // disabled gate as null all name only declared keys and every required one.
 func TestSummaryPingBlockMatchesTheSchema(t *testing.T) {
-	now := time.Date(2026, 9, 14, 12, 0, 0, 0, time.UTC)
-	base := func() Summary {
-		return Summary{
-			SchemaVersion: JobSchemaVersion, JobID: "job", ActivityID: "job", StartedAt: now, EndedAt: now, DurationNS: 0, FinalStatus: "complete", ExitCode: 0, ExitName: "success",
-			TerminalCauses: []string{}, DispatchOrder: "default", PlanID: "plan", PlanDigest: "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef", Mode: "live", Kind: "run",
-			AddressAuthorityCounts: map[string]int{"client": 2}, Devices: []SummaryDevice{{Name: "a", Outcome: "success"}, {Name: "b", Outcome: "fail"}}, DeviceCounts: map[string]int{"total": 2}, RequestedCommandCounts: map[string]int{}, SessionInitCounts: map[string]int{},
-			Halt: nil, Output: map[string]any{}, AuditSinkStatus: map[string]any{}, Bottleneck: map[string]any{}, Recovery: map[string]any{}, Paths: map[string]string{},
-		}
-	}
-	live := base()
+	live := fixtureSummary()
 	live.Ping = &PingSummary{Enabled: true, Method: "socket", Probes: PingProbes, TimeoutNS: int64(500 * time.Millisecond), Devices: map[string]int{PingDevicesGated: 2, PingDevicesProceed: 1, PingDevicesProceedDegraded: 0, PingDevicesSkip: 1, PingDevicesCapabilityUnavailable: 0}, ProbesSent: 4, Replies: 2, Timeouts: 2, Errors: 0, TotalNS: int64(1002 * time.Millisecond)}
 	canarytest.SchemaParity(t, summarySchema, live)
-	exercise := base()
+	exercise := fixtureSummary()
 	exercise.Mode, exercise.FinalStatus = "exercise", "exercise"
 	exercise.Devices = []SummaryDevice{{Name: "a", Outcome: ReadinessReady}, {Name: "b", Outcome: ReadinessNotReady}}
 	exercise.Ping = &PingSummary{Enabled: true, Method: "system", Capability: "available", Probes: PingProbes, TimeoutNS: int64(500 * time.Millisecond), Devices: map[string]int{PingDevicesGated: 0, PingDevicesProceed: 0, PingDevicesProceedDegraded: 0, PingDevicesSkip: 0, PingDevicesCapabilityUnavailable: 0}}
 	canarytest.SchemaParity(t, summarySchema, exercise)
-	disabled := base()
+	disabled := fixtureSummary()
 	canarytest.SchemaParity(t, summarySchema, disabled)
 }

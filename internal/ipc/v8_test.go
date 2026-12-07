@@ -37,7 +37,7 @@ func TestSchema8FollowPayloadsMatchTheSchema(t *testing.T) {
 		t.Fatal(err)
 	}
 	canarytest.SchemaParityAt(t, ipcSchema, "#/$defs/record_frame", frame)
-	canarytest.SchemaParityAt(t, ipcSchema, "#/$defs/follow_terminal", FollowTerminal{Cursor: 5, Outcome: ActivityOutcome{ExitCode: 0, ExitName: "ExitSuccess", ActivityID: plantest.JobID, JobID: plantest.JobID, ArtifactDir: start.ArtifactDir, Summary: records.Summary{SchemaVersion: records.JobSchemaVersion, PlanDigest: executionplan.Sum([]byte("plan")).String(), FinalStatus: "complete", Mode: "live", Kind: "run"}}})
+	canarytest.SchemaParityAt(t, ipcSchema, "#/$defs/follow_terminal", FollowTerminal{Cursor: 5, Outcome: ActivityOutcome{ExitCode: 0, ExitName: "ExitSuccess", ActivityID: plantest.JobID, JobID: plantest.JobID, ArtifactDir: start.ArtifactDir, Summary: records.Summary{SchemaVersion: records.JobSchemaVersion, JobID: plantest.JobID, ActivityID: plantest.JobID, PlanDigest: executionplan.Sum([]byte("plan")).String(), FinalStatus: "complete", Mode: "live", Kind: "run"}}})
 	req, err := NewRequest("r1", OpFollowJob, fr)
 	if err != nil {
 		t.Fatal(err)

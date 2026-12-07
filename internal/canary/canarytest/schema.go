@@ -189,18 +189,17 @@ func SchemaParityAt(t testing.TB, schemaPath, ref string, value any) {
 	loader.check(t, schemaPath, root, map[string]any{"$ref": ref}, decoded, "$")
 }
 
-// Pattern is the "pattern" of the schema node at ref (for example
-// "#/$defs/job_id"), for a test that checks it against the pattern Go
-// applies.
-func Pattern(t testing.TB, schemaPath, ref string) string {
+// Node is the schema node at ref (for example "#/$defs/job_id"), for a
+// test that checks its "type" and "pattern" against what Go applies. A
+// node that holds a "$ref" gives the node it leads to, in another file too.
+func Node(t testing.TB, schemaPath, ref string) map[string]any {
 	t.Helper()
 	loader := &schemaLoader{files: map[string]map[string]any{}}
-	node, _, _ := loader.resolve(t, schemaPath, loader.load(t, schemaPath), ref)
-	pattern, ok := node["pattern"].(string)
-	if !ok {
-		t.Fatalf("%s: %q holds no pattern", schemaPath, ref)
+	node, file, doc := loader.resolve(t, schemaPath, loader.load(t, schemaPath), ref)
+	for next, ok := node["$ref"].(string); ok; next, ok = node["$ref"].(string) {
+		node, file, doc = loader.resolve(t, file, doc, next)
 	}
-	return pattern
+	return node
 }
 
 // compile is a schema's pattern as a Go regular expression.

@@ -13,6 +13,7 @@ import (
 	"testing"
 
 	"github.com/robert-patrick-texas/karvi/credentials"
+	"github.com/robert-patrick-texas/karvi/internal/canary/canarytest"
 	"github.com/robert-patrick-texas/karvi/internal/configload"
 	"github.com/robert-patrick-texas/karvi/internal/errorcodes"
 	"github.com/robert-patrick-texas/karvi/records"
@@ -112,6 +113,7 @@ func TestLoginHeaderWriteFailureEndsTheLogin(t *testing.T) {
 		t.Errorf("audit events %q, want login.start then login.end with the error", got)
 	}
 	snap := loginSnapshot(t, boards)
+	canarytest.SchemaParityAt(t, "../../schema/scoreboard.schema.json", "#/properties/activity_id", snap.ActivityID)
 	summary, _ := snap.ErrorSummary.(map[string]any)
 	if snap.Status != "error" || snap.EndedAt == nil || snap.Counts.Failed != 1 || snap.Counts.InFlight != 0 || summary["code"] != "terminal_write_failed" {
 		t.Errorf("scoreboard: status=%q ended=%v counts=%+v errors=%v", snap.Status, snap.EndedAt, snap.Counts, snap.ErrorSummary)
@@ -129,6 +131,7 @@ func TestLoginStartAuditFailureEndsTheScoreboard(t *testing.T) {
 		t.Fatalf("exit=%d error=%q, want audit_write_failed; stderr %q", result.ExitCode, result.Error, stderr)
 	}
 	snap := loginSnapshot(t, boards)
+	canarytest.SchemaParityAt(t, "../../schema/scoreboard.schema.json", "#/properties/activity_id", snap.ActivityID)
 	summary, _ := snap.ErrorSummary.(map[string]any)
 	entry, _ := errorcodes.Lookup("audit_write_failed")
 	if snap.Status != "error" || snap.EndedAt == nil || snap.ElapsedNS < 0 || snap.Counts != (records.Counts{Total: 1, Completed: 1, Failed: 1}) || len(snap.Targets) != 1 || snap.Targets[0].State != records.TargetFail || summary["code"] != "audit_write_failed" || summary["category"] != entry.Category {

@@ -56,11 +56,10 @@
       "minLength": 1
     },
     "job_id": {
-      "type": "string"
+      "$ref": "#/$defs/job_id"
     },
     "activity_id": {
-      "type": "string",
-      "minLength": 1
+      "$ref": "#/$defs/job_id"
     },
     "activity_type": {
       "enum": [
@@ -699,6 +698,13 @@
           "minimum": 0
         }
       }
+    }
+  },
+  "$defs": {
+    "job_id": {
+      "type": "string",
+      "pattern": "^[0-9]{6}-[0-9]{6}-[0-9a-z]{2}$",
+      "description": "A job ID: the stamp YYMMDD-HHMMSS, a dash, and a two-character sequence."
     }
   }
 }

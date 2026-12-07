@@ -76,9 +76,12 @@ they were published in.
 
 ### Bugs fixed
 
-- **The schemas accept karvi's job IDs.** Ten `job_id` and `activity_id`
-  fields of four schemas required the long identifier, so they refused each
-  job ID karvi writes, such as `261205-213609-03`. They now require its form.
+- **The schemas' job ID fields take karvi's job IDs.** Ten `job_id` and
+  `activity_id` fields of four schemas required the long identifier, so they
+  refused each job ID karvi writes, such as `261205-213609-03`. Ten more
+  fields, in the audit, job manifest, job summary, command record and
+  scoreboard schemas, did not check the form. The scoreboard's two fields
+  took a number too. All 20 now require the job ID's form.
 - **`system` no longer learns a key a device adds after login.** The
   generated configuration sets `UpdateHostKeys no`, which an included
   `~/.ssh/config` could turn on.

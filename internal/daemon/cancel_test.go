@@ -125,10 +125,20 @@ func TestCancelJobInFlightAccountsEveryUnitCancelled(t *testing.T) {
 		t.Errorf("summary cancellation %+v (requested_at %s)", s.Cancellation, res.RequestedAt)
 	}
 	canarytest.SchemaParity(t, "../../schema/job-summary.schema.json", s)
+	manifest, err := os.ReadFile(filepath.Join(h.dir, "manifest.json"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	canarytest.SchemaParity(t, "../../schema/job-manifest.schema.json", json.RawMessage(manifest))
 	// The scoreboard schema declares its top-level keys by name only, so
-	// the parity tool checks its blocks: the counts, the targets, and the
-	// metrics.
+	// the parity tool checks its activity ID, its job ID, and its blocks:
+	// the counts, the targets, and the metrics.
 	sb := readScoreboard(t, h.f.cfg.String("scoreboards"))
+	canarytest.SchemaParityAt(t, "../../schema/scoreboard.schema.json", "#/properties/activity_id", sb.ActivityID)
+	if sb.JobID == "" {
+		t.Error("the job's scoreboard names no job_id")
+	}
+	canarytest.SchemaParityAt(t, "../../schema/scoreboard.schema.json", "#/properties/job_id", sb.JobID)
 	canarytest.SchemaParityAt(t, "../../schema/scoreboard.schema.json", "#/properties/counts", sb.Counts)
 	canarytest.SchemaParityAt(t, "../../schema/scoreboard.schema.json", "#/properties/targets", sb.Targets)
 	canarytest.SchemaParityAt(t, "../../schema/scoreboard.schema.json", "#/properties/metrics", sb.Metrics)

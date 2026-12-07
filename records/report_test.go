@@ -16,11 +16,13 @@ import (
 )
 
 const (
-	reportSchema = "../schema/plan-report.schema.json"
-	reportID     = "20260914T120007.000000+0000-0123456789abcdefghjk"
-	activityID   = plantest.JobID
-	packageID    = "20260914T120005.000000+0000-0123456789abcdefghjk"
-	audience     = "daemon:ops01:1000"
+	reportSchema     = "../schema/plan-report.schema.json"
+	auditSchema      = "../schema/audit.schema.json"
+	scoreboardSchema = "../schema/scoreboard.schema.json"
+	reportID         = "20260914T120007.000000+0000-0123456789abcdefghjk"
+	activityID       = plantest.JobID
+	packageID        = "20260914T120005.000000+0000-0123456789abcdefghjk"
+	audience         = "daemon:ops01:1000"
 )
 
 func i64(v int64) *int64 { return &v }
@@ -192,6 +194,52 @@ func TestSchemaPatternsRefuseWrongIDs(t *testing.T) {
 		if len(rec.Errors) != 1 || !strings.HasPrefix(rec.Errors[0], c.path+": ") {
 			t.Errorf("%s %s: want one error at %s, got %q", c.schema, c.ref, c.path, rec.Errors)
 		}
+	}
+}
+
+// TestJobIDFieldsRefuseWrongIDs: each field of the audit, command record,
+// manifest, summary and scoreboard schemas that holds a job ID takes one,
+// and refuses a long ID and a device name with one error at its path. The
+// scoreboard declares its top-level keys by name only, so its field is
+// checked alone.
+func TestJobIDFieldsRefuseWrongIDs(t *testing.T) {
+	audit := func(jobID, loginID string) AuditRecord {
+		event, mode := "run.start", "run"
+		if loginID != "" {
+			event, mode = "login.start", "login"
+		}
+		return AuditRecord{SchemaVersion: AuditSchemaVersion, EventID: reportID, EventName: event, Timestamp: time.Date(2026, 9, 14, 12, 0, 0, 0, time.UTC), Severity: "info",
+			Operator: Operator{Username: "netops", UID: 1000}, Process: map[string]any{"pid": 4242}, JobID: jobID, LoginID: loginID,
+			Action: map[string]any{"mode": mode}, Policy: map[string]any{}, Result: map[string]any{}, Source: map[string]any{"client": "karvi"}, Details: map[string]any{}}
+	}
+	manifest := fixtureManifest(t)
+	for _, c := range []struct {
+		schema, ref, path string
+		with              func(id string) any
+	}{
+		{auditSchema, "#", "$.job_id", func(id string) any { return audit(id, "") }},
+		{auditSchema, "#", "$.login_id", func(id string) any { return audit("", id) }},
+		{recordSchema, "#", "$.job_id", func(id string) any { r := fixtureRecord(); r.JobID = id; return r }},
+		{recordSchema, "#", "$.activity_id", func(id string) any { r := fixtureRecord(); r.ActivityID = id; return r }},
+		{manifestSchema, "#", "$.job_id", func(id string) any { m := manifest; m.JobID = id; return m }},
+		{manifestSchema, "#", "$.activity_id", func(id string) any { m := manifest; m.ActivityID = id; return m }},
+		{summarySchema, "#", "$.job_id", func(id string) any { s := fixtureSummary(); s.JobID = id; return s }},
+		{summarySchema, "#", "$.activity_id", func(id string) any { s := fixtureSummary(); s.ActivityID = id; return s }},
+		{scoreboardSchema, "#/properties/activity_id", "$", func(id string) any { return id }},
+		{scoreboardSchema, "#/properties/job_id", "$", func(id string) any { return id }},
+	} {
+		t.Run(c.schema+c.ref+" "+c.path, func(t *testing.T) {
+			for _, id := range []string{plantest.JobID, plantest.PlanID, "router1"} {
+				rec := &canarytest.Recorder{TB: t}
+				canarytest.SchemaParityAt(rec, c.schema, c.ref, c.with(id))
+				switch {
+				case id == plantest.JobID && len(rec.Errors) != 0:
+					t.Errorf("%q: want no error, got %q", id, rec.Errors)
+				case id != plantest.JobID && (len(rec.Errors) != 1 || !strings.HasPrefix(rec.Errors[0], c.path+": ")):
+					t.Errorf("%q: want one error at %s, got %q", id, c.path, rec.Errors)
+				}
+			}
+		})
 	}
 }
 

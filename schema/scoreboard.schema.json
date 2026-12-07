@@ -10,6 +10,8 @@
     "elapsed_ns", "halt", "error_summary", "producer"],
   "properties": {
     "schema_version": {"const": 5},
+    "activity_id": {"$ref": "#/$defs/job_id"},
+    "job_id": {"$ref": "#/$defs/job_id"},
     "activity_type": {"enum": ["login", "command", "run"]},
     "mode": {"enum": ["login", "cmd", "run", "crun", "exercise"]},
     "status": {"enum": ["initializing", "queued", "running", "draining",
@@ -48,5 +50,8 @@
       "properties": {"output_bytes": {"type": "integer"}, "in_flight_bytes": {"type": "integer"}, "finished": {"type": "integer"}, "min_ms": {"type": "integer"}, "avg_ms": {"type": "integer"}, "max_ms": {"type": "integer"}}
     },
     "daemon": {"type": "boolean"}
+  },
+  "$defs": {
+    "job_id": {"type": "string", "pattern": "^[0-9]{6}-[0-9]{6}-[0-9a-z]{2}$", "description": "A job ID: the stamp YYMMDD-HHMMSS, a dash, and a two-character sequence."}
   }
 }

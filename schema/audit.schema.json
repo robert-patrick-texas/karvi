@@ -39,8 +39,8 @@
         "host": {"type": "string"}
       }
     },
-    "job_id": {"type": "string"},
-    "login_id": {"type": "string"},
+    "job_id": {"$ref": "#/$defs/job_id"},
+    "login_id": {"$ref": "#/$defs/job_id"},
     "device": {
       "type": "object",
       "additionalProperties": false,
@@ -121,6 +121,7 @@
       "additionalProperties": false,
       "required": ["type", "fingerprint"],
       "properties": {"type": {"type": "string"}, "fingerprint": {"type": "string"}}
-    }}
+    }},
+    "job_id": {"type": "string", "pattern": "^[0-9]{6}-[0-9]{6}-[0-9a-z]{2}$", "description": "A job ID: the stamp YYMMDD-HHMMSS, a dash, and a two-character sequence."}
   }
 }
