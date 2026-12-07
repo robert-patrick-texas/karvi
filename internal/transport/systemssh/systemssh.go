@@ -741,8 +741,8 @@ func safeDiagnostic(stderr string, err error) string {
 
 // listOffer is what the binary of methods m offers for the device's lists,
 // the global lists when it has none: their names it implements
-// (implementsBy), then its own defaults, less the names karvi and
-// ssh-algorithms.prohibit prohibit.
+// (implementsBy), then its own defaults except the weak ones, less the
+// names karvi and ssh-algorithms.prohibit prohibit (sshalgorithms.Offer).
 func (f Factory) listOffer(m sshalgorithms.Methods) (sshalgorithms.Lists, error) {
 	lists := f.Algorithms
 	if len(lists) == 0 {

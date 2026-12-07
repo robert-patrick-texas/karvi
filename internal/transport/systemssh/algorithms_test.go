@@ -4,6 +4,7 @@ import (
 	"context"
 	"os"
 	"path/filepath"
+	"reflect"
 	"slices"
 	"strings"
 	"testing"
@@ -11,6 +12,7 @@ import (
 	"github.com/robert-patrick-texas/karvi/internal/configload"
 	"github.com/robert-patrick-texas/karvi/internal/errorcodes"
 	"github.com/robert-patrick-texas/karvi/internal/sshalgorithms"
+	"github.com/robert-patrick-texas/karvi/internal/testopenssh"
 	"github.com/robert-patrick-texas/karvi/platform"
 )
 
@@ -89,7 +91,7 @@ func TestGeneratedConfigOffersTheOrder(t *testing.T) {
 	// connection.
 	f.Binary = fakeQueryBinary(t, false)
 	_, err = f.Open(context.Background(), platform.OpenRequest{Address: "192.0.2.10", Port: 22, Username: "operator", Metadata: map[string]string{"canonical_name": "switch01"}})
-	if errorcodes.Of(err) != "ssh_algorithms_unavailable" || !strings.Contains(err.Error(), "system has no key exchange algorithm left to offer: each name of the list (mlkem768x25519-sha256) and its own defaults is prohibited or not implemented") {
+	if errorcodes.Of(err) != "ssh_algorithms_unavailable" || !strings.Contains(err.Error(), "system has no key exchange algorithm left to offer: each name of the list (mlkem768x25519-sha256) and its own defaults is prohibited, not implemented, or weak and not in the list") {
 		t.Fatalf("unavailable: %v", err)
 	}
 }
@@ -284,5 +286,44 @@ func TestSiteProhibitionsNeverOffered(t *testing.T) {
 	}
 	if got := strings.Join(offered[sshalgorithms.MACs], ","); got != strings.Join(sshalgorithms.Ranked()[sshalgorithms.MACs], ",") {
 		t.Fatalf("macs offered %s", got)
+	}
+}
+
+// TestWeakOnlyFromTheList: an OpenSSH whose own defaults hold the weak
+// names, as an older one's may, offers one in a run only where the
+// device's list names it, at the list's place.
+func TestWeakOnlyFromTheList(t *testing.T) {
+	every := sshalgorithms.Lists{
+		sshalgorithms.Kex:     {"curve25519-sha256", "diffie-hellman-group14-sha1"},
+		sshalgorithms.HostKey: {"ssh-ed25519", "rsa-sha2-512", "ssh-rsa"},
+		sshalgorithms.Ciphers: {"aes256-ctr", "aes256-cbc"},
+		sshalgorithms.MACs:    {"hmac-sha2-256"},
+	}
+	bin := testopenssh.Write(t, t.TempDir(), testopenssh.Options{Methods: sshalgorithms.Methods{Implemented: every, Defaults: every}})
+	strong := sshalgorithms.Lists{sshalgorithms.Kex: {"curve25519-sha256"}, sshalgorithms.HostKey: {"ssh-ed25519"}, sshalgorithms.Ciphers: {"aes256-ctr"}, sshalgorithms.MACs: {"hmac-sha2-256"}}
+	sshRSAFirst := strong.Clone()
+	sshRSAFirst[sshalgorithms.HostKey] = []string{"ssh-rsa", "ssh-ed25519"}
+	cfg := shownConfig(t)
+	home := t.TempDir()
+	for _, c := range []struct {
+		name        string
+		lists, want sshalgorithms.Lists
+	}{
+		{"a list naming none", strong, sshalgorithms.Lists{sshalgorithms.Kex: {"curve25519-sha256"}, sshalgorithms.HostKey: {"ssh-ed25519", "rsa-sha2-512"},
+			sshalgorithms.Ciphers: {"aes256-ctr"}, sshalgorithms.MACs: {"hmac-sha2-256"}}},
+		{"a list naming ssh-rsa first", sshRSAFirst, sshalgorithms.Lists{sshalgorithms.Kex: {"curve25519-sha256"}, sshalgorithms.HostKey: {"ssh-rsa", "ssh-ed25519", "rsa-sha2-512"},
+			sshalgorithms.Ciphers: {"aes256-ctr"}, sshalgorithms.MACs: {"hmac-sha2-256"}}},
+		{"karvi's lists", sshalgorithms.Ranked(), every},
+	} {
+		f := Factory{Binary: bin, Config: cfg, Home: home, BaseDir: filepath.Join(home, ".local", "share", "karvi"), ScratchDir: t.TempDir(), Algorithms: c.lists}
+		opened, err := f.Open(context.Background(), platform.OpenRequest{Address: "192.0.2.10", Port: 22, Username: "operator", Metadata: map[string]string{"canonical_name": "switch01"}})
+		if err != nil {
+			t.Fatalf("%s: %v", c.name, err)
+		}
+		offered := opened.(*Driver).f.offered
+		opened.Close()
+		if !reflect.DeepEqual(offered, c.want) {
+			t.Errorf("%s: offered %v\nwant %v", c.name, offered, c.want)
+		}
 	}
 }

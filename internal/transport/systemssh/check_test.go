@@ -199,6 +199,71 @@ func TestLoginOfferOffersEveryMethodNotProhibited(t *testing.T) {
 	}
 }
 
+// TestLoginOfferOffersTheWeakNames: the run offers OpenSSH's own defaults,
+// then every other name it implements, the weak ones included though its
+// defaults hold none (as OpenSSH 10.2's), less karvi's prohibited names.
+func TestLoginOfferOffersTheWeakNames(t *testing.T) {
+	cfg := shownConfig(t)
+	dir := t.TempDir()
+	standIn := testopenssh.Write(t, dir, testopenssh.Options{Methods: sshalgorithms.Methods{
+		Implemented: sshalgorithms.Lists{
+			sshalgorithms.Kex:     {"diffie-hellman-group14-sha1", "curve25519-sha256", "diffie-hellman-group1-sha1"},
+			sshalgorithms.HostKey: {"ssh-rsa", "ssh-dss", "ssh-ed25519"},
+			sshalgorithms.Ciphers: {"aes256-cbc", "3des-cbc", "aes256-ctr"},
+			sshalgorithms.MACs:    {"hmac-sha1", "hmac-sha2-256"},
+		},
+		Defaults: sshalgorithms.Lists{
+			sshalgorithms.Kex: {"curve25519-sha256"}, sshalgorithms.HostKey: {"ssh-ed25519"},
+			sshalgorithms.Ciphers: {"aes256-ctr"}, sshalgorithms.MACs: {"hmac-sha2-256"},
+		},
+	}})
+	// The run's arguments, one to a line, before the stand-in refuses it.
+	args := filepath.Join(dir, "args")
+	recorder := filepath.Join(dir, "recorder")
+	if err := os.WriteFile(recorder, []byte("#!/bin/sh\n[ \"$1\" = -v ] && printf '%s\\n' \"$@\" >'"+args+"'\nexec '"+standIn+"' \"$@\"\n"), 0o700); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := LoginOffer(context.Background(), cfg, recorder, "127.0.0.1", 22, "jsmith", nil, 5*time.Second); err == nil {
+		t.Fatal("the stand-in let a run in")
+	}
+	data, err := os.ReadFile(args)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var got []string
+	for _, line := range strings.Split(string(data), "\n") {
+		for _, option := range []string{"HostKeyAlgorithms=", "KexAlgorithms=", "Ciphers=", "MACs="} {
+			if strings.HasPrefix(line, option) {
+				got = append(got, line)
+			}
+		}
+	}
+	want := []string{
+		"HostKeyAlgorithms=ssh-ed25519,ssh-rsa",
+		"KexAlgorithms=curve25519-sha256,diffie-hellman-group14-sha1,diffie-hellman-group1-sha1",
+		"Ciphers=aes256-ctr,aes256-cbc",
+		"MACs=hmac-sha2-256,hmac-sha1",
+	}
+	if !slices.Equal(got, want) {
+		t.Errorf("offered\n%s\nwant\n%s", strings.Join(got, "\n"), strings.Join(want, "\n"))
+	}
+}
+
+// TestLoginOfferNothingLeftNamesEachOnce: when prohibit leaves a list
+// empty, the error names each of OpenSSH's names once, though its defaults
+// are among the names it implements.
+func TestLoginOfferNothingLeftNamesEachOnce(t *testing.T) {
+	lists := sshalgorithms.Lists{
+		sshalgorithms.Kex: {"curve25519-sha256"}, sshalgorithms.HostKey: {"ssh-ed25519", "ssh-rsa"},
+		sshalgorithms.Ciphers: {"aes256-ctr"}, sshalgorithms.MACs: {"hmac-sha2-256"},
+	}
+	standIn := testopenssh.Write(t, t.TempDir(), testopenssh.Options{Methods: sshalgorithms.Methods{Implemented: lists, Defaults: lists}})
+	_, err := LoginOffer(context.Background(), shownConfig(t), standIn, "127.0.0.1", 22, "jsmith", []string{"ssh-ed25519", "ssh-rsa"}, 5*time.Second)
+	if err == nil || !strings.Contains(err.Error(), "system has no host key algorithm left to offer: each name of the list (ssh-ed25519,ssh-rsa) and") {
+		t.Errorf("%v", err)
+	}
+}
+
 // TestLoginOfferUnreached: a device that refuses the connection gives
 // OpenSSH's line; one that never answers ends at the timeout, as
 // context.DeadlineExceeded, within the bound. The error names the timeout

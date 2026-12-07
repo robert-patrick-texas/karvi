@@ -114,11 +114,17 @@ they were published in.
   appends a cipher now in the global list is refused as a duplicate.
   `aes128-cbc` and `aes192-cbc` stay off until a list names them.
 - **A list is an order, not a limit.** A transport offers a device's list,
-  then its own defaults that the list does not name. A profile's replaced
-  list now leads the offer; it no longer keeps other names out. To keep a
-  method out, name it in `ssh-algorithms.prohibit`. A list of names the
-  transport lacks gives way to its defaults. `ssh_algorithms_unavailable`
-  now means the transport has nothing left to offer.
+  then its own defaults that the list does not name, except the weak ones. A
+  profile's replaced list now leads the offer; it no longer keeps other
+  names out. To keep a method out, name it in `ssh-algorithms.prohibit`. A
+  list of names the transport lacks gives way to its defaults.
+  `ssh_algorithms_unavailable` now means the transport has nothing left to
+  offer.
+- **A weak method is offered only when a list names it.** A transport's own
+  defaults no longer add `diffie-hellman-group14-sha1`, `ssh-rsa`, or
+  `aes256-cbc`. karvi's lists name all three, so a device that uses them is
+  offered them as before. A list that leaves one out now turns it off over
+  `native` too. `ssh check` still offers each one a transport has.
 - **A device whose stored keys a transport cannot read is new to it.**
   Under `accept-new` the transport learns the key the device presents, and
   the notice names the stored key it cannot read. `secure` refuses with

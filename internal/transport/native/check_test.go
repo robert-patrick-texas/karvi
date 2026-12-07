@@ -442,6 +442,32 @@ func TestKeysTakenNamesNoProhibitedAlgorithm(t *testing.T) {
 	}
 }
 
+// TestCheckListsOfferEveryName: the check offers every name native
+// implements, the weak ones included, karvi's ranked names first, less
+// karvi's prohibited names and aes128-cbc: it reads what a device offers
+// and trusts nothing.
+func TestCheckListsOfferEveryName(t *testing.T) {
+	lists, err := checkLists(nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	m := Methods()
+	for _, k := range sshalgorithms.Kinds {
+		var want []string
+		for _, name := range slices.Concat(sshalgorithms.Ranked()[k], m.Implemented[k]) {
+			if m.Implements(k, name) && !sshalgorithms.Prohibited(k, name) && name != "aes128-cbc" && !slices.Contains(want, name) {
+				want = append(want, name)
+			}
+		}
+		if !slices.Equal(lists[k], want) {
+			t.Errorf("%s: %q\nwant %q", k, lists[k], want)
+		}
+	}
+	if !slices.Contains(lists[sshalgorithms.Kex], "diffie-hellman-group14-sha1") || !slices.Contains(lists[sshalgorithms.HostKey], "ssh-rsa") {
+		t.Errorf("a weak name left out: %v", lists)
+	}
+}
+
 // TestKeysTakenOffersNoProhibitedName: the query's connection offers every
 // method native implements, less the prohibited names.
 func TestKeysTakenOffersNoProhibitedName(t *testing.T) {

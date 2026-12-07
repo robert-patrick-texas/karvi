@@ -63,8 +63,13 @@ const (
 // OpenSSH's line saying why; a timeout wraps context.DeadlineExceeded.
 func LoginOffer(ctx context.Context, cfg configload.Snapshot, binary, address string, port int, user string, prohibit []string, timeout time.Duration) (Login, error) {
 	m, failed := methods(cfg, binary, nil)
-	// OpenSSH's own order first, then every other name it implements.
-	offer, err := m.Defaults.Offer("system", implementsBy(m), m.Implemented, prohibit)
+	// OpenSSH's own order first, then every other name it implements, all
+	// as the list: Offer takes a weak name only from the list.
+	every := sshalgorithms.Lists{}
+	for _, k := range sshalgorithms.Kinds {
+		every[k] = sshalgorithms.Union(m.Defaults[k], m.Implemented[k])
+	}
+	offer, err := every.Offer("system", implementsBy(m), nil, prohibit)
 	if err != nil {
 		if len(failed) > 0 {
 			return Login{}, failed[0]

@@ -497,6 +497,36 @@ func TestNativeOfferProhibit(t *testing.T) {
 	}
 }
 
+// TestNativeOfferWeakOnlyFromTheList: a list that leaves out a weak name
+// turns it off; x/crypto's own defaults do not bring it back. The offer is
+// karvi's ranked lists' (TestNativeOffer, which holds the weak names
+// native implements) less that name. native has no aes256-cbc.
+func TestNativeOfferWeakOnlyFromTheList(t *testing.T) {
+	ranked, _, err := offer(nil, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, c := range []struct {
+		kind sshalgorithms.Kind
+		name string
+	}{
+		{sshalgorithms.Kex, "diffie-hellman-group14-sha1"},
+		{sshalgorithms.HostKey, "ssh-rsa"},
+		{sshalgorithms.Ciphers, "aes256-cbc"},
+	} {
+		without := func(names []string) []string {
+			return slices.DeleteFunc(slices.Clone(names), func(name string) bool { return name == c.name })
+		}
+		lists := sshalgorithms.Ranked()
+		lists[c.kind] = without(lists[c.kind])
+		want := ranked.Clone()
+		want[c.kind] = without(want[c.kind])
+		if offered, _, err := offer(lists, nil); err != nil || !reflect.DeepEqual(offered, want) {
+			t.Errorf("%s left out: offered %v %v\nwant %v", c.name, offered, err, want)
+		}
+	}
+}
+
 func TestDialAlgorithmLists(t *testing.T) {
 	absent := filepath.Join(t.TempDir(), "absent")
 	profile := func(p map[string]any) sshalgorithms.Lists { return sshalgorithms.Apply(sshalgorithms.Ranked(), p) }
@@ -515,6 +545,8 @@ func TestDialAlgorithmLists(t *testing.T) {
 		{"aes128-cbc device with ETM MACs, a profile appending aes128-cbc", fakedevice.Options{Ciphers: []string{"aes128-cbc"}, MACs: []string{"hmac-sha2-512-etm@openssh.com", "hmac-sha2-512"}}, profile(map[string]any{"ciphers-append": []any{"aes128-cbc"}}), "", ""},
 		{"a MAC the device lacks", fakedevice.Options{MACs: []string{"hmac-sha1-96"}, Ciphers: []string{"aes128-ctr"}}, nil, "ssh_algorithm_negotiation_failed", "no MAC algorithm in common"},
 		{"a replaced list leads, x/crypto's own follow", legacy, profile(map[string]any{"ciphers": []any{"aes256-gcm@openssh.com"}}), "", ""},
+		{"group14-sha1 device, a kex list without it", fakedevice.Options{KeyExchanges: []string{"diffie-hellman-group14-sha1"}}, profile(map[string]any{"kex": []any{"curve25519-sha256", "ecdh-sha2-nistp256"}}), "ssh_algorithm_negotiation_failed", "no key exchange algorithm in common"},
+		{"ssh-rsa device, a host-key list without it", fakedevice.Options{RSASHA1Only: true}, profile(map[string]any{"host-key": []any{"ssh-ed25519", "rsa-sha2-512", "rsa-sha2-256"}}), "ssh_algorithm_negotiation_failed", "no host key algorithm in common"},
 	}
 	for _, c := range cases {
 		srv := startFake(t, c.device)

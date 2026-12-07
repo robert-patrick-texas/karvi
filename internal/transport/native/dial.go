@@ -583,13 +583,13 @@ var negotiatedKinds = map[string]sshalgorithms.Kind{
 
 // offer is what native offers for the device's lists (karvi's ranked
 // lists when it has none): their names the vendored x/crypto implements,
-// then x/crypto's own defaults (Methods), less the names karvi prohibits
-// and those prohibit (ssh-algorithms.prohibit) names. x/crypto sends
-// curve25519-sha256@libssh.org beside curve25519-sha256 whenever its list
-// lacks the first, so prohibiting it takes curve25519-sha256 out too. When
-// the cipher offer holds aes128-cbc the encrypt-then-MAC MACs leave the MAC
-// offer, since x/crypto's CBC ignores encrypt-then-MAC and the session
-// breaks.
+// then x/crypto's own defaults (Methods) except the weak ones, less the
+// names karvi prohibits and those prohibit (ssh-algorithms.prohibit) names
+// (sshalgorithms.Offer). x/crypto sends curve25519-sha256@libssh.org beside
+// curve25519-sha256 whenever its list lacks the first, so prohibiting it
+// takes curve25519-sha256 out too. When the cipher offer holds aes128-cbc
+// the encrypt-then-MAC MACs leave the MAC offer, since x/crypto's CBC
+// ignores encrypt-then-MAC and the session breaks.
 func offer(lists sshalgorithms.Lists, prohibit []string) (sshalgorithms.Lists, bool, error) {
 	if len(lists) == 0 {
 		lists = sshalgorithms.Ranked()

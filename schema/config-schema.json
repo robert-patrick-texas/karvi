@@ -484,7 +484,7 @@
       "reload_class": "next-job",
       "environment": "KARVI__SSH_ALGORITHMS__HOST_KEY",
       "cli_flags": null,
-      "documentation": "Host-key algorithms, strongest first. Each SSH transport offers the names here that it implements, in this order, then its own other defaults. A name that neither `native` nor any configured OpenSSH implements is refused. When the trust store holds a key type for the device that the transport reads, the offer keeps only those types. Prohibited: `ssh-dss`, and certificate, security-key, and `webauthn-` algorithms."
+      "documentation": "Host-key algorithms, strongest first. Each SSH transport offers the names here that it implements, in this order, then its own other defaults except `ssh-rsa`. A name that neither `native` nor any configured OpenSSH implements is refused. When the trust store holds a key type for the device that the transport reads, the offer keeps only those types. Prohibited: `ssh-dss`, and certificate, security-key, and `webauthn-` algorithms."
     },
     {
       "path": "ssh-algorithms.kex",
@@ -495,7 +495,7 @@
       "reload_class": "next-job",
       "environment": "KARVI__SSH_ALGORITHMS__KEX",
       "cli_flags": null,
-      "documentation": "Key exchanges, strongest first. Each SSH transport offers the names here that it implements, in this order, then its own other defaults. A name that neither `native` nor any configured OpenSSH implements is refused."
+      "documentation": "Key exchanges, strongest first. Each SSH transport offers the names here that it implements, in this order, then its own other defaults except `diffie-hellman-group14-sha1`. A name that neither `native` nor any configured OpenSSH implements is refused."
     },
     {
       "path": "ssh-algorithms.ciphers",
@@ -506,7 +506,7 @@
       "reload_class": "next-job",
       "environment": "KARVI__SSH_ALGORITHMS__CIPHERS",
       "cli_flags": null,
-      "documentation": "Ciphers, strongest first. Each SSH transport offers the names here that it implements, in this order, then its own other defaults. A name that neither `native` nor any configured OpenSSH implements is refused. `aes192-cbc` and `aes128-cbc` are in no default list, so only a list that names them offers them. Prohibited: `3des-cbc`, non-AES CBC, `arcfour`, and `none`."
+      "documentation": "Ciphers, strongest first. Each SSH transport offers the names here that it implements, in this order, then its own other defaults except `aes256-cbc`. A name that neither `native` nor any configured OpenSSH implements is refused. `aes192-cbc` and `aes128-cbc` are in no default list, so only a list that names them offers them. Prohibited: `3des-cbc`, non-AES CBC, `arcfour`, and `none`."
     },
     {
       "path": "ssh-algorithms.macs",

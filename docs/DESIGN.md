@@ -1983,21 +1983,23 @@ a `crypto_exception` field on every record.
 
 **A list is an order, not a gate; a site keeps a method out by name.** A
 transport offers the names of a device's list that it implements, in the list's
-order, then its own other defaults in its own order: x/crypto's for `native`;
-for `system`, OpenSSH's compiled lists (`ssh -G -F none`). It never offers a
-prohibited name: karvi's (`ssh-dss`, certificate, `sk-`, and `webauthn-` host
-keys; `3des-cbc`, `blowfish-cbc`, `cast128-cbc`, `rijndael-cbc@lysator.liu.se`,
-the `arcfour` ciphers, and `none`; MD5, truncated, and 64-bit MACs) or a name
-of `ssh-algorithms.prohibit`, which a profile cannot lift. A list with nothing
+order, then its own other defaults in its own order, except the weak names
+below. The defaults are x/crypto's for `native`; for `system`, OpenSSH's
+compiled lists (`ssh -G -F none`). It never offers a prohibited name: karvi's
+(`ssh-dss`, certificate, `sk-`, and `webauthn-` host keys; `3des-cbc`,
+`blowfish-cbc`, `cast128-cbc`, `rijndael-cbc@lysator.liu.se`, the `arcfour`
+ciphers, and `none`; MD5, truncated, and 64-bit MACs) or a name of
+`ssh-algorithms.prohibit`, which a profile cannot lift. A list with nothing
 left to offer fails before connecting (`ssh_algorithms_unavailable`). A
 configured name is accepted when `native` or a configured OpenSSH implements it
 (`ssh.transports.system` and each `exec:` slot, asked by `ssh -Q`); one none
 implements is refused at load (`config_ssh_algorithm_unknown`), and a transport
-skips a name it lacks. Three names stay on for older devices, marked `weak`:
-`diffie-hellman-group14-sha1`, `ssh-rsa`, and `aes256-cbc`. `aes192-cbc` and
-`aes128-cbc` are offered only where a list names them. *Why:* a method a newer
-transport brings works the day it arrives, where a gate would make it wait for a
-karvi release; a site refuses a method in one line. *Not taken:*
+skips a name it lacks. karvi's lists name three for older devices, marked
+`weak`: `diffie-hellman-group14-sha1`, `ssh-rsa`, and `aes256-cbc`; a list that
+leaves one out turns it off. `aes192-cbc` and `aes128-cbc` are offered only
+where a list names them. *Why:* a method a newer transport brings works the
+day it arrives, where a gate would make it wait for a karvi release; a site
+refuses a method in one line. *Not taken:*
 `ssh-algorithms.source`, a setting choosing karvi's lists or the transport's
 own (the order serves both); the transports' lists copied into karvi.
 

@@ -5,22 +5,6 @@ import (
 	"testing"
 )
 
-// TestWeakNames: the three names kept on for old devices, each of its own
-// kind alone.
-func TestWeakNames(t *testing.T) {
-	want := map[Kind]string{Kex: "diffie-hellman-group14-sha1", HostKey: "ssh-rsa", Ciphers: "aes256-cbc"}
-	for _, k := range Kinds {
-		for _, name := range slices.Concat(xcryptoLike.Implemented[k], opensshLike.Implemented[k], ranked[k]) {
-			if got := Weak(k, name); got != (want[k] == name) {
-				t.Errorf("Weak(%s, %q) = %t", k, name, got)
-			}
-		}
-	}
-	if Weak(Ciphers, "ssh-rsa") || Weak(MACs, "aes256-cbc") {
-		t.Error("a weak name counted under another kind")
-	}
-}
-
 // TestProhibitedNamesAgree: the names shown as prohibited are Prohibited's
 // rule: a name is prohibited exactly when it is one shown or a shown form
 // (* any text, a slash too) matches it, for every name either transport implements and

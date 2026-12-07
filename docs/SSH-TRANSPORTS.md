@@ -157,9 +157,9 @@ document only points there:
 ## SSH methods and keys
 
 Each transport offers the names of karvi's lists that it has, in their order,
-then its own defaults. A list sets an order, not a limit.
-`configs/reference.toml` holds karvi's lists. For each list (key exchange,
-host key, cipher, MAC), the offer is:
+then its own defaults. A list sets an order, not a limit, except for the weak
+names below. `configs/reference.toml` holds karvi's lists. For each list (key
+exchange, host key, cipher, MAC), the offer is:
 
 1. The device's list: `[ssh-algorithms]`, or the profile
    (`[ssh-algorithms-profile.NAME]`) a `[[ssh-algorithms-map]]` rule selects.
@@ -167,7 +167,7 @@ host key, cipher, MAC), the offer is:
 2. Then the transport's own defaults that the list does not name: x/crypto's
    on `native`; on `system`, OpenSSH's built-in lists (`ssh -G -F none`). An
    included `~/.ssh/config` does not change them.
-3. Less every prohibited name.
+3. Less every prohibited name, and each weak name the list does not name.
 
 The host-key list is then narrowed to the key types the store holds for the
 device
@@ -175,8 +175,9 @@ device
 A transport with nothing left to offer for a list fails with
 `ssh_algorithms_unavailable`.
 
-- **Weak.** `diffie-hellman-group14-sha1`, `ssh-rsa`, and `aes256-cbc` are on
-  for devices that offer nothing stronger.
+- **Weak.** karvi's lists name `diffie-hellman-group14-sha1`, `ssh-rsa`, and
+  `aes256-cbc`, for devices that offer nothing stronger. A list that leaves
+  one out turns it off.
 - **Off until a list names them.** A name a transport has that is in neither
   karvi's list nor its defaults: `aes128-cbc`, `aes192-cbc`, and
   `diffie-hellman-group1-sha1` among them. A list in `[ssh-algorithms]` or a

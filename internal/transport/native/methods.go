@@ -25,9 +25,9 @@ func Methods() sshalgorithms.Methods {
 	return sshalgorithms.Methods{
 		Implemented: sshalgorithms.Lists{
 			sshalgorithms.HostKey: hostKeys,
-			sshalgorithms.Kex:     union(supported.KeyExchanges, insecure.KeyExchanges, config.KeyExchanges),
-			sshalgorithms.Ciphers: union(supported.Ciphers, insecure.Ciphers, config.Ciphers),
-			sshalgorithms.MACs:    union(supported.MACs, insecure.MACs, config.MACs),
+			sshalgorithms.Kex:     sshalgorithms.Union(supported.KeyExchanges, insecure.KeyExchanges, config.KeyExchanges),
+			sshalgorithms.Ciphers: sshalgorithms.Union(supported.Ciphers, insecure.Ciphers, config.Ciphers),
+			sshalgorithms.MACs:    sshalgorithms.Union(supported.MACs, insecure.MACs, config.MACs),
 		},
 		Defaults: sshalgorithms.Lists{
 			sshalgorithms.HostKey: slices.Clone(hostKeys),
@@ -47,15 +47,4 @@ func HostKeyPolicy(policy hostkey.Policy, prohibit []string) hostkey.Policy {
 	policy.Implements = func(algorithm string) bool { return methods.Implements(sshalgorithms.HostKey, algorithm) }
 	policy.Prohibit = prohibit
 	return policy
-}
-
-// union is the names of lists, each once, in order.
-func union(lists ...[]string) []string {
-	var out []string
-	for _, name := range slices.Concat(lists...) {
-		if !slices.Contains(out, name) {
-			out = append(out, name)
-		}
-	}
-	return out
 }

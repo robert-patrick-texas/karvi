@@ -134,8 +134,40 @@ func TestOfferIsAnOrder(t *testing.T) {
 	}
 }
 
+// TestWeakNames: the three names kept on for old devices, each of its own
+// kind alone.
+// TestUnion: each name once, at its first place, in order.
+func TestUnion(t *testing.T) {
+	for _, c := range []struct {
+		lists [][]string
+		want  []string
+	}{
+		{nil, nil},
+		{[][]string{{"a", "b"}, {"c"}}, []string{"a", "b", "c"}},
+		{[][]string{{"b", "a", "b"}, {"c", "a"}}, []string{"b", "a", "c"}},
+	} {
+		if got := Union(c.lists...); !slices.Equal(got, c.want) {
+			t.Errorf("Union(%q) = %q, want %q", c.lists, got, c.want)
+		}
+	}
+}
+
+func TestWeakNames(t *testing.T) {
+	want := map[Kind]string{Kex: "diffie-hellman-group14-sha1", HostKey: "ssh-rsa", Ciphers: "aes256-cbc"}
+	for _, k := range Kinds {
+		for _, name := range slices.Concat(xcryptoLike.Implemented[k], opensshLike.Implemented[k], ranked[k]) {
+			if got := Weak(k, name); got != (want[k] == name) {
+				t.Errorf("Weak(%s, %q) = %t", k, name, got)
+			}
+		}
+	}
+	if Weak(Ciphers, "ssh-rsa") || Weak(MACs, "aes256-cbc") {
+		t.Error("a weak name counted under another kind")
+	}
+}
+
 // TestWeakNamesOffered: the three names kept for compatibility are on
-// wherever the transport implements them.
+// under karvi's lists.
 func TestWeakNamesOffered(t *testing.T) {
 	for _, c := range []struct {
 		m     Methods
@@ -152,6 +184,37 @@ func TestWeakNamesOffered(t *testing.T) {
 		got, err := Ranked().Offer(c.where, c.m.Implements, c.m.Defaults, nil)
 		if err != nil || !slices.Contains(got[c.kind], c.name) {
 			t.Errorf("%s: %s not offered: %v %v", c.where, c.name, got[c.kind], err)
+		}
+	}
+}
+
+// TestWeakOnlyFromTheList: a transport's own defaults never add a weak
+// name. One is offered only where the device's list names it, at the
+// list's place and once, for each kind that has one.
+func TestWeakOnlyFromTheList(t *testing.T) {
+	all := func(Kind, string) bool { return true }
+	for _, c := range []struct {
+		kind                Kind
+		weak, strong, other string
+	}{
+		{Kex, "diffie-hellman-group14-sha1", "curve25519-sha256", "ecdh-sha2-nistp256"},
+		{HostKey, "ssh-rsa", "ssh-ed25519", "rsa-sha2-512"},
+		{Ciphers, "aes256-cbc", "aes256-ctr", "aes128-ctr"},
+	} {
+		for _, row := range []struct {
+			name                 string
+			list, defaults, want []string
+		}{
+			{"the defaults alone", []string{c.strong}, []string{c.weak, c.other}, []string{c.strong, c.other}},
+			{"the list alone", []string{c.strong, c.weak}, []string{c.other}, []string{c.strong, c.weak, c.other}},
+			{"both", []string{c.strong, c.weak}, []string{c.weak, c.other}, []string{c.strong, c.weak, c.other}},
+		} {
+			lists := Lists{Kex: {"curve25519-sha256"}, HostKey: {"ssh-ed25519"}, Ciphers: {"aes256-ctr"}, MACs: {"hmac-sha2-256"}}
+			lists[c.kind] = row.list
+			got, err := lists.Offer("t", all, Lists{c.kind: row.defaults}, nil)
+			if err != nil || !slices.Equal(got[c.kind], row.want) {
+				t.Errorf("%s, %s in %s: offered %q %v, want %q", c.kind, c.weak, row.name, got[c.kind], err, row.want)
+			}
 		}
 	}
 }
@@ -185,11 +248,16 @@ func TestCBCOnlyWhenConfigured(t *testing.T) {
 }
 
 // TestOfferNothingToOffer: a list the transport implements none of, with
-// no defaults of its own, is ssh_algorithms_unavailable.
+// no defaults of its own, or a weak one alone, is
+// ssh_algorithms_unavailable.
 func TestOfferNothingToOffer(t *testing.T) {
 	_, err := Lists{HostKey: {"ssh-ed25519"}, Kex: {"curve25519-sha256"}, Ciphers: {"aes256-cbc"}, MACs: {"hmac-sha1"}}.Offer("native", xcryptoLike.Implements, nil, nil)
-	if errorcodes.Of(err) != "ssh_algorithms_unavailable" || !strings.HasSuffix(err.Error(), "native has no cipher algorithm left to offer: each name of the list (aes256-cbc) and its own defaults is prohibited or not implemented") {
+	if errorcodes.Of(err) != "ssh_algorithms_unavailable" || !strings.HasSuffix(err.Error(), "native has no cipher algorithm left to offer: each name of the list (aes256-cbc) and its own defaults is prohibited, not implemented, or weak and not in the list") {
 		t.Fatalf("unavailable: %v", err)
+	}
+	_, err = Lists{HostKey: {"x509v3-ssh-rsa"}, Kex: {"curve25519-sha256"}, Ciphers: {"aes256-ctr"}, MACs: {"hmac-sha1"}}.Offer("native", xcryptoLike.Implements, Lists{HostKey: {"ssh-rsa"}}, nil)
+	if errorcodes.Of(err) != "ssh_algorithms_unavailable" || !strings.HasSuffix(err.Error(), "native has no host key algorithm left to offer: each name of the list (x509v3-ssh-rsa) and its own defaults is prohibited, not implemented, or weak and not in the list") {
+		t.Fatalf("a weak default alone: %v", err)
 	}
 }
 
@@ -418,7 +486,7 @@ func TestSiteProhibitions(t *testing.T) {
 		}
 	}
 	_, err := Lists{HostKey: {"ssh-rsa"}, Kex: {"curve25519-sha256"}, Ciphers: {"aes256-ctr"}, MACs: {"hmac-sha1"}}.Offer("native", xcryptoLike.Implements, Lists{MACs: {"hmac-sha1"}}, prohibit)
-	if errorcodes.Of(err) != "ssh_algorithms_unavailable" || !strings.HasSuffix(err.Error(), "native has no host key algorithm left to offer: each name of the list (ssh-rsa) and its own defaults is prohibited or not implemented") {
+	if errorcodes.Of(err) != "ssh_algorithms_unavailable" || !strings.HasSuffix(err.Error(), "native has no host key algorithm left to offer: each name of the list (ssh-rsa) and its own defaults is prohibited, not implemented, or weak and not in the list") {
 		t.Fatalf("unavailable: %v", err)
 	}
 	if code, err := CheckProhibit(nil); code != "" || err != nil {

@@ -58,6 +58,13 @@ var ranked = map[Kind][]string{
 	MACs: {"hmac-sha2-512-etm@openssh.com", "hmac-sha2-256-etm@openssh.com", "hmac-sha2-512", "hmac-sha2-256", "hmac-sha1"},
 }
 
+// weak are the names offered only where a device's list names them
+// (Offer); a later release takes them out of karvi's lists (ROADMAP).
+var weak = map[Kind][]string{Kex: {"diffie-hellman-group14-sha1"}, HostKey: {"ssh-rsa"}, Ciphers: {"aes256-cbc"}}
+
+// Weak says whether name is one of kind's weak names.
+func Weak(kind Kind, name string) bool { return slices.Contains(weak[kind], name) }
+
 // prohibited are names never offered and refused in configuration.
 var prohibited = map[Kind][]string{
 	HostKey: {"ssh-dss"},
@@ -136,6 +143,17 @@ func Ranked() Lists {
 	out := Lists{}
 	for _, k := range Kinds {
 		out[k] = slices.Clone(ranked[k])
+	}
+	return out
+}
+
+// Union is the names of lists, each once, in order.
+func Union(lists ...[]string) []string {
+	var out []string
+	for _, name := range slices.Concat(lists...) {
+		if !slices.Contains(out, name) {
+			out = append(out, name)
+		}
 	}
 	return out
 }
@@ -302,19 +320,19 @@ func Select(global Lists, profiles map[string]map[string]any, rules []map[string
 // Offer is what a transport offers for the device's lists l, an order and
 // not a gate: for each list, l's names the transport implements, in l's
 // order; then the transport's own defaults not already named, in its
-// order; never a name karvi prohibits or prohibit (ssh-algorithms.prohibit)
-// names. A list left empty is ssh_algorithms_unavailable naming the list
-// and the transport.
+// order, less the weak names (Weak): only l turns one on. Never a name
+// karvi prohibits or prohibit (ssh-algorithms.prohibit) names. A list left
+// empty is ssh_algorithms_unavailable naming the list and the transport.
 func (l Lists) Offer(transport string, implements func(Kind, string) bool, defaults Lists, prohibit []string) (Lists, error) {
 	out := Lists{}
 	for _, k := range Kinds {
-		for _, name := range slices.Concat(l[k], defaults[k]) {
-			if implements(k, name) && !ProhibitedWith(k, name, prohibit) && !slices.Contains(out[k], name) {
+		for i, name := range slices.Concat(l[k], defaults[k]) {
+			if implements(k, name) && !ProhibitedWith(k, name, prohibit) && (i < len(l[k]) || !Weak(k, name)) && !slices.Contains(out[k], name) {
 				out[k] = append(out[k], name)
 			}
 		}
 		if len(out[k]) == 0 {
-			return nil, errorcodes.Errorf("ssh_algorithms_unavailable", "%s has no %s algorithm left to offer: each name of the list (%s) and its own defaults is prohibited or not implemented", transport, k.Label(), strings.Join(l[k], ","))
+			return nil, errorcodes.Errorf("ssh_algorithms_unavailable", "%s has no %s algorithm left to offer: each name of the list (%s) and its own defaults is prohibited, not implemented, or weak and not in the list", transport, k.Label(), strings.Join(l[k], ","))
 		}
 	}
 	return out, nil

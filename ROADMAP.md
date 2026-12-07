@@ -563,15 +563,12 @@ No item is next yet.
   credential sources; a file too large to read whole; and the words of its
   options, which say "canary". It finds only a value it is given: finding a
   secret no one named is another tool's work.
-- **The three `weak` methods off after 2026-12-31.** karvi keeps
-  `diffie-hellman-group14-sha1`, `ssh-rsa`, and `aes256-cbc` on for older
-  devices, and `karvi ssh methods` marks them `weak`. The item: a release
-  after 2026-12-31 turns them off, a breaking change then. A device that
-  still needs one gets it from a list that names it. What it gains: no SHA-1
-  key exchange or host key, and no CBC cipher, is offered unless a list names
-  it. The question: how to turn them off over `native`, whose own defaults
-  hold `diffie-hellman-group14-sha1` and every host key it implements,
-  `ssh-rsa` among them.
+- **The three `weak` methods off after 2026-12-31.** karvi's lists name
+  `diffie-hellman-group14-sha1`, `ssh-rsa`, and `aes256-cbc` for older
+  devices; no transport offers one a list leaves out. The item: a release
+  after 2026-12-31 takes them out of karvi's lists, a breaking change then.
+  A device that still needs one gets it from a list that names it. What it
+  gains: no SHA-1 key exchange or host key, and no CBC cipher, by default.
 - **A device name a trust store line would misread, refused when the
   inventory loads.** The inventory refuses only a blank name or a control
   character. A name that holds white space, a comma, `*`, `?`, `!`, `[`, `]`, or

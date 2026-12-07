@@ -173,7 +173,7 @@ var entries = []Entry{
 	failure("config_value_out_of_range", "config", exitConfig, false, "An integer, number, or duration key is outside the range its registry row states (`Min`, `Max`, `ZeroDisables`); the message names the key and the range."),
 	failure("config_dispatch_admission_poll_min_exceeds_max", "config", exitConfig, false, "`dispatch.admission-poll-min` exceeds `dispatch.admission-poll-max`."),
 	failure("ssh_algorithms_map_ambiguous", "config", exitConfig, false, "Two `ssh-algorithms-map` rules match a device with the same longest address prefix; the device is not contacted."),
-	failure("ssh_algorithms_unavailable", "config", exitConfig, false, "The selected transport has nothing to offer for one of a device's lists: each name of the list and of its own defaults is prohibited or not implemented. The device is not contacted."),
+	failure("ssh_algorithms_unavailable", "config", exitConfig, false, "The selected transport has nothing to offer for one of a device's lists: each name of the list and of its own defaults is prohibited, not implemented, or weak and not in the list. The device is not contacted."),
 	failure("config_session_init_commands_missing", "config", exitConfig, false, "A `session-init` profile has no `commands`; `[]` declares a profile that sends nothing."),
 	failure("config_session_init_command_invalid", "config", exitConfig, false, "A `session-init` profile command contains a NUL character."),
 	failure("config_session_init_command_timeout_out_of_range", "config", exitConfig, false, "A `session-init` profile's `command-timeout` is outside 1s to 12h."),
