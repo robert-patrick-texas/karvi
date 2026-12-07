@@ -214,8 +214,8 @@ func (r Report) storeState() string {
 }
 
 // Exit is the check's exit status: 0 when nothing shows red, else the
-// registry's exit for the code of the first red (firstRed), as a run
-// exits for the same failure.
+// registry's exit for the code of the first red (firstRed), as command
+// exits for the same failure (a run exits 101).
 func (r Report) Exit() int {
 	if code := r.firstRed(); code != "" {
 		e, _ := errorcodes.Lookup(code)

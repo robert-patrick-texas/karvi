@@ -138,10 +138,11 @@ known-hosts-file = "auto"
 # in-flight devices to finish.
 halt-run-on-host-key-mismatch = false
 # The operator's own keys, offered in this order where a platform's fallback reaches keys:
-# each an absolute path or ~/, the home the password database names. A file that does not
-# exist is passed over; one that is not the operator's own regular file without group or other
-# access, holds a passphrase, is hardware-backed, or holds a DSA key is skipped with
-# operator_key_skipped.
+# each an absolute path or ~/, the home the password database names. A missing file is passed
+# over. Planning skips a file with operator_key_skipped when it is not the operator's own
+# regular file of mode 0600 or 0400, cannot be read, or is over 64 KiB. It also skips a DSA
+# key, a key under a passphrase, and a hardware-backed (sk-) key. It does not judge a key's
+# type: every other file goes to both transports, and each passes over a key it cannot use.
 identities = ["~/.ssh/id_ed25519", "~/.ssh/id_ecdsa", "~/.ssh/id_rsa"]
 # Offer SSH password authentication, answered with the credential's password, after the keys
 # and keyboard-interactive, on both SSH transports; where keyboard-interactive sent the
@@ -176,28 +177,28 @@ server-alive-count-max = 3
 control-path-root = "auto"
 
 [ssh-algorithms]
-# Host-key algorithms in the order both SSH transports offer them, strongest first. Each
-# transport offers the names here it implements, then its own other defaults. A name neither
-# transport implements is refused. The offer keeps only the key types the trust store holds
-# for the device. Prohibited: ssh-dss, and certificate, security-key, and webauthn-
-# algorithms.
+# Host-key algorithms, strongest first. Each SSH transport offers the names here that it
+# implements, in this order, then its own other defaults. A name that neither native nor any
+# configured OpenSSH implements is refused. When the trust store holds a key type for the
+# device that the transport reads, the offer keeps only those types. Prohibited: ssh-dss, and
+# certificate, security-key, and webauthn- algorithms.
 host-key = ["ssh-mldsa-87", "ssh-mldsa-65", "ssh-mldsa44-ed25519", "ssh-mldsa-44", "ssh-ed25519", "ecdsa-sha2-nistp521", "ecdsa-sha2-nistp384", "ecdsa-sha2-nistp256", "rsa-sha2-512", "rsa-sha2-256", "ssh-rsa"]
-# Key exchanges in the order both SSH transports offer them, strongest first. Each transport
-# offers the names here it implements, then its own other defaults. A name neither transport
-# implements is refused.
+# Key exchanges, strongest first. Each SSH transport offers the names here that it implements,
+# in this order, then its own other defaults. A name that neither native nor any configured
+# OpenSSH implements is refused.
 kex = ["mlkem768x25519-sha256", "sntrup761x25519-sha512", "sntrup761x25519-sha512@openssh.com", "curve25519-sha256", "curve25519-sha256@libssh.org", "ecdh-sha2-nistp521", "ecdh-sha2-nistp384", "ecdh-sha2-nistp256", "diffie-hellman-group18-sha512", "diffie-hellman-group16-sha512", "diffie-hellman-group-exchange-sha256", "diffie-hellman-group14-sha256", "diffie-hellman-group14-sha1"]
-# Ciphers in the order both SSH transports offer them, strongest first. Each transport offers
-# the names here it implements, then its own other defaults. A name neither transport
-# implements is refused. aes192-cbc and aes128-cbc are in no default list, so only a list that
-# names them offers them. Prohibited: 3des-cbc, non-AES CBC, arcfour, and none.
+# Ciphers, strongest first. Each SSH transport offers the names here that it implements, in
+# this order, then its own other defaults. A name that neither native nor any configured
+# OpenSSH implements is refused. aes192-cbc and aes128-cbc are in no default list, so only a
+# list that names them offers them. Prohibited: 3des-cbc, non-AES CBC, arcfour, and none.
 ciphers = ["aes256-gcm@openssh.com", "chacha20-poly1305@openssh.com", "aes256-ctr", "aes256-cbc", "aes192-ctr", "aes128-gcm@openssh.com", "aes128-ctr"]
-# MACs in the order both SSH transports offer them, strongest first. Each transport offers the
-# names here it implements, then its own other defaults. A name neither transport implements
-# is refused. Prohibited: MD5, truncated, and 64-bit MACs.
+# MACs, strongest first. Each SSH transport offers the names here that it implements, in this
+# order, then its own other defaults. A name that neither native nor any configured OpenSSH
+# implements is refused. Prohibited: MD5, truncated, and 64-bit MACs.
 macs = ["hmac-sha2-512-etm@openssh.com", "hmac-sha2-256-etm@openssh.com", "hmac-sha2-512", "hmac-sha2-256", "hmac-sha1"]
-# Names neither SSH transport offers, of any list, beside those karvi prohibits; a transport's
-# own defaults lose them too. A list that names one is refused. A name neither transport
-# implements is refused. A profile cannot lift one. On native, prohibiting
+# Names no SSH transport offers, of any list, beside those karvi prohibits; a transport's own
+# defaults lose them too. A list that names one is refused. A name that neither native nor any
+# configured OpenSSH implements is refused. A profile cannot lift one. On native, prohibiting
 # curve25519-sha256@libssh.org also removes curve25519-sha256, because x/crypto sends the two
 # together.
 prohibit = []

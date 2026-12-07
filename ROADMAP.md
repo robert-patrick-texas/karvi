@@ -9,92 +9,7 @@ of [`docs/EXAMPLES.md`](docs/EXAMPLES.md). Nothing here is a promise of a date.
 
 ## Next
 
-One design session takes these four together (the operator, 2026-12-04).
-The direction: `native` supports what `system` allows and may support more; a
-strong new method is supported by default; a method is prohibited by name, and
-no list of allowed methods gates one. Refusing a weak method is a position to
-defend. Refusing a strong new one is not.
-
-- **A key judged for each transport.** A key of `ssh.identities` is used
-  today only if it is "of a type both transports sign with", and the check
-  takes "x/crypto parses it" for that. Since x/crypto v0.60.0 an
-  `ssh-mldsa44-ed25519` key, a composite of ML-DSA-44 and Ed25519, passes the
-  check. A PKCS#8 ML-DSA-44 key passed it before. A lab of 2026-12-04 ran
-  such a key alone, beside OpenSSH 10.2. Over `native` the run logs in. Over
-  `system` it fails at the device (`authentication_failed`, exit 108,
-  OpenSSH's `unknown or unsupported key type`), where planning used to skip
-  the key (exit 6). Beside an Ed25519 key OpenSSH passes it over without a
-  word, and the dry run lists it for `system`. `login` runs over `system` by
-  default, and `command` and `run` over `native`, so one key set gives two
-  outcomes. The item: the check asks each transport (x/crypto parses and
-  signs; the host's OpenSSH loads the key). A key is used wherever its
-  transport signs with it. Elsewhere it is skipped at planning, with a reason
-  that names the transport. What it gains: a post-quantum key works the day a
-  transport reads it, and a failure is at planning. The questions: how
-  OpenSSH is asked, and how often (`ssh-keygen -y` on the file; a key under a
-  passphrase); the reason's words; the dry run's key list for each transport;
-  and the key type's standing, from an early draft
-  (`draft-ietf-sshm-composite-sigs`) whose format may change.
-- **The algorithm lists as an order, not a gate.** `[ssh-algorithms]` holds
-  ordered lists, each transport offers the names of them it implements, and a
-  name karvi does not know is refused (`config_ssh_algorithm_unknown`). So a
-  method a newer transport brings waits for a karvi release. The item: a
-  transport offers what it offers by default, less the names karvi prohibits.
-  The names karvi ranks lead, strongest first, post-quantum ahead. The
-  transport's other names follow in its own order. A name the device's
-  transport offers is accepted in configuration, and a site may prohibit a
-  name. The prohibitions rest on a transport's default offer, not on all it
-  implements, so a weak method that is off by default stays off though no
-  list names it. What it gains: the methods of a newer OpenSSH or x/crypto
-  work the day they arrive, and karvi still refuses the weak ones. It takes
-  up a choice [chapter
-  54](docs/EXAMPLES.md#54-the-transports-own-ssh-algorithm-lists-2026-10-10)
-  did not take, "the defaults filtered by karvi's refusals". The questions:
-  where each transport's default offer is read (x/crypto's lists; `ssh -G`);
-  the host-key list, where one order serves both transports so that a first
-  contact stores the same key type; a host key of a type one transport cannot
-  read, in the store both share; how a retired method leaves, when one
-  transport drops it from its defaults; and what `ssh-algorithms.source =
-  "transport"` is for after it.
-- **More than one key for a device, and keys that change at an upgrade.** As
-  post-quantum methods roll out, a device runs in transition, with old and
-  new methods both on. It may hold several host keys, and it gains or drops
-  one at an upgrade. Today karvi offers a device only the host-key types its
-  store already holds for it, so a first contact's key type stays, and a
-  device that no longer offers an enrolled type is `host_key_changed`. Two
-  cases follow from the direction above. `native` may verify a device by a
-  newer host key while `login`, over `system`, verifies it by an older one the
-  device still offers: two keys for one device, by transport. And a fleet
-  that reboots into a new release may show a new key type on every device at
-  once. The item: the store holds each key a device proves, a transport
-  verifies the device by the strongest of them it reads, and a key a device
-  adds is learned while an enrolled key still vouches for the device, so the
-  old key's later removal is no change of identity. What it gains: a fleet's
-  upgrade does not stop its runs, and each transport uses the strongest key
-  it can. The questions: how a new key is learned and proved (OpenSSH's
-  `hostkeys-00@openssh.com` proof over a session an enrolled key opened; an
-  operator's step; the check below run before and after an upgrade); what
-  each policy does with a learned key (`secure`, `accept-new`); how OpenSSH
-  treats a store line of a type it does not read; the notice an operator
-  sees, and the record of when a key was learned and by which key's word; and
-  a key that goes, against a key that changes.
-- **What karvi supports, and what a device offers, in one command each.** An
-  operator learns the methods today from `--debug`, from `ssh -Q`, and from a
-  device's own documents. Vendors now ship releases that drop old methods and
-  add post-quantum ones. The item: a command that lists the methods each
-  transport supports on this host, in karvi's order, with the prohibited ones
-  marked. And a check against one device that names what the device offers,
-  what karvi offers it, and what the two chose: the key exchange, the host
-  key, the cipher, the MAC, and the keys the device takes. It needs no
-  session on the device and answers in a few lines. What it gains: before and
-  after a device's upgrade the operator sees what changed, and which side a
-  failure is on. The questions: the commands' names and where they sit (a
-  command of their own, or a mode of `login` or of the dry run); whether the
-  check authenticates or stops after the key exchange; where the device's
-  offer is read from (over `system`, OpenSSH's `peer server KEXINIT` lines at
-  `-vv`; over `native`, x/crypto names its choice and not the device's
-  offer); a fleet's check as a job with records; and how the suites test it
-  against the fake device.
+No item is next yet.
 
 ## Later
 
@@ -619,13 +534,12 @@ defend. Refusing a strong new one is not.
 - **A key file with another block ahead of the key.** A file of
   `ssh.identities` whose key follows another PEM block, an ECDSA key as
   `openssl ecparam -genkey` writes it (`EC PARAMETERS`, then `EC PRIVATE
-  KEY`) or a PKCS#12 file's certificate and key written out, is skipped
-  (`operator_key_skipped`) as `not a private key karvi reads`, where OpenSSH
-  reads the key: x/crypto reads a file's first block alone and refuses its
-  type. The item: the judge and `native` hand x/crypto the file's first key
-  block, through one function. What it gains: a key both transports sign
-  with is used, not skipped. Until then the operator removes the block
-  ahead of the key ([`docs/EXAMPLES.md`, chapter
+  KEY`) or a PKCS#12 file's certificate and key written out, goes to both
+  transports. OpenSSH reads the key. `native` passes over it (`unsupported`):
+  x/crypto reads a file's first block alone and refuses its type. The item:
+  `native` hands x/crypto the file's first key block. What it gains: `native`
+  signs with a key OpenSSH already uses. Until then the operator removes the
+  block ahead of the key ([`docs/EXAMPLES.md`, chapter
   114](docs/EXAMPLES.md#114-a-pkcs8-key-under-a-passphrase-named-as-one-2026-11-13),
   Left open).
 - **A scan for a known secret, for a site.** The bundle carries
@@ -649,6 +563,25 @@ defend. Refusing a strong new one is not.
   credential sources; a file too large to read whole; and the words of its
   options, which say "canary". It finds only a value it is given: finding a
   secret no one named is another tool's work.
+- **The three `weak` methods off after 2026-12-31.** karvi keeps
+  `diffie-hellman-group14-sha1`, `ssh-rsa`, and `aes256-cbc` on for older
+  devices, and `karvi ssh methods` marks them `weak`. The item: a release
+  after 2026-12-31 turns them off, a breaking change then. A device that
+  still needs one gets it from a list that names it. What it gains: no SHA-1
+  key exchange or host key, and no CBC cipher, is offered unless a list names
+  it. The question: how to turn them off over `native`, whose own defaults
+  hold `diffie-hellman-group14-sha1` and every host key it implements,
+  `ssh-rsa` among them.
+- **A device name a trust store line would misread, refused when the
+  inventory loads.** The inventory refuses only a blank name or a control
+  character. A name that holds white space, a comma, `*`, `?`, `!`, `[`, `]`, or
+  `\`, or begins with `@`, `#`, or `|`, is refused only when karvi would write
+  its store line (`host_key_identity_invalid`): under `accept-new`, or by
+  `ssh check --enroll` or `--replace`. The item: the inventory load refuses
+  such a name by the same rule. What it gains: the fault shows when the
+  inventory loads, not at a device's first contact. The questions: the code
+  and its exit; and whether a direct target and a name transform's result
+  are checked too.
 
 ## Competitive features to consider for later
 

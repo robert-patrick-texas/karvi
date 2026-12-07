@@ -21,23 +21,27 @@ not locked, any operator may select `insecure`; lock the policy to forbid it.
 
 ### `accept-new` — default
 
-- A previously unseen public host key is accepted and added to the karvi trust
-  store.
+- The key of a device new to the transport is accepted and added to the karvi
+  trust store. A device is new when the store holds no key of it that the
+  transport reads, and no prohibited type
+  ([Which key types are offered](#which-key-types-are-offered)).
 - A matching enrolled key is accepted.
 - A changed key is rejected as `host_key_changed`.
+- A key a device sends after login is never learned.
 
 System OpenSSH receives:
 
 ```text
 StrictHostKeyChecking accept-new
+UpdateHostKeys no
 UserKnownHostsFile "<karvi-known-hosts>"
 GlobalKnownHostsFile "/dev/null"
 ```
 
 On `native`, karvi's callback in the SSH handshake reads the same
-file: a key found under the device's identity must match; an unknown device
-is enrolled as one line under the file lock (re-read while locked, so two
-concurrent connections enrol once). No `ssh-keyscan` runs.
+file: a key found under the device's identity must match; a device new to
+`native` is enrolled as one line under the file lock (re-read while locked, so
+two concurrent connections enrol once). No `ssh-keyscan` runs.
 
 A session that stores a key says so on either transport, in the client and
 through the daemon, on standard error, `--quiet` included, the device's name in
@@ -47,17 +51,20 @@ the target colour and the rest in the warning colour:
 ! ssh accepted new host-key router1 (ED25519)
 ```
 
+When the store holds keys of the device that the transport cannot read, the
+line also names their types.
+
 The device's first record carries the notice `host_key_enrolled` with the key
 type, and its `<kind>.command` audit event `details.host_key_enrolled`.
 `native` says it when its own enrollment wrote the line; over `system`
 karvi takes OpenSSH's `Warning: Permanently added …` line from the standard
 error of the exec master and the command session, the first one only and only
-for a device the store held nothing for as the session began: OpenSSH writes
+for a device new to `system` as the session began: OpenSSH writes
 it at key exchange, before the device's banner, which can hold the same words.
 A job that finds the key stored meanwhile by another says nothing. A login
 runs OpenSSH at `LogLevel ERROR`, where it says nothing of the key (nor shows a
-device's banner), so karvi reads the store before the session and, when it
-holds nothing for the device, again at the session's first password prompt,
+device's banner), so karvi reads the store before the session and, when the
+device is new to `system`, again at the session's first password prompt,
 OpenSSH having stored the key during key exchange, or at the session's end when
 nothing was asked; the line comes then, and the login's `login.end` event names
 the type. A login whose first contact overlaps another's with the same device
@@ -65,14 +72,16 @@ can say it of a key the other stored.
 
 ### `secure`
 
-A matching key must already exist. Unknown keys fail as
-`host_key_not_enrolled`; mismatches fail as `host_key_changed`.
+A matching key must already exist. A device new to the transport fails as
+`host_key_not_enrolled`; on `native` the message names the stored key types
+it cannot read. Mismatches fail as `host_key_changed`.
 
 System OpenSSH receives `StrictHostKeyChecking yes`. On `native` the
-handshake callback refuses an unknown device as `host_key_not_enrolled` and
+handshake callback refuses a device new to it as `host_key_not_enrolled` and
 a changed key as `host_key_changed`; the connection is closed before
 authentication. A missing trust store is `host_key_not_enrolled` before any
-connection.
+connection. `karvi ssh check --enroll` makes the store and enrolls the keys
+([below](#enroll-and-replace-with-karvi-ssh-check)).
 
 ### `insecure`
 
@@ -128,6 +137,14 @@ writes the address; `native` looks up only the identity. A line
 [router1]:2222 ssh-ed25519 AAAA... karvi-auto-enrolled
 ```
 
+karvi writes no line for a device name that a store line would misread, and
+refuses the device with `host_key_identity_invalid`. Such a name is
+empty, holds a space, a comma, `*`, `?`, `!`, `[`, `]`, or `\`, or begins with
+`@`, `#`, or `|`. The `[name]:PORT` form is valid. Under `accept-new`,
+`system` refuses such a device before OpenSSH runs, and `native` before it
+stores a key. `karvi ssh check --enroll` and `--replace` refuse it too. Rename
+the device.
+
 ## Marked lines
 
 A line marked `@revoked` names a key refused wherever a device presents it:
@@ -152,15 +169,94 @@ OpenSSH reads none.
 
 ## Which key types are offered
 
-Under `accept-new` and `secure`, a device the store already holds is
-offered only the host-key algorithms of its enrolled key types, so the
-match is decided on a key the store knows rather than on whichever type the
-device prefers. A store that holds only types the configured list does not
-offer is `host_key_changed` before any connection. Under `insecure`, or for
-an unknown device, the whole configured list is offered. The list is
-`[ssh-algorithms] host-key` in `configs/reference.toml`, under either
-`ssh-algorithms.source`; both transports offer the names they implement
-([`docs/SSH-TRANSPORTS.md`](SSH-TRANSPORTS.md)).
+A transport reads a stored key when it has a host-key algorithm for the key's
+type. For an RSA key, that is `rsa-sha2-512`, `rsa-sha2-256`, or `ssh-rsa`.
+`native` has what x/crypto has; `system` has what `ssh -Q HostKeyAlgorithms`
+lists. So one transport may read a stored key that the other cannot: OpenSSH
+10.2 reads no ML-DSA key. Under `accept-new` and `secure`:
+
+- **The store holds a key the transport reads.** The transport offers only
+  the host-key algorithms of those stored types, so the match is decided on a
+  key the store knows. The device must present one of those keys; another key
+  is `host_key_changed`. When the offer leaves out every such type, the device
+  fails with `host_key_changed` before any connection.
+- **The store holds keys, but none the transport reads and no prohibited
+  type.** The device is new to this transport. `accept-new` learns the key
+  it presents, and the notice names the stored types the transport cannot
+  read. `secure` refuses it as `host_key_not_enrolled`.
+- **The store holds no key the transport reads, and a prohibited type.** A
+  type is prohibited when every algorithm for it is: `ssh-dss`, an `sk-` or
+  certificate type, or a type whose algorithms `ssh-algorithms.prohibit`
+  names. No key can match, and none is learned. The device fails with
+  `host_key_type_prohibited` on both transports, before any connection. The
+  message names the type and `karvi ssh check --replace`.
+
+Under `insecure`, or for a device new to the transport, the transport offers
+its whole host-key list
+([`docs/SSH-TRANSPORTS.md`](SSH-TRANSPORTS.md#ssh-methods-and-keys)).
+
+## Enroll and replace with `karvi ssh check`
+
+`karvi ssh check` reads each key a device presents, one key exchange for each
+type, and compares it with the store
+([`docs/SSH-TROUBLE.md`](SSH-TROUBLE.md#5-karvi-ssh-check)). Two options
+write the store:
+
+- **`--enroll`** adds each key the device presents that the store lacks, and
+  keeps the stored ones. It never edits a line. When the store holds another
+  key of a presented type, karvi refuses the device: `TYPE changed: use
+  --replace` (`host_key_changed`).
+- **`--replace`** edits every plain line that names the device, as
+  `sed s/old/new/` would: a line for the device alone, a line that also
+  names an alias, and a hashed line. An alias is a short name, a long name,
+  or an address. On each line, a stored key of a type the device presents
+  becomes the presented key. The names, the comment, and the spacing stay. A
+  line of a type the device does not present goes. A presented key that no
+  line holds is added as a new line, `IDENTITY TYPE KEY karvi-ssh-check`. So
+  `--replace` also enrolls a new device.
+- **A pattern line.** A line `--replace` would change may hold a pattern
+  (`*`, `?`, or `[`, `]`, `\` outside the `[name]:PORT` form) or a negation
+  (`!`). karvi then refuses the device (`host_key_line_pattern`), and the
+  message names the line. Edit that line by hand. A pattern line that holds
+  the presented key is left as it is.
+- **A line two devices share.** When `--replace` already changed a line for
+  another device of the same command, karvi refuses the later device
+  (`host_key_line_conflict`). The two devices disagree on the line's key.
+  Find the right key, then split the line by hand.
+
+Both options:
+
+- Read every device first. A device not read in full keeps its lines.
+- Then rewrite the store once, under its lock. The previous file stays as
+  the store's name plus `.old` (`known_hosts.old`). With no change, nothing
+  is written.
+- Keep `@revoked` lines. A presented key the store marks revoked refuses the
+  device (`host_key_revoked`); a revoked key is never added.
+- Never add a prohibited key type, or one `native` cannot read. `--replace`
+  removes the stored lines of such types.
+- Make a missing store and its folder as `accept-new` does, under every
+  policy. This is how a `secure` site enrolls.
+- Write one audit event for each device whose lines changed: `ssh.enroll` or
+  `ssh.replace`. Its `details` name the store (`known_hosts`) and each key
+  `added` and `removed`, by type and fingerprint. The event is a `warning`
+  when it removed a key, else `info`.
+
+Under `accept-new`, OpenSSH on `system` appends to the store without karvi's
+lock. Just before the rename, `ssh check` reads the store again if it
+changed. An append after that check lands only in the `.old` file.
+
+Here router1's lines name `[router1]:2201,[router1.example.net]:2201`, and its
+ED25519 key changed: `--replace` puts the new key in the old key's place, and
+both names stay. Line 6 of the store is `*:2202 ecdsa-sha2-nistp256 …`:
+
+```text
+$ karvi ssh check --site austin --exclude router4 --ssh-host-key-policy secure --replace; echo "exit $?"
+[router1]:2201  replaced  added ssh-ed25519; removed ssh-ed25519
+[router2]:2202  refused   line 6 holds a pattern; ecdsa-sha2-nistp256 gone
+[router3]:2203  ok
+3 devices: 1 ok, 1 replaced, 1 refused
+exit 101
+```
 
 ## Trust-store selection and permissions
 
@@ -214,6 +310,9 @@ known-hosts-file = "~/trust/known_hosts"
 
 ## Controlled enrollment
 
+[`karvi ssh check --enroll`](#enroll-and-replace-with-karvi-ssh-check) does
+this; below is the way by hand.
+
 The line must carry the device's identity (above), not the address
 `ssh-keyscan` prints, or neither transport will find it. Scan the address
 and port, rewrite the host field, and verify the fingerprint before
@@ -254,7 +353,8 @@ hashing it.
 narration is quiet.
 
 Investigate replacement, reimaging, DNS/inventory changes, NAT/bastion changes,
-or possible interception before changing the enrolled key.
+or possible interception before changing the enrolled key. Then
+`karvi ssh check DEVICE --replace` puts the new key in its place.
 
 ## Changed-key behavior in fleet runs
 
@@ -305,4 +405,5 @@ karvi config validate /path/to/config.toml
 karvi config show ssh.host-key-policy ssh.known-hosts-file ssh.halt-run-on-host-key-mismatch
 STORE=$(karvi config show --explain ssh.known-hosts-file | sed -n 's/^resolved: *//p')
 stat -c '%U %a %n' "$(dirname "$STORE")" "$STORE"
+karvi ssh check router1     # the device's keys against the store; writes nothing
 ```

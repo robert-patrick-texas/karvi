@@ -75,6 +75,12 @@ kind is for the session being diagnosed, not for production use.
   SSH algorithm profile, the ICMP gate's result, and `system SSH interactive
   session starting binary=… address=… port=… host_key_policy=…`. Check the
   address and the port first.
+- **`--debug`, what `system` offers:** `system SSH offer target=… address=…
+  host_key_policy=… host-key=… kex=… ciphers=… macs=…` names each list as
+  OpenSSH gets it. The host keys are narrowed to the stored types. Before
+  that line, an `ssh -Q` or `ssh -G` that failed or timed out writes
+  `system SSH query …`, with the command and why. The offer then lacks that
+  answer.
 - **`--debug` and the footer after it:** `system SSH interactive session failed
   code=… diagnostic=…` carries what OpenSSH wrote at `ERROR`, classified
   (`authentication_failed`, `connection_timeout`, `session_keepalive_timeout`,
@@ -124,13 +130,15 @@ failed` or `invalid packet length` just after the key exchange, is the device
 and karvi deriving different keys under one key exchange. The candidates are
 the key exchanges both hold, in karvi's order from the first, which is the one
 the negotiated line names: `--set 'ssh-algorithms.kex=["NAME"]'` before the
-command word pins one, and twenty runs of each tell the one at fault. Catalyst
+command word puts one first, so the device chooses it, and twenty runs of each
+tell the one at fault. Catalyst
 9300 switches on IOS XE 26.1.2 failed about a third of their connections under
 `mlkem768x25519-sha256`, which karvi and the switch both put first, and one on
 26.2.1 none. Over `system` the
 same holds where the host's OpenSSH implements it (OpenSSH 10; 9.6 does not, and
 offers the next in common). Until a switch moves to a release without the fault,
-a profile its map rule selects leaves the key exchange out on both transports
+a profile its map rule selects puts other key exchanges first on both
+transports, so the switch chooses one of them
 ([`docs/EXAMPLES.md`, chapter 94](EXAMPLES.md#94-the-negotiated-ssh-algorithms-in---debug-2026-11-03)):
 
 ```toml
@@ -142,9 +150,74 @@ profile = "iosxe-26-1"
 device-group = "iosxe-26-1"   # or name, address-cidr, site, platform
 ```
 
+The transport's own defaults follow the profile's list, so
+`mlkem768x25519-sha256` stays in the offer, after them. To keep it out on
+every device, name it in `ssh-algorithms.prohibit`.
+
 ## 4. On the device
 
 From the console or a session that works: `show users` and `show line vty` (is
 the session there, and in what state), `show ip ssh`, `show aaa servers`, `show
 logging`, and `debug ip ssh detail` during an attempt. They say whether the
 device got past authentication on its side.
+
+## 5. `karvi ssh check`
+
+`karvi ssh check DEVICE` reads the device's SSH up to the login, then stops: no
+key signs and no password is sent. It takes `run`'s target inputs and finds
+each device as a run does. `karvi ssh check --help` and `karvi-ssh(1)` explain
+each part of the report and each state.
+[`docs/SSH-HOST-KEY-POLICY.md`](SSH-HOST-KEY-POLICY.md#enroll-and-replace-with-karvi-ssh-check)
+covers `--enroll` and `--replace`.
+
+One device gives a report:
+
+```text
+$ karvi ssh check router1 --ssh-host-key-policy secure; echo "exit $?"
+[router1]:2201  127.0.0.1:2201  Cisco-1.25
+kex
+  device   mlkem768x25519-sha256 curve25519-sha256 curve25519-sha256@libssh.org
+           …
+  native   mlkem768x25519-sha256
+  system   mlkem768x25519-sha256
+…
+host keys
+  ssh-ed25519          SHA256:U9ca4mvvduHYLIgylSlGO4qGIRfx7F3Uwhcld5VQv44  ok
+  ecdsa-sha2-nistp256  SHA256:90Uzw8mmqr9mz553TGzdA20r7x24HJtlHXghr0oq+6Q  ok
+…
+exit 0
+```
+
+More than one device gives a line each and a count line:
+
+```text
+$ karvi ssh check --site austin --ssh-host-key-policy secure; echo "exit $?"
+[router1]:2201  new           no stored keys; offers ssh-ed25519, ecdsa-sha2-nistp256
+[router2]:2202  new           no stored keys; offers ssh-ed25519
+[router3]:2203  new           no stored keys; offers ssh-ed25519
+[router4]:2204  incompatible  kex: device offers diffie-hellman-group1-sha1
+4 devices: 3 new, 1 incompatible
+exit 101
+```
+
+- **`login`:** it asks as `NETUSER`, else your login name. It reads no
+  credential source, so a user a source maps to the device is not the one
+  asked. A device's own text, such as an SSH debug message, can make this
+  part wrong. OpenSSH writes its log to `/dev/stdout` here. On a host
+  without it (a chroot without `/proc`), the part shows `Couldn't open
+  logfile`.
+- **`your keys`** (`--keys`, one device only): whether the device takes each
+  file of `ssh.identities`.
+- **`store`** (`--enroll` or `--replace`): each key added and removed, or why
+  the store is unchanged.
+
+The exit:
+
+- **One device:** 0 when nothing is red. Else the first red's exit, as
+  `command` exits for the same failure: 110 (device not read, or no method in
+  common), 109 (host key). With `--enroll` or `--replace`, also 110 for a key
+  type not read, and 5 for `host_key_identity_invalid`.
+- **More than one device:** 0, or 101 when a line is red.
+- **An audit event not written:** 111.
+- **A refusal before any device is read** exits with its code's exit
+  (`--keys` with two devices: 4).

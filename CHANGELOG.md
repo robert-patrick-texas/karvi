@@ -63,9 +63,11 @@ they were published in.
   every device first, then rewrite the store once, keep `known_hosts.old`,
   print each key added and removed, and write each change to the audit log
   (`ssh.enroll`, `ssh.replace`; the audit schema takes both). Without them
-  it writes nothing. When anything shows red, one device exits as a run
-  would for the same failure, 110 or 109; more exit 101. The fake device
-  refuses a version line SSH does not allow.
+  it writes nothing. When anything shows red, one device exits as `command`
+  does for the same failure: 110, 109, or 5 for a name a store line would
+  misread (`--enroll`, `--replace`). More exit 101. An audit event not
+  written exits 111. The fake device refuses a version line SSH does not
+  allow.
 
 ### Bugs fixed
 
@@ -75,7 +77,7 @@ they were published in.
 - **`system` no longer learns a key a device adds after login.** The
   generated configuration sets `UpdateHostKeys no`, which an included
   `~/.ssh/config` could turn on.
-- **A dry run judges a stored key as the run does.** It could call a
+- **`--exercise` judges a stored key as the run does.** It could call a
   device ready that the run then refused. To judge a stored key it may run
   `ssh -Q` and `ssh -G` on this host; it never reaches the device.
 - **`accept-new` refuses a device name a store line would misread.** A name

@@ -27292,3 +27292,108 @@ fails at the device. Before, karvi skipped the key before it connected. The
 ROADMAP's [Next](../ROADMAP.md#next) holds four items on SSH keys and
 methods, for one design session. The first would skip such a key before
 connecting, over `system` only.
+
+## 116. SSH keys and methods (2026-12-06)
+
+**What it gains.** Methods and key types a newer OpenSSH or x/crypto turns
+on, post-quantum ones included, work with no change to karvi's lists.
+
+**The rules, as built.** The operator's rule: "Run until something breaks.
+Use any method that is not prohibited. When the device does not match, fail
+with an error. Give the admin diagnostics to see why. Do not judge keys or
+methods ahead of a run."
+
+- **Keys.** Before it connects, karvi skips DSA keys, keys under a
+  passphrase, and `sk-` keys. Each transport passes over a key it cannot use.
+- **Methods.** Each transport offers karvi's ranked names it has, then its
+  own defaults, none prohibited. `ssh-algorithms.prohibit` prohibits more.
+- **Host keys.** A device whose stored keys a transport cannot read is new to
+  it: `accept-new` learns the key, `secure` refuses. If one of them is
+  prohibited, it fails with `host_key_type_prohibited` instead.
+- **Two commands.** `karvi ssh methods` shows this host's methods and keys.
+  `karvi ssh check` shows each device's, and can write its host keys.
+
+**The executed example.** `$LAB` is the lab folder. `karvi` is a wrapper with
+the lab's settings and keys: `id_mldsa` (OpenSSL ML-DSA-44), then
+`id_ed25519`. A new `secure` site enrolls, then runs. `id_mldsa` alone fails
+at the device, with each transport's reason; after it, `id_ed25519` logs in:
+
+```text
+$ karvi ssh methods; echo "exit $?"
+…
+host key                                native  system
+…
+  ssh-rsa                               on      on      weak
+  prohibited  ssh-dss *-cert *-cert-v01@* sk-* webauthn-*
+…
+your keys                       native  system
+  $LAB/home/.ssh/id_mldsa    no      no      x/crypto can't read it; OpenSSH can't load it
+  $LAB/home/.ssh/id_ed25519  yes     yes
+…
+$ karvi ssh check --site austin --ssh-host-key-policy secure; echo "exit $?"
+…
+[router4]:2204  incompatible  kex: device offers diffie-hellman-group1-sha1
+4 devices: 3 new, 1 incompatible
+exit 101
+…
+$ karvi ssh check --site austin --exclude router4 --ssh-host-key-policy secure --enroll; echo "exit $?"
+[router1]:2201  enrolled  added ssh-ed25519, ecdsa-sha2-nistp256
+…
+$ karvi run --no-daemon --site austin --exclude router4 --ssh-host-key-policy secure "show clock"; echo "exit $?"
+…
+exit 0
+…
+$ karvi --set ssh.identities=[\"$LAB/home/.ssh/id_mldsa\"] run --no-daemon -t srv1 --transport native "uname -snrm"; echo "exit $?"
+…
+karvi: target=srv1 … error=authentication_failed: … native passed over: $LAB/home/.ssh/id_mldsa (unsupported)
+…
+$ karvi --set ssh.identities=[\"$LAB/home/.ssh/id_mldsa\"] run --no-daemon -t srv1 --transport system "uname -snrm"; echo "exit $?"
+…
+karvi: target=srv1 … error=authentication_failed: Load key "$LAB/home/.ssh/id_mldsa": invalid format
+…
+$ karvi run --no-daemon -t srv1 --transport system "uname -snrm"; echo "exit $?"
+…
+exit 0
+```
+
+By hand, router1's lines gained a name, and a line `*:2202` holds a pattern.
+Then router1 got a new key. `--replace` edits a line like `sed s/old/new/`:
+
+```text
+$ karvi run --no-daemon -t router1 --ssh-host-key-policy secure "show clock"; echo "exit $?"
+…
+karvi: target=router1 status=connection_error error=host_key_changed: …
+…
+$ karvi ssh check --site austin --exclude router4 --ssh-host-key-policy secure --enroll; echo "exit $?"
+[router1]:2201  refused  ssh-ed25519 changed: use --replace
+…
+$ karvi ssh check --site austin --exclude router4 --ssh-host-key-policy secure --replace; echo "exit $?"
+[router1]:2201  replaced  added ssh-ed25519; removed ssh-ed25519
+[router2]:2202  refused   line 6 holds a pattern; ecdsa-sha2-nistp256 gone
+…
+$ cut -d" " -f1,2 $LAB/kh/known_hosts
+[router1]:2201,[router1.example.net]:2201 ssh-ed25519
+…
+$ diff <(ssh-keygen -lf $LAB/kh/known_hosts.old) <(ssh-keygen -lf $LAB/kh/known_hosts)
+1c1
+< 256 SHA256:U9ca4mvvduHYLIgylSlGO4qGIRfx7F3Uwhcld5VQv44 karvi-ssh-check (ED25519)
+---
+> 256 SHA256:R9d6L2L5fFjNAwhiLJteH+OAzthSWUPH042K8Xh/uJ4 karvi-ssh-check (ED25519)
+$ karvi-audit -d router1 -g replace -n 1 --nocolor
+JOB-ID                OPERATOR      MODE  EVENT   OUTCOME                      DEVICE             COMMAND
+                       netops       ssh   replace success                     router1
+```
+
+**Not taken.** `ssh-keygen -y` before a run: the rule judges no key ahead. An
+allow-list as a gate: a new method would wait for a karvi release. A run that
+learns, unasked, a key a device adds: `--enroll` adds it on request.
+`--replace` refusing a line with other names: they are often aliases.
+
+**Left for later.** [Chapter 115](#115-clean-up-before-0430-2026-12-05)'s
+Left for later was settled the other way: karvi does not skip a key a
+transport cannot read before it connects; the transport passes over it, as
+`id_mldsa` shows. The ROADMAP's [Later](../ROADMAP.md#later) gains two items.
+One turns off the three `weak` methods after 2026-12-31. One refuses at
+inventory load a device name a `known_hosts` line would misread. An open
+fault: karvi reads `[` and `\` in a `known_hosts` host name as pattern
+characters. OpenSSH reads only `*`, `?` and `!`.

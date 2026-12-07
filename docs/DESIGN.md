@@ -1232,33 +1232,39 @@ the credential package; two boolean fields in place of `fallback`; the map
 matching base drivers (every existing alias would change policy); `ssh-agent`
 ahead of the key files (it follows them as a `keys` source).
 
-**The operator's keys are a list in order, judged at planning, and the record
+**The operator's keys are a list in order, checked at planning, and the record
 names the method that authenticated.** `ssh.identities` names the files, offered
 in its order: by default `~/.ssh/id_ed25519`, `~/.ssh/id_ecdsa`,
 `~/.ssh/id_rsa`, `~` the home the password database names; a site may lock it. A
-file that does not exist is passed over; one that exists is judged in the client
-at planning: the operator's own regular file with no group or other access
-(`0600` or `0400`), a symbolic link under the credential file rule, parsed
-without a passphrase, of a type both transports sign with (no hardware-backed
-`_sk` key, no DSA key). A key that fails is skipped with the notice
-`operator_key_skipped`, naming the file and the reason and never the contents,
-on the device's first record and in the dry run. A DSA key whose file names
-its type is skipped by a reason of its own, ahead of a passphrase's. A key
-under a passphrase is skipped by the passphrase's in each form (PEM,
-OpenSSH's format, PKCS#8), judged by the file's first block, the one read; a
-PKCS#8 file under a passphrase names no key type. With no key left the
-device fails with
+file that does not exist is passed over; one that exists is checked in the
+client at planning: the operator's own regular file with no group or other
+access (`0600` or `0400`), a symbolic link under the credential file rule, at
+most 64 KiB, and neither a DSA key nor a key that needs a person (a passphrase,
+a hardware-backed `sk-` key). Planning does not judge the key's type: every
+other file goes to the device's transport, one that holds no key too. A key
+that fails is skipped with the notice `operator_key_skipped`, naming the file
+and the reason and never the contents, on the device's first record and in the
+dry run.
+A DSA key whose file names its type is skipped by a reason of its own, ahead of
+a passphrase's. A key under a passphrase is skipped by the passphrase's in each
+form (PEM, OpenSSH's format, PKCS#8), in any block of the file; a PKCS#8 file
+under a passphrase names no key type. With no key left the device fails with
 `credential_operator_keys_missing` (exit 6), listing the files examined. The
 credential is the operator's login name and the keys' paths, its backend
 `builtin-operator-keys`; the dry run shows each key's fingerprint as seen at
-planning. At the connection the connecting process (the daemon for `run`, the
-client for `command`) reads the files as they are then, compared with nothing:
+planning, or its path alone where the file shows none. At the connection the
+connecting process (the daemon for `run`, the client for `command`) reads the
+files as they are then, compared with nothing:
 the system transport's managed configuration sets `PubkeyAuthentication yes`,
 `IdentitiesOnly yes`, `IdentityAgent none`, and one `IdentityFile` per key, with
 password and keyboard-interactive off when the credential has no password; the
 native transport offers the keys as signers, the password methods only beside a
-password. On both, `ssh.keyboard-interactive-authentication` and
-`ssh.password-authentication` each, set false, leaves its method out. Both
+password. Each transport passes over a key it cannot read: `native` a file
+x/crypto does not parse, OpenSSH one it cannot load. A device that takes no
+key, and has no password to fall back on, fails with `authentication_failed`;
+over `native` the message names each key passed over and why. On both,
+`ssh.keyboard-interactive-authentication` and `ssh.password-authentication`
+each, set false, leaves its method out. Both
 transports try the methods in one order, `publickey`, `keyboard-interactive`
 (a prompt answered by what it asks for, above), then `password`, since some
 servers allow keyboard-interactive and refuse password
@@ -1800,6 +1806,16 @@ connection is 255 as well); the fake changed now.
 
 ## 6. Host keys and SSH algorithms
 
+**Run until something breaks; judge no key or method ahead of the run.** A
+transport uses any method that is not prohibited (below). A device that does
+not match fails with an error that says why. Planning checks only the key file
+([section 4](#4-credentials)). `karvi ssh methods` (this host) and `karvi ssh
+check` (a device) give the diagnostics; only `ssh methods` asks OpenSSH about a
+key (`ssh-keygen -y`). *Why:* a judgement ahead of the run copies each
+transport's rules, and is wrong the day a transport reads a new key type or
+method. *Not taken:* `ssh-keygen -y` on each key at planning; a list of allowed
+methods as a gate.
+
 **One host-key policy for every mode and transport.** `ssh.host-key-policy` is
 `accept-new` (the default: enroll an unknown key, reject a changed one),
 `secure` (require a pre-enrolled key), or `insecure` (accept and warn); each
@@ -1920,57 +1936,96 @@ new contract for readers that take two lines with `sed`.
 
 **The host-key identity is the canonical name and, off port 22, the port.**
 Both transports enroll and look up `name` on port 22 and `[name]:PORT`
-elsewhere; the address is not part of it. *Why:* different ports on one host
-may be different SSH servers with different keys, and the two transports had
-used different entry forms.
+elsewhere; the address is not part of it. karvi writes no store line for a
+name a line would misread: one that is empty, or holds white space, a comma,
+`*`, `?`, `!`, `[`, `]`, or `\`, or begins with `@`, `#`, or `|`
+(`host_key_identity_invalid`). The `[name]:PORT` form stays valid. Under
+`accept-new`, `system` refuses such a device before it connects, and `native`
+before it stores a key. `ssh check --enroll` and `--replace` refuse it too.
+*Why:* different ports on one host may be different SSH servers with different
+keys. The two transports had used different entry forms. A line `router1,* KEY`
+trusts the key for every host, and karvi's own matcher reads `[`, `]`, and `\`
+as a pattern.
 
-**Host-key algorithms strongest first, filtered to the enrolled types.** One
-preference list serves both transports (ed25519, the ECDSA curves, RSA with
-SHA-2, `ssh-rsa` last); with entries for the identity the offer is filtered to
-the enrolled key types, and a device offering none is `host_key_changed`.
-*Why:* x/crypto's default order preferred ECDSA and gave a false
-`host_key_changed` against a store holding the device's ed25519 key.
+**Host-key algorithms strongest first, filtered to the stored types the
+transport reads.** One preference list serves both transports (ML-DSA, ed25519,
+the ECDSA curves, RSA with SHA-2, `ssh-rsa` last). A transport reads a stored
+key type when it implements an algorithm that verifies it: `native` by
+x/crypto's lists, `system` by `ssh -Q`. When the store holds a type the
+transport reads, the offer keeps only those types, and any other key is
+`host_key_changed`. When it holds none, the device is new to that transport:
+`accept-new` learns the key it presents, and the notice `host_key_enrolled`
+names the stored type the transport cannot read; `secure` refuses it
+(`host_key_not_enrolled`). A store with no type the transport reads and a
+prohibited type is `host_key_type_prohibited` before any connection, and no key
+is learned. `insecure` offers the whole list. No key a device adds is learned on
+its own: `system` sets `UpdateHostKeys no`. *Why:* x/crypto's default order
+preferred ECDSA and gave a false `host_key_changed` against a store holding the
+device's ed25519 key; one store serves two transports that read different
+types, and OpenSSH's own rule makes a key it cannot read new, not changed.
+*Not taken:* one judgement of the stored keys for both transports (an ML-DSA
+key `native` learned would make `system` fail with `host_key_changed`); a key a
+device adds learned through OpenSSH's `hostkeys-00@openssh.com` proof.
 
 **SSH algorithms are configured once for both transports.** `[ssh-algorithms]`
 holds ordered `host-key`, `kex`, `ciphers`, and `macs` lists with defaults
-strongest first (AES by key size, GCM then CTR then CBC; AES-192 and AES-128
-out of the defaults); weak names are refused everywhere and some names are
-allowed only in a per-host profile. `[ssh-algorithms-profile.NAME]` sets or
-appends lists, and `[[ssh-algorithms-map]]` rules select a profile by name,
-CIDR, platform, site, or group; a legacy device is reached through a profile
-the operator configured, which is itself the record of the exception. Each
-transport offers the names it implements, in the configured order, and a list
-with none is refused before connecting. *Why:* the operator's order, and the
-exception's record in configuration rather than a per-device audit field.
+strongest first (post-quantum first; AES by key size, GCM then CTR then CBC);
+a prohibited name is refused in every list. `[ssh-algorithms-profile.NAME]`
+sets or appends lists, and `[[ssh-algorithms-map]]` rules select a profile by
+name, CIDR, platform, site, or group; a legacy device is reached through a
+profile the operator configured, which is itself the record of the exception.
+Each transport offers a device's lists as an order (below). *Why:* the
+operator's order, and the exception's record in configuration rather than a
+per-device audit field.
 *Not taken:* fixed classes of legacy hosts, each with its own algorithm block;
 a `crypto_exception` field on every record.
 
-**A device's key exchange, cipher, and MAC lists may be its transport's own.**
-`ssh-algorithms.source` is `karvi` (alias `auto`), the lists above, or
-`transport`: karvi writes no key exchange, cipher, or MAC line into the
-generated OpenSSH configuration and leaves x/crypto's unset, so OpenSSH takes
-its compiled defaults or an included `~/.ssh/config`'s, and x/crypto its own,
-the names karvi refuses or allows only in a profile among them. The host-key
-list is `ssh-algorithms.host-key` under either, narrowed to the stored key
-types, so what a first contact stores depends on neither the transport nor the
-setting. A profile may set `source`, and a device's source is its profile's,
-else the global one; a profile whose key exchange, cipher, or MAC lists would go
-unread under its devices' source is
-`config_ssh_algorithms_profile_lists_unread`, while the global lists stay valid
-under either. The device's debug line says the source, and a negotiation failure
-under `transport` names the transport's own offer, x/crypto's from its error,
-OpenSSH's from `ssh -G` with the session's arguments, run at most once per job
-and binary, every later failure of the job taking its lists. *Why:* the system
-transport following OpenSSH's choices as OpenSSH changes them, an included
-`~/.ssh/config` able to set the lists, and a device that `ssh` reaches compared
-without karvi's lists; a site that needs karvi's refusals keeps `karvi`, and
-can lock it. *Not taken:* the transports' own host-key order (a first contact
-storing ECDSA over native and Ed25519 over `system`, `ssh-dss` among x/crypto's
-names, OpenSSH's without `ssh-rsa`); the defaults filtered by karvi's refusals
-(karvi writing lines again, and over native a copy of x/crypto's lists); each
-list's source chosen apart; `/etc/ssh/ssh_config` read under the setting
-([`docs/EXAMPLES.md`, chapter
-54](EXAMPLES.md#54-the-transports-own-ssh-algorithm-lists-2026-10-10)).
+**A list is an order, not a gate; a site keeps a method out by name.** A
+transport offers the names of a device's list that it implements, in the list's
+order, then its own other defaults in its own order: x/crypto's for `native`;
+for `system`, OpenSSH's compiled lists (`ssh -G -F none`). It never offers a
+prohibited name: karvi's (`ssh-dss`, certificate, `sk-`, and `webauthn-` host
+keys; `3des-cbc`, `blowfish-cbc`, `cast128-cbc`, `rijndael-cbc@lysator.liu.se`,
+the `arcfour` ciphers, and `none`; MD5, truncated, and 64-bit MACs) or a name
+of `ssh-algorithms.prohibit`, which a profile cannot lift. A list with nothing
+left to offer fails before connecting (`ssh_algorithms_unavailable`). A
+configured name is accepted when `native` or a configured OpenSSH implements it
+(`ssh.transports.system` and each `exec:` slot, asked by `ssh -Q`); one none
+implements is refused at load (`config_ssh_algorithm_unknown`), and a transport
+skips a name it lacks. Three names stay on for older devices, marked `weak`:
+`diffie-hellman-group14-sha1`, `ssh-rsa`, and `aes256-cbc`. `aes192-cbc` and
+`aes128-cbc` are offered only where a list names them. *Why:* a method a newer
+transport brings works the day it arrives, where a gate would make it wait for a
+karvi release; a site refuses a method in one line. *Not taken:*
+`ssh-algorithms.source`, a setting choosing karvi's lists or the transport's
+own (the order serves both); the transports' lists copied into karvi.
+
+**`karvi ssh check` reads a device up to the login, and writes the store only
+when asked.** It finds each device as a run does and reads it in its own
+process, `dispatch.parallel-workers` at a time, with no daemon, job, or record.
+It reads the device's offer, each host key by one key exchange per type (as
+`ssh-keyscan` does), and, through OpenSSH with no key, agent, or password, the
+login methods and `server-sig-algs`; `--keys` (one device) asks the device about
+each key and signs with none. It shows what each transport would choose, and
+each host key against the store. One device exits as `command` does for the same
+failure; more exit 101 when any line is red, as a run does. Without an option it
+writes nothing. `--enroll` adds each presented key the store lacks, and refuses
+a changed one. `--replace` edits every plain line that names the device (alone,
+beside aliases, or hashed) as `sed s/old/new/` would. It removes each line of a
+type the device no longer presents, or that is prohibited or `native` cannot
+read, and adds a new one. A pattern line refuses the device
+(`host_key_line_pattern`), and so does a line already changed for another device
+of the command (`host_key_line_conflict`). Both read every device first, then
+rewrite the store once under its lock. They keep `known_hosts.old` and every
+`@revoked` line, never add a revoked or prohibited key or one `native` cannot
+read, make a missing store under every policy, and write `ssh.enroll` or
+`ssh.replace` to the audit log. OpenSSH appends to the store without that lock,
+so an append just before the rename lands only in `known_hosts.old`. *Why:* a
+device upgrade that changes its keys or methods shows before a run fails; one
+step replaces a fleet's changed keys, under `secure` as under `accept-new`. *Not
+taken:* a mode of `login` or of the dry run; `version --ssh`; a daemon job with
+records; `--enroll` with a fingerprint; a prompt; a line that also names other
+hosts refused (an alias names the same device).
 
 **`--debug` names what the native handshake chose.** Once its handshake
 completes, the native transport writes `native SSH connection negotiated`
@@ -2396,7 +2451,9 @@ enrollment, ICMP capability, output preflight, dispatch arithmetic, capacity)
 and writes `exercise.json` in the job folder; no session, probe, or command
 path exists in exercise mode, and the report has no command status field, so
 it cannot claim success by construction. Status `exercise`, exit 0 or the
-first error finding's exit. *Why:* the proof of "no device contact" is
+first error finding's exit. The host-key check reads the stored keys as the
+device's transport would; for `system` it may run `ssh -Q` and `ssh -G` on this
+host, never reaching the device. *Why:* the proof of "no device contact" is
 structural; the exercise predicts the live refusal exactly.
 
 **`commit_job` answers at acceptance; the job runs on its own goroutine.**
@@ -3025,11 +3082,15 @@ audit translating its words alone; the compound causes shortened now.
 masked.** Every event is `<kind>.<event>`: `cmd`, `run`, or `crun`, the
 summary's `kind`, with `start`, `command` (one per device per command, a
 command never sent included), `cancel`, and `end`; `login.start` and
-`login.end`; `crun.after`. Each names the job (`KARVI_JOB_ID`, a `cmd` job's
-included) or the login (`KARVI_LOGIN_ID`) and the operator (`KARVI_OPERATOR`,
-the account it ran as, a daemon's job its client's; `KARVI_LOGINUSER` when the
-kernel's login UID names another account); a `command` event and a login's
-name the device (`KARVI_DEVICE`, its canonical name). The message is one line
+`login.end`; `crun.after`; `ssh.enroll` and `ssh.replace`. An `ssh.*` event is
+one per device whose store lines `ssh check` changed. It names no job or login.
+Its outcome is `success`, its severity `warning` when it removed a key. Its
+`details` hold the store's path and each key added and removed. Each names the
+operator (`KARVI_OPERATOR`, the account it ran as, a daemon's job its client's;
+`KARVI_LOGINUSER` when the kernel's login UID names another account), and a
+job's or a login's event its job (`KARVI_JOB_ID`, a `cmd` job's included) or
+login (`KARVI_LOGIN_ID`); a `command` event, a login's, and an `ssh.*` event name the device
+(`KARVI_DEVICE`, its canonical name). The message is one line
 of `key=value` pairs, `karvi.audit=<kind>.<event>` first and the statement
 last, quoted always; the outcome is the record's word, and a `start` and a
 `cancel` carry none. A `command` event carries its statement as sent and a
@@ -4291,14 +4352,10 @@ auto-discovered global configuration. *Why:* the registry is the operator's view
 of what karvi reads, and a row nothing reads misleads.
 
 **An alias is stored as the value it stands for.** One table in the registry
-holds a key's other words, `dispatch.order`'s `name` for `sorted` and
-`ssh-algorithms.source`'s `auto` for `karvi`, a profile's `source` alike, and
+holds a key's other words, `dispatch.order`'s `name` for `sorted`, and
 the read stores the value from every layer, so `config show`, the digest, and
 every record carry one word for one meaning. *Why:* `name` was kept as written,
-one behaviour under two digests. *Not taken:* `default` as `karvi`'s alias (on
-that key it reads as the transports' defaults)
-([`docs/EXAMPLES.md`, chapter
-54](EXAMPLES.md#54-the-transports-own-ssh-algorithm-lists-2026-10-10)).
+one behaviour under two digests.
 
 **The reference configuration is rendered table by table, and it loads.**
 `configs/reference.toml` and `karvi config generate` give the top-level keys
@@ -4647,9 +4704,10 @@ the page set: `karvi.1` from the top help (the command words, the global
 options, the abbreviation rule) and `karvi-WORD.1` from each command word's
 help (`karvi-login.1`, `karvi-command.1`, `karvi-run.1`, `karvi-crun.1`,
 `karvi-stream.1`, `karvi-daemon.1`, `karvi-job.1`, `karvi-config.1`,
-`karvi-setup.1`, `karvi-watch.1`, `karvi-version.1`), all in section 1, each the
-terminal reference for its word; an alias has no page. `man karvi WORD` reaches
-a word's page through man-db's joining of the words, as `man karvi-WORD` does.
+`karvi-ssh.1`, `karvi-setup.1`, `karvi-watch.1`, `karvi-version.1`), all in
+section 1, each the terminal reference for its word; an alias has no page.
+`man karvi WORD` reaches a word's page through man-db's joining of the words,
+as `man karvi-WORD` does.
 *Why:* each help text is one page, so a page is the unit the help already has
 and a new word without a page is found; one page would print the target-input,
 platform, and transport blocks that `login`, `command`, `run`, and `crun` share

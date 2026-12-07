@@ -131,16 +131,7 @@ document only points there:
   callback in x/crypto's handshake on `native`, which runs no
   `ssh-keyscan` pre-scan and no subprocess.
   [`docs/SSH-HOST-KEY-POLICY.md`](SSH-HOST-KEY-POLICY.md).
-- **Algorithms.** Both transports offer karvi's lists under `[ssh-algorithms]`,
-  strongest first, with per-host profiles (`[ssh-algorithms-profile.NAME]`)
-  selected by `[[ssh-algorithms-map]]` rules for devices that need an
-  allowed-only name; each transport offers the names it implements. Under
-  `ssh-algorithms.source = "transport"`, or a profile's `source`, a device's
-  key exchanges, ciphers, and MACs are its transport's own (OpenSSH's compiled
-  defaults or an included `~/.ssh/config`'s, x/crypto's), while the host-key
-  list stays karvi's.
-  `configs/reference.toml` holds the lists and their comments;
-  [`docs/SSH-HOST-KEY-POLICY.md`](SSH-HOST-KEY-POLICY.md) the rules.
+- **Algorithms.** [SSH methods and keys](#ssh-methods-and-keys), below.
 - **Timeouts and keepalives.** [`docs/TIMEOUTS.md`](TIMEOUTS.md); one
   command's own `--timeout` and `--maxbytes` are
   [`docs/COMMAND-SESSION.md`](COMMAND-SESSION.md)'s.
@@ -162,6 +153,86 @@ document only points there:
   requested-command records path by path (`tools/paritycheck`); a difference
   by design is pinned per transport (`-pin`), not excluded. The cases are
   listed in the script.
+
+## SSH methods and keys
+
+Each transport offers the names of karvi's lists that it has, in their order,
+then its own defaults. A list sets an order, not a limit.
+`configs/reference.toml` holds karvi's lists. For each list (key exchange,
+host key, cipher, MAC), the offer is:
+
+1. The device's list: `[ssh-algorithms]`, or the profile
+   (`[ssh-algorithms-profile.NAME]`) a `[[ssh-algorithms-map]]` rule selects.
+   The transport skips a name it lacks.
+2. Then the transport's own defaults that the list does not name: x/crypto's
+   on `native`; on `system`, OpenSSH's built-in lists (`ssh -G -F none`). An
+   included `~/.ssh/config` does not change them.
+3. Less every prohibited name.
+
+The host-key list is then narrowed to the key types the store holds for the
+device
+([`docs/SSH-HOST-KEY-POLICY.md`](SSH-HOST-KEY-POLICY.md#which-key-types-are-offered)).
+A transport with nothing left to offer for a list fails with
+`ssh_algorithms_unavailable`.
+
+- **Weak.** `diffie-hellman-group14-sha1`, `ssh-rsa`, and `aes256-cbc` are on
+  for devices that offer nothing stronger.
+- **Off until a list names them.** A name a transport has that is in neither
+  karvi's list nor its defaults: `aes128-cbc`, `aes192-cbc`, and
+  `diffie-hellman-group1-sha1` among them. A list in `[ssh-algorithms]` or a
+  profile turns one on.
+- **Prohibited.** karvi prohibits `ssh-dss`, certificate, security-key
+  (`sk-`), and `webauthn-` host keys, non-AES CBC ciphers, `arcfour`, `none`,
+  and the MD5, truncated, and 64-bit MACs. `ssh-algorithms.prohibit` adds a
+  site's names, of any list. A list that names a prohibited name is refused
+  (`config_ssh_algorithm_forbidden`); a profile cannot lift one. On `native`,
+  prohibiting `curve25519-sha256@libssh.org` also removes
+  `curve25519-sha256`: x/crypto sends the two together.
+- **Checked at load.** A command checks every configured name as it loads
+  the configuration, `config validate` and `config show` among them.
+  `ssh methods` and `ssh check` do not: they show an OpenSSH that cannot be
+  asked. A name is accepted when `native` has it, or the OpenSSH of
+  `ssh.transports.system` or of an `exec:` slot (`ssh -Q`). Else it is refused
+  (`config_ssh_algorithm_unknown`). When an OpenSSH cannot be asked and no
+  other transport has the name, the refusal says why:
+  `transport_system_executable_unavailable` or
+  `transport_system_query_failed`.
+
+**The operator's keys.** Planning skips a file of `ssh.identities` that fails
+the file checks (owner, mode, type, size). It also skips a DSA key, a key
+under a passphrase, and a hardware (`sk-`) key (`operator_key_skipped`). It
+does not judge a key's type: every other file goes to the device's transport.
+The transport passes over a key it cannot use. `native` names each such key
+in `authentication_failed`'s message (`native passed over: PATH
+(unsupported)`). OpenSSH says why in its own words (`Load key "…": invalid
+format`). A device that takes none of the keys left, with no password, fails
+with `authentication_failed`.
+
+`karvi ssh methods` shows this host's offer for `[ssh-algorithms]`, and your
+keys (`karvi ssh methods --help` explains each column). `karvi ssh check
+DEVICE` shows one device's offer, its profile included. From a host with
+OpenSSH 10.2 (`$LAB` is the example's folder):
+
+```text
+$ karvi ssh methods; echo "exit $?"
+native  golang.org/x/crypto v0.60.0
+system  OpenSSH_10.2p1
+…
+cipher                                  native  system
+  aes256-gcm@openssh.com                on      on
+…
+  aes256-cbc                            -       on      weak
+…
+  aes128-cbc                            off     off
+  aes192-cbc                            -       off
+  prohibited  3des-cbc blowfish-cbc cast128-cbc rijndael-cbc@lysator.liu.se
+              arcfour arcfour128 arcfour256 none
+…
+your keys                       native  system
+  $LAB/home/.ssh/id_mldsa    no      no      x/crypto can't read it; OpenSSH can't load it
+  $LAB/home/.ssh/id_ed25519  yes     yes
+exit 0
+```
 
 ## Build composition
 

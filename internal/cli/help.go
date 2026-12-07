@@ -727,100 +727,93 @@ const sshHelp = `Usage:
   karvi ssh methods
   karvi ssh check [DEVICE...] [target inputs] [options]
 
-ssh methods shows the SSH methods each transport has on this host: native
-(x/crypto) and system (the OpenSSH that ssh.transports.system names). Each
-kind lists karvi's names first, then each transport's others. on: the
-transport offers it. off: it does not; a profile can add it. -: the
-transport lacks it. weak marks a method kept for old devices. A host key's
-on is the offer to a device with no stored key; a stored key narrows it.
-A kind with prohibited names ends with a prohibited line: karvi's, then
-those of ssh-algorithms.prohibit. A site name no transport has gets its own
-prohibited line.
+ssh methods shows this host's SSH methods and keys. ssh check reads each
+device's SSH and stops before it tries a key or password. No daemon runs.
 
-Then each file of ssh.identities: for each transport yes, no, or - when
-OpenSSH or ssh-keygen cannot be asked; the line ends with the reasons. A
-file planning skips shows skipped and why. OpenSSH is asked through
-ssh-keygen -y, never with a prompt. It reaches no device and writes
-nothing. --help shows this text.
+ssh methods (reaches no device, writes nothing):
+  A table for each kind: karvi's names first, then each transport's others.
+  A site name no transport has gets a prohibited line of its own.
+  OpenSSH is asked about each key through ssh-keygen -y, never a prompt.
+  native, system                 x/crypto; the OpenSSH of ssh.transports.system
+  on                             Offered; a stored key narrows the host keys
+  off                            Not offered; a profile can add it
+  -                              Lacks it; for a key, OpenSSH could not be asked
+  weak                           Kept for old devices
+  prohibited                     Ends a kind that has any: karvi's names,
+                                 then ssh-algorithms.prohibit's
+  your keys                      Each file of ssh.identities: yes or no, and why
+  skipped                        Planning skips the file; why follows
 
-ssh check reads each device's SSH and stops before any key or password is
-tried. It takes DEVICE and run's target inputs, and finds each device as a
-run does: its address, port, and platform, and the algorithm lists its
-profile selects. A device that does not resolve refuses the check before
-any device is read. It reads dispatch.parallel-workers devices at a time,
-in this process. One device shows its report; more show a line each and a
-count line.
+ssh check:
+  It finds each device of run's target inputs as a run does: address, port,
+  platform, profile's lists. A device that does not resolve stops the check
+  before any read. It writes nothing without --enroll or --replace. The
+  policy (--ssh-host-key-policy) decides only the codes a run would fail with.
 
-The report's first line names the device as the trust store holds it, its
-address and port, and its SSH version. For each kind, device is the
-device's list. native and system are what each transport would choose: the
-first name of its own list that the device offers. Under an AEAD cipher the
-MAC is implicit. none in common means the transport cannot reach the
-device; incompatible on the first line, that neither has a method in
-common with it. When the store refuses each transport's host keys, the
-first line shows the key state instead: changed, revoked, prohibited, or
-new; and refused when --enroll or --replace refused the change. A host
-key row names the code a run over the transport would fail with:
-host_key_changed when the store holds only key types the device does not
-offer, or another key of the type the transport chooses (insecure accepts
-it); host_key_revoked when the store marks that key revoked;
-host_key_not_enrolled under secure when the store holds no key the
-transport reads; host_key_type_prohibited when every stored type is
-prohibited.
+Report (one device):
+  First line: the device as the store names it, address and port, SSH
+  version. Then any red state: failed, incompatible, refused, or the key
+  state when the store refuses each transport. OpenSSH reads the login part
+  with no key, agent, or password.
+  device                         The device's list of each kind
+  native, system                 The choice: first of its list the device offers
+  implicit                       The MAC under an AEAD cipher
+  none in common                 The transport cannot reach the device
+  host keys                      Each presented key, compared with the store:
+                                 ok, changed, revoked; a type not read shows why
+  new, gone                      Type not stored; stored type not presented
+  failed CODE                    The store or its folder fails a run's checks
+  user                           NETUSER, else yours; no credential source read
+  methods                        Login methods the device allows
+  keys                           Key types it takes (server-sig-algs)
+  your keys                      With --keys: the device's answer per key
+  store                          With --enroll or --replace: each key added
+                                 and removed, no change, or unchanged and why
 
-host keys compares each key the device presents with the trust store: ok,
-new (no stored key of its type), changed, revoked, or gone (a stored type
-the device did not present). A store a run would refuse (its mode, owner,
-type, or folder, the store's own or the one accept-new would make it in)
-shows failed and its code. A type karvi could not read
-shows why. login shows the user asked as: NETUSER, else your own name.
-The check reads no credential source, so a user one maps to the device is
-not used. Then the methods the device allows and the key types it takes
-(server-sig-algs), which OpenSSH reads with no key, agent, or password.
+Host key rows: the code a run would fail with (insecure accepts a changed key):
+  host_key_changed               Only stored types the device does not offer,
+                                 or another key of the chosen type
+  host_key_revoked               The store marks the chosen type's key revoked
+  host_key_not_enrolled          Under secure: no stored key the transport reads
+  host_key_type_prohibited       No stored key the transport reads, and a
+                                 prohibited type stored
 
-A device's line is its name, its state, and why. failed: the device or the
-store was not read. incompatible: no transport has a method in common with
-the device, whatever the store holds. revoked: it presents a key the store
-marks revoked. prohibited: the store holds only prohibited key types for it
-(host_key_type_prohibited). new: the store holds no key for it. changed: a
-key changed, or a stored type is gone. Where no key shows a state but the
-store refuses a transport, the refusal names it (host_key_changed changed,
-host_key_not_enrolled new). ok: none of these; new names a type added
-beside stored ones. A type karvi could not read adds not read. The count
-line counts each state.
+Device lines, more than one device (name, state, why; first that applies):
+  TYPE not read: a type karvi could not read. A count line counts each state.
+  failed                         The device or the store was not read
+  incompatible                   No transport shares a method of each kind,
+                                 whatever the store holds
+  revoked                        It presents a key the store marks revoked
+  prohibited                     host_key_type_prohibited on a row
+  new                            No stored key, or host_key_not_enrolled
+  changed                        A key changed, a type gone, or host_key_changed
+  ok                             None of these; TYPE new: type not stored
 
---enroll adds each key a device presents that the store lacks, and keeps
-the stored ones; a different key of a stored type keeps that device's
-lines: use --replace. --replace edits every plain line that names the
-device, alone or beside other names (an alias, a long name, an address),
-as sed s/old/new/ would: a stored key of a type the device presents
-becomes the presented key on that line, the rest of the line kept; a line
-of a type it does not present goes; a presented key no line holds is
-added. It also enrolls a new device. A line it would change that holds a
-pattern or a negation refuses the device (host_key_line_pattern). Both
-read every device first, then rewrite the store once, under its lock, the
-old file kept as known_hosts.old. A key x/crypto cannot read, or of a
-prohibited type, is never added, and --replace removes its stored lines.
-@revoked lines stay, and a revoked key is never added. Each change shows
-on the report (store) and the device's line (enrolled or replaced), and
-goes to the audit log (ssh.enroll, ssh.replace). A change karvi refuses (a
-pattern line, a line already changed for another device of the command, a
-name a line would misread, a revoked key, --enroll meeting a changed key)
-keeps the device's lines: refused, the reason first. A device not read in
-full (its offer, the store, a key type not read for a failure, no host key
-offered: host_key_not_read), or a store not written, keeps its lines:
-failed, store unchanged. Both work under every policy, and make a missing
-store as accept-new does.
+Store changes (--enroll or --replace):
+  Both read every device first, then rewrite the store once, under its lock.
+  The old file stays, its name plus .old. Both work under every policy, and
+  make a missing store as accept-new does.
+  Refusals: a pattern or negation (host_key_line_pattern), a line edited for
+  another device, a misread name, a revoked key, --enroll and a changed key.
+  never added                    A key x/crypto cannot read, a prohibited
+                                 type, a revoked key; @revoked lines stay
+  enrolled, replaced             Store lines edited; the audit log gets
+                                 ssh.enroll or ssh.replace
+  refused                        Store lines kept; the reason comes first
+  failed, store unchanged        Not read in full, such as no host key offered
+                                 (host_key_not_read), or the store not written
 
-Red marks a failure: failed, incompatible, none in common, a host key
-row's code, a store refused, revoked, prohibited, refused, and a store
-left unchanged.
-Orange marks changed. For one device, the first red sets the exit, as the
-same failure in a run does: 110 for a connection, no method in common, or a
-key not read, 109 for a host-key fault. More than one device exits 101 when
-any line is red. A refusal before any device is read exits as command's does.
-ssh check runs no daemon. Without --enroll or --replace it writes nothing:
---ssh-host-key-policy decides only what a run would refuse.
+Colours and exits:
+  Red marks a failure: failed, incompatible, none in common, a row's code,
+  revoked, prohibited, refused, store unchanged. Orange marks a warning:
+  changed where not red, weak, a problem, a type not read, a key skipped.
+  One device exits as command does for its first red (110, 109, 5), else 0.
+  More devices exit 101 when any line is red, else 0.
+  110                            Connection, no method in common, key not read
+  109                            A host key or the store
+  5                              A misread name (--enroll, --replace)
+  111                            Any count: audit event not written; change kept
+  before any read                As command exits for the same code
 
 Target inputs (at least one; command-line order is kept):
   DEVICE                         Positional device, repeatable; - reads stdin
@@ -844,22 +837,22 @@ Target inputs (at least one; command-line order is kept):
   targets.empty-source (error or warn).
 
 Options:
-  --keys                         Ask whether the device takes each file of
-                                 ssh.identities, as NETUSER (else your own
-                                 name); no key signs, nothing logs in; one
-                                 device only
-  --enroll                       Add each key a device presents that the
-                                 store lacks; keep the stored ones
-  --replace                      Replace each device's stored keys with
-                                 those it presents
-  --workers N                    Devices read at a time
-                                 (dispatch.parallel-workers; 0 the host's
-                                 logical CPUs)
+  --keys                         Ask, as the login user, if the device takes
+                                 each ssh.identities key; none signs; one device
+  --enroll                       Add each presented key the store lacks; keep
+                                 the rest; a changed key: refused, use --replace
+  --replace                      Edit, as sed s/old/new/, every plain store
+                                 line naming the device (alone, beside other
+                                 names, or hashed): the presented key of the
+                                 line's type for the old; a line of a type not
+                                 presented removed; a key no line holds added;
+                                 a new device enrolled
+  --workers N                    Devices read at a time; 0 the host's logical
+                                 CPUs (dispatch.parallel-workers)
   --address-authority TARGET=client|daemon
                                  Who selects TARGET's address: the client
                                  (default) or the daemon's rule, applied in
-                                 this process; repeatable, TARGET names a
-                                 device of the set
+                                 this process; repeatable; TARGET in the set
 ` + platformOptionHelp + `  --management-address IP, --address, --a
                                  Literal management IP of the one selected
                                  device; does not select it

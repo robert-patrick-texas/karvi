@@ -969,11 +969,14 @@ password database names, each an absolute path or one under the home; a site
 may lock the list. At planning a file that does not exist is passed over, and
 one that exists is used only when it is the operator's own regular file with
 mode `0600` or `0400` (a symbolic link under
-`security.allow-credential-symlinks`), opens without a passphrase, and is
-neither hardware-backed nor a DSA key. Any other is skipped with the notice
-`operator_key_skipped`, naming the file and the reason, as a warning line, a
-dry-run finding, and on each device's first record. The dry run shows each
-key used with its fingerprint:
+`security.allow-credential-symlinks`), at most 64 KiB, opens without a
+passphrase, and is neither hardware-backed (`sk-`) nor a DSA key. Any other is
+skipped with the notice `operator_key_skipped`, naming the file and the reason,
+as a warning line, a dry-run finding, and on each device's first record.
+Planning does not judge a key's type: every other file goes to both
+transports, and each passes over a key it cannot use (below). The dry run
+shows each key used with its fingerprint, or its path alone where the file
+shows none:
 
 ```text
 - name:srv1: planned
@@ -991,10 +994,13 @@ for `command` and `login`) reads the key files as they are then, compared with
 nothing, and offers them in order, each spending one of the server's
 authentication attempts (`MaxAuthTries`, 6 by default in OpenSSH). The system
 transport writes `IdentitiesOnly yes`, `IdentityAgent none`, and an
-`IdentityFile` per key, and the native transport offers the keys as signers;
-neither offers a password method for a credential with keys and no password,
-so a server that refuses every key is `authentication_failed` (exit 108) with
-no prompt. Under `ssh.include-user-config` (the default) the operator's
+`IdentityFile` per key, and the native transport offers the keys as signers.
+Each passes over a key it cannot read: `native` a file x/crypto does not
+parse, OpenSSH one it cannot load. `karvi ssh methods` shows which keys each
+transport takes. Neither offers a password method for a credential with keys
+and no password, so a server that refuses every key is `authentication_failed`
+(exit 108) with no prompt. Over `native` the message names each key passed
+over and why. Under `ssh.include-user-config` (the default) the operator's
 `~/.ssh/config` is still included after karvi's settings, and OpenSSH adds its
 `IdentityFile` lines after karvi's keys even under `IdentitiesOnly`: the system
 transport may offer such a key once karvi's are refused.
@@ -2747,8 +2753,9 @@ or a heredoc it drives several jobs through one karvi. The rules:
 
 ## The audit trail
 
-Every job and every login writes its audit events to journald, always, and to
-`audit.file`, one JSON line each, when the key names a file. An event is one
+Every job, every login, and each store change of `ssh check` writes its audit
+events to journald, always, and to `audit.file`, one JSON line each, when the
+key names a file. An event is one
 journald entry: its message, one line of `key=value` pairs; the fields that
 match it; and the whole event as JSON in `KARVI_AUDIT_JSON`, the line
 `audit.file` holds (`schema/audit.schema.json`). A job's events
@@ -2762,9 +2769,13 @@ shows it:
 - `cancel`, when a cancel is asked;
 - `crun.after`, a collection's hook.
 
-A login writes `login.start` and `login.end`. A run through the daemon of two
-devices, `dead-iosxe` unreachable, the second statement an SNMP community,
-read back by its job ID:
+A login writes `login.start` and `login.end`. `karvi ssh check --enroll` or
+`--replace` writes `ssh.enroll` or `ssh.replace` for each device whose trust
+store lines it changed. That event has no job or login ID; its JSON holds the
+store's path and each key added and removed.
+
+A run through the daemon of two devices, `dead-iosxe` unreachable, the second
+statement an SNMP community, read back by its job ID:
 
 ```text
 $ journalctl SYSLOG_IDENTIFIER=karvi KARVI_JOB_ID=261017-131831-00 -o cat
@@ -2786,9 +2797,11 @@ The line's keys, in this order:
 - `outcome`, which a `start` and a `cancel` leave out: a `command` event's is
   its record's `status` (`job list --target`'s OUTCOME), an `end`'s the
   summary's `final_status` (`job list`'s STATUS), a login's `complete` or
-  `error`, and `crun.after`'s `success` or `fail`;
+  `error`, `crun.after`'s `success` or `fail`, and an `ssh.*` event's
+  `success`;
 - `job` or `login`, the ID;
-- `device`, the device's canonical name, on a `command` event and a login's;
+- `device`, the device's canonical name, on a `command` event, a login's, and
+  an `ssh.*` event;
 - `command`, the statement as sent, on a `command` event alone, quoted
   always, so that a statement holding spaces, `=`, or quotes stays one value.
 
