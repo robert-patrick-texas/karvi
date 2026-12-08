@@ -166,10 +166,7 @@ func (s *Server) prepareJob(ctx context.Context, conn net.Conn, req ipc.Request)
 		s.writeError(conn, "execution_plan_invalid", err, req.RequestID)
 		return
 	}
-	caps := resolver.ProbeFamilies()
-	if s.Capabilities != nil {
-		caps = *s.Capabilities
-	}
+	caps := resolver.Families(s.Capabilities)
 	findings := []executionplan.Finding{}
 	dnsStart := time.Now()
 	evidence, err := resolver.PrepareDaemonWith(ctx, cfg, pr.Draft.Targets, caps, s.Lookup)

@@ -28,6 +28,13 @@ type Resolution struct {
 	Notices           []string
 	Duration          time.Duration
 }
+
+// NoticeWarning is the warning line a run and login write for one of a
+// target's resolution notices; name is the target's name in the set.
+func NoticeWarning(name, notice string) string {
+	return fmt.Sprintf("resolution_notice: %s: %s", name, notice)
+}
+
 type Error struct {
 	Code, Message, Query string
 	Cause                error
@@ -55,6 +62,14 @@ func ProbeFamilies() Capabilities {
 		p.Close()
 	}
 	return c
+}
+
+// Families is caps when given, else the host's families (ProbeFamilies).
+func Families(caps *Capabilities) Capabilities {
+	if caps != nil {
+		return *caps
+	}
+	return ProbeFamilies()
 }
 
 // LookupFunc is the DNS lookup the resolver calls: net.DefaultResolver's
@@ -96,7 +111,7 @@ func Resolve(ctx context.Context, cfg configload.Snapshot, d inventory.Device, c
 	if notice != "" {
 		r.Notices = append(r.Notices, notice)
 	}
-	fam, valid, err := queryDNS(ctx, name, order, dnsTimeout(cfg), lookup)
+	_, valid, err := queryDNS(ctx, name, order, dnsTimeout(cfg), lookup)
 	if err != nil {
 		return r, err
 	}
@@ -104,9 +119,6 @@ func Resolve(ctx context.Context, cfg configload.Snapshot, d inventory.Device, c
 	r.SelectedAddress = valid[0]
 	for _, a := range valid {
 		r.AddressCandidates = append(r.AddressCandidates, a.String())
-	}
-	if len(valid) > 1 {
-		r.Notices = append(r.Notices, fmt.Sprintf("multiple %s addresses for %s; selected numeric-lowest %s from %s", fam, name, valid[0], strings.Join(r.AddressCandidates, ", ")))
 	}
 	r.Device.ManagementAddress = valid[0]
 	r.Device.Addresses = []inventory.Address{{Address: valid[0], Role: "management", Source: "dns"}}

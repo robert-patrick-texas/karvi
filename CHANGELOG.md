@@ -30,6 +30,10 @@ they were published in.
   `"rtr1"` and ` rtr1` as `rtr1`, so the device was trusted with `rtr1`'s
   key. Now `system` refuses a name with white space, a quote or a backslash
   under every policy (`host_key_identity_invalid`).
+- **`login` warns of the name lookup as a run does.** When the preferred
+  address family has no sockets, a run warns `resolution_notice: NAME:
+  preferred address family ipv6 is unavailable; using ipv4`; `login` said
+  nothing. It now writes the same line, once, before it connects.
 
 ## 0.44.0 - 2026-12-07
 

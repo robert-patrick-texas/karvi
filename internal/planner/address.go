@@ -2,7 +2,6 @@ package planner
 
 import (
 	"context"
-	"fmt"
 	"net/netip"
 	"sync"
 
@@ -74,10 +73,7 @@ func PlanAddresses(ctx context.Context, cfg configload.Snapshot, devices []inven
 	if err := GateDaemonResolution(cfg, devices, opts.Overrides); err != nil {
 		return nil, err
 	}
-	caps := resolver.ProbeFamilies()
-	if opts.Capabilities != nil {
-		caps = *opts.Capabilities
-	}
+	caps := resolver.Families(opts.Capabilities)
 	pref := executionplan.AddressFamily(cfg.String("name.address-family-preference"))
 	plans := make([]executionplan.AddressPlan, len(devices))
 	errs := make([]error, len(devices))
@@ -128,7 +124,7 @@ func PlanAddresses(ctx context.Context, cfg configload.Snapshot, devices []inven
 	if opts.Warn != nil {
 		for i := range devices {
 			for _, n := range notices[i] {
-				opts.Warn(fmt.Sprintf("resolution_notice: %s: %s", devices[i].CanonicalName, n))
+				opts.Warn(resolver.NoticeWarning(devices[i].CanonicalName, n))
 			}
 		}
 	}

@@ -125,7 +125,7 @@ func ExecuteLogin(ctx context.Context, opts LoginOptions, streams IO) ActivityRe
 		return failedResult("audit_sink_open_failed", err)
 	}
 	defer auditSink.Close()
-	resolution, err := resolver.Resolve(ctx, cfg, d, resolver.ProbeFamilies(), opts.Lookup)
+	resolution, err := resolver.Resolve(ctx, cfg, d, resolver.Families(opts.Capabilities), opts.Lookup)
 	if err != nil {
 		return failedResult("name_resolution_error", opts.Shortcut.refusal(d, err))
 	}
@@ -141,6 +141,11 @@ func ExecuteLogin(ctx context.Context, opts LoginOptions, streams IO) ActivityRe
 	platforms, err := planner.ResolvePlatforms(cfg, []inventory.Device{d}, func(s string) { jobexec.WriteWarning(streams.Stderr, cfg, s) })
 	if err != nil {
 		return failedResult("platform_unknown", err)
+	}
+	// The lookup's notices, after the platform's warnings as in a run's
+	// planning, and before any contact.
+	for _, n := range resolution.Notices {
+		jobexec.WriteWarning(streams.Stderr, cfg, resolver.NoticeWarning(d.CanonicalName, n))
 	}
 	platformUsed := platforms[0].Platform
 	definition, err := platformFor(cfg, platformUsed)

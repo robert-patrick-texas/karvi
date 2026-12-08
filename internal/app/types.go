@@ -123,6 +123,9 @@ type LoginOptions struct {
 	Shortcut         Shortcut
 	// Lookup is the DNS lookup; nil is the host's resolver.
 	Lookup resolver.LookupFunc
+	// Capabilities are the address families the lookup may use; nil probes
+	// the host.
+	Capabilities *resolver.Capabilities
 }
 
 // ActivityResult is the safe terminal result returned locally or over IPC.
