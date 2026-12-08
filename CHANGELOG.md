@@ -42,6 +42,9 @@ they were published in.
   address family has no sockets, a run warns `resolution_notice: NAME:
   preferred address family ipv6 is unavailable; using ipv4`; `login` said
   nothing. It now writes the same line, once, before it connects.
+- **`job list --target` matches as `run --target` does.** It lowered the
+  value first, so `İrtr1` listed `irtr1`'s jobs, and a range such as `[A-_]`
+  was refused. Now the value is matched as typed, case ignored.
 
 ### Breaking changes
 
@@ -66,6 +69,14 @@ they were published in.
   file, and line. Identical rows still merge. IDs now compare with case
   ignored: rows with IDs `A-1` and `a-1` are `inventory_conflict`, not two
   devices.
+- **A device's ID is no other device's name.** An `id` cell could hold
+  another device's name, and a device could then have no word of its own:
+  every word that matched it matched another device too, and only a glob
+  reached it. Now a device whose ID is another device's name or full name,
+  case ignored, refuses the inventory (`inventory_name_conflict`, exit 5).
+  An ID may still be its own device's name. Names and IDs now compare as a
+  typed name matches them, which differs from lower case only for a few
+  letters outside ASCII.
 
 ## 0.44.0 - 2026-12-07
 

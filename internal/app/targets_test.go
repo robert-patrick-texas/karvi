@@ -676,6 +676,11 @@ func TestAssembleInventoryOnly(t *testing.T) {
 	for i := 1; i <= 12; i++ {
 		twelve = append(twelve, fmt.Sprintf("b%d", i))
 	}
+	// The long s folds to s; the dotted capital I is "i" only in lower case.
+	longS, dottedI := string(rune(0x17f)), string(rune(0x130))
+	if longS != "\xc5\xbf" || dottedI != "\xc4\xb0" {
+		t.Fatalf("premise: % x, % x", longS, dottedI)
+	}
 	for _, tc := range []struct {
 		name   string
 		inputs []records.TargetInput
@@ -686,6 +691,10 @@ func TestAssembleInventoryOnly(t *testing.T) {
 			"2 target names are not in the inventory (targets.inventory-only)\n  router04\n  Router07"},
 		{"one name, as first typed", []records.TargetInput{{Kind: "target", Value: "Router04"}, {Kind: "target", Value: "ROUTER04"}}, "target_not_in_inventory",
 			"1 target name is not in the inventory (targets.inventory-only)\n  Router04"},
+		{"one name as a typed name matches", []records.TargetInput{{Kind: "target", Value: longS + "w1"}, {Kind: "target", Value: "sw1"}}, "target_not_in_inventory",
+			"1 target name is not in the inventory (targets.inventory-only)\n  " + longS + "w1"},
+		{"two names, one in lower case", []records.TargetInput{{Kind: "target", Value: dottedI + "rtr1"}, {Kind: "target", Value: "irtr1"}}, "target_not_in_inventory",
+			"2 target names are not in the inventory (targets.inventory-only)\n  " + dottedI + "rtr1\n  irtr1"},
 		{"after ten, the count left", []records.TargetInput{{Kind: "names", Names: twelve, Source: "f.txt"}}, "target_not_in_inventory",
 			"12 target names are not in the inventory (targets.inventory-only)\n  b1\n  b2\n  b3\n  b4\n  b5\n  b6\n  b7\n  b8\n  b9\n  b10\n  and 2 more"},
 		{"before an empty selection", []records.TargetInput{{Kind: "target", Value: "router04"}, {Kind: "site", Value: "nowhere"}}, "target_not_in_inventory",
@@ -817,6 +826,22 @@ func TestSoleNames(t *testing.T) {
 		if got := SoleNames(tc.inv); !reflect.DeepEqual(got, tc.want) {
 			t.Errorf("%s: %q, want %q", tc.name, got, tc.want)
 		}
+	}
+}
+
+// TestSetKeysAsTheLoader: the target set keys on the full name under the
+// matcher's case folding (matching.FoldKey), as the loader does, so two
+// devices the loader keeps apart both stay in --all. The dotted capital I
+// is "i" in lower case but folds to nothing else: "İrtr1" and "irtr1".
+func TestSetKeysAsTheLoader(t *testing.T) {
+	dottedI := string(rune(0x130))
+	if dottedI != "\xc4\xb0" || strings.ToLower(dottedI+"rtr1") != "irtr1" {
+		t.Fatalf("premise: % x, lower case %q", dottedI, strings.ToLower(dottedI+"rtr1"))
+	}
+	inv := []inventory.Device{loaded(dottedI+"rtr1", dottedI+"rtr1", "a-1"), loaded("irtr1", "irtr1", "b-2")}
+	got, err := assemble(inv, []records.TargetInput{{Kind: "all"}}, nil, setPlatformAsIs, testRules)
+	if err != nil || !reflect.DeepEqual(names(got), []string{dottedI + "rtr1", "irtr1"}) {
+		t.Fatalf("--all: names=%q err=%v, want both devices", names(got), err)
 	}
 }
 

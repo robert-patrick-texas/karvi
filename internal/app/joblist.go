@@ -134,7 +134,7 @@ func CheckJobListTargets(values []string) error {
 func compileJobTargets(values []string) (jobTargets, error) {
 	var t jobTargets
 	for _, v := range values {
-		sel, err := parseSelector("--target", strings.ToLower(strings.TrimSpace(v)))
+		sel, err := parseSelector("--target", strings.TrimSpace(v))
 		if err != nil {
 			return t, err
 		}

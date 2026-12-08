@@ -578,3 +578,131 @@ func TestIDsCompareWithCaseIgnored(t *testing.T) {
 		}
 	}
 }
+
+// transformB adds .example.com to a source's names.
+const transformB = "[name-transform.b]\noperations = [{op = \"add-suffix\", suffix = \".example.com\"}]\n"
+
+// TestIDIsNoOtherDevicesName: a device whose ID is another device's name as
+// written or full name, case ignored, is refused at load,
+// inventory_name_conflict, in one source or across sources, whichever is
+// read first; the message names the ID, then the ID's device and the other
+// device, each ID and row stacked. A device whose ID is its own name or full
+// name loads, and identical rows still merge and count once.
+func TestIDIsNoOtherDevicesName(t *testing.T) {
+	// router1 in a and in b, edge1 in a: no word named edge1's ID's device alone.
+	shared := map[string]string{
+		"a.csv": "id,name,management_address\nedge1,router1,192.0.2.11\nw1,edge1,192.0.2.12\n",
+		"b.csv": "name,management_address\nrouter1,192.0.2.22\n",
+	}
+	sharedToml := source("a", "a.csv") + source("b", "b.csv", `name-transform = "b"`) + transformB
+	split := map[string]string{
+		"x.csv": "id,name,management_address\nedge1,router1,192.0.2.11\n",
+		"w.csv": "id,name,management_address\nw1,edge1,192.0.2.12\n",
+	}
+	const splitWant = "edge1: id of first device, name of second\n  id edge1  DIR/x.csv:2\n  id w1     DIR/w.csv:2"
+	for _, tc := range []struct {
+		name  string
+		files map[string]string
+		toml  string
+		want  string
+	}{
+		{"an ID is another device's name", shared, sharedToml,
+			"edge1: id of first device, name of second\n  id edge1  DIR/a.csv:2\n  id w1     DIR/a.csv:3"},
+		{"an ID is another device's full name",
+			map[string]string{"a.csv": "id,name,management_address\nrouter1.example.com,core9,192.0.2.11\n", "b.csv": "name,management_address\nrouter1,192.0.2.22\n"},
+			sharedToml,
+			"router1.example.com: id of first device, name of second\n  id router1.example.com       DIR/a.csv:2\n  id name:router1.example.com  DIR/b.csv:2"},
+		{"the name in another case",
+			map[string]string{"a.csv": "id,name,management_address\nEDGE1,router1,192.0.2.11\nw1,edge1,192.0.2.12\n"},
+			source("a", "a.csv"),
+			"EDGE1: id of first device, name of second\n  id EDGE1  DIR/a.csv:2\n  id w1     DIR/a.csv:3"},
+		{"the ID's device read first", split, source("x", "x.csv") + source("w", "w.csv"), splitWant},
+		{"the name's device read first", split, source("w", "w.csv") + source("x", "x.csv"), splitWant},
+		{"a name two devices hold, the ID's device one of them",
+			map[string]string{"a.csv": "id,name,management_address\nrouter1,router1,192.0.2.11\n", "b.csv": "name,management_address\nrouter1,192.0.2.22\n"},
+			sharedToml,
+			"router1: id of first device, name of second\n  id router1                   DIR/a.csv:2\n  id name:router1.example.com  DIR/b.csv:2"},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			devices, _, dir, err := loadFiles(t, tc.files, tc.toml)
+			want := strings.ReplaceAll(tc.want, "DIR", dir)
+			if errorcodes.Of(err) != "inventory_name_conflict" || !strings.HasSuffix(err.Error(), want) {
+				t.Fatalf("devices=%d err=%v, want inventory_name_conflict ending %q", len(devices), err, want)
+			}
+		})
+	}
+	for _, tc := range []struct {
+		name  string
+		files map[string]string
+		toml  string
+		want  []string // each device's ID and full name
+		warns int
+	}{
+		{"an ID that is its own name or its own full name",
+			map[string]string{"a.csv": "id,name,management_address\nrouter1,router1,192.0.2.11\n", "b.csv": "id,name,management_address\nrouter2.example.com,router2,192.0.2.22\n"},
+			source("a", "a.csv") + source("b", "b.csv", `name-transform = "b"`) + transformB,
+			[]string{"router1 router1", "router2.example.com router2.example.com"}, 0},
+		{"identical rows of an ID that is its own name, in two sources",
+			map[string]string{"a.csv": "id,name,management_address\nrouter1,router1,192.0.2.11\n", "b.csv": "id,name,management_address\nrouter1,router1,192.0.2.11\n"},
+			source("a", "a.csv") + source("b", "b.csv"),
+			[]string{"router1 router1"}, 1},
+		{"a shared name, no ID another device's name",
+			map[string]string{"a.csv": "id,name,management_address\ne-1,router1,192.0.2.11\nw1,edge1,192.0.2.12\n", "b.csv": shared["b.csv"]},
+			sharedToml,
+			[]string{"e-1 router1", "w1 edge1", "name:router1.example.com router1.example.com"}, 0},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			devices, warnings, _, err := loadFiles(t, tc.files, tc.toml)
+			if err != nil {
+				t.Fatal(err)
+			}
+			got := []string{}
+			for _, d := range devices {
+				got = append(got, d.ID+" "+d.CanonicalName)
+			}
+			if strings.Join(got, "\n") != strings.Join(tc.want, "\n") || len(warnings) != tc.warns {
+				t.Fatalf("devices %q warnings %q, want %q and %d warnings", got, warnings, tc.want, tc.warns)
+			}
+		})
+	}
+}
+
+// TestNamesAndIDsFoldAsTheMatcher: the loader compares full names and IDs
+// under the matcher's case folding (matching.FoldKey), not lower case. The
+// long s folds to s but is its own lower case: full names "ſw1" and "sw1"
+// are one full name, inventory_name_conflict; IDs "ſ-1" and "s-1" are one
+// ID, inventory_conflict; an ID "ſw1" is the name "sw1", the IDs padded by
+// characters, not bytes. The dotted capital I is "i" in lower case but
+// folds to nothing else: "İrtr1" and "irtr1" are two devices.
+func TestNamesAndIDsFoldAsTheMatcher(t *testing.T) {
+	longS, dottedI := string(rune(0x17f)), string(rune(0x130))
+	if longS != "\xc5\xbf" || dottedI != "\xc4\xb0" || strings.ToLower(longS) == "s" || strings.ToLower(dottedI) != "i" {
+		t.Fatalf("premise: % x and % x, lower case %q and %q", longS, dottedI, strings.ToLower(longS), strings.ToLower(dottedI))
+	}
+	for _, tc := range []struct {
+		name, rows, code string
+		want             []string // in the message
+	}{
+		{"full names", "a-1," + longS + "w1,192.0.2.11\nb-2,sw1,192.0.2.12\n", "inventory_name_conflict",
+			[]string{"full name " + longS + "w1 on two devices", "id a-1", "inv.csv:2", "id b-2", "inv.csv:3"}},
+		{"IDs", longS + "-1,router1,192.0.2.11\ns-1,router2,192.0.2.12\n", "inventory_conflict",
+			[]string{"inv.csv:2", "inv.csv:3"}},
+		{"an ID and another device's name", longS + "w1,core9,192.0.2.11\nw2,sw1,192.0.2.12\n", "inventory_name_conflict",
+			[]string{longS + "w1: id of first device, name of second", "id " + longS + "w1  /", "inv.csv:2", "id w2   /", "inv.csv:3"}},
+	} {
+		devices, err := loadCSV(t, "id,name,management_address\n"+tc.rows)
+		if errorcodes.Of(err) != tc.code {
+			t.Errorf("%s: devices=%d err=%v, want %s", tc.name, len(devices), err, tc.code)
+			continue
+		}
+		for _, want := range tc.want {
+			if !strings.Contains(err.Error(), want) {
+				t.Errorf("%s: the message lacks %q: %s", tc.name, want, err)
+			}
+		}
+	}
+	devices, err := loadCSV(t, "id,name,management_address\na-1,"+dottedI+"rtr1,192.0.2.11\nb-2,irtr1,192.0.2.12\n")
+	if err != nil || len(devices) != 2 {
+		t.Fatalf("%srtr1 and irtr1: devices=%d err=%v, want two devices", dottedI, len(devices), err)
+	}
+}

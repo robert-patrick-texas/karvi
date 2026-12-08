@@ -424,7 +424,7 @@ Active failure causes.
 | `inventory_load_failed` | inventory | 5 | no | Unclassified. Inventory loading or selection fails without a specific code. |
 | `inventory_management_address_invalid` | inventory | 5 | no | An inventory row's `management_address` is not an IP address. |
 | `inventory_missing` | inventory | 5 | no | A required inventory source path, or an `--inventory=FILE` value, matches no files: a missing file or a glob matching none, named by the source's name (an `--inventory` value as typed) and the path resolved. |
-| `inventory_name_conflict` | inventory | 5 | no | Two inventory devices with different IDs have one full name (the name after its name transform), case ignored, in one source or across the sources loaded together. The message names the full name, then each device's ID, file, and line. |
+| `inventory_name_conflict` | inventory | 5 | no | Two inventory devices with different IDs have one full name (the name after its name transform), or a device's ID is another device's name as written or full name, case ignored, in one source or across the sources loaded together. The message names the full name or the ID, then each device's ID, file, and line. |
 | `inventory_name_transform_unknown` | inventory | 5 | no | An inventory row's `name_transform` names a name-transform table that is not defined. |
 | `inventory_port_invalid` | inventory | 5 | no | An inventory row's `port` is not 1..65535. |
 | `inventory_positive_selector_missing` | inventory | 5 | no | A selection has no positive target selector. |

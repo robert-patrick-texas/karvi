@@ -124,8 +124,9 @@ func rulesOf(cfg configload.Snapshot) targetRules {
 // assemble is the pure assembly rule: each input contributes at its
 // position, a file in file order
 // and a selector or glob its inventory matches in inventory order; the first
-// occurrence of a lowercase name keeps its position and later ones are
-// dropped; --exclude matches and the "not" selectors are then removed.
+// occurrence of a full name, case ignored (matching.FoldKey), keeps its
+// position and later ones are dropped; --exclude matches and the "not"
+// selectors are then removed.
 // Ordering is applied by the caller.
 //
 // A plain name, a target name with no glob, names one device: the one
@@ -162,7 +163,7 @@ func assemble(configured []inventory.Device, inputs []records.TargetInput, exclu
 	out := []inventory.Device{}
 	seen := map[string]bool{}
 	add := func(d inventory.Device) {
-		key := strings.ToLower(d.CanonicalName)
+		key := matching.FoldKey(d.CanonicalName)
 		if seen[key] {
 			return
 		}
@@ -204,7 +205,7 @@ func assemble(configured []inventory.Device, inputs []records.TargetInput, exclu
 			return nil
 		}
 		if rules.inventoryOnly {
-			if key := strings.ToLower(typed); !absentSeen[key] {
+			if key := matching.FoldKey(typed); !absentSeen[key] {
 				absentSeen[key] = true
 				absent = append(absent, typed)
 			}

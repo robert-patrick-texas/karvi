@@ -207,6 +207,40 @@ func TestJobListTargetRange(t *testing.T) {
 	}
 }
 
+// TestJobListTargetCase: job list --target matches a device's name as a
+// typed name does, case folded and never case-mapped first: the dotted
+// capital I is "i" in lower case, but "İrtr1" matches only itself; "SW1"
+// matches the long s's "ſw1"; the dotless i, "I" in upper case, matches
+// nothing here.
+func TestJobListTargetCase(t *testing.T) {
+	longS, dottedI, dotlessI := string(rune(0x17f)), string(rune(0x130)), string(rune(0x131))
+	if longS != "\xc5\xbf" || dottedI != "\xc4\xb0" || dotlessI != "\xc4\xb1" {
+		t.Fatalf("premise: % x, % x, % x", longS, dottedI, dotlessI)
+	}
+	var all []records.SummaryDevice
+	for _, n := range []string{dottedI + "rtr1", "irtr1", longS + "w1"} {
+		all = append(all, records.SummaryDevice{Name: n})
+	}
+	for _, tc := range []struct{ target, want string }{
+		{dottedI + "rtr1", dottedI + "rtr1"},
+		{"IRTR1", "irtr1"},
+		{"SW1", longS + "w1"},
+		{dotlessI + "rtr1", ""},
+	} {
+		jt, err := compileJobTargets([]string{tc.target})
+		if err != nil {
+			t.Fatal(err)
+		}
+		var got []string
+		for _, d := range jt.devices(all) {
+			got = append(got, d.Name)
+		}
+		if strings.Join(got, " ") != tc.want {
+			t.Errorf("--target %s: %q, want %q", tc.target, got, tc.want)
+		}
+	}
+}
+
 // TestListJobsUnreadable: a summary of mode 000, one cut short, and a
 // folder of mode 000 are ? rows naming the owner, of the summary or of the
 // folder where the summary cannot be reached; --failed and --target keep

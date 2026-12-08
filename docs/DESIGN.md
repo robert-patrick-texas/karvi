@@ -349,10 +349,10 @@ it).
 
 ## 3. Targets, inventory, and platforms
 
-**Target names are lowercase identities.** Every name is lowercased on input,
-and the lowercase name is the identity for duplicate removal, `--exclude`,
-ordering, and the shuffle rank. *Why:* every comparison already ignored case;
-one normalisation makes the identity explicit.
+**Target names ignore case.** A direct target's name is lowercased. Duplicate
+removal (by full name) and `--exclude` ignore case as a typed name does;
+ordering and the shuffle rank use the lowercase name. *Why:* a name typed in
+another case names the same device.
 
 **One target set, assembled in command-line order, in every mode.** `login`,
 `command`, and `run` assemble one list from a positional device, repeatable
@@ -379,10 +379,10 @@ device by its name as written, its full name, or its ID, case ignored. A name
 that more than one device matches is refused, `target_name_ambiguous`
 (inventory, exit 5), after the inventory loads and before planning. The message
 lists, for each device, the word that names it alone: its name as written, else
-its full name, else its ID. A device whose `id` cell is another device's name
-may have no such word: change one of the two. Tab completion offers the same
-word, and an `--address-authority` TARGET names one device of the set the same
-way. A glob selects every match, and `!` and `--exclude` remove every match;
+its full name, else its ID. The ID always names it alone: no ID is another
+device's name. Tab completion offers the same word, and an
+`--address-authority` TARGET names one device of the set the same way. A glob
+selects every match, and `!` and `--exclude` remove every match;
 under `--i` a range selects as a glob does. *Why:* the first match was taken
 without a word: two tenants' `router1`, under the transforms to `.example.net`
 and `.example.com`, reached the first tenant's device
@@ -701,12 +701,18 @@ its name transform. Two devices with one full name, case ignored, and different
 IDs are refused at load, `inventory_name_conflict` (inventory, exit 5), in one
 source or across every source loaded together. The message names the full name,
 then each device's ID, file, and line. Rows of one ID, case ignored, merge or
-conflict as above. *Why:* the target set, the trust store, the records, and
-`crun`'s files key on the full name. With an `id` column, two sites' `router1`
-loaded as two devices: `--all` planned one and dropped the other without a
-word, and both would have shared one host key. *Not taken:* the target set
+conflict as above. A device whose ID is another device's name as written or
+full name, case ignored, is refused the same way, the message naming the ID.
+An ID may be its own device's name. *Why:* the target set, the trust store,
+the records, and `crun`'s files key on the full name. With an `id` column, two
+sites' `router1` loaded as two devices: `--all` planned one and dropped the
+other without a word, and both would have shared one host key. An ID could
+leave a device no word reached: with `router1` of ID `edge1`, a device named
+`edge1`, and another source's `router1`, the names `router1` and `edge1` were
+each refused, and each refusal listed `edge1`. *Not taken:* the target set
 keyed by ID (the store, the records, and `crun`'s files would still key on the
-name).
+name); refusing only a device left with no word (a three-way check, a longer
+message, and a typed ID could still match two devices).
 
 **The inventory `credkeyref` pin.** A device row may carry `credkeyref`, a
 literal key compared case-folded; it is outside the inventory digest (which

@@ -386,8 +386,9 @@ karvi command --inv=boxes.csv box02 --cmd 'show clock'
 
 **One name, one device.** A device's full name is its row's name after its
 name transform. Two devices with one full name and different IDs refuse the
-inventory (`inventory_name_conflict`). A plain name that more than one device
-matches, by name as written, full name, or ID, is refused:
+inventory (`inventory_name_conflict`). So does a device whose ID is another
+device's name or full name. A plain name that more than one device matches, by
+name as written, full name, or ID, is refused:
 
 ```text
 target_name_ambiguous: router1 names 2 devices
@@ -396,11 +397,10 @@ target_name_ambiguous: router1 names 2 devices
 ```
 
 Each line is the word that names one device alone: its name, else its full name,
-else its ID. A device whose `id` cell is another device's name may have no such
-word: change one of the two. A glob such as `'router1*'` still selects both, but
-by default `run` then refuses with `output_file_name_collision`: both full names
-crop to one output file name (`output.crop-to-dot`). `!router1` and
-`--exclude router1` remove both.
+else its ID. A glob such as `'router1*'` still selects both, but by default
+`run` then refuses with `output_file_name_collision`: both full names crop to
+one output file name (`output.crop-to-dot`). `!router1` and `--exclude router1`
+remove both.
 
 **Single-quote a pattern or a list.** bash reads the line before karvi does,
 and karvi sees only the words bash passed:

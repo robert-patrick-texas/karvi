@@ -15,6 +15,7 @@ import (
 	"sort"
 	"strconv"
 	"strings"
+	"unicode/utf8"
 
 	"github.com/robert-patrick-texas/karvi/internal/configload"
 	"github.com/robert-patrick-texas/karvi/internal/errorcodes"
@@ -67,8 +68,8 @@ func (l Loader) Load(ctx context.Context) ([]inventory.Device, inventory.Provena
 	}
 	all := []inventory.Device{}
 	prov := inventory.Provenance{}
-	seen := map[string]inventory.Device{}  // by ID, in lower case
-	named := map[string]inventory.Device{} // by full name, in lower case
+	seen := map[string]inventory.Device{}  // by ID, folded (matching.FoldKey)
+	named := map[string]inventory.Device{} // by full name, folded
 	read := map[string]bool{}              // the command-line files read
 	for i, src := range sources {
 		name, _ := src["name"].(string)
@@ -108,7 +109,7 @@ func (l Loader) Load(ctx context.Context) ([]inventory.Device, inventory.Provena
 			for _, d := range devices {
 				// IDs compare with case ignored, as a typed ID matches; rows
 				// whose IDs differ only in case conflict.
-				id := strings.ToLower(d.ID)
+				id := matching.FoldKey(d.ID)
 				if prior, ok := seen[id]; ok {
 					if sameDevice(prior, d) {
 						l.warning(fmt.Sprintf("duplicate inventory device %s coalesced (%s:%d and %s:%d)", d.ID, prior.Source.Path, prior.Source.Line, d.Source.Path, d.Source.Line))
@@ -118,7 +119,7 @@ func (l Loader) Load(ctx context.Context) ([]inventory.Device, inventory.Provena
 				}
 				// A full name names one device: the target set, the trust
 				// store, the records, and crun's files key on it.
-				key := strings.ToLower(d.CanonicalName)
+				key := matching.FoldKey(d.CanonicalName)
 				if prior, ok := named[key]; ok {
 					return nil, prov, nameConflict(prior, d)
 				}
@@ -128,14 +129,46 @@ func (l Loader) Load(ctx context.Context) ([]inventory.Device, inventory.Provena
 			}
 		}
 	}
+	if err := idNameConflict(all); err != nil {
+		return nil, prov, err
+	}
 	return all, prov, nil
 }
 
 // nameConflict refuses two devices of one full name and different IDs: the
 // name, then each device's ID and row stacked.
 func nameConflict(a, b inventory.Device) error {
-	w := max(len(a.ID), len(b.ID))
-	return errorcodes.Errorf("inventory_name_conflict", "full name %s on two devices\n  id %-*s  %s:%d\n  id %-*s  %s:%d", a.CanonicalName, w, a.ID, a.Source.Path, a.Source.Line, w, b.ID, b.Source.Path, b.Source.Line)
+	return errorcodes.Errorf("inventory_name_conflict", "full name %s on two devices%s", a.CanonicalName, stackedRows(a, b))
+}
+
+// idNameConflict refuses a device whose ID is another device's name as
+// written or full name, case ignored, so that every device's ID names it
+// alone; an ID may be its own device's name. It runs once every source is
+// read, since the name's device may come before or after the ID's. The
+// message names the ID, then the ID's device and the other, stacked.
+func idNameConflict(devices []inventory.Device) error {
+	holders := map[string][]int{} // the devices holding each folded name
+	for i, d := range devices {
+		for _, name := range []string{d.Name, d.CanonicalName} {
+			key := matching.FoldKey(name)
+			holders[key] = append(holders[key], i)
+		}
+	}
+	for i, d := range devices {
+		for _, j := range holders[matching.FoldKey(d.ID)] {
+			if j != i {
+				return errorcodes.Errorf("inventory_name_conflict", "%s: id of first device, name of second%s", d.ID, stackedRows(d, devices[j]))
+			}
+		}
+	}
+	return nil
+}
+
+// stackedRows is two devices' IDs and rows, one under the other, the IDs
+// padded to one width in characters, as fmt pads.
+func stackedRows(a, b inventory.Device) string {
+	w := max(utf8.RuneCountInString(a.ID), utf8.RuneCountInString(b.ID))
+	return fmt.Sprintf("\n  id %-*s  %s:%d\n  id %-*s  %s:%d", w, a.ID, a.Source.Path, a.Source.Line, w, b.ID, b.Source.Path, b.Source.Line)
 }
 
 func (l Loader) warning(s string) {
