@@ -266,13 +266,22 @@ func EnrolledPhrase(label string, unread []string) Phrase {
 }
 
 // TypesNotOffered is the failure of a handshake that offered only the
-// stored key types the transport reads under identity to a device offering
-// none of them: the key changed.
-func TypesNotOffered(p Policy, identity string, offered []string) error {
+// stored key types the transport reads under identity (offered, the list
+// HostKeyAlgorithms gave) to a device whose host-key list, deviceOffer,
+// holds none of its algorithms. A device that offers an algorithm of one of
+// those types (KeyType) that the list left out, such as ssh-rsa for an RSA
+// key, failed the negotiation: its key may be unchanged. A device that
+// offers no algorithm of those types: the key changed.
+func TypesNotOffered(p Policy, identity string, offered, deviceOffer []string) error {
 	host := identity
 	stored, _ := matchingKeys(p.KnownHostsFile, []string{identity})
 	enrolled, _, _ := p.known(identity, stored)
-	return &Error{Code: "host_key_changed", Host: host, Path: p.KnownHostsFile, Err: fmt.Errorf("SSH host key mismatch for %s: enrolled=%s; the device offers no key of the enrolled types (offered: %s)", host, strings.Join(fingerprints(enrolled), ","), strings.Join(offered, ","))}
+	if slices.ContainsFunc(deviceOffer, func(algorithm string) bool {
+		return slices.ContainsFunc(enrolled, func(k keyRecord) bool { return k.Type == KeyType(algorithm) })
+	}) {
+		return sshalgorithms.NegotiationFailed(sshalgorithms.HostKey, offered, deviceOffer)
+	}
+	return &Error{Code: "host_key_changed", Host: host, Path: p.KnownHostsFile, Err: fmt.Errorf("SSH host key mismatch for %s: enrolled=%s; the device offers no key of the enrolled types (offered: %s)", host, strings.Join(fingerprints(enrolled), ","), strings.Join(deviceOffer, ","))}
 }
 
 func sameKey(keys []keyRecord, key keyRecord) bool {

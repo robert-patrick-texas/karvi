@@ -373,7 +373,7 @@ func TestStoreKeysKeepsTheKeysBeforeALongLine(t *testing.T) {
 	if !errors.Is(err, bufio.ErrTooLong) || len(enrolled) != 1 || enrolled[0].Blob != ed || len(revoked) != 1 || revoked[0].Blob != revokedKey {
 		t.Fatalf("enrolled=%v revoked=%v err=%v", enrolled, revoked, err)
 	}
-	if err := TypesNotOffered(Policy{KnownHostsFile: file}, "router1", []string{"ssh-rsa"}); !strings.Contains(err.Error(), "enrolled=ssh-ed25519 "+fingerprintOf(t, ed)+";") {
+	if err := TypesNotOffered(Policy{KnownHostsFile: file}, "router1", []string{"ssh-ed25519"}, []string{"ssh-rsa"}); !strings.Contains(err.Error(), "enrolled=ssh-ed25519 "+fingerprintOf(t, ed)+";") {
 		t.Fatalf("%v", err)
 	}
 	// A matching line whose key is not base64 gives the error alone.

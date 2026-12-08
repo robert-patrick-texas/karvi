@@ -215,6 +215,41 @@ func TestOpenSSHNoHostKeyMethodInCommon(t *testing.T) {
 	}
 }
 
+// TestOpenSSHEnrolledTypeLeftOutOfTheList: an RSA key enrolled, a device
+// that signs only with ssh-rsa, a list without ssh-rsa: the negotiation
+// failed, naming both offers; the key may not have changed. With ssh-rsa
+// in the list the key matches. An Ed25519 key enrolled: the device offers
+// no algorithm of the enrolled type, so the key changed.
+func TestOpenSSHEnrolledTypeLeftOutOfTheList(t *testing.T) {
+	lab := newStoredTypesLab(t)
+	legacy := lab.device(fakedevice.Options{StartPrivileged: true, RSASHA1Only: true})
+	identity := fmt.Sprintf("[fake]:%d ", legacy.Port())
+	rsa := identity + legacy.HostKeys()[0] + "\n"
+	ed25519 := identity + lab.device(fakedevice.Options{}).HostKeys()[0] + "\n"
+	for _, policy := range []string{"accept-new", "secure"} {
+		for _, c := range []struct {
+			name, store, hostKeys, code, detail string
+		}{
+			{"RSA enrolled, no ssh-rsa in the list", rsa, `["rsa-sha2-512","rsa-sha2-256"]`, "ssh_algorithm_negotiation_failed", "no host key algorithm in common: karvi offered rsa-sha2-512,rsa-sha2-256; the device offered ssh-rsa"},
+			{"RSA enrolled, ssh-rsa in the list", rsa, `["rsa-sha2-512","rsa-sha2-256","ssh-rsa"]`, "", ""},
+			{"Ed25519 enrolled", ed25519, "", "host_key_changed", "the device offers no key of the enrolled types (offered: ssh-rsa)"},
+		} {
+			var sets []string
+			if c.hostKeys != "" {
+				sets = []string{"ssh-algorithms.host-key=" + c.hostKeys}
+			}
+			var said []platform.HostKeyNotice
+			d, err := lab.open(legacy, "cisco_ios", platform.ChannelShell, policy, lab.store(c.store), &said, sets...)
+			if err == nil {
+				err = d.Prepare(context.Background())
+			}
+			if errorcodes.Of(err) != c.code || (err != nil && !strings.Contains(err.Error(), c.detail)) {
+				t.Errorf("%s, %s: %v", policy, c.name, err)
+			}
+		}
+	}
+}
+
 // TestFirstContactNewToSystem: a login's first-contact check runs for a
 // device whose stored keys OpenSSH cannot read, and says the key OpenSSH
 // stored meanwhile, naming the unread one; a store holding a key OpenSSH

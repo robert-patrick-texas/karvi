@@ -13,6 +13,7 @@ import (
 	"github.com/robert-patrick-texas/karvi/internal/askpass"
 	"github.com/robert-patrick-texas/karvi/internal/hostkey"
 	"github.com/robert-patrick-texas/karvi/internal/osutil"
+	"github.com/robert-patrick-texas/karvi/internal/sshalgorithms"
 )
 
 // synchronizedBuffer collects bounded OpenSSH diagnostics from stderr while
@@ -171,10 +172,14 @@ func (d *Driver) startShell(ctx context.Context) (*processStream, *askpass.Broke
 func (d *Driver) sessionFailure() sessionFailure {
 	f := sessionFailure{offered: d.f.offered,
 		aliveInterval: time.Duration(ceilSeconds(d.f.Config.Duration("ssh.server-alive-interval"))) * time.Second, aliveCountMax: d.f.Config.Int("ssh.server-alive-count-max")}
+	// A host-key list narrowed to the stored types fails as TypesNotOffered
+	// says: the negotiation, or a changed key.
 	if policy := d.f.hostKey; policy.Mode != hostkey.Insecure {
 		if types, _, err := policy.StoredTypes(d.f.hostKeyIdentity); err == nil && len(types) > 0 {
-			identity := d.f.hostKeyIdentity
-			f.typesNotOffered = func(offered []string) error { return hostkey.TypesNotOffered(policy, identity, offered) }
+			identity, offered := d.f.hostKeyIdentity, d.f.offered[sshalgorithms.HostKey]
+			f.typesNotOffered = func(deviceOffer []string) error {
+				return hostkey.TypesNotOffered(policy, identity, offered, deviceOffer)
+			}
 		}
 	}
 	return f

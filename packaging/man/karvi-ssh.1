@@ -114,6 +114,10 @@ Under secure: no stored key the transport reads
 \fBhost_key_type_prohibited\fR
 No stored key the transport reads, and a
 prohibited type stored
+.TP
+\fBssh_algorithm_negotiation_failed\fR
+The device offers a stored type, by a method
+the transport does not offer
 .SS "Device lines, more than one device (name, state, why; first that applies)"
 .PP
 TYPE not read: a type karvi could not read. A count line counts each state.
@@ -136,6 +140,9 @@ No stored key, or host_key_not_enrolled
 .TP
 \fBchanged\fR
 A key changed, a type gone, or host_key_changed
+.TP
+\fBincompatible\fR
+ssh_algorithm_negotiation_failed on a row
 .TP
 \fBok\fR
 None of these; TYPE new: type not stored

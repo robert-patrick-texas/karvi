@@ -279,7 +279,7 @@ var entries = []Entry{
 	// Host keys.
 	failure("host_key_changed", "connection", exitHost, false, "The presented host key differs from the enrolled key."),
 	failure("host_key_revoked", "connection", exitHost, false, "The presented host key is one the trust store marks `@revoked` for the host."),
-	failure("ssh_algorithm_negotiation_failed", "connection", exitConn, false, "The device has no method in common with the transport's offer for one list: key exchange, cipher, MAC, or host key. When the trust store narrowed the host-key list, the device fails with `host_key_changed` instead."),
+	failure("ssh_algorithm_negotiation_failed", "connection", exitConn, false, "The device has no method in common with the transport's offer for one list: key exchange, cipher, MAC, or host key. When the trust store narrowed the host-key list, a device offering no algorithm of a stored key type fails with `host_key_changed` instead."),
 	failure("host_key_changed_during_enrollment", "connection", exitHost, false, "Another process enrolled a different key for the host while karvi was accepting a new key."),
 	failure("host_key_directory_invalid", "permission", exitHost, false, "The trust-store directory cannot be created or inspected."),
 	failure("host_key_enrollment_empty", "connection", exitHost, false, "Host-key acceptance was requested with no presented keys."),

@@ -179,7 +179,10 @@ lists. So one transport may read a stored key that the other cannot: OpenSSH
 - **The store holds a key the transport reads.** The transport offers only
   the host-key algorithms of those stored types, so the match is decided on a
   key the store knows. The device must present one of those keys; another key
-  is `host_key_changed`. When the offer leaves out every such type, the device
+  is `host_key_changed`. A device that offers a stored type only by a method
+  the list leaves out fails with `ssh_algorithm_negotiation_failed`. If the
+  device has another key the list allows, `karvi ssh check --enroll` adds it,
+  and runs then use it. When the offer leaves out every such type, the device
   fails with `host_key_changed` before any connection.
 - **The store holds keys, but none the transport reads and no prohibited
   type.** The device is new to this transport. `accept-new` learns the key

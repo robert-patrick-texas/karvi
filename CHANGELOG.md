@@ -30,6 +30,14 @@ they were published in.
   `"rtr1"` and ` rtr1` as `rtr1`, so the device was trusted with `rtr1`'s
   key. Now `system` refuses a name with white space, a quote or a backslash
   under every policy (`host_key_identity_invalid`).
+- **A list that leaves out a stored key's algorithm is no key change.** A
+  device with a stored RSA key that signs only with `ssh-rsa` failed with
+  `host_key_changed` when the host-key list left `ssh-rsa` out. Now both
+  transports fail with `ssh_algorithm_negotiation_failed`, naming both
+  offers, and `ssh check`'s host-key rows predict it. Such a device no
+  longer halts a run under `ssh.halt-run-on-host-key-mismatch`. A device
+  that offers no algorithm of a stored key type still fails with
+  `host_key_changed`.
 - **`login` warns of the name lookup as a run does.** When the preferred
   address family has no sockets, a run warns `resolution_notice: NAME:
   preferred address family ipv6 is unavailable; using ipv4`; `login` said

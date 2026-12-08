@@ -213,24 +213,33 @@ func (r Report) keyState() (string, []string) {
 	// Never ok in red: a store's refusal names the state no row does.
 	for _, t := range r.Transports {
 		if state := refusedState[t.Refused]; state != "" {
-			return state, []string{bounded(added, "; "), unread}
+			parts := []string{bounded(added, "; "), unread}
+			if state == incompatible {
+				// The reason leads, as for the lists' incompatible.
+				parts = append([]string{r.incompatibleDetail()}, parts...)
+			}
+			return state, parts
 		}
 	}
 	return stateOK, []string{bounded(added, "; "), unread}
 }
 
-// refusedState is the key state a store's refusal of a transport names,
-// for a device no row gives a state. host_key_revoked and
+// refusedState is the state a store's refusal of a transport names, for a
+// device no row gives a state. host_key_revoked and
 // host_key_type_prohibited never reach it: a revoked row, and the
-// prohibited state, come first.
+// prohibited state, come first. A failed negotiation (a narrowed list
+// that leaves out the method of a stored type the device offers) fails on
+// methods, not keys: incompatible.
 var refusedState = map[string]string{
-	"host_key_changed":      stateChanged,
-	"host_key_not_enrolled": stateNew,
+	"host_key_changed":                 stateChanged,
+	"host_key_not_enrolled":            stateNew,
+	"ssh_algorithm_negotiation_failed": incompatible,
 }
 
 // incompatibleDetail is why no transport matches the device: the first kind no
 // transport that offers has a choice on by the lists, KIND: device offers
-// NAME, NAME; else the first row that is not plain, KIND: TEXT.
+// NAME, NAME; else the first red row, KIND: TEXT (a store's refusal, for
+// the refusal's incompatible); else the first row that is not plain.
 func (r Report) incompatibleDetail() string {
 	v := termtext.Visible
 	for _, k := range kinds {
@@ -250,10 +259,12 @@ func (r Report) incompatibleDetail() string {
 			return k.heading + ": device offers " + bounded(names, ", ")
 		}
 	}
-	for _, k := range kinds {
-		for _, t := range r.Transports {
-			if text, role := r.row(t, k.kind); role != "" {
-				return k.heading + ": " + bounded([]string{v(text)}, "")
+	for _, red := range []bool{true, false} {
+		for _, k := range kinds {
+			for _, t := range r.Transports {
+				if text, role := r.row(t, k.kind); role == "error" || (!red && role != "") {
+					return k.heading + ": " + bounded([]string{v(text)}, "")
+				}
 			}
 		}
 	}

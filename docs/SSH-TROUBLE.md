@@ -121,7 +121,7 @@ with its algorithm: `native SSH connection key signs path=…
 algorithm=rsa-sha2-512`; a key the server refuses writes no line. A failed
 negotiation names the list at fault: its `karvi offered` against `the device
 offered`. `karvi offered` is the transport's whole offer, its own defaults
-included.
+included, with the host keys narrowed to the stored types.
 [`docs/COMMAND-TROUBLESHOOTING.md`](COMMAND-TROUBLESHOOTING.md) reads a
 command's capture.
 

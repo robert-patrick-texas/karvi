@@ -488,6 +488,62 @@ func TestGatherHostKeyRowNamesTheRunsCode(t *testing.T) {
 	}
 }
 
+// TestGatherEnrolledTypeLeftOutOfTheList: the prediction for an RSA key
+// enrolled, a device offering only ssh-rsa, and a list without it: each
+// host-key row ssh_algorithm_negotiation_failed, as a run fails, and its
+// exit (110). With ssh-rsa in the list the key matches. An Ed25519 key
+// enrolled: host_key_changed (109).
+func TestGatherEnrolledTypeLeftOutOfTheList(t *testing.T) {
+	cfg, op := config(t, standIn(t))
+	rsa, ed := sshkeytest.HostKey(t, "rsa"), sshkeytest.HostKey(t, "ed25519")
+	sha1Only := deviceOffer()
+	sha1Only.Lists = sha1Only.Lists.Clone()
+	sha1Only.Lists[sshalgorithms.HostKey] = list("ssh-rsa")
+	withHostKeys := func(names string) Target {
+		target := router1
+		target.Lists = sshalgorithms.Ranked()
+		target.Lists[sshalgorithms.HostKey] = list(names)
+		return target
+	}
+	for _, mode := range []hostkey.Mode{hostkey.AcceptNew, hostkey.Secure} {
+		for _, tc := range []struct {
+			name    string
+			target  Target
+			store   string
+			refused string
+			row     string
+			exit    int
+		}{
+			{"RSA enrolled, no ssh-rsa in the list", withHostKeys("rsa-sha2-512 rsa-sha2-256"), entry("[router1]:2222", rsa), "ssh_algorithm_negotiation_failed", "ssh_algorithm_negotiation_failed", 110},
+			{"RSA enrolled, ssh-rsa in the list", withHostKeys("rsa-sha2-512 rsa-sha2-256 ssh-rsa"), entry("[router1]:2222", rsa), "", "ssh-rsa", 0},
+			{"Ed25519 enrolled", router1, entry("[router1]:2222", ed), "host_key_changed", "host_key_changed", 109},
+		} {
+			c := &calls{offer: sha1Only, keys: []hostkey.Presented{{Type: rsa.Type(), Wire: rsa.Marshal()}}}
+			r := Gather(context.Background(), tc.target, Options{Config: cfg, Operator: op, Policy: hostkey.Policy{Mode: mode, KnownHostsFile: knownHosts(t, tc.store)}, Probes: c.probes()})
+			for _, tr := range r.Transports {
+				if tr.Refused != tc.refused || !strings.Contains(text(r), "\n  "+tr.Name+"   "+tc.row+"\n") {
+					t.Errorf("%s, %s: %s refused %q\n%s", mode, tc.name, tr.Name, tr.Refused, text(r))
+				}
+			}
+			if r.Exit() != tc.exit {
+				t.Errorf("%s, %s: exit %d, want %d\n%s", mode, tc.name, r.Exit(), tc.exit, text(r))
+			}
+		}
+	}
+	// A key that did change shows changed, though a run fails the
+	// negotiation: RSA stored, the device shows another RSA key and offers
+	// ssh-rsa beside ssh-ed25519.
+	other := sshkeytest.HostKey(t, "rsa")
+	both := deviceOffer()
+	both.Lists = both.Lists.Clone()
+	both.Lists[sshalgorithms.HostKey] = list("ssh-rsa ssh-ed25519")
+	c := &calls{offer: both, keys: []hostkey.Presented{{Type: other.Type(), Wire: other.Marshal()}, {Type: ed.Type(), Wire: ed.Marshal()}}}
+	r := Gather(context.Background(), withHostKeys("rsa-sha2-512 rsa-sha2-256 ssh-ed25519"), Options{Config: cfg, Operator: op, Policy: hostkey.Policy{Mode: hostkey.AcceptNew, KnownHostsFile: knownHosts(t, entry("[router1]:2222", rsa))}, Probes: c.probes()})
+	if state, detail := r.scopeState(); state != "changed" || r.Transports[0].Refused != "ssh_algorithm_negotiation_failed" {
+		t.Errorf("another RSA key: %q %q\n%s", state, detail, text(r))
+	}
+}
+
 // TestGatherDebugsFailedQueries: an ssh -Q that fails is named on a
 // --debug line, with the device; system's offer still stands.
 func TestGatherDebugsFailedQueries(t *testing.T) {

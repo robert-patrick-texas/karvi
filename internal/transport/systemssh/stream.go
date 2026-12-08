@@ -71,9 +71,10 @@ func (p *processStream) Read(b []byte) (int, error) {
 // master.
 type sessionFailure struct {
 	// typesNotOffered, set when the offered host-key algorithms were
-	// filtered to the stored key types system reads, reports a device
-	// offering none of them as the changed key it is.
-	typesNotOffered func(offered []string) error
+	// filtered to the stored key types system reads, is the failure of a
+	// device offering none of them (hostkey.TypesNotOffered): the
+	// negotiation's, or a changed key.
+	typesNotOffered func(deviceOffer []string) error
 	// offered are the algorithm lists the generated configuration offers,
 	// for a failed negotiation's message.
 	offered sshalgorithms.Lists

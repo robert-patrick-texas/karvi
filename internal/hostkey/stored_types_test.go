@@ -326,11 +326,13 @@ func blockedOn(t *testing.T, inode uint64) bool {
 }
 
 // TestTypesNotOfferedNamesTheReadKeys: the failure of a device that offers
-// none of the stored types the transport reads names those keys alone.
+// none of the stored types the transport reads names those keys alone. A
+// stored type the transport cannot read does not count as offered: the
+// key changed.
 func TestTypesNotOfferedNamesTheReadKeys(t *testing.T) {
 	p := Policy{Mode: AcceptNew, KnownHostsFile: store(t, "router1 ssh-mldsa-65 "+fakeKey(1)+"\nrouter1 ssh-rsa "+fakeKey(2)+"\n"), Implements: implementing(opensshLike)}
-	err := TypesNotOffered(p, "router1", []string{"ssh-ed25519"})
-	if errorcodes.Of(err) != "host_key_changed" || !strings.Contains(err.Error(), "enrolled=ssh-rsa SHA256:") || strings.Contains(err.Error(), "ssh-mldsa-65") {
+	err := TypesNotOffered(p, "router1", []string{"rsa-sha2-512"}, []string{"ssh-ed25519", "ssh-mldsa-65"})
+	if errorcodes.Of(err) != "host_key_changed" || !strings.Contains(err.Error(), "enrolled=ssh-rsa SHA256:") || strings.Contains(err.Error(), "ssh-mldsa-65 SHA256:") || !strings.Contains(err.Error(), "(offered: ssh-ed25519,ssh-mldsa-65)") {
 		t.Fatalf("%v", err)
 	}
 }

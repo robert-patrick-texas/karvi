@@ -213,8 +213,9 @@ func (g Reading) Judge() Report {
 // the code a run over the transport would fail with on host keys, ""
 // for none: the store's refusal (the list is then empty); under secure, a
 // device the transport reads no stored key of, host_key_not_enrolled; a
-// narrowed list the device's host-key list holds none of,
-// host_key_changed (hostkey.TypesNotOffered at a run).
+// narrowed list the device's host-key list holds none of, the code
+// hostkey.TypesNotOffered gives at a run: ssh_algorithm_negotiation_failed
+// when the device offers a method of a stored type, else host_key_changed.
 func narrowed(offered sshalgorithms.Lists, policy hostkey.Policy, identity string, device []string) (sshalgorithms.Lists, string) {
 	hostKeys, err := policy.HostKeyAlgorithms(offered[sshalgorithms.HostKey], identity)
 	offered[sshalgorithms.HostKey] = hostKeys
@@ -230,7 +231,7 @@ func narrowed(offered sshalgorithms.Lists, policy hostkey.Policy, identity strin
 	case len(read) == 0 && policy.Mode == hostkey.Secure:
 		return offered, "host_key_not_enrolled"
 	case len(read) > 0 && !slices.ContainsFunc(hostKeys, func(name string) bool { return slices.Contains(device, name) }):
-		return offered, "host_key_changed"
+		return offered, errorcodes.Of(hostkey.TypesNotOffered(policy, identity, hostKeys, device))
 	}
 	return offered, ""
 }

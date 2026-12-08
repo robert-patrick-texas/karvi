@@ -215,9 +215,30 @@ func TestInsecurePhrases(t *testing.T) {
 
 func TestTypesNotOfferedIsChanged(t *testing.T) {
 	p := Policy{Mode: AcceptNew, KnownHostsFile: store(t, "router1 ssh-rsa "+fakeKey(2)+"\n")}
-	err := TypesNotOffered(p, Identity("router1", 22), []string{"ssh-ed25519"})
+	err := TypesNotOffered(p, Identity("router1", 22), []string{"rsa-sha2-512"}, []string{"ssh-ed25519"})
 	if err.(*Error).Code != "host_key_changed" || !strings.Contains(err.Error(), "enrolled=ssh-rsa SHA256:") || !strings.Contains(err.Error(), "offered: ssh-ed25519") {
 		t.Fatalf("%v", err)
+	}
+}
+
+// TestTypesNotOfferedOfAnEnrolledType: a device that offers an algorithm of
+// an enrolled key's type that the list left out (ssh-rsa or rsa-sha2-256
+// for an RSA key) failed the negotiation, naming karvi's list and the
+// device's. A certificate algorithm is a type of its own (KeyType): a
+// device offering only one offers no enrolled type, so the key changed.
+func TestTypesNotOfferedOfAnEnrolledType(t *testing.T) {
+	p := Policy{Mode: AcceptNew, KnownHostsFile: store(t, "router1 ssh-ed25519 "+fakeKey(1)+"\nrouter1 ssh-rsa "+fakeKey(2)+"\n")}
+	err := TypesNotOffered(p, "router1", []string{"ssh-ed25519", "rsa-sha2-512", "rsa-sha2-256"}, []string{"ecdsa-sha2-nistp256", "ssh-rsa"})
+	if errorcodes.Of(err) != "ssh_algorithm_negotiation_failed" || !strings.Contains(err.Error(), "no host key algorithm in common: karvi offered ssh-ed25519,rsa-sha2-512,rsa-sha2-256; the device offered ecdsa-sha2-nistp256,ssh-rsa") {
+		t.Fatalf("ssh-rsa: %v", err)
+	}
+	err = TypesNotOffered(p, "router1", []string{"ssh-ed25519"}, []string{"rsa-sha2-256"})
+	if errorcodes.Of(err) != "ssh_algorithm_negotiation_failed" || !strings.Contains(err.Error(), "karvi offered ssh-ed25519; the device offered rsa-sha2-256") {
+		t.Fatalf("rsa-sha2-256: %v", err)
+	}
+	err = TypesNotOffered(p, "router1", []string{"ssh-ed25519", "rsa-sha2-512"}, []string{"ssh-ed25519-cert-v01@openssh.com"})
+	if errorcodes.Of(err) != "host_key_changed" || !strings.Contains(err.Error(), "offered: ssh-ed25519-cert-v01@openssh.com") {
+		t.Fatalf("certificate: %v", err)
 	}
 }
 

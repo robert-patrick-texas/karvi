@@ -70,7 +70,7 @@ var negotiationDiagnostic = regexp.MustCompile(`no matching (key exchange method
 // negotiationFailure reads OpenSSH's "Unable to negotiate ... no matching X
 // found. Their offer: ..." into ssh_algorithm_negotiation_failed, naming the
 // list offered holds; the host key case under a filtered list is the
-// caller's (host_key_changed).
+// caller's (hostkey.TypesNotOffered).
 func negotiationFailure(diagnostic string, offered sshalgorithms.Lists) (sshalgorithms.Kind, error, bool) {
 	m := negotiationDiagnostic.FindStringSubmatch(diagnostic)
 	if m == nil {

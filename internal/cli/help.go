@@ -777,6 +777,9 @@ Host key rows: the code a run would fail with (insecure accepts a changed key):
   host_key_not_enrolled          Under secure: no stored key the transport reads
   host_key_type_prohibited       No stored key the transport reads, and a
                                  prohibited type stored
+  ssh_algorithm_negotiation_failed
+                                 The device offers a stored type, by a method
+                                 the transport does not offer
 
 Device lines, more than one device (name, state, why; first that applies):
   TYPE not read: a type karvi could not read. A count line counts each state.
@@ -787,6 +790,7 @@ Device lines, more than one device (name, state, why; first that applies):
   prohibited                     host_key_type_prohibited on a row
   new                            No stored key, or host_key_not_enrolled
   changed                        A key changed, a type gone, or host_key_changed
+  incompatible                   ssh_algorithm_negotiation_failed on a row
   ok                             None of these; TYPE new: type not stored
 
 Store changes (--enroll or --replace):

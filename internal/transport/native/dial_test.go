@@ -379,6 +379,41 @@ func TestDialHostKeyAlgorithmChoice(t *testing.T) {
 	}
 }
 
+// TestDialEnrolledTypeLeftOutOfTheList: an RSA key enrolled, a device that
+// signs only with ssh-rsa, a list without ssh-rsa: the negotiation failed,
+// naming both offers; the key may not have changed. With ssh-rsa in the
+// list the key matches. An Ed25519 key enrolled: the device offers no
+// algorithm of the enrolled type, so the key changed.
+func TestDialEnrolledTypeLeftOutOfTheList(t *testing.T) {
+	legacy := startFake(t, fakedevice.Options{RSASHA1Only: true})
+	rsa := entry(legacy, legacy.HostKeys()[0])
+	ed25519 := entry(legacy, startFake(t, fakedevice.Options{}).HostKeys()[0])
+	hostKeys := func(names ...any) sshalgorithms.Lists {
+		return sshalgorithms.Apply(sshalgorithms.Ranked(), map[string]any{"host-key": names})
+	}
+	for _, mode := range []hostkey.Mode{hostkey.AcceptNew, hostkey.Secure} {
+		for _, c := range []struct {
+			name, store  string
+			lists        sshalgorithms.Lists
+			code, detail string
+		}{
+			{"RSA enrolled, no ssh-rsa in the list", rsa, hostKeys("rsa-sha2-512", "rsa-sha2-256"), "ssh_algorithm_negotiation_failed", "no host key algorithm in common: karvi offered rsa-sha2-512,rsa-sha2-256; the device offered ssh-rsa"},
+			{"RSA enrolled, ssh-rsa in the list", rsa, hostKeys("rsa-sha2-512", "rsa-sha2-256", "ssh-rsa"), "", ""},
+			{"Ed25519 enrolled", ed25519, nil, "host_key_changed", "the device offers no key of the enrolled types (offered: ssh-rsa)"},
+		} {
+			req := dialRequest(legacy, mode, trustStore(t, c.store))
+			req.Algorithms = c.lists
+			s, err := Dial(context.Background(), req)
+			if err == nil {
+				s.(*connection).Abort()
+			}
+			if errorcodes.Of(err) != c.code || (err != nil && !strings.Contains(err.Error(), c.detail)) {
+				t.Errorf("%s, %s: %v", mode, c.name, err)
+			}
+		}
+	}
+}
+
 func TestDialOpenFailures(t *testing.T) {
 	srv := startFake(t, fakedevice.Options{Password: "other"})
 	absent := filepath.Join(t.TempDir(), "absent")

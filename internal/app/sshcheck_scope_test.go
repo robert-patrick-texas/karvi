@@ -781,20 +781,22 @@ func TestSSHCheckNoReadAfterCancel(t *testing.T) {
 // The site prohibits ssh-rsa; the store holds an RSA key for each device;
 // each offers ssh-rsa (the prohibited name: not read) and ssh-ed25519 and
 // presents an ed25519 key. native's store narrows its host keys to RSA's
-// other names, which the device does not offer: host_key_changed. Each
-// line is changed, red; one device's first line says changed; the exits
-// are a partial failure's and a host-key failure's.
+// other names, which the device does not offer. It offers RSA by ssh-rsa,
+// so a run fails the negotiation, not on a changed key. Each line is
+// incompatible, red, its reason first; one device's first line says
+// incompatible; the exits are a partial failure's and a failed
+// negotiation's.
 func TestSSHCheckRefusedButNoRowChanged(t *testing.T) {
 	e := newCheckEnv(t, `ssh-algorithms.prohibit=["ssh-rsa"]`)
 	e.writeStore(t, storeLine("router1", sshkeytest.HostKey(t, "rsa")), storeLine("router2", sshkeytest.HostKey(t, "rsa")))
 	device := fleetDevice{hostKeys: []string{"ssh-rsa", "ssh-ed25519"}, keys: []ssh.PublicKey{sshkeytest.HostKey(t, "ed25519")}, unread: []native.Unread{{Type: "ssh-rsa", Why: native.UnreadProhibited}}}
 	f := &fleet{devices: map[string]fleetDevice{"192.0.2.11": device, "192.0.2.12": device}}
 	result, out, _ := e.check(t, f, SSHCheckOptions{}, "router1", "router2")
-	if result.ExitCode != exitcode.ExitPartialFailure || out != "router1  changed  ssh-ed25519 new; ssh-rsa not read\nrouter2  changed  ssh-ed25519 new; ssh-rsa not read\n2 devices: 2 changed\n" {
+	if result.ExitCode != exitcode.ExitPartialFailure || out != "router1  incompatible  host key: ssh_algorithm_negotiation_failed; ssh-ed25519 new; ssh-rsa not read\nrouter2  incompatible  host key: ssh_algorithm_negotiation_failed; ssh-ed25519 new; ssh-rsa not read\n2 devices: 2 incompatible\n" {
 		t.Fatalf("exit %d\n%s", result.ExitCode, out)
 	}
 	result, out, _ = e.check(t, f, SSHCheckOptions{}, "router1")
-	if result.ExitCode != 109 || !strings.HasPrefix(out, "router1  192.0.2.11:22  OpenSSH_10.2p1  changed\n") || !strings.Contains(out, "\n  native   host_key_changed\n") {
+	if result.ExitCode != 110 || !strings.HasPrefix(out, "router1  192.0.2.11:22  OpenSSH_10.2p1  incompatible\n") || !strings.Contains(out, "\n  native   ssh_algorithm_negotiation_failed\n") {
 		t.Fatalf("exit %d\n%s", result.ExitCode, out)
 	}
 }

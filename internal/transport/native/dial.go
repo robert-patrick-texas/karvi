@@ -655,7 +655,8 @@ func (c *connection) handshakeError(target string, port int, err error) error {
 		return err // the host-key policy's own code
 	}
 	// x/crypto's negotiation error names the list, its own offer, and the
-	// device's.
+	// device's. A host-key list narrowed to the stored types fails as
+	// TypesNotOffered says: the negotiation, or a changed key.
 	var negotiation *ssh.AlgorithmNegotiationError
 	if errors.As(err, &negotiation) {
 		if kind, named := negotiatedKinds[negotiation.What]; named {
@@ -663,7 +664,7 @@ func (c *connection) handshakeError(target string, port int, err error) error {
 			identity := hostkey.Identity(c.req.Host, port)
 			if kind == sshalgorithms.HostKey && c.req.Policy.Mode != hostkey.Insecure {
 				if types, _, _ := c.req.Policy.StoredTypes(identity); len(types) > 0 {
-					return hostkey.TypesNotOffered(c.req.Policy, identity, deviceOffer)
+					return hostkey.TypesNotOffered(c.req.Policy, identity, c.offered[kind], deviceOffer)
 				}
 			}
 			return sshalgorithms.NegotiationFailed(kind, c.offered[kind], deviceOffer)
