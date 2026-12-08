@@ -27499,3 +27499,104 @@ targets: 1 (client 1, daemon 0)
 have no word that names it alone; the loader could refuse it. Bash completion
 splits a word at `:`, so a listed ID such as `name:router1` does not complete
 after its colon.
+
+## 118. A word for each device, and Tab after `=` or a colon (2026-12-08)
+
+**What it gains.** Each device has a word that reaches it alone, and Tab
+completes after `=` or a colon, file names too.
+
+**The rules, as built.**
+
+- **A device's ID is no other device's name.** The loader refuses a device
+  whose ID is another device's name as written or full name, case ignored:
+  `inventory_name_conflict`. An ID may be its own device's name. So each word
+  a refusal lists works when typed. The loader folds case as the target
+  matcher does: `İrtr1` and `irtr1` stay two names.
+- **Tab completes after `=` or a colon.** bash replaces only its own part of
+  the word: after the last `=` or `:` (when `COMP_WORDBREAKS` holds it), or
+  after an open quote. The function joins the word again for karvi and cuts
+  each answer to that part.
+- **File names come from bash-completion's file finder,** for the word or the
+  text after the first `=` of `--opt=PATH`, and are cut as other answers are.
+  Where an answer is not the bare name, the function adds a directory's `/`.
+- **The function needs bash-completion 2.12 or later.** It calls
+  `_comp_initialize`. The old `_init_completion` is only in a compatibility
+  file that a shell may skip: with `BASH_COMPLETION_COMPAT_IGNORE='000_*'`,
+  Tab printed `_init_completion: command not found`. The function no longer
+  leaves `prev` set. Run `sudo karvi setup tab` again to replace the file.
+
+**The executed example.** No device was contacted. `$LAB` is the lab folder;
+`NETUSER` and `NETPASS` hold made-up values. In `a.csv` (an `id` column), one
+device has the ID `edge1` and the name `router1`; a second, ID `w1`, is named
+`edge1`. `b.csv` lists `router1` under a transform that adds `.example.com`.
+First chapter 117's build, `e6eba15`: `router1` is refused and lists `edge1`,
+which is refused in turn.
+
+```text
+$ karvi --config k.toml run --no-daemon --dry-run -t router1 hostname; echo "exit $?"
+target_name_ambiguous: client planning: router1 names 2 devices
+  edge1
+  router1.example.com
+exit 5
+$ karvi --config k.toml run --no-daemon --dry-run -t edge1 hostname; echo "exit $?"
+target_name_ambiguous: client planning: edge1 names 2 devices
+  edge1
+  w1
+exit 5
+```
+
+Now the inventory is refused, with both rows named. With the first device's
+ID changed to `e-1`, each listed word works:
+
+```text
+$ karvi --config k.toml run --no-daemon --dry-run -t edge1 hostname; echo "exit $?"
+inventory_name_conflict: client planning: edge1: id of first device, name of second
+  id edge1  $LAB/a.csv:2
+  id w1     $LAB/a.csv:3
+exit 5
+$ sed -i 's/^edge1,router1,/e-1,router1,/' a.csv
+$ karvi --config k.toml run --no-daemon --dry-run -t router1 hostname; echo "exit $?"
+target_name_ambiguous: client planning: router1 names 2 devices
+  e-1
+  router1.example.com
+exit 5
+$ karvi --config k.toml run --no-daemon --dry-run -t e-1 hostname | grep -e "^targets" -e "^- "
+targets: 1 (client 1, daemon 0)
+- e-1: planned
+```
+
+Tab in a real bash, bash-completion 2.16, with `e6eba15`'s build, then today's.
+A second `k.toml` lists `router1` and `router2` in two sources, one under a
+transform; the other's devices have only their IDs as words (`name:router1`).
+The folder holds `zz.toml` and `a:dir/`.
+
+```text
+typed   karvi --set=display.colors.tar<Tab>
+before  karvi --set=--set=display.colors.target=
+now     karvi --set=display.colors.target=
+
+typed   karvi --config k.toml run --target name:r<Tab>
+before  karvi --config k.toml run --target name:r
+now     karvi --config k.toml run --target name:router
+
+typed   karvi-prune --scoreboards x=z<Tab>
+before  karvi-prune --scoreboards x=zz.toml
+now     karvi-prune --scoreboards x=z
+
+typed   karvi-prune --scoreboards a:d<Tab>
+before  karvi-prune --scoreboards a:d
+now     karvi-prune --scoreboards a:dir/
+```
+
+**Not taken.**
+
+- Refusing only a device left with no word at all: a three-way check, a longer
+  message, and a typed ID could still match two devices.
+- Cutting each answer at the word's last `=` or `:`: after a quote or a `\:`
+  the cut missed, and the option came out twice
+  (`--config=--config\=a\:b.toml`).
+- karvi naming where the path starts, on its `:files` line: exact, but until
+  `setup tab` ran again, the old file would offer that line as an answer.
+
+**Left for later.** Moving the file out of `/etc/bash_completion.d`, which
+bash-completion keeps for compatibility and no longer recommends.
