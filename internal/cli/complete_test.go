@@ -254,15 +254,18 @@ func TestCompleteWord(t *testing.T) {
 // TestCompleteOffersAWordForEachDevice: a device's completion is the word
 // that names it alone (app.SoleNames), so two tenants' router1 are offered
 // by their full names, and a device whose full name is shared too by its
-// ID; a name no other device shares is offered as written.
+// ID; a name no other device shares is offered as written. A current word
+// with a colon, as the bash function passes it whole, completes an ID.
 func TestCompleteOffersAWordForEachDevice(t *testing.T) {
 	for _, tc := range []struct {
 		name    string
 		suffixB string
+		current string
 		want    []string
 	}{
-		{"two transforms", ".example.com", []string{"edge1", "router1.example.com", "router1.example.net"}},
-		{"a transform and none", "", []string{"edge1", "name:router1", "router1.example.net"}},
+		{"two transforms", ".example.com", "", []string{"edge1", "router1.example.com", "router1.example.net"}},
+		{"a transform and none", "", "", []string{"edge1", "name:router1", "router1.example.net"}},
+		{"a colon in the current word", "", "name:r", []string{"name:router1"}},
 	} {
 		dir := t.TempDir()
 		t.Setenv("HOME", dir)
@@ -281,7 +284,7 @@ func TestCompleteOffersAWordForEachDevice(t *testing.T) {
 		if err := os.WriteFile(cfg, []byte(text), 0o600); err != nil {
 			t.Fatal(err)
 		}
-		got, _ := complete([]string{"--config", cfg, "--set", "scoreboards=\"" + filepath.Join(dir, "score") + "\"", "run", "--target"}, "")
+		got, _ := complete([]string{"--config", cfg, "--set", "scoreboards=\"" + filepath.Join(dir, "score") + "\"", "run", "--target"}, tc.current)
 		if strings.Join(got, " ") != strings.Join(tc.want, " ") {
 			t.Errorf("%s: %q, want %q", tc.name, got, tc.want)
 		}

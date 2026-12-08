@@ -44,6 +44,26 @@ management_address = ["management_address"]
 platform = ["platform"]
 EOF_CFG
 chmod 600 "$CFG"
+# Two sources list router1 and router2, one with a name transform: the
+# other source's devices have only their IDs, name:routerN, as their words.
+printf 'name,management_address\nrouter1,192.0.2.11\nrouter2,192.0.2.12\n' >"$TMP/routers.csv"
+CFG2=$TMP/colon.toml
+cat >"$CFG2" <<EOF_CFG
+[[inventory-source]]
+name = "tenant-a"
+type = "csv"
+path = "$TMP/routers.csv"
+required = true
+name-transform = "tenant-a"
+[[inventory-source]]
+name = "plain"
+type = "csv"
+path = "$TMP/routers.csv"
+required = true
+[name-transform.tenant-a]
+operations = [{op = "add-suffix", suffix = ".example.net"}]
+EOF_CFG
+chmod 600 "$CFG2"
 
 . "$ROOT/scripts/lib/rows.sh"
 
@@ -140,23 +160,57 @@ if [ -r "$LIB" ]; then
   grep -q '^complete -F _karvi karvi$' "$SCRIPT" || fail "b0: the script was not extracted"
   grep -q '^complete -F _karvi karvi-prune$' "$SCRIPT" || fail "b0: karvi-prune is not registered"
   grep -q '^complete -F _karvi karvi-audit$' "$SCRIPT" || fail "b0: karvi-audit is not registered"
-  # tab NAME CWORD WORD... : COMPREPLY after the function, one per line; a
-  # Tab after a space is an empty last word, as bash passes it. The function
-  # is called as bash calls it, with the command word, the current word, and
-  # the previous word (17.1: the command word names the executable asked).
-  tab() {
-    local name=$1 cword=$2; shift 2
+  # The library turns hostcomplete off, which takes @ out of COMP_WORDBREAKS;
+  # this shell does the same, so typed splits a line as a shell with the
+  # library does.
+  # NOEQ and NOCOLON are the breaks of a shell that has taken = or : out.
+  shopt -u hostcomplete; unset WB
+  NOEQ=${COMP_WORDBREAKS//=} NOCOLON=${COMP_WORDBREAKS//:}
+  # drive NAME CWORD LINE WORD... : COMPREPLY after the function, one per
+  # line, with COMP_WORDS the WORDs, COMP_LINE the LINE, and the cursor at
+  # its end. The function is called as bash calls it, with the command word,
+  # the current word, and the previous word (17.1: the command word names the
+  # executable asked). bash runs compopt only in a real completion, so here
+  # each call prints its options after the candidates (compopt -o nospace).
+  # WB, when set, is the row's COMP_WORDBREAKS.
+  drive() {
+    local name=$1; shift
     bash -c '
       set -u
       . "$1"; . "$2"; shift 2
-      COMP_CWORD=$1; shift
+      [ -z "${WB:-}" ] || COMP_WORDBREAKS=$WB
+      COMP_CWORD=$1 COMP_LINE=$2; shift 2
       COMP_WORDS=("$@")
-      COMP_LINE="${COMP_WORDS[*]}"
       COMP_POINT=${#COMP_LINE}
+      opts=(); compopt() { local IFS=" "; opts+=("$*"); }
       _karvi "${COMP_WORDS[0]}" "${COMP_WORDS[COMP_CWORD]}" "${COMP_WORDS[COMP_CWORD - 1]}"
       printf "%s\n" "${COMPREPLY[@]}"
-    ' bash "$LIB" "$SCRIPT" "$cword" "$@" >"$TMP/out" 2>"$TMP/err" || fail "$name: bash exit $?"
+      [ ${#opts[@]} -eq 0 ] || printf "compopt %s\n" "${opts[@]}"
+    ' bash "$LIB" "$SCRIPT" "$@" >"$TMP/out" 2>"$TMP/err" || fail "$name: bash exit $?"
     [ ! -s "$TMP/err" ] || fail "$name: stderr $(head -1 "$TMP/err")"
+  }
+  # tab NAME CWORD WORD... : bash's words given whole, the line the words
+  # joined by spaces; a Tab after a space is an empty last word, as bash
+  # passes it.
+  tab() { local name=$1 cword=$2; shift 2; drive "$name" "$cword" "$*" "$@"; }
+  # typed NAME WORD... : the line as typed, the WORDs joined by spaces, the
+  # cursor in the last word. bash splits each word again at every run of
+  # COMP_WORDBREAKS characters (name:r is name, :, and r), and so does this,
+  # at WB's characters when WB is set.
+  typed() {
+    local name=$1 w i c kind last part words=()
+    shift
+    for w in "$@"; do
+      part='' last=''
+      for ((i = 0; i < ${#w}; i++)); do
+        c=${w:i:1} kind=text
+        [[ ${WB:-$COMP_WORDBREAKS} != *"$c"* ]] || kind=sep
+        if [ -n "$part" ] && [ "$kind" != "$last" ]; then words+=("$part"); part=''; fi
+        part+=$c last=$kind
+      done
+      words+=("$part")
+    done
+    drive "$name" $((${#words[@]} - 1)) "$*" "${words[@]}"
   }
   tab b1 1 karvi ru;                                 lines b1 run
   tab b2 2 karvi run --tar;                          lines b2 --target
@@ -165,16 +219,27 @@ if [ -r "$LIB" ]; then
   tab b5 7 karvi --config "$TMP/places.toml" --config "$CFG" job follow "";      has b5 260925-090909-00; has b5 --echo
   tab b6 9 karvi --config "$TMP/places.toml" --config "$CFG" run --target core-nyc-01 show "";  lines b6 ""
   tab b7 2 karvi --set output.r;                     lines b7 output.reserve-multiplier= output.root=
-  tab b8 1 karvi --set=display.col;                  has b8 --set=display.color=
+  WB=$NOEQ tab b8 1 karvi --set=display.colors.tar;  lines b8 --set=display.colors.target= "compopt -o nospace"
   tab b9 2 karvi setup "";                           lines b9 --help shared tab
-  # The helpers through the same function. No row asks for file names:
-  # compopt runs only inside an interactive completion.
+  # Where bash splits at = or :, it replaces only the text after the word's
+  # last one, so each candidate keeps only the text after it; a shell that
+  # does not split there (WB: b8, pb4, c5) gets the whole word. c1 to c5: a
+  # device's only word holds a colon.
+  typed c1 karvi --config "$TMP/places.toml" --config "$CFG2" run --target na;            lines c1 name:router1 name:router2
+  typed c2 karvi --config "$TMP/places.toml" --config "$CFG2" run --target name:r;        lines c2 router1 router2
+  typed c3 karvi --config "$TMP/places.toml" --config "$CFG2" run --target name:router1;  lines c3 router1
+  typed c4 karvi --config "$TMP/places.toml" --config "$CFG2" run --target=name:r;        lines c4 router1 router2
+  WB=$NOCOLON typed c5 karvi --config "$TMP/places.toml" --config "$CFG2" run --target name:r;  lines c5 name:router1 name:router2
+  typed e1 karvi --set=display.colors.tar;           lines e1 display.colors.target= "compopt -o nospace"
+  # The helpers through the same function.
   tab pb1 1 karvi-prune --d;                         lines pb1 --days --dry-run
   tab pb2 2 karvi-prune --format "";                 lines pb2 jsonl text
   tab pb3 2 karvi-prune --sharedroot "";             lines pb3 auto none
-  tab pb4 1 karvi-prune --format=js;                 lines pb4 --format=jsonl
+  WB=$NOEQ tab pb4 1 karvi-prune --format=js;        lines pb4 --format=jsonl
+  typed pe1 karvi-prune --format=js;                 lines pe1 jsonl
   tab pb5 3 karvi-prune --days 7 "";                 lines pb5 "${FLAGS[@]}"
   tab pb6 2 karvi-prune extra "";                    lines pb6 ""
+  tab f1 2 karvi-prune --scoreboards "";             lines f1 "" "compopt -o default"
   tab ab1 1 karvi-audit --f;                         lines ab1 --follow
   tab ab2 3 karvi-audit -o netops "";                lines ab2 "${AFLAGS[@]}"
   tab ab3 2 karvi-audit -d "";                       lines ab3 ""

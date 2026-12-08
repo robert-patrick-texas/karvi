@@ -2507,15 +2507,16 @@ package reads at every login, and reports it as `created`, `exists`, or
 `updated` (an older karvi script, replaced). A file there that karvi did
 not write is reported and left as it is (`setup_completion_mismatch`); a
 host without the bash-completion package is told
-(`setup_completion_dir_missing`). From the next login Tab completes the
+(`setup_completion_dir_missing`). A host with a file from an older karvi
+runs `sudo karvi setup tab` again. From the next login Tab completes the
 command and subcommand words, the options valid where the cursor stands,
 an option's values, platform names, `--set` keys, device names from the
 inventory, job IDs from the scoreboard, and file names for a path option;
 once device text has begun in `command`, `run`, or `crun`, nothing is
 offered. The words come from the executable at each Tab (the hidden word
 `karvi __complete`, which creates no state and resolves no credential),
-so the file needs no change when karvi changes. Abbreviation stands as it
-is: completion is the discoverable path and the prefix the fast one.
+so the file needs no change when karvi's words change. Abbreviation stands
+as it is: completion is the discoverable path and the prefix the fast one.
 
 The same file completes `karvi-prune`: its
 flags, a flag's words (`--format` text or jsonl, `--sharedroot` auto or
@@ -2524,8 +2525,7 @@ word matches; the helper answers from its own flag set through its own
 hidden word, `karvi-prune __complete`, which resolves no root and writes
 nothing. It completes `karvi-audit`'s long flags alike, through
 `karvi-audit __complete`; a name, a time, and a pattern are the operator's
-to type. A host that holds the file from before a helper was added runs
-`sudo karvi setup tab` once more, which reports `updated`.
+to type.
 
 A shorter name, such as `k` for the fewest keys to type, is a symbolic link
 or an alias, never the executable renamed or copied: files depend on its name

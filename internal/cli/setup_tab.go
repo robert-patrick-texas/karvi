@@ -20,25 +20,30 @@ import (
 
 // completionScript is the bash function, one for the three commands (karvi,
 // karvi-prune, and karvi-audit). It rejoins words the shell split at
-// = (so --set=KEY stays one word), hands the line to the hidden word of the
-// command being completed ($1, the command as bash names it, so the
-// executable the operator is completing answers), and reads the answer:
-// candidates, one per line, and the :files directive that asks bash for
-// file names. A single candidate ending in = takes no space, so a --set KEY=
-// waits for its value.
+// = or : (so --set=KEY and name:router1 stay one word), hands the line to
+// the hidden word of the command being completed ($1, the command as bash
+// names it, so the executable the operator is completing answers), and
+// reads the answer: candidates, one per line, and the :files directive that
+// asks bash for file names. Where bash splits at = or : (COMP_WORDBREAKS),
+// it replaces only the text after the word's last one, so each candidate
+// loses the text up to it. A single candidate ending in = takes no space,
+// so a --set KEY= waits for its value.
 const completionScript = `# karvi bash completion, written by: sudo karvi setup tab
 # The candidates come from the executable being completed ($1: karvi,
 # karvi-prune, or karvi-audit, each through its hidden word __complete),
 # never from this file, so it needs no change when their words change.
 _karvi() {
   local cur words cword
-  _init_completion -n = || return
+  _init_completion -n =: || return
   local IFS=$'\n' out line files=
   out=$("$1" __complete "$cword" "${words[@]}" 2>/dev/null) || return
   COMPREPLY=()
   for line in $out; do
     if [ "$line" = ':files' ]; then files=1; else COMPREPLY+=("$line"); fi
   done
+  local brk=${COMP_WORDBREAKS//[^=:]} pre=
+  [ -z "$brk" ] || pre=${cur%"${cur##*[$brk]}"}
+  [ -z "$pre" ] || COMPREPLY=("${COMPREPLY[@]#"$pre"}")
   if [ -n "$files" ] && [ ${#COMPREPLY[@]} -eq 0 ]; then
     compopt -o default
   fi

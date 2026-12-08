@@ -45,6 +45,10 @@ they were published in.
 - **`job list --target` matches as `run --target` does.** It lowered the
   value first, so `İrtr1` listed `irtr1`'s jobs, and a range such as `[A-_]`
   was refused. Now the value is matched as typed, case ignored.
+- **Tab completes a word after its `=` or colon.** Tab doubled the text up to
+  the `=` (`--set=--set=KEY=`) and offered nothing after the colon of an ID
+  such as `name:router1`. Run `sudo karvi setup tab` again to replace the
+  file.
 
 ### Breaking changes
 

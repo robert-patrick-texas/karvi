@@ -238,8 +238,8 @@ func (c *completer) record(o *option, value string) {
 	}
 }
 
-// inlineValue recognises a current word of the form --opt=prefix (the
-// shell keeps = inside the word): the option and the text after =.
+// inlineValue recognises a current word of the form --opt=prefix (the bash
+// function passes it whole): the option and the text after =.
 func inlineValue(opts []*option, current string) (o *option, prefix string, ok bool) {
 	if !isOptionArg(current) || !strings.Contains(current, "=") {
 		return nil, "", false
@@ -256,7 +256,8 @@ func inlineValue(opts []*option, current string) (o *option, prefix string, ok b
 }
 
 // inline completes the value after --opt= and returns each candidate with
-// the option spelled before it, since the shell replaces the whole word.
+// the option spelled before it: a shell that does not split at = replaces
+// the whole word, and the bash function trims what bash keeps.
 func (c *completer) inline(o *option, cmd *command, prefix, current string) ([]string, bool) {
 	cands, files := c.values(o, cmd, strings.TrimPrefix(current, prefix))
 	for i := range cands {

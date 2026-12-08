@@ -60,8 +60,9 @@ func (s Spec) complete(line []string, current string) (cands []string, files boo
 		i++ // the value given on the line
 	}
 	if name, inline, hasInline := splitFlagArg(current); isFlagArg(current) && hasInline {
-		// A value typed inline: the shell replaces the whole word, so each
-		// candidate carries the flag before it.
+		// A value typed inline: each candidate carries the flag before it,
+		// for a shell that does not split at =; the bash function trims
+		// what bash keeps.
 		f := fs.Lookup(name)
 		if f == nil || IsBool(f) {
 			return nil, false
