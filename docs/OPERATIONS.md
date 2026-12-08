@@ -2503,20 +2503,21 @@ sudo karvi setup tab
 ```
 
 That writes `/etc/bash_completion.d/karvi`, which the bash-completion
-package reads at every login, and reports it as `created`, `exists`, or
-`updated` (an older karvi script, replaced). A file there that karvi did
-not write is reported and left as it is (`setup_completion_mismatch`); a
-host without the bash-completion package is told
-(`setup_completion_dir_missing`). A host with a file from an older karvi
-runs `sudo karvi setup tab` again. From the next login Tab completes the
-command and subcommand words, the options valid where the cursor stands,
-an option's values, platform names, `--set` keys, device names from the
-inventory, job IDs from the scoreboard, and file names for a path option;
-once device text has begun in `command`, `run`, or `crun`, nothing is
-offered. The words come from the executable at each Tab (the hidden word
-`karvi __complete`, which creates no state and resolves no credential),
-so the file needs no change when karvi's words change. Abbreviation stands
-as it is: completion is the discoverable path and the prefix the fast one.
+package (2.12 or later) reads at every login, and reports it as
+`created`, `exists`, or `updated` (an older karvi script, replaced). A
+file there that karvi did not write is reported and left as it is
+(`setup_completion_mismatch`); a host without the bash-completion
+package is told (`setup_completion_dir_missing`). A host with a file
+from an older karvi runs `sudo karvi setup tab` again. From the next
+login Tab completes the command and subcommand words, the options valid
+where the cursor stands, an option's values, platform names, `--set`
+keys, device names from the inventory, job IDs from the scoreboard, and
+file names for a path option; once device text has begun in `command`,
+`run`, or `crun`, nothing is offered. The words come from the executable
+at each Tab (the hidden word `karvi __complete`, which creates no state
+and resolves no credential), so the file needs no change when karvi's
+words change. Abbreviation stands as it is: completion is the
+discoverable path and the prefix the fast one.
 
 The same file completes `karvi-prune`: its
 flags, a flag's words (`--format` text or jsonl, `--sharedroot` auto or

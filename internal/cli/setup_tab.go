@@ -24,30 +24,39 @@ import (
 // the hidden word of the command being completed ($1, the command as bash
 // names it, so the executable the operator is completing answers), and
 // reads the answer: candidates, one per line, and the :files directive that
-// asks bash for file names. Where bash splits at = or : (COMP_WORDBREAKS),
-// it replaces only the text after the word's last one, so each candidate
-// loses the text up to it. A single candidate ending in = takes no space,
-// so a --set KEY= waits for its value.
+// asks for file names. With no candidate, bash-completion's file generator
+// makes the names from the path: the word, or the text after the first = of
+// --opt=PATH (the --opt= goes back before each name). bash replaces only
+// its own word ($2), so each candidate loses the text before it. readline
+// adds a / to a candidate that names a directory as it stands; the function
+// adds it to any other directory's candidate (cut, or after --opt=). A
+// single candidate ending in = or / takes no space, so a --set KEY= waits
+// for its value.
 const completionScript = `# karvi bash completion, written by: sudo karvi setup tab
 # The candidates come from the executable being completed ($1: karvi,
 # karvi-prune, or karvi-audit, each through its hidden word __complete),
 # never from this file, so it needs no change when their words change.
 _karvi() {
-  local cur words cword
-  _init_completion -n =: || return
-  local IFS=$'\n' out line files=
+  local cur prev words cword
+  _comp_initialize -n =: || return
+  local IFS=$'\n' out line files= i path fpre=
   out=$("$1" __complete "$cword" "${words[@]}" 2>/dev/null) || return
   COMPREPLY=()
   for line in $out; do
     if [ "$line" = ':files' ]; then files=1; else COMPREPLY+=("$line"); fi
   done
-  local brk=${COMP_WORDBREAKS//[^=:]} pre=
-  [ -z "$brk" ] || pre=${cur%"${cur##*[$brk]}"}
-  [ -z "$pre" ] || COMPREPLY=("${COMPREPLY[@]#"$pre"}")
+  local pre=${cur%"$2"}
+  pre=${pre%[\'\"]}
   if [ -n "$files" ] && [ ${#COMPREPLY[@]} -eq 0 ]; then
-    compopt -o default
+    [[ $cur != -?*=* ]] || fpre=${cur%%=*}=
+    _comp_compgen -c "${cur#"$fpre"}" filedir
+    for i in "${!COMPREPLY[@]}"; do
+      path=${COMPREPLY[i]} COMPREPLY[i]=$fpre$path
+      [ "${COMPREPLY[i]#"$pre"}" = "$path" ] || [ ! -d "${path/#\~\//"$HOME"/}" ] || COMPREPLY[i]+=/
+    done
   fi
-  if [ ${#COMPREPLY[@]} -eq 1 ] && [[ ${COMPREPLY[0]} == *= ]]; then
+  [ -z "$pre" ] || COMPREPLY=("${COMPREPLY[@]#"$pre"}")
+  if [ ${#COMPREPLY[@]} -eq 1 ] && [[ ${COMPREPLY[0]} == *[=/] ]]; then
     compopt -o nospace
   fi
 }

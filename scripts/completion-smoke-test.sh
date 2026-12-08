@@ -148,8 +148,10 @@ grep -q '^setup_requires_root: ' "$TMP/err" || fail "s1: $(head -1 "$TMP/err")"
 [ ! -s "$TMP/out" ] || fail "s1: stdout must be empty"
 
 # The bash function itself, driven under bash's completion machinery with
-# the bash-completion library, which supplies _init_completion; without the
-# library the function is not driven. The function is the Go constant of
+# the bash-completion library, which supplies _comp_initialize and the file
+# generator; without the library the function is not driven. The library
+# is loaded without its compatibility file, so the function can use only
+# the library's current names. The function is the Go constant of
 # internal/cli/setup_tab.go, which is what setup tab writes (TestSetupTab
 # holds the written file to it byte for byte); the suite has no root, so it
 # takes the constant from the source tree beside the executable.
@@ -166,27 +168,45 @@ if [ -r "$LIB" ]; then
   # NOEQ and NOCOLON are the breaks of a shell that has taken = or : out.
   shopt -u hostcomplete; unset WB
   NOEQ=${COMP_WORDBREAKS//=} NOCOLON=${COMP_WORDBREAKS//:}
+  # The function runs in this folder, whose names hold a colon or an = (f
+  # rows); the home holds a:hdir (f15).
+  install -d -m 700 "$TMP/d/a:dir" "$TMP/d/sub" "$HOME/a:hdir"
+  : >"$TMP/d/a:b.toml"; : >"$TMP/d/x=y.toml"
   # drive NAME CWORD LINE WORD... : COMPREPLY after the function, one per
-  # line, with COMP_WORDS the WORDs, COMP_LINE the LINE, and the cursor at
-  # its end. The function is called as bash calls it, with the command word,
-  # the current word, and the previous word (17.1: the command word names the
-  # executable asked). bash runs compopt only in a real completion, so here
-  # each call prints its options after the candidates (compopt -o nospace).
-  # WB, when set, is the row's COMP_WORDBREAKS.
+  # line in C order (readline sorts them too), with COMP_WORDS the WORDs,
+  # COMP_LINE the LINE, and the cursor at its end. The function is called as
+  # bash calls it, with the command word, bash's own text of the current
+  # word, and the previous word (17.1: the command word names the executable
+  # asked). bash's text is the part of the word after a quote, and empty
+  # when the word is only = or : breaks. bash runs compopt only in a real
+  # completion, so here each call prints its options after the candidates
+  # (compopt -o nospace). WB, when set, is the row's COMP_WORDBREAKS. A row
+  # fails when the function leaves a new variable set in the shell
+  # (COMPREPLY and bash's BASH_REMATCH aside). bind turns readline on, with
+  # no inputrc, so compgen reads a ~/ path as bash does at a Tab.
   drive() {
-    local name=$1; shift
-    bash -c '
+    local name=$1 text brk=${WB:-$COMP_WORDBREAKS}; shift
+    local words=("${@:3}")
+    text=${words[$1]} brk=${brk//[^=:]}
+    [ -z "$brk" ] || [ -n "${text//[$brk]}" ] || text=
+    text=${text#*[\"\']}
+    (cd "$TMP/d" && TEXT=$text INPUTRC=/dev/null BASH_COMPLETION_COMPAT_IGNORE=000_bash_completion_compat.bash bash -c '
       set -u
       . "$1"; . "$2"; shift 2
+      bind 2>/dev/null
       [ -z "${WB:-}" ] || COMP_WORDBREAKS=$WB
       COMP_CWORD=$1 COMP_LINE=$2; shift 2
       COMP_WORDS=("$@")
       COMP_POINT=${#COMP_LINE}
       opts=(); compopt() { local IFS=" "; opts+=("$*"); }
-      _karvi "${COMP_WORDS[0]}" "${COMP_WORDS[COMP_CWORD]}" "${COMP_WORDS[COMP_CWORD - 1]}"
-      printf "%s\n" "${COMPREPLY[@]}"
+      v=; declare -A had=(); for v in $(compgen -v); do had[$v]=1; done
+      _karvi "${COMP_WORDS[0]}" "$TEXT" "${COMP_WORDS[COMP_CWORD - 1]}"
+      for v in $(compgen -v); do
+        [ -n "${had[$v]:-}" ] || [ "$v" = COMPREPLY ] || [ "$v" = BASH_REMATCH ] || echo "the function left $v set" >&2
+      done
+      printf "%s\n" "${COMPREPLY[@]}" | LC_ALL=C sort
       [ ${#opts[@]} -eq 0 ] || printf "compopt %s\n" "${opts[@]}"
-    ' bash "$LIB" "$SCRIPT" "$@" >"$TMP/out" 2>"$TMP/err" || fail "$name: bash exit $?"
+    ' bash "$LIB" "$SCRIPT" "$@") >"$TMP/out" 2>"$TMP/err" || fail "$name: bash exit $?"
     [ ! -s "$TMP/err" ] || fail "$name: stderr $(head -1 "$TMP/err")"
   }
   # tab NAME CWORD WORD... : bash's words given whole, the line the words
@@ -239,7 +259,32 @@ if [ -r "$LIB" ]; then
   typed pe1 karvi-prune --format=js;                 lines pe1 jsonl
   tab pb5 3 karvi-prune --days 7 "";                 lines pb5 "${FLAGS[@]}"
   tab pb6 2 karvi-prune extra "";                    lines pb6 ""
-  tab f1 2 karvi-prune --scoreboards "";             lines f1 "" "compopt -o default"
+  # A path option's file names, from the library's file generator in the
+  # folder above, each trimmed as every candidate is. A directory whose
+  # candidate is not its bare name gets its / from the function (f3, f4,
+  # f11); readline adds it to a bare name (f1, f10). One directory takes no
+  # space.
+  tab f1 2 karvi-prune --scoreboards "";             lines f1 a:b.toml a:dir sub x=y.toml "compopt -o filenames"
+  typed f2 karvi-prune --scoreboards a:b;            lines f2 b.toml "compopt -o filenames"
+  typed f3 karvi-prune --scoreboards a:;             lines f3 b.toml dir/ "compopt -o filenames"
+  typed f4 karvi-prune --scoreboards a:d;            lines f4 dir/ "compopt -o filenames" "compopt -o nospace"
+  typed f5 karvi-prune --scoreboards a:z;            lines f5 ""
+  typed f6 karvi-prune --scoreboards=a:b;            lines f6 b.toml "compopt -o filenames"
+  typed f7 karvi-prune --scoreboards x=y;            lines f7 y.toml "compopt -o filenames"
+  typed f8 karvi --config a:b;                       lines f8 b.toml "compopt -o filenames"
+  typed f9 karvi config validate a:b;                lines f9 b.toml "compopt -o filenames"
+  WB=$NOCOLON typed f10 karvi-prune --scoreboards a:;  lines f10 a:b.toml a:dir "compopt -o filenames"
+  WB=$NOEQ typed f11 karvi-prune --scoreboards=s;    lines f11 --scoreboards=sub/ "compopt -o filenames" "compopt -o nospace"
+  # The path is the text after the first = (f12), for one dash too (f14). A
+  # quote after the = is not in bash's text (f13, f17). ~/ is the home (f15).
+  typed f12 karvi-prune --scoreboards=x=y;           lines f12 y.toml "compopt -o filenames"
+  drive f13 3 "karvi-prune --scoreboards='a:b" karvi-prune --scoreboards = "'a:b";  lines f13 a:b.toml "compopt -o filenames"
+  typed f14 karvi-prune -scoreboards=a:b;            lines f14 b.toml "compopt -o filenames"
+  typed f15 karvi-prune --scoreboards '~/a:hd';      lines f15 hdir/ "compopt -o filenames" "compopt -o nospace"
+  WB=$NOEQ drive f17 1 "karvi-prune --scoreboards='a:b" karvi-prune "--scoreboards='a:b";  lines f17 a:b.toml "compopt -o filenames"
+  # A word that begins with $ is a variable's name: the library completes
+  # it, and the function stops there.
+  typed v1 karvi-prune --scoreboards '$BASH_VERS';   lines v1 '$BASH_VERSINFO' '$BASH_VERSION'
   tab ab1 1 karvi-audit --f;                         lines ab1 --follow
   tab ab2 3 karvi-audit -o netops "";                lines ab2 "${AFLAGS[@]}"
   tab ab3 2 karvi-audit -d "";                       lines ab3 ""

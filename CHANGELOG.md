@@ -45,10 +45,13 @@ they were published in.
 - **`job list --target` matches as `run --target` does.** It lowered the
   value first, so `İrtr1` listed `irtr1`'s jobs, and a range such as `[A-_]`
   was refused. Now the value is matched as typed, case ignored.
-- **Tab completes a word after its `=` or colon.** Tab doubled the text up to
-  the `=` (`--set=--set=KEY=`) and offered nothing after the colon of an ID
-  such as `name:router1`. Run `sudo karvi setup tab` again to replace the
-  file.
+- **Tab completes a word or a file name after its `=` or colon.** Tab doubled
+  the text up to the `=` (`--set=--set=KEY=`) and offered nothing after a
+  colon, as in the ID `name:router1` or the file `a:b.toml`. After an `=`, a
+  file name took only the text after it as its path: `--scoreboards x=z<Tab>`
+  gave `x=zz.toml`, a file that does not exist. Each Tab also left the
+  variable `prev` set in the shell. Run `sudo karvi setup tab` again to
+  replace the file.
 
 ### Breaking changes
 
@@ -81,6 +84,9 @@ they were published in.
   An ID may still be its own device's name. Names and IDs now compare as a
   typed name matches them, which differs from lower case only for a few
   letters outside ASCII.
+- **Tab completion needs bash-completion 2.12 or later.** The file uses the
+  package's current names. An older package, such as Ubuntu 24.04's 2.11,
+  prints `_comp_initialize: command not found` at each Tab.
 
 ## 0.44.0 - 2026-12-07
 
