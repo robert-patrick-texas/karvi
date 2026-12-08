@@ -15,6 +15,22 @@ block headed Unreleased takes its table, and "None." under an empty heading,
 when the release is made. The blocks before the first table keep the form
 they were published in.
 
+## Unreleased
+
+### Bugs fixed
+
+- **A device's host key is kept under its own name.** karvi cut `[`, `]` and
+  spaces from each end of a name, so a device named `rtr1]` or `[rtr1]` was
+  trusted with `rtr1`'s stored key, on both transports and in `ssh check`.
+  So was a name that a name transform left with a space at one end. Now the
+  name is used as written: such a device reads no other device's key, and
+  `accept-new`, `ssh check --enroll` and `--replace` refuse it
+  (`host_key_identity_invalid`).
+- **`system` refuses a name OpenSSH would read as another.** OpenSSH read
+  `"rtr1"` and ` rtr1` as `rtr1`, so the device was trusted with `rtr1`'s
+  key. Now `system` refuses a name with white space, a quote or a backslash
+  under every policy (`host_key_identity_invalid`).
+
 ## 0.44.0 - 2026-12-07
 
 ### New features

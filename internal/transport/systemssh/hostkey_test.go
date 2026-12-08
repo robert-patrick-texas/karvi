@@ -257,9 +257,11 @@ func TestFirstContact(t *testing.T) {
 
 // TestAcceptNewRefusesAMisreadName: under accept-new OpenSSH writes the
 // store line itself, under HostKeyAlias. A device name a known_hosts host
-// field would misread (router1,* names every host) is refused with
-// host_key_identity_invalid before any OpenSSH runs. Under secure OpenSSH
-// writes nothing, and the name goes on.
+// field would misread (router1,* names every host; rtr1], [rtr1 and [rtr1]
+// keep their brackets) is refused with host_key_identity_invalid before any
+// OpenSSH runs. Under secure OpenSSH writes nothing, and the name goes on.
+// A name OpenSSH would read as another in HostKeyAlias (white space, a
+// quote, a backslash) is refused the same way under every policy.
 func TestAcceptNewRefusesAMisreadName(t *testing.T) {
 	home := t.TempDir()
 	base := filepath.Join(t.TempDir(), "karvi")
@@ -291,8 +293,20 @@ func TestAcceptNewRefusesAMisreadName(t *testing.T) {
 		return err
 	}
 	var coded *hostkey.Error
-	if err := open("accept-new", "router1,*"); !errors.As(err, &coded) || coded.Code != "host_key_identity_invalid" || ran() {
-		t.Fatalf("accept-new router1,*: %v", err)
+	refused := func(policy, name string) {
+		t.Helper()
+		err := open(policy, name)
+		if started := ran(); !errors.As(err, &coded) || coded.Code != "host_key_identity_invalid" || started {
+			t.Errorf("%s %q: %v", policy, name, err)
+		}
+	}
+	for _, name := range []string{"router1,*", "rtr1]", "[rtr1", "[rtr1]"} {
+		refused("accept-new", name)
+	}
+	for _, policy := range []string{"secure", "accept-new", "insecure"} {
+		for _, name := range []string{" rtr1", "rtr1 ", "\trtr1", `"rtr1"`, "'rtr1'", `rtr\1`} {
+			refused(policy, name)
+		}
 	}
 	if err := open("accept-new", "router1"); errors.As(err, &coded) && coded.Code == "host_key_identity_invalid" || !ran() {
 		t.Fatalf("accept-new router1: %v", err)

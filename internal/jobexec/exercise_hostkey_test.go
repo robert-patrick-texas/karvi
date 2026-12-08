@@ -15,7 +15,8 @@ import (
 // keys by the rule the transport's session follows. Under secure, a device
 // whose stored key OpenSSH cannot read (ML-DSA) is not enrolled for system
 // and is for native. A store of a type karvi prohibits (a security key) is
-// host_key_type_prohibited on both, as the run would fail.
+// host_key_type_prohibited on both, as the run would fail. A device named
+// router1] reads none of router1's keys.
 func TestExerciseHostKeyAsTheTransportReads(t *testing.T) {
 	ssh, err := exec.LookPath("ssh")
 	if err != nil {
@@ -30,16 +31,19 @@ func TestExerciseHostKeyAsTheTransportReads(t *testing.T) {
 	}
 	store := filepath.Join(dir, "known_hosts")
 	mldsa := "router1 ssh-mldsa-65 AAAADHNzaC1tbGRzYS02NQAAAAQBAgME\n"
+	ed := "router1 ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8g\n"
 	sk := "router1 sk-ssh-ed25519@openssh.com AAAAGnNrLXNzaC1lZDI1NTE5QG9wZW5zc2guY29tAAAAIAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8gAAAABHNzaDo=\n"
 	for _, c := range []struct {
 		name, content, policy, transport string
 		code, enrolled                   string
+		device                           string
 	}{
-		{"ML-DSA, secure, system", mldsa, "secure", "system", "host_key_not_enrolled", "false"},
-		{"ML-DSA, secure, native", mldsa, "secure", "native", "host_key_enrollment", "true"},
-		{"ML-DSA, accept-new, system", mldsa, "accept-new", "system", "host_key_enrollment", "false"},
-		{"a security key, system", sk, "accept-new", "system", "host_key_type_prohibited", "false"},
-		{"a security key, native", sk, "secure", "native", "host_key_type_prohibited", "false"},
+		{"ML-DSA, secure, system", mldsa, "secure", "system", "host_key_not_enrolled", "false", "router1"},
+		{"ML-DSA, secure, native", mldsa, "secure", "native", "host_key_enrollment", "true", "router1"},
+		{"ML-DSA, accept-new, system", mldsa, "accept-new", "system", "host_key_enrollment", "false", "router1"},
+		{"a security key, system", sk, "accept-new", "system", "host_key_type_prohibited", "false", "router1"},
+		{"a security key, native", sk, "secure", "native", "host_key_type_prohibited", "false", "router1"},
+		{"router1], secure, native", ed, "secure", "native", "host_key_not_enrolled", "false", "router1]"},
 	} {
 		if err := os.WriteFile(store, []byte(c.content), 0o600); err != nil {
 			t.Fatal(err)
@@ -51,7 +55,7 @@ func TestExerciseHostKeyAsTheTransportReads(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
-		target := executionplan.ExecutionTarget{TargetID: "t1", Device: executionplan.DeviceProjection{CanonicalName: "router1", Transport: c.transport, TransportSelector: c.transport}}
+		target := executionplan.ExecutionTarget{TargetID: "t1", Device: executionplan.DeviceProjection{CanonicalName: c.device, Transport: c.transport, TransportSelector: c.transport}}
 		tr := exerciseTarget(Request{Config: cfg, Grants: credentialpackage.CredentialPackage{}}, target, exerciseHostKey(cfg, home, home), "/bin/true", nil, nil)
 		found := false
 		for _, f := range tr.Findings {

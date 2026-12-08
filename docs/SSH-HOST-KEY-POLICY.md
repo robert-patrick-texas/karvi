@@ -142,8 +142,9 @@ refuses the device with `host_key_identity_invalid`. Such a name is
 empty, holds a space, a comma, `*`, `?`, `!`, `[`, `]`, or `\`, or begins with
 `@`, `#`, or `|`. The `[name]:PORT` form is valid. Under `accept-new`,
 `system` refuses such a device before OpenSSH runs, and `native` before it
-stores a key. `karvi ssh check --enroll` and `--replace` refuse it too. Rename
-the device.
+stores a key. `karvi ssh check --enroll` and `--replace` refuse it too. Under
+every policy, `system` refuses a name with white space, a quote, or `\`, which
+OpenSSH would read as another name. Rename the device.
 
 ## Marked lines
 

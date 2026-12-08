@@ -151,14 +151,24 @@ func TestScannedRevokedKeyIsRefused(t *testing.T) {
 }
 
 // TestIdentityPerPort: the canonical name on port 22, [canonical]:PORT elsewhere, and no address in either.
+// The name keeps every character: rtr1], [rtr1 and [rtr1] are not rtr1, and
+// a space at either end stays. A name in the [name]:PORT form takes that
+// form on port 22 too, so it is not that port's identity.
 func TestIdentityPerPort(t *testing.T) {
 	for _, tc := range []struct {
 		host string
 		port int
 		want string
-	}{{"router1", 22, "router1"}, {"router1", 0, "router1"}, {"router1", 2222, "[router1]:2222"}, {"[router1]", 830, "[router1]:830"}, {"192.0.2.10", 2222, "[192.0.2.10]:2222"}} {
+	}{{"router1", 22, "router1"}, {"router1", 0, "router1"}, {"router1", 2222, "[router1]:2222"},
+		{"rtr1]", 22, "rtr1]"}, {"rtr1]", 2222, "[rtr1]]:2222"},
+		{"[rtr1", 22, "[rtr1"}, {"[rtr1", 2222, "[[rtr1]:2222"},
+		{"[rtr1]", 22, "[rtr1]"}, {"[rtr1]", 2222, "[[rtr1]]:2222"},
+		{" rtr1", 22, " rtr1"}, {"rtr1 ", 2222, "[rtr1 ]:2222"},
+		{"[rtr1]:2222", 22, "[[rtr1]:2222]:22"}, {"[rtr1]:2222", 0, "[[rtr1]:2222]:22"},
+		{"192.0.2.10", 22, "192.0.2.10"}, {"192.0.2.10", 2222, "[192.0.2.10]:2222"},
+		{"2001:db8::10", 22, "2001:db8::10"}, {"2001:db8::10", 2222, "[2001:db8::10]:2222"}} {
 		if got := Identity(tc.host, tc.port); got != tc.want {
-			t.Fatalf("Identity(%q, %d) = %q, want %q", tc.host, tc.port, got, tc.want)
+			t.Errorf("Identity(%q, %d) = %q, want %q", tc.host, tc.port, got, tc.want)
 		}
 	}
 	known := filepath.Join(t.TempDir(), "known_hosts")
@@ -174,6 +184,36 @@ func TestIdentityPerPort(t *testing.T) {
 		if got := enrolledHost(known, tc.host, tc.port); got != tc.want {
 			t.Fatalf("enrolledHost(%q, %d) = %t", tc.host, tc.port, got)
 		}
+	}
+}
+
+// TestANameReadsNoOtherDevicesKey: the store holds rtr1's key on ports 22
+// and 2222. A device named rtr1 with a bracket or a space at an end, or
+// named [rtr1]:2222, on port 22 reads no stored key: secure refuses it as
+// not enrolled, and accept-new refuses its name (host_key_identity_invalid)
+// and leaves the store as it was.
+func TestANameReadsNoOtherDevicesKey(t *testing.T) {
+	key := fakeKey(1)
+	content := "rtr1 ssh-ed25519 " + key + "\n[rtr1]:2222 ssh-ed25519 " + key + "\n"
+	file := store(t, content)
+	if _, err := Verify(Policy{Mode: Secure, KnownHostsFile: file}, "rtr1", 22, "ssh-ed25519", wire(t, key)); err != nil {
+		t.Fatalf("rtr1: %v", err)
+	}
+	for _, name := range []string{"rtr1]", "[rtr1", "[rtr1]", " rtr1", "rtr1 ", "[rtr1]:2222"} {
+		if _, err := Verify(Policy{Mode: Secure, KnownHostsFile: file}, name, 22, "ssh-ed25519", wire(t, key)); codeOf(err) != "host_key_not_enrolled" {
+			t.Errorf("%q secure: %v", name, err)
+		}
+		if v, err := Verify(Policy{Mode: AcceptNew, KnownHostsFile: file}, name, 22, "ssh-ed25519", wire(t, key)); v.Stored || codeOf(err) != "host_key_identity_invalid" {
+			t.Errorf("%q accept-new: %+v %v", name, v, err)
+		}
+		for _, port := range []int{22, 2222} {
+			if err := CheckIdentity(Identity(name, port)); codeOf(err) != "host_key_identity_invalid" {
+				t.Errorf("CheckIdentity(Identity(%q, %d)): %v", name, port, err)
+			}
+		}
+	}
+	if after, _ := os.ReadFile(file); string(after) != content {
+		t.Fatalf("store %q", after)
 	}
 }
 
@@ -380,7 +420,7 @@ func TestEnrollRefusesAMisreadName(t *testing.T) {
 
 // misreadNames are device names a known_hosts host field misreads on port
 // 22.
-var misreadNames = []string{"", "router1 x", "router1\tx", "router1\nx", "router1\u00a0x", "router1,router2", "router*", "router?", "!router1", "rout!er1", "@revoked", "#router1", "|1|abc", "rtr[1]", "rtr\\1", "rtr]1", "rtr[1"}
+var misreadNames = []string{"", "router1 x", "router1\tx", "router1\nx", "router1\u00a0x", "router1,router2", "router*", "router?", "!router1", "rout!er1", "@revoked", "#router1", "|1|abc", "rtr[1]", "rtr\\1", "rtr]1", "rtr[1", "rtr1]", "[rtr1", "[rtr1]", " rtr1", "rtr1 ", "[rtr1]:2222"}
 
 // misreadDevice is a device name and port whose identity a known_hosts
 // host field misreads.
@@ -396,7 +436,7 @@ func misreadDevices() []misreadDevice {
 	for _, name := range misreadNames {
 		out = append(out, misreadDevice{name, 22})
 	}
-	for _, name := range []string{"", "rtr[1]", "rtr\\1", "rtr]1", "rtr]:1", "router1,*"} {
+	for _, name := range []string{"", "rtr[1]", "rtr\\1", "rtr]1", "rtr]:1", "router1,*", "rtr1]", "[rtr1", "[rtr1]"} {
 		out = append(out, misreadDevice{name, 2222})
 	}
 	return out

@@ -1937,12 +1937,16 @@ new contract for readers that take two lines with `sed`.
 
 **The host-key identity is the canonical name and, off port 22, the port.**
 Both transports enroll and look up `name` on port 22 and `[name]:PORT`
-elsewhere; the address is not part of it. karvi writes no store line for a
+elsewhere; the address is not part of it. The name keeps every character,
+so `rtr1]` never reads the key of `rtr1`, and a name in the `[name]:PORT`
+form is not read as that port's identity. karvi writes no store line for a
 name a line would misread: one that is empty, or holds white space, a comma,
 `*`, `?`, `!`, `[`, `]`, or `\`, or begins with `@`, `#`, or `|`
 (`host_key_identity_invalid`). The `[name]:PORT` form stays valid. Under
 `accept-new`, `system` refuses such a device before it connects, and `native`
 before it stores a key. `ssh check --enroll` and `--replace` refuse it too.
+Under every policy, `system` refuses a name with white space, a quote, or `\`,
+which OpenSSH would read in `HostKeyAlias` as another name.
 *Why:* different ports on one host may be different SSH servers with different
 keys. The two transports had used different entry forms. A line `router1,* KEY`
 trusts the key for every host. `[` and `]` would blur the `[name]:PORT` form.

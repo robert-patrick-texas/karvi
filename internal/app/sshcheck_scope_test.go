@@ -685,6 +685,44 @@ func TestSSHCheckEnrollRefusesAMisreadName(t *testing.T) {
 	}
 }
 
+// TestSSHCheckReadsNoOtherDevicesKey: the store holds rtr1's key, and each
+// inventory device presents it. A device named rtr1 with a bracket at an
+// end, or with a space a name transform left at each end, reads no stored
+// key: its line names it as the inventory does and says new. --enroll
+// refuses each (host_key_identity_invalid) and writes nothing.
+func TestSSHCheckReadsNoOtherDevicesKey(t *testing.T) {
+	e := newCheckEnv(t, `name-transform.dash.operations=[{op="replace-chars", pairs=[{from="-", to=" "}]}]`)
+	ed := sshkeytest.HostKey(t, "ed25519")
+	e.writeStore(t, storeLine("rtr1", ed))
+	inv := filepath.Join(e.dir, "odd.csv")
+	rows := "name,management_address,platform,site,name_transform\nrtr1],192.0.2.21,linux,lab,\n[rtr1,192.0.2.22,linux,lab,\n[rtr1],192.0.2.23,linux,lab,\n-rtr1-,192.0.2.24,linux,lab,dash\n"
+	if err := os.WriteFile(inv, []byte(rows), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	e.common.Inventory = []string{inv}
+	f := &fleet{devices: map[string]fleetDevice{}}
+	for _, address := range []string{"192.0.2.21", "192.0.2.22", "192.0.2.23", "192.0.2.24"} {
+		f.devices[address] = fleetDevice{keys: []ssh.PublicKey{ed}}
+	}
+	names := []string{"rtr1] ", "[rtr1 ", "[rtr1]", " rtr1 "} // as listed, padded to one width
+	lines := func(verdict string) string {
+		var want strings.Builder
+		for _, name := range names {
+			want.WriteString(name + "  " + verdict + "no stored keys; offers ssh-ed25519\n")
+		}
+		return want.String()
+	}
+	if result, out, _ := e.check(t, f, SSHCheckOptions{}, "site=lab"); result.ExitCode != 0 || out != lines("new  ")+"4 devices: 4 new\n" {
+		t.Errorf("exit %d\n%s", result.ExitCode, out)
+	}
+	if result, out, _ := e.check(t, f, SSHCheckOptions{Enroll: true}, "site=lab"); result.ExitCode != exitcode.ExitPartialFailure || out != lines("refused  host_key_identity_invalid; ")+"4 devices: 4 refused\n" {
+		t.Errorf("--enroll: exit %d\n%s", result.ExitCode, out)
+	}
+	if e.readStore(t) != storeLine("rtr1", ed) || e.auditLines(t) != nil {
+		t.Fatalf("wrote")
+	}
+}
+
 // TestSSHCheckAuditFailureSetsItsExit: an audit write that fails after the
 // change with any code, not only audit_write_failed, prints its error and
 // sets the exit to its code's (here audit_sensitive_property_rejected's,

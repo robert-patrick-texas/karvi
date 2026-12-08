@@ -86,6 +86,12 @@ func (f Factory) Open(ctx context.Context, req platform.OpenRequest) (platform.D
 	if host == "" {
 		host = req.Address
 	}
+	// OpenSSH would read some HostKeyAlias values as another name (" rtr1"
+	// as rtr1): refused under every policy, before anything runs.
+	f.hostKeyIdentity = hostkey.Identity(host, int(req.Port))
+	if err := hostkey.CheckAlias(f.hostKeyIdentity); err != nil {
+		return nil, err
+	}
 	// Under insecure OpenSSH's store is /dev/null: the key is compared with
 	// the stored one beside the connection; a key the store marks revoked
 	// refuses the device, and a difference, or a comparison that could not
@@ -101,7 +107,6 @@ func (f Factory) Open(ctx context.Context, req platform.OpenRequest) (platform.D
 			req.HostKeyNotice(platform.HostKeyNotice{Code: platform.HostKeyNotCompared, Cause: nc.Cause, Reason: nc.Reason})
 		}
 	}
-	f.hostKeyIdentity = hostkey.Identity(host, int(req.Port))
 	// Under accept-new OpenSSH writes the store line itself, under
 	// HostKeyAlias: a name the line would misread is refused first.
 	if policy.Mode == hostkey.AcceptNew {

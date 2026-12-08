@@ -112,23 +112,27 @@ func TestNegotiationFailureDiagnostic(t *testing.T) {
 
 // TestHostKeyAliasIsTheIdentity: OpenSSH
 // checks the device under the canonical name on port 22 and [canonical]:PORT
-// on any other port.
+// on any other port. The name keeps every character: rtr1] is not rtr1.
 func TestHostKeyAliasIsTheIdentity(t *testing.T) {
 	home := t.TempDir()
 	cfg, err := configload.Load(configload.Options{HomeDir: home, SkipAuto: true, Environment: []string{}, Sets: []string{"ssh.include-user-config=false", `ssh.host-key-policy="insecure"`}})
 	if err != nil {
 		t.Fatal(err)
 	}
-	for port, want := range map[uint16]string{22: "HostKeyAlias=switch01", 2222: "HostKeyAlias=[switch01]:2222"} {
+	for _, tc := range []struct {
+		name string
+		port uint16
+		want string
+	}{{"switch01", 22, "HostKeyAlias=switch01"}, {"switch01", 2222, "HostKeyAlias=[switch01]:2222"}, {"rtr1]", 22, "HostKeyAlias=rtr1]"}, {"rtr1]", 2222, "HostKeyAlias=[rtr1]]:2222"}} {
 		f := Factory{Binary: fakeQueryBinary(t, true), Config: cfg, Home: home, BaseDir: filepath.Join(home, ".local", "share", "karvi"), ScratchDir: t.TempDir()}
-		driver, err := f.Open(context.Background(), platform.OpenRequest{Address: "192.0.2.10", Port: port, Username: "operator", Metadata: map[string]string{"canonical_name": "switch01"}})
+		driver, err := f.Open(context.Background(), platform.OpenRequest{Address: "192.0.2.10", Port: tc.port, Username: "operator", Metadata: map[string]string{"canonical_name": tc.name}})
 		if err != nil {
 			t.Fatal(err)
 		}
 		args := strings.Join(driver.(*Driver).baseArgs(), " ")
 		driver.Close()
-		if !strings.Contains(args, " "+want+" ") {
-			t.Fatalf("port %d: %s", port, args)
+		if !strings.Contains(args, " "+tc.want+" ") {
+			t.Errorf("%s port %d: %s", tc.name, tc.port, args)
 		}
 	}
 }

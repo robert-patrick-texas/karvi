@@ -501,11 +501,16 @@ func hashNames(field, candidate string) bool {
 // Identity is the name a device's host key is enrolled and checked under on
 // both transports: the canonical name on port
 // 22, [canonical]:PORT on any other port, since another port may be another
-// SSH server with another key. The system transport passes it to OpenSSH as
-// HostKeyAlias.
+// SSH server with another key. It keeps every character of the name: rtr1]
+// is not rtr1, and a name a store line would misread meets CheckIdentity.
+// A name in the [name]:PORT form takes that form on port 22 too
+// ([[rtr1]:2222]:22), so it is not read as that port's identity. The system
+// transport passes it to OpenSSH as HostKeyAlias.
 func Identity(host string, port int) string {
-	host = strings.Trim(strings.TrimSpace(host), "[]")
-	if port == 0 || port == 22 {
+	if port == 0 {
+		port = 22
+	}
+	if port == 22 && portFormName(host) == host {
 		return host
 	}
 	return "[" + host + "]:" + strconv.Itoa(port)
@@ -624,9 +629,25 @@ func keyLine(identity string, key keyRecord, comment string) (string, error) {
 func CheckIdentity(identity string) error {
 	name := portFormName(identity)
 	if name == "" || strings.ContainsAny(name, `[]\`) || strings.ContainsAny(identity, ",*?!") || strings.ContainsFunc(identity, unicode.IsSpace) || strings.ContainsAny(identity[:1], "@#|") {
-		return &Error{Code: "host_key_identity_invalid", Err: fmt.Errorf("device name %q would be misread by OpenSSH", identity)}
+		return identityInvalid(identity)
 	}
 	return nil
+}
+
+// CheckAlias is host_key_identity_invalid for an identity OpenSSH's option
+// parser would read as another name in -o HostKeyAlias: one that holds
+// white space, a quote (" or ') or \ (" rtr1" and "rtr1" in quotes both
+// reach it as rtr1). The system transport checks it under every policy.
+func CheckAlias(identity string) error {
+	if strings.ContainsFunc(identity, unicode.IsSpace) || strings.ContainsAny(identity, `"'\`) {
+		return identityInvalid(identity)
+	}
+	return nil
+}
+
+// identityInvalid is the host_key_identity_invalid error for identity.
+func identityInvalid(identity string) error {
+	return &Error{Code: "host_key_identity_invalid", Err: fmt.Errorf("device name %q would be misread by OpenSSH", identity)}
 }
 
 // portFormName is the name inside OpenSSH's port form, [name]:PORT (the
