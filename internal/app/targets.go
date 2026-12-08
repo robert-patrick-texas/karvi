@@ -128,6 +128,11 @@ func rulesOf(cfg configload.Snapshot) targetRules {
 // dropped; --exclude matches and the "not" selectors are then removed.
 // Ordering is applied by the caller.
 //
+// A plain name, a target name with no glob, names one device: the one
+// inventory device whose canonical name, name, or ID it matches, else a
+// direct target; a name more than one device matches is refused
+// (ambiguousNameError). A glob selects every device it matches.
+//
 // Every selector uses the shared grammar and matches without regard to
 // case. A --target, --site, --device-group,
 // or --select-platform value beginning with "!" never selects: it removes the
@@ -178,17 +183,25 @@ func assemble(configured []inventory.Device, inputs []records.TargetInput, exclu
 	var absent []string // plain names the inventory lacks, under rules.inventoryOnly
 	absentSeen := map[string]bool{}
 	// addWord adds one name as typed, or the inventory's matches of one
-	// glob; p is typed compiled.
+	// glob; p is typed compiled. A name more than one inventory device
+	// matches is refused (ambiguousNameError).
 	addWord := func(typed string, p matching.Pattern) error {
 		if matching.HasMeta(typed) {
 			selector(func(d inventory.Device) bool { return deviceMatchesName(d, p) })
 			return nil
 		}
-		for _, d := range configured {
+		var matches []int
+		for i, d := range configured {
 			if deviceMatchesName(d, p) {
-				add(d)
-				return nil
+				matches = append(matches, i)
 			}
+		}
+		if len(matches) > 1 {
+			return ambiguousNameError("", typed, matches, configured)
+		}
+		if len(matches) == 1 {
+			add(configured[matches[0]])
+			return nil
 		}
 		if rules.inventoryOnly {
 			if key := strings.ToLower(typed); !absentSeen[key] {
@@ -406,9 +419,61 @@ func parseSelector(option, value string) (matching.Selector, error) {
 }
 
 // deviceMatchesName reports whether the pattern matches the device's
-// canonical name, inventory name, or ID, without regard to case.
-func deviceMatchesName(d inventory.Device, p matching.Pattern) bool {
+// canonical name, inventory name, or ID, without regard to case. p is a
+// compiled pattern, or a literalName.
+func deviceMatchesName(d inventory.Device, p interface{ Match(string) bool }) bool {
 	return p.Match(d.CanonicalName) || p.Match(d.Name) || p.Match(d.ID)
+}
+
+// literalName matches its own text, case ignored, as a plain name's
+// pattern does; an --address-authority TARGET may hold the grammar's
+// characters.
+type literalName string
+
+func (n literalName) Match(v string) bool { return strings.EqualFold(string(n), v) }
+
+// SoleNames gives, for each device, the word that names it alone among
+// devices as a typed name matches (deviceMatchesName): its name as written,
+// else its full name, else its ID, the first that no other device's name,
+// full name, or ID equals, case ignored (matching.FoldKey); its ID when
+// none is alone. Tab completion offers it, and a refused name lists it.
+func SoleNames(devices []inventory.Device) []string {
+	fields := func(d inventory.Device) []string { return []string{d.Name, d.CanonicalName, d.ID} }
+	holders := map[string]int{} // the devices holding each folded word
+	for _, d := range devices {
+		own := map[string]bool{}
+		for _, w := range fields(d) {
+			own[matching.FoldKey(w)] = true
+		}
+		for k := range own {
+			holders[k]++
+		}
+	}
+	words := make([]string, len(devices))
+	for i, d := range devices {
+		words[i] = d.ID
+		for _, w := range fields(d) {
+			if holders[matching.FoldKey(w)] == 1 {
+				words[i] = w
+				break
+			}
+		}
+	}
+	return words
+}
+
+// ambiguousNameError is the refusal of a name that more than one device of
+// devices matches, at the indexes matches: label, the name, and the count,
+// then each device's word (SoleNames over devices) stacked, so each line is
+// a name to type, unless even the device's ID is shared.
+func ambiguousNameError(label, typed string, matches []int, devices []inventory.Device) error {
+	words := SoleNames(devices)
+	var b strings.Builder
+	fmt.Fprintf(&b, "%s%s names %d devices", label, typed, len(matches))
+	for _, i := range matches {
+		fmt.Fprintf(&b, "\n  %s", words[i])
+	}
+	return errorcodes.Errorf("target_name_ambiguous", "%s", b.String())
 }
 
 // CheckManagementAddress refuses a literal address with a set of more than one
@@ -449,9 +514,10 @@ func applyManagementAddress(set *TargetSet, address string) error {
 }
 
 // applyAuthorityOverrides applies run's repeatable TARGET=client|daemon
-// values to the assembled set: the target part is
-// matched without globs, case-insensitively, against canonical name, name,
-// or ID; a name matching nothing is address_authority_target_unknown. The
+// values to the assembled set: the target part names one device of the
+// set as a plain target name does, without globs (deviceMatchesName); a
+// name matching nothing is address_authority_target_unknown, and one
+// matching more than one device target_name_ambiguous. The
 // value is written to the device field and returned keyed by device ID for
 // the planner's precedence; a later value for the same target wins.
 func applyAuthorityOverrides(set *TargetSet, values []string) (map[string]string, error) {
@@ -461,17 +527,21 @@ func applyAuthorityOverrides(set *TargetSet, values []string) (map[string]string
 		if err != nil {
 			return nil, err
 		}
-		matched := false
-		for i := range set.Devices {
-			d := &set.Devices[i]
-			if strings.EqualFold(d.CanonicalName, target) || strings.EqualFold(d.Name, target) || strings.EqualFold(d.ID, target) {
-				d.AddressAuthority = authority
-				overrides[d.ID] = authority
-				matched = true
+		var matches []int
+		for i, d := range set.Devices {
+			if deviceMatchesName(d, literalName(target)) {
+				matches = append(matches, i)
 			}
 		}
-		if !matched {
+		switch len(matches) {
+		case 0:
 			return nil, errorcodes.Errorf("address_authority_target_unknown", "--address-authority %s: %q is not in the target set", raw, target)
+		case 1:
+			d := &set.Devices[matches[0]]
+			d.AddressAuthority = authority
+			overrides[d.ID] = authority
+		default:
+			return nil, ambiguousNameError("--address-authority "+raw+": ", target, matches, set.Devices)
 		}
 	}
 	return overrides, nil

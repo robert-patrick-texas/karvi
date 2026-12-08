@@ -5,6 +5,8 @@ import (
 	"fmt"
 	"io"
 	"net/netip"
+	"os"
+	"path/filepath"
 	"reflect"
 	"strings"
 	"testing"
@@ -13,6 +15,7 @@ import (
 	"github.com/robert-patrick-texas/karvi/internal/configload"
 	"github.com/robert-patrick-texas/karvi/internal/errorcodes"
 	"github.com/robert-patrick-texas/karvi/internal/planner"
+	"github.com/robert-patrick-texas/karvi/internal/testsocket"
 	"github.com/robert-patrick-texas/karvi/inventory"
 	"github.com/robert-patrick-texas/karvi/records"
 )
@@ -695,5 +698,197 @@ func TestAssembleInventoryOnly(t *testing.T) {
 				t.Fatalf("names=%q err=%v, want %s ending %q", names(got), err, tc.code, tc.want)
 			}
 		})
+	}
+}
+
+// loaded is an inventory device as the loader makes it from a row: name as
+// written, full the name after its transform, id the id column (blank for
+// none, the ID then made from the full name).
+func loaded(name, full, id string) inventory.Device {
+	d := inventory.Device{Name: name, CanonicalName: full, ID: id, Source: inventory.SourceRef{Name: "test", Path: "/srv/inv.csv"}}
+	if err := d.Validate(); err != nil {
+		panic(err)
+	}
+	return d
+}
+
+// TestAssemblePlainNameNamesOneDevice: a plain name that more than one
+// inventory device matches, by name as written, full name, or ID, is
+// refused, target_name_ambiguous, from every input that names a device:
+// --target, a spelled range, a target file or standard input, and under
+// targets.inventory-only. The refusal stacks, for each device, the word
+// that names it alone in the inventory (SoleNames), and each such word,
+// typed, selects that one device. A glob selects every match; "!" and
+// --exclude remove every match.
+func TestAssemblePlainNameNamesOneDevice(t *testing.T) {
+	edge := loaded("edge1", "edge1", "")
+	for _, tc := range []struct {
+		name  string
+		inv   []inventory.Device
+		words []string // the refusal's lines, in inventory order
+		glob  []string // what router1* selects
+		rest  []string // what --all less router1 keeps
+	}{
+		{"two transforms",
+			[]inventory.Device{loaded("router1", "router1.example.net", ""), loaded("router1", "router1.example.com", ""), edge},
+			[]string{"router1.example.net", "router1.example.com"},
+			[]string{"router1.example.net", "router1.example.com"}, []string{"edge1"}},
+		{"a transform and none",
+			[]inventory.Device{loaded("router1", "router1.example.net", ""), loaded("router1", "router1", ""), edge},
+			[]string{"router1.example.net", "name:router1"},
+			[]string{"router1.example.net", "router1"}, []string{"edge1"}},
+		{"an ID is another row's name",
+			[]inventory.Device{loaded("core9", "core9", "router1"), loaded("router1", "router1", "202"), edge},
+			[]string{"core9", "202"},
+			[]string{"core9", "router1"}, []string{"edge1"}},
+		{"a name in another case",
+			[]inventory.Device{loaded("Router1", "Router1.example.net", ""), loaded("router1", "router1", ""), edge},
+			[]string{"Router1.example.net", "name:router1"},
+			[]string{"Router1.example.net", "router1"}, []string{"edge1"}},
+		{"a third device's ID is a full name",
+			[]inventory.Device{loaded("router1", "router1.example.net", ""), loaded("router1", "router1.example.com", ""), loaded("core9", "core9", "router1.example.net"), edge},
+			[]string{"name:router1.example.net", "router1.example.com"},
+			[]string{"router1.example.net", "router1.example.com", "core9"}, []string{"core9", "edge1"}},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			refusal := "router1 names " + fmt.Sprint(len(tc.words)) + " devices\n  " + strings.Join(tc.words, "\n  ")
+			for _, in := range []struct {
+				what   string
+				inputs []records.TargetInput
+				rules  targetRules
+			}{
+				{"--target", []records.TargetInput{{Kind: "target", Value: "router1"}}, testRules},
+				{"another case", []records.TargetInput{{Kind: "target", Value: "Router1"}}, testRules},
+				{"a range", []records.TargetInput{{Kind: "target", Value: "router[1,2]"}}, testRules},
+				{"a target file", []records.TargetInput{{Kind: "names", Names: []string{"edge1", "router1"}, Source: "f.txt"}}, testRules},
+				{"standard input", []records.TargetInput{{Kind: "names", Names: []string{"router1"}, Source: "-"}}, testRules},
+				{"inventory-only", []records.TargetInput{{Kind: "target", Value: "router1"}}, targetRules{maxCreated: 1000, inventoryOnly: true}},
+			} {
+				got, err := assemble(tc.inv, in.inputs, nil, setPlatformAsIs, in.rules)
+				want := refusal
+				if in.what == "another case" {
+					want = "R" + want[1:]
+				}
+				if errorcodes.Of(err) != "target_name_ambiguous" || !strings.HasSuffix(fmt.Sprint(err), want) {
+					t.Errorf("%s: names=%q err=%v, want target_name_ambiguous ending %q", in.what, names(got), err, want)
+				}
+			}
+			chosen := []string{}
+			for _, word := range tc.words {
+				got, err := assemble(tc.inv, []records.TargetInput{{Kind: "target", Value: word}}, nil, setPlatformAsIs, testRules)
+				if err != nil || len(got) != 1 {
+					t.Errorf("%s: names=%q err=%v, want one device", word, names(got), err)
+					continue
+				}
+				chosen = append(chosen, got[0].CanonicalName)
+			}
+			if !reflect.DeepEqual(chosen, tc.glob[:len(tc.words)]) {
+				t.Errorf("the listed words select %q, want %q", chosen, tc.glob[:len(tc.words)])
+			}
+			if got, err := assemble(tc.inv, []records.TargetInput{{Kind: "target", Value: "router1*"}}, nil, setPlatformAsIs, testRules); err != nil || !reflect.DeepEqual(names(got), tc.glob) {
+				t.Errorf("router1*: names=%q err=%v, want %q", names(got), err, tc.glob)
+			}
+			if got, err := assemble(tc.inv, []records.TargetInput{{Kind: "all"}, {Kind: "target", Value: "!router1"}}, nil, setPlatformAsIs, testRules); err != nil || !reflect.DeepEqual(names(got), tc.rest) {
+				t.Errorf("!router1: names=%q err=%v, want %q", names(got), err, tc.rest)
+			}
+			if got, err := assemble(tc.inv, []records.TargetInput{{Kind: "all"}}, []string{"router1"}, setPlatformAsIs, testRules); err != nil || !reflect.DeepEqual(names(got), tc.rest) {
+				t.Errorf("--exclude router1: names=%q err=%v, want %q", names(got), err, tc.rest)
+			}
+			if got, err := assemble(tc.inv, []records.TargetInput{{Kind: "all"}}, nil, setPlatformAsIs, testRules); err != nil || len(got) != len(tc.inv) {
+				t.Errorf("--all: names=%q err=%v, want every device", names(got), err)
+			}
+		})
+	}
+}
+
+// TestSoleNames: each device's word is its name as written, else its full
+// name, else its ID, the first no other device's name, full name, or ID
+// equals, case ignored; its ID when none is alone.
+func TestSoleNames(t *testing.T) {
+	for _, tc := range []struct {
+		name string
+		inv  []inventory.Device
+		want []string
+	}{
+		{"unique names", []inventory.Device{loaded("Core-1", "core-1.example.net", ""), loaded("edge1", "edge1", "e-1")}, []string{"Core-1", "edge1"}},
+		{"a shared name", []inventory.Device{loaded("router1", "router1.example.net", ""), loaded("ROUTER1", "router1.example.com", "")}, []string{"router1.example.net", "router1.example.com"}},
+		{"none alone", []inventory.Device{loaded("a", "a", "b"), loaded("b", "b", "a")}, []string{"b", "a"}},
+	} {
+		if got := SoleNames(tc.inv); !reflect.DeepEqual(got, tc.want) {
+			t.Errorf("%s: %q, want %q", tc.name, got, tc.want)
+		}
+	}
+}
+
+// TestAuthorityTargetNamesOneDevice: an --address-authority TARGET matches
+// the set's devices as a plain target name does, by name as written, full
+// name, or ID, case ignored and without globs; a TARGET that more than one
+// device of the set matches is refused, target_name_ambiguous, listing
+// each device's word counted over the set.
+func TestAuthorityTargetNamesOneDevice(t *testing.T) {
+	set := func() *TargetSet {
+		return &TargetSet{Devices: []inventory.Device{loaded("router1", "router1.example.net", ""), loaded("router1", "router1.example.com", ""), loaded("edge1", "edge1", "")}}
+	}
+	s := set()
+	_, err := applyAuthorityOverrides(s, []string{"router1=daemon"})
+	const want = "--address-authority router1=daemon: router1 names 2 devices\n  router1.example.net\n  router1.example.com"
+	if errorcodes.Of(err) != "target_name_ambiguous" || !strings.HasSuffix(fmt.Sprint(err), want) {
+		t.Fatalf("err=%v, want target_name_ambiguous ending %q", err, want)
+	}
+	s = set()
+	overrides, err := applyAuthorityOverrides(s, []string{"ROUTER1.example.net=daemon"})
+	if err != nil || !reflect.DeepEqual(overrides, map[string]string{"name:router1.example.net": "daemon"}) {
+		t.Fatalf("overrides=%v err=%v", overrides, err)
+	}
+	if a, b := s.Devices[0].AddressAuthority, s.Devices[1].AddressAuthority; a != "daemon" || b != "" {
+		t.Fatalf("authority %q and %q, want daemon and none", a, b)
+	}
+	if _, err := applyAuthorityOverrides(set(), []string{"router1*=daemon"}); errorcodes.Of(err) != "address_authority_target_unknown" {
+		t.Fatalf("a glob: %v, want address_authority_target_unknown", err)
+	}
+}
+
+// ambiguousInventory is a configuration file in dir whose two sources list
+// router1 under the transforms to .example.net and .example.com.
+func ambiguousInventory(t *testing.T, dir string) string {
+	t.Helper()
+	toml := ""
+	for _, s := range []struct{ name, address, suffix string }{{"tenant-a", "192.0.2.11", ".example.net"}, {"tenant-b", "192.0.2.22", ".example.com"}} {
+		csv := filepath.Join(dir, s.name+".csv")
+		if err := os.WriteFile(csv, []byte("name,management_address,platform\nrouter1,"+s.address+",linux\n"), 0o600); err != nil {
+			t.Fatal(err)
+		}
+		toml += fmt.Sprintf("[[inventory-source]]\nname = %q\ntype = \"csv\"\npath = %q\nrequired = true\nname-transform = %q\n[name-transform.%s]\noperations = [{op = \"add-suffix\", suffix = %q}]\n", s.name, csv, s.name, s.name, s.suffix)
+	}
+	config := filepath.Join(dir, "karvi.toml")
+	if err := os.WriteFile(config, []byte(toml), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	return config
+}
+
+// TestLoginAndRunRefuseAnAmbiguousName: login and a run assemble their
+// targets alike, so router1, which two tenants list, is refused by both,
+// target_name_ambiguous (exit 5), before OpenSSH runs or a job folder is
+// made.
+func TestLoginAndRunRefuseAnAmbiguousName(t *testing.T) {
+	const want = "target_name_ambiguous: router1 names 2 devices\n  router1.example.net\n  router1.example.com"
+	dir := testsocket.Dir(t)
+	ran := filepath.Join(dir, "ran")
+	common := loginCommon(t, dir, fakeSSH(t, dir, fmt.Sprintf("touch %q\nexit 1\n", ran)), []string{ambiguousInventory(t, dir)})
+	targets := []records.TargetInput{{Kind: "target", Value: "router1"}}
+	streams := IO{Stdin: strings.NewReader(""), Stdout: io.Discard, Stderr: io.Discard}
+	login := ExecuteLogin(context.Background(), LoginOptions{CommonOptions: common, Targets: targets, Transport: "system"}, streams)
+	run := ExecuteRunLocal(context.Background(), RunOptions{CommonOptions: common, Targets: targets, Commands: []string{"show clock"}}, streams)
+	for what, result := range map[string]ActivityResult{"login": login, "run": run} {
+		if result.ExitCode != 5 || result.Error != want {
+			t.Errorf("%s: exit %d error %q, want 5 and %q", what, result.ExitCode, result.Error, want)
+		}
+	}
+	if _, err := os.Stat(ran); err == nil {
+		t.Error("OpenSSH ran")
+	}
+	if jobs, _ := filepath.Glob(filepath.Join(dir, "base", "jobs", "*", "*")); len(jobs) != 0 {
+		t.Errorf("job folders %q", jobs)
 	}
 }

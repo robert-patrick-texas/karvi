@@ -62,7 +62,8 @@ names it spells, each an inventory device or a direct target, at most
 targets.max\-created\-names; under \-\-i it selects from the inventory, at any
 size. An inventory selector, \-\-exclude, or ! value matches them. A
 selector value beginning with ! removes the devices it matches and selects
-none; in a target file, lines beginning with # or ! are comments.
+none; in a target file, lines beginning with # or ! are comments. A plain
+name that more than one inventory device matches is refused.
 A \-\-select\-platform value is a selector over the known platforms (the
 built\-ins and the configured [platform.NAME] tables) and matches the
 platform set on a device's row or source default, before any \-\-platform

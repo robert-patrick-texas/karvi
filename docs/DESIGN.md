@@ -373,6 +373,26 @@ selects nothing. `--exclude` matches names only and refuses a double negative.
 In a target file a line beginning with `!` is a comment. *Why:* the operator's
 direction: negation behaves as `--exclude` does.
 
+**A plain name names one device.** A target name with no glob, typed, read from
+a target file or standard input, or spelled by a range, matches an inventory
+device by its name as written, its full name, or its ID, case ignored. A name
+that more than one device matches is refused, `target_name_ambiguous`
+(inventory, exit 5), after the inventory loads and before planning. The message
+lists, for each device, the word that names it alone: its name as written, else
+its full name, else its ID. A device whose `id` cell is another device's name
+may have no such word: change one of the two. Tab completion offers the same
+word, and an `--address-authority` TARGET names one device of the set the same
+way. A glob selects every match, and `!` and `--exclude` remove every match;
+under `--i` a range selects as a glob does. *Why:* the first match was taken
+without a word: two tenants' `router1`, under the transforms to `.example.net`
+and `.example.com`, reached the first tenant's device
+([`docs/EXAMPLES.md`, chapter
+117](EXAMPLES.md#117-one-name-one-device-2026-12-07)). *Not taken:* the first
+match (a silent wrong device); the typed name taking the default name transform
+(a site rule between the operator and the device, which renames a consultant's
+customer devices by the laptop's home rule); DNS to confirm or choose among rows
+(karvi resolves only the name chosen).
+
 **A bracket of digits is a numeric range, in every selector.** A bracket
 holding only digits, hyphens, and commas is a list whose every item is a number
 or two numbers joined by one `-` (`[1-12]`, `[01-12]`, `[1,4,7-9]`), a range
@@ -675,6 +695,18 @@ transport and one leaving it to the mode's default differ. Any difference is
 `inventory_conflict`, naming both lines. *Why:* the first row stood for both,
 so the device's session cap, risk tier, and attributes hung on the file's
 order.
+
+**A full name names one device.** A device's full name is its row's name after
+its name transform. Two devices with one full name, case ignored, and different
+IDs are refused at load, `inventory_name_conflict` (inventory, exit 5), in one
+source or across every source loaded together. The message names the full name,
+then each device's ID, file, and line. Rows of one ID, case ignored, merge or
+conflict as above. *Why:* the target set, the trust store, the records, and
+`crun`'s files key on the full name. With an `id` column, two sites' `router1`
+loaded as two devices: `--all` planned one and dropped the other without a
+word, and both would have shared one host key. *Not taken:* the target set
+keyed by ID (the store, the records, and `crun`'s files would still key on the
+name).
 
 **The inventory `credkeyref` pin.** A device row may carry `credkeyref`, a
 literal key compared case-folded; it is outside the inventory digest (which
@@ -1935,22 +1967,24 @@ trees' times); `--explain` asking a running daemon; `sharedroot` and
 the keys before a refused one printed first; a JSON form of the keys' view, a
 new contract for readers that take two lines with `sed`.
 
-**The host-key identity is the canonical name and, off port 22, the port.**
-Both transports enroll and look up `name` on port 22 and `[name]:PORT`
-elsewhere; the address is not part of it. The name keeps every character,
-so `rtr1]` never reads the key of `rtr1`, and a name in the `[name]:PORT`
-form is not read as that port's identity. karvi writes no store line for a
-name a line would misread: one that is empty, or holds white space, a comma,
-`*`, `?`, `!`, `[`, `]`, or `\`, or begins with `@`, `#`, or `|`
-(`host_key_identity_invalid`). The `[name]:PORT` form stays valid. Under
-`accept-new`, `system` refuses such a device before it connects, and `native`
-before it stores a key. `ssh check --enroll` and `--replace` refuse it too.
-Under every policy, `system` refuses a name with white space, a quote, or `\`,
-which OpenSSH would read in `HostKeyAlias` as another name.
-*Why:* different ports on one host may be different SSH servers with different
-keys. The two transports had used different entry forms. A line `router1,* KEY`
-trusts the key for every host. `[` and `]` would blur the `[name]:PORT` form.
-OpenSSH reads `\\` in `HostKeyAlias` as `\`.
+**The host-key identity is the canonical name and, off port 22, the port.** Both
+transports enroll and look up `name` on port 22 and `[name]:PORT` elsewhere; the
+address is not part of it. A typed name no inventory lists keeps that name, in
+lower case, as its identity: the default name transform shapes only its DNS
+query, so the same device listed under a transformed name has another store
+line. The name keeps every character, so `rtr1]` never reads the key of `rtr1`,
+and a name in the `[name]:PORT` form is not read as that port's identity. karvi
+writes no store line for a name a line would misread: one that is empty, or
+holds white space, a comma, `*`, `?`, `!`, `[`, `]`, or `\`, or begins with `@`,
+`#`, or `|` (`host_key_identity_invalid`). The `[name]:PORT` form stays valid.
+Under `accept-new`, `system` refuses such a device before it connects, and
+`native` before it stores a key. `ssh check --enroll` and `--replace` refuse it
+too. Under every policy, `system` refuses a name with white space, a quote, or
+`\`, which OpenSSH would read in `HostKeyAlias` as another name. *Why:*
+different ports on one host may be different SSH servers with different keys.
+The two transports had used different entry forms. A line `router1,* KEY` trusts
+the key for every host. `[` and `]` would blur the `[name]:PORT` form. OpenSSH
+reads `\\` in `HostKeyAlias` as `\`.
 
 **Host-key algorithms strongest first, filtered to the stored types the
 transport reads.** One preference list serves both transports (ML-DSA, ed25519,

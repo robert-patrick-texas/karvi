@@ -418,12 +418,13 @@ Active failure causes.
 | `inventory_address_authority_invalid` | inventory | 5 | no | An inventory row's `address_authority` is neither `client` nor `daemon`. |
 | `inventory_alternate_address_invalid` | inventory | 5 | no | An inventory row's `addresses` (alias `alternate_ips`) list holds a value that is not an IP address. |
 | `inventory_alternate_without_management` | inventory | 5 | no | An inventory row lists alternate addresses without a `management_address`. |
-| `inventory_conflict` | inventory | 5 | no | Two inventory rows define the same device ID with different attributes. |
+| `inventory_conflict` | inventory | 5 | no | Two inventory rows define the same device ID, case ignored, with different attributes. |
 | `inventory_credkeyref_invalid` | inventory | 5 | no | An inventory row's `credkeyref` is not a legal key: it holds a pattern character (`*`, `?`, `[`, `\`) or begins with `!`; the message names the file, the line, and the column and never the cell. |
 | `inventory_empty_selection` | inventory | 5 | no | The target selectors matched no devices. |
 | `inventory_load_failed` | inventory | 5 | no | Unclassified. Inventory loading or selection fails without a specific code. |
 | `inventory_management_address_invalid` | inventory | 5 | no | An inventory row's `management_address` is not an IP address. |
 | `inventory_missing` | inventory | 5 | no | A required inventory source path, or an `--inventory=FILE` value, matches no files: a missing file or a glob matching none, named by the source's name (an `--inventory` value as typed) and the path resolved. |
+| `inventory_name_conflict` | inventory | 5 | no | Two inventory devices with different IDs have one full name (the name after its name transform), case ignored, in one source or across the sources loaded together. The message names the full name, then each device's ID, file, and line. |
 | `inventory_name_transform_unknown` | inventory | 5 | no | An inventory row's `name_transform` names a name-transform table that is not defined. |
 | `inventory_port_invalid` | inventory | 5 | no | An inventory row's `port` is not 1..65535. |
 | `inventory_positive_selector_missing` | inventory | 5 | no | A selection has no positive target selector. |
@@ -594,6 +595,7 @@ Active failure causes.
 | `tabular_row_malformed` | inventory | 5 | no | A tabular source row is not valid CSV. |
 | `tabular_row_short` | inventory | 5 | no | A tabular row has fewer columns than mapped while short rows are errors. |
 | `target_created_names_exceeded` | usage | 4 | no | A target value's numeric ranges create more names than `targets.max-created-names` allows: a `--target`, a `--tl` name, a positional device, or a target-file or standard-input line; refused before any name is made. |
+| `target_name_ambiguous` | inventory | 5 | no | A plain target name (no glob) matches more than one inventory device by name as written, full name, or ID: a `--target`, a `--tl` name, a positional device, a name a numeric range spells, or a target-file or standard-input line; or an `--address-authority` TARGET matches more than one device of the target set. Refused after the inventory is read and before planning. The message lists, for each device, the word that names it alone: its name as written, else its full name, else its ID. A glob selects every match, and a `!` value or `--exclude` removes every match. |
 | `target_not_in_inventory` | inventory | 5 | no | Under `targets.inventory-only` a plain target name (no numeric range, no glob) that no inventory device has: a `--target`, a `--tl` name, a positional device, or a target-file or standard-input line. The job is refused after the inventory is read and before planning, naming every such name once, as first typed, after ten the count left; a range or glob selects only the inventory's devices, and a `!` value or `--exclude` only removes. |
 | `target_selector_pattern_invalid` | usage | 4 | no | A command-line selector or target-file entry is not a valid selector: a malformed class or escape, a bare `!`, a `!` in `--exclude`, or an unescaped `^` or `$`. |
 | `target_set_empty` | inventory | 5 | no | The target set is empty after duplicate removal, `--exclude`, and the `!` selectors. |

@@ -27397,3 +27397,105 @@ One turns off the three `weak` methods after 2026-12-31. One refuses at
 inventory load a device name a `known_hosts` line would misread. An open
 fault: karvi reads `[` and `\` in a `known_hosts` host name as pattern
 characters. OpenSSH reads only `*`, `?` and `!`.
+
+## 117. One name, one device (2026-12-07)
+
+**What it gains.** A name on the command line reaches the device the operator
+means, or none. Before, karvi took the first inventory device the name matched,
+and `--all` could drop a device, both without a word.
+
+**The rules, as built.** A device's full name is its row's name after its name
+transform.
+
+- **A full name names one device.** Two devices with one full name, case
+  ignored, and different IDs refuse the inventory: `inventory_name_conflict`.
+  Rows of one ID, case ignored, still merge or conflict as before.
+- **A plain name names one device.** A name with no glob matches a device by
+  its name as written, its full name, or its ID. A name that matches more than
+  one is refused: `target_name_ambiguous`. The message lists, for each device,
+  the word that names it alone: its name, else its full name, else its ID. Tab
+  completion offers the same word, and an `--address-authority` TARGET must
+  name one device too. A glob still selects every match; `!` and `--exclude`
+  remove every match.
+- **A name in no inventory keeps its typed name.** The default transform shapes
+  only its DNS query. So the same device, listed under a transformed name, has
+  a second store line. That is two names, not a fault.
+
+Both refusals come on the client, before planning. Every command that picks
+targets shares that step, with or without a daemon: `run`, `crun`, `stream`,
+`command`, `login`, `ssh check`, and `karvi DEVICE`.
+
+**The executed example.** No device was contacted. `$LAB` is the lab folder.
+`tenants.toml` reads `tenant-a.csv` under a transform that adds `.example.net`,
+and `tenant-b.csv` under one that adds `.example.com`. `sites.toml`
+reads `sites.csv`, which has an `id` column. First 0.44.0:
+
+```text
+$ cat tenant-a.csv tenant-b.csv
+name,management_address,platform
+router1,192.0.2.11,linux
+name,management_address,platform
+router1,192.0.2.22,linux
+$ karvi --config tenants.toml run --no-daemon --dry-run -t router1 'show clock' | grep -e "^targets" -e "^- "
+targets: 1 (client 1, daemon 0)
+- name:router1.example.net: planned
+$ cat sites.csv
+id,name,management_address,platform,site
+101,router1,192.0.2.11,linux,austin
+202,router1,192.0.2.22,linux,dallas
+$ karvi --config sites.toml run --no-daemon --dry-run --all 'show clock' | grep -e "^targets" -e "^- "
+targets: 1 (client 1, daemon 0)
+- 101: planned
+```
+
+Then the fix. The full name selects one device; `karvi DEVICE` is refused too:
+
+```text
+$ karvi --config tenants.toml run --no-daemon --dry-run -t router1 'show clock'; echo "exit $?"
+target_name_ambiguous: client planning: router1 names 2 devices
+  router1.example.net
+  router1.example.com
+exit 5
+$ karvi --config tenants.toml run --no-daemon --dry-run -t router1.example.com 'show clock' | grep -e "^targets" -e "^- "
+targets: 1 (client 1, daemon 0)
+- name:router1.example.com: planned
+$ karvi --config tenants.toml router1; echo "exit $?"
+target_name_ambiguous: router1 names 2 devices
+  router1.example.net
+  router1.example.com
+exit 5
+$ karvi --config sites.toml run --no-daemon --dry-run --all 'show clock'; echo "exit $?"
+inventory_name_conflict: client planning: full name router1 on two devices
+  id 101  $LAB/sites.csv:2
+  id 202  $LAB/sites.csv:3
+exit 5
+```
+
+With `tenant-b.csv` under no transform (`mixed.toml`), one device's name and
+full name are both `router1`, so the list gives its ID:
+
+```text
+$ karvi --config mixed.toml run --no-daemon --dry-run -t router1 'show clock'; echo "exit $?"
+target_name_ambiguous: client planning: router1 names 2 devices
+  router1.example.net
+  name:router1
+exit 5
+$ karvi --config mixed.toml run --no-daemon --dry-run -t name:router1 'show clock' | grep -e "^targets" -e "^- "
+targets: 1 (client 1, daemon 0)
+- name:router1: planned
+```
+
+**Not taken.**
+
+- The typed name taking the default transform: it puts a site rule between
+  the operator and the device, and renames a consultant's customer devices by
+  the laptop's home rule.
+- DNS to confirm or choose among rows: karvi resolves only the name chosen.
+- The first match: a silent wrong device.
+- The target set keyed by ID, so full names could repeat: the trust store,
+  the records, and `crun`'s files key on the name.
+
+**Left for later.** A device whose `id` cell is another device's name may
+have no word that names it alone; the loader could refuse it. Bash completion
+splits a word at `:`, so a listed ID such as `name:router1` does not complete
+after its colon.

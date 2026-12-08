@@ -141,7 +141,8 @@ const globHelp = `  A GLOB matches the whole value without regard to case: * ? [
   targets.max-created-names; under --i it selects from the inventory, at any
   size. An inventory selector, --exclude, or ! value matches them. A
   selector value beginning with ! removes the devices it matches and selects
-  none; in a target file, lines beginning with # or ! are comments.
+  none; in a target file, lines beginning with # or ! are comments. A plain
+  name that more than one inventory device matches is refused.
 `
 
 const selectPlatformHelp = `  A --select-platform value is a selector over the known platforms (the

@@ -456,3 +456,125 @@ func TestLoaderFiles(t *testing.T) {
 		t.Fatalf("without files the configured source is read: %v, want inventory_missing", err)
 	}
 }
+
+// loadFiles writes files into a new folder and loads the configuration
+// toml, each DIR in it naming that folder. It returns the devices, the
+// warnings, the folder, and the error.
+func loadFiles(t *testing.T, files map[string]string, toml string) ([]inventory.Device, []string, string, error) {
+	t.Helper()
+	dir := t.TempDir()
+	for name, body := range files {
+		if err := os.WriteFile(filepath.Join(dir, name), []byte(body), 0o600); err != nil {
+			t.Fatal(err)
+		}
+	}
+	cfgPath := filepath.Join(dir, "karvi.toml")
+	if err := os.WriteFile(cfgPath, []byte(strings.ReplaceAll(toml, "DIR", dir)), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	cfg, err := configload.Load(configload.Options{ExplicitRoots: []string{cfgPath}, HomeDir: dir, SkipAuto: true, Environment: []string{}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	var warnings []string
+	devices, _, err := Loader{Config: cfg, Home: dir, Warn: func(s string) { warnings = append(warnings, s) }}.Load(context.Background())
+	return devices, warnings, dir, err
+}
+
+// source is one [[inventory-source]] table of file in DIR, with keys added.
+func source(name, file string, keys ...string) string {
+	return "[[inventory-source]]\nname = \"" + name + "\"\ntype = \"csv\"\npath = \"DIR/" + file + "\"\nrequired = true\n" + strings.Join(keys, "\n") + "\n"
+}
+
+// twoTransforms are the name transforms the tenant sources apply.
+const twoTransforms = "[name-transform.a]\noperations = [{op = \"add-suffix\", suffix = \".example.net\"}]\n[name-transform.b]\noperations = [{op = \"add-suffix\", suffix = \".example.com\"}]\n"
+
+// TestFullNameNamesOneDevice: two devices whose full names are the same,
+// case ignored, and whose IDs differ are refused at load,
+// inventory_name_conflict, across sources and within one; the message
+// names the full name, then each device's ID and row stacked. Rows of one
+// ID still merge when they agree, and two devices of one name as written
+// under different transforms load.
+func TestFullNameNamesOneDevice(t *testing.T) {
+	for _, tc := range []struct {
+		name  string
+		files map[string]string
+		toml  string
+		want  string
+	}{
+		{"an id column in two sources",
+			map[string]string{"a.csv": "id,name,management_address\na-101,router1,192.0.2.11\n", "b.csv": "id,name,management_address\nb-202,router1,192.0.2.22\n"},
+			source("custA", "a.csv") + source("custB", "b.csv"),
+			"full name router1 on two devices\n  id a-101  DIR/a.csv:2\n  id b-202  DIR/b.csv:2"},
+		{"an id column, two sites in one source",
+			map[string]string{"one.csv": "id,name,management_address,site\n101,router1,192.0.2.11,austin\n202,router1,192.0.2.22,dallas\n"},
+			source("all", "one.csv"),
+			"full name router1 on two devices\n  id 101  DIR/one.csv:2\n  id 202  DIR/one.csv:3"},
+		{"a transform gives another row's full name",
+			map[string]string{"a.csv": "id,name,management_address\na-101,router1,192.0.2.11\n", "b.csv": "name,management_address\nrouter1.example.net,192.0.2.22\n"},
+			source("tenant-a", "a.csv", `name-transform = "a"`) + source("fqdn", "b.csv") + twoTransforms,
+			"full name router1.example.net on two devices\n  id a-101                     DIR/a.csv:2\n  id name:router1.example.net  DIR/b.csv:2"},
+		{"the same name in another case",
+			map[string]string{"a.csv": "id,name,management_address\na-101,Router1,192.0.2.11\n", "b.csv": "id,name,management_address\nb-202,router1,192.0.2.22\n"},
+			source("custA", "a.csv") + source("custB", "b.csv"),
+			"full name Router1 on two devices\n  id a-101  DIR/a.csv:2\n  id b-202  DIR/b.csv:2"},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			devices, _, dir, err := loadFiles(t, tc.files, tc.toml)
+			want := strings.ReplaceAll(tc.want, "DIR", dir)
+			if errorcodes.Of(err) != "inventory_name_conflict" || !strings.HasSuffix(err.Error(), want) {
+				t.Fatalf("devices=%d err=%v, want inventory_name_conflict ending %q", len(devices), err, want)
+			}
+		})
+	}
+	for _, tc := range []struct {
+		name  string
+		files map[string]string
+		toml  string
+		want  []string // each device's ID and full name
+		warns int
+	}{
+		{"identical rows in two sources merge",
+			map[string]string{"a.csv": "name,management_address\nrouter1,192.0.2.11\n", "b.csv": "name,management_address\nrouter1,192.0.2.11\n"},
+			source("a", "a.csv") + source("b", "b.csv"),
+			[]string{"name:router1 router1"}, 1},
+		{"identical rows of one id merge",
+			map[string]string{"a.csv": "id,name,management_address\na-101,router1,192.0.2.11\na-101,router1,192.0.2.11\n"},
+			source("a", "a.csv"),
+			[]string{"a-101 router1"}, 1},
+		{"one name, two transforms",
+			map[string]string{"a.csv": "name,management_address\nrouter1,192.0.2.11\n", "b.csv": "name,management_address\nrouter1,192.0.2.22\n"},
+			source("tenant-a", "a.csv", `name-transform = "a"`) + source("tenant-b", "b.csv", `name-transform = "b"`) + twoTransforms,
+			[]string{"name:router1.example.net router1.example.net", "name:router1.example.com router1.example.com"}, 0},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			devices, warnings, _, err := loadFiles(t, tc.files, tc.toml)
+			if err != nil {
+				t.Fatal(err)
+			}
+			got := []string{}
+			for _, d := range devices {
+				got = append(got, d.ID+" "+d.CanonicalName)
+			}
+			if strings.Join(got, "\n") != strings.Join(tc.want, "\n") || len(warnings) != tc.warns {
+				t.Fatalf("devices %q warnings %q, want %q and %d warnings", got, warnings, tc.want, tc.warns)
+			}
+		})
+	}
+}
+
+// TestIDsCompareWithCaseIgnored: two rows whose IDs differ only in case
+// name one device, as a typed ID matches both: rows that agree but for the
+// ID's case, or that differ more, are an inventory_conflict naming both
+// lines, never two devices or one merged device.
+func TestIDsCompareWithCaseIgnored(t *testing.T) {
+	for _, tc := range []struct{ name, rows string }{
+		{"only the ID's case differs", "A-1,router1,192.0.2.11\na-1,router1,192.0.2.11\n"},
+		{"the names differ too", "A-1,router1,192.0.2.11\na-1,core9,192.0.2.22\n"},
+	} {
+		devices, err := loadCSV(t, "id,name,management_address\n"+tc.rows)
+		if errorcodes.Of(err) != "inventory_conflict" || !strings.Contains(err.Error(), "inv.csv:2") || !strings.Contains(err.Error(), "inv.csv:3") {
+			t.Errorf("%s: devices=%d err=%v, want inventory_conflict naming both lines", tc.name, len(devices), err)
+		}
+	}
+}

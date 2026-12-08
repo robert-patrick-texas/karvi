@@ -43,6 +43,30 @@ they were published in.
   preferred address family ipv6 is unavailable; using ipv4`; `login` said
   nothing. It now writes the same line, once, before it connects.
 
+### Breaking changes
+
+- **A plain name that matches more than one device is refused.** A name with
+  no glob matches a device by its name as written, its full name (the name
+  after its name transform), or its ID. karvi took the first match without a
+  word: with two sources that list `router1` under the transforms to
+  `.example.net` and `.example.com`, `--target router1` reached the
+  first tenant's device. Now such a name is refused, in every command and
+  every target input (`target_name_ambiguous`, exit 5). The message lists,
+  for each device, the word that names it alone: its name, else its full
+  name, else its ID. Tab completion offers the same word. A glob still
+  selects every match; `!` and `--exclude` remove every match.
+- **An `--address-authority` TARGET names one device.** It set every device
+  of the set that it matched. Now a TARGET that matches more than one is
+  refused the same way (`target_name_ambiguous`).
+- **Two devices with one full name refuse the inventory.** With an `id`
+  column, two sites' `router1` loaded as two devices, and `--all` planned one
+  and dropped the other without a word. Now two devices with one full name,
+  case ignored, and different IDs are refused at load, across every source
+  (`inventory_name_conflict`, exit 5). The message names each device's ID,
+  file, and line. Identical rows still merge. IDs now compare with case
+  ignored: rows with IDs `A-1` and `a-1` are `inventory_conflict`, not two
+  devices.
+
 ## 0.44.0 - 2026-12-07
 
 ### New features

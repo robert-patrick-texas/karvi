@@ -6,6 +6,7 @@ import (
 	"strings"
 
 	"github.com/robert-patrick-texas/karvi/configschema"
+	"github.com/robert-patrick-texas/karvi/internal/app"
 	"github.com/robert-patrick-texas/karvi/internal/completion"
 	"github.com/robert-patrick-texas/karvi/internal/configload"
 	"github.com/robert-patrick-texas/karvi/internal/inventoryload"
@@ -314,7 +315,9 @@ func (c *completer) config() *configload.Snapshot {
 	return c.cfg
 }
 
-// devices are the inventory's device names, as its sources list them.
+// devices are a word for each inventory device, the word that names it
+// alone (app.SoleNames): its name as its source lists it, unless another
+// device shares it.
 func (c *completer) devices(current string) []string {
 	cfg := c.config()
 	if cfg == nil {
@@ -325,11 +328,7 @@ func (c *completer) devices(current string) []string {
 	if err != nil {
 		return nil
 	}
-	names := make([]string, 0, len(devices))
-	for _, d := range devices {
-		names = append(names, d.Name)
-	}
-	return completion.Filter(names, current)
+	return completion.Filter(app.SoleNames(devices), current)
 }
 
 // jobs are the job IDs the scoreboards hold, every place `karvi watch`

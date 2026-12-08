@@ -250,3 +250,40 @@ func TestCompleteWord(t *testing.T) {
 		t.Error("the hidden word is in the top help")
 	}
 }
+
+// TestCompleteOffersAWordForEachDevice: a device's completion is the word
+// that names it alone (app.SoleNames), so two tenants' router1 are offered
+// by their full names, and a device whose full name is shared too by its
+// ID; a name no other device shares is offered as written.
+func TestCompleteOffersAWordForEachDevice(t *testing.T) {
+	for _, tc := range []struct {
+		name    string
+		suffixB string
+		want    []string
+	}{
+		{"two transforms", ".example.com", []string{"edge1", "router1.example.com", "router1.example.net"}},
+		{"a transform and none", "", []string{"edge1", "name:router1", "router1.example.net"}},
+	} {
+		dir := t.TempDir()
+		t.Setenv("HOME", dir)
+		text := "basedir = \"" + filepath.Join(dir, "base") + "\"\nsharedroot = \"none\"\nscoreboards = \"" + filepath.Join(dir, "score") + "\"\n"
+		for _, s := range []struct{ name, rows, suffix string }{{"a", "router1,192.0.2.11\nedge1,192.0.2.33\n", ".example.net"}, {"b", "router1,192.0.2.22\n", tc.suffixB}} {
+			csv := filepath.Join(dir, s.name+".csv")
+			if err := os.WriteFile(csv, []byte("name,management_address\n"+s.rows), 0o600); err != nil {
+				t.Fatal(err)
+			}
+			text += "[[inventory-source]]\nname = \"" + s.name + "\"\ntype = \"csv\"\npath = \"" + csv + "\"\nrequired = true\n"
+			if s.suffix != "" {
+				text += "name-transform = \"" + s.name + "\"\n[name-transform." + s.name + "]\noperations = [{op = \"add-suffix\", suffix = \"" + s.suffix + "\"}]\n"
+			}
+		}
+		cfg := filepath.Join(dir, "karvi.toml")
+		if err := os.WriteFile(cfg, []byte(text), 0o600); err != nil {
+			t.Fatal(err)
+		}
+		got, _ := complete([]string{"--config", cfg, "--set", "scoreboards=\"" + filepath.Join(dir, "score") + "\"", "run", "--target"}, "")
+		if strings.Join(got, " ") != strings.Join(tc.want, " ") {
+			t.Errorf("%s: %q, want %q", tc.name, got, tc.want)
+		}
+	}
+}

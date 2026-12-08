@@ -67,8 +67,9 @@ func (l Loader) Load(ctx context.Context) ([]inventory.Device, inventory.Provena
 	}
 	all := []inventory.Device{}
 	prov := inventory.Provenance{}
-	seen := map[string]inventory.Device{}
-	read := map[string]bool{} // the command-line files read
+	seen := map[string]inventory.Device{}  // by ID, in lower case
+	named := map[string]inventory.Device{} // by full name, in lower case
+	read := map[string]bool{}              // the command-line files read
 	for i, src := range sources {
 		name, _ := src["name"].(string)
 		path, _ := src["path"].(string)
@@ -105,20 +106,38 @@ func (l Loader) Load(ctx context.Context) ([]inventory.Device, inventory.Provena
 			}
 			prov.Sources = append(prov.Sources, ref)
 			for _, d := range devices {
-				if prior, ok := seen[d.ID]; ok {
+				// IDs compare with case ignored, as a typed ID matches; rows
+				// whose IDs differ only in case conflict.
+				id := strings.ToLower(d.ID)
+				if prior, ok := seen[id]; ok {
 					if sameDevice(prior, d) {
 						l.warning(fmt.Sprintf("duplicate inventory device %s coalesced (%s:%d and %s:%d)", d.ID, prior.Source.Path, prior.Source.Line, d.Source.Path, d.Source.Line))
 						continue
 					}
 					return nil, prov, errorcodes.Errorf("inventory_conflict", "inventory conflict for id %s between %s:%d and %s:%d", d.ID, prior.Source.Path, prior.Source.Line, d.Source.Path, d.Source.Line)
 				}
-				seen[d.ID] = d
+				// A full name names one device: the target set, the trust
+				// store, the records, and crun's files key on it.
+				key := strings.ToLower(d.CanonicalName)
+				if prior, ok := named[key]; ok {
+					return nil, prov, nameConflict(prior, d)
+				}
+				named[key] = d
+				seen[id] = d
 				all = append(all, d)
 			}
 		}
 	}
 	return all, prov, nil
 }
+
+// nameConflict refuses two devices of one full name and different IDs: the
+// name, then each device's ID and row stacked.
+func nameConflict(a, b inventory.Device) error {
+	w := max(len(a.ID), len(b.ID))
+	return errorcodes.Errorf("inventory_name_conflict", "full name %s on two devices\n  id %-*s  %s:%d\n  id %-*s  %s:%d", a.CanonicalName, w, a.ID, a.Source.Path, a.Source.Line, w, b.ID, b.Source.Path, b.Source.Line)
+}
+
 func (l Loader) warning(s string) {
 	if l.Warn != nil {
 		l.Warn(s)
