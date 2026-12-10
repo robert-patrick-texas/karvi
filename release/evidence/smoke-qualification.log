@@ -1,4 +1,4 @@
-karvi v0.44.0 executable smoke qualification (from scripts/verify-release.sh)
+karvi v0.45.0 executable smoke qualification (from scripts/verify-release.sh)
 native smoke: S33 the collection run: the file, the kept device, the folder, the summary, a rejected statement, --cd through the daemon, --nof, the crun.after hook on both paths, its exit and its bound, the crun-filters drop list off, a site's, and a bad pattern refused, the packaged cron script's guard: ok
 native smoke: pass
 native smoke: S29 output.files: no output, the daemon, seven false, two false, the limit: ok

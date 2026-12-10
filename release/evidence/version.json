@@ -1,9 +1,9 @@
 {
   "application": "karvi",
-  "version": "0.44.0",
-  "commit": "source-release-v0.44.0",
-  "build": "jg43igX6Cm_pmy_TCkUP",
-  "go_version": "go1.27.4",
+  "version": "0.45.0",
+  "commit": "source-release-v0.45.0",
+  "build": "nh5padXoStfVyKGo-5je",
+  "go_version": "go1.27.5",
   "config_schema_version": 6,
   "command_record_schema_version": 5,
   "scoreboard_schema_version": 5,
