@@ -162,6 +162,8 @@
 <li><a href="#114-a-pkcs8-key-under-a-passphrase-named-as-one-2026-11-13">114. A PKCS#8 key under a passphrase named as one (2026-11-13)</a></li>
 <li><a href="#115-clean-up-before-0430-2026-12-05">115. Clean-up before 0.43.0 (2026-12-05)</a></li>
 <li><a href="#116-ssh-keys-and-methods-2026-12-06">116. SSH keys and methods (2026-12-06)</a></li>
+<li><a href="#117-one-name-one-device-2026-12-07">117. One name, one device (2026-12-07)</a></li>
+<li><a href="#118-a-word-for-each-device-and-tab-after--or-a-colon-2026-12-08">118. A word for each device, and Tab after = or a colon (2026-12-08)</a></li>
 </ul></li>
 <li><a href="../CHANGELOG.html">Changelog</a></li>
 <li><a href="../ROADMAP.html">Roadmap</a></li>
@@ -173,8 +175,8 @@
 <li><a href="BUILD-QUALIFICATION.html">Build qualification</a></li>
 <li><a href="CISCO-IOSXE-QUALIFICATION.html">Cisco IOS XE qualification</a></li>
 <li><a href="DEVICE-QUALIFICATION-RUNBOOK.html">Device qualification runbook</a></li>
-<li><a href="../release/BUILD-RESULT.html">karvi v0.44.0 build and qualification result</a></li>
-<li><a href="../release/DOWNLOADS.html">karvi v0.44.0 artifact index</a></li>
+<li><a href="../release/BUILD-RESULT.html">karvi v0.45.0 build and qualification result</a></li>
+<li><a href="../release/DOWNLOADS.html">karvi v0.45.0 artifact index</a></li>
 </ul>
 <p class="group">The project</p>
 <ul>
@@ -338,6 +340,8 @@
 <li><a href="#114-a-pkcs8-key-under-a-passphrase-named-as-one-2026-11-13">114. A PKCS#8 key under a passphrase named as one (2026-11-13)</a></li>
 <li><a href="#115-clean-up-before-0430-2026-12-05">115. Clean-up before 0.43.0 (2026-12-05)</a></li>
 <li><a href="#116-ssh-keys-and-methods-2026-12-06">116. SSH keys and methods (2026-12-06)</a></li>
+<li><a href="#117-one-name-one-device-2026-12-07">117. One name, one device (2026-12-07)</a></li>
+<li><a href="#118-a-word-for-each-device-and-tab-after--or-a-colon-2026-12-08">118. A word for each device, and Tab after = or a colon (2026-12-08)</a></li>
 </ul></li>
 <li><a href="../CHANGELOG.html">Changelog</a></li>
 <li><a href="../ROADMAP.html">Roadmap</a></li>
@@ -349,8 +353,8 @@
 <li><a href="BUILD-QUALIFICATION.html">Build qualification</a></li>
 <li><a href="CISCO-IOSXE-QUALIFICATION.html">Cisco IOS XE qualification</a></li>
 <li><a href="DEVICE-QUALIFICATION-RUNBOOK.html">Device qualification runbook</a></li>
-<li><a href="../release/BUILD-RESULT.html">karvi v0.44.0 build and qualification result</a></li>
-<li><a href="../release/DOWNLOADS.html">karvi v0.44.0 artifact index</a></li>
+<li><a href="../release/BUILD-RESULT.html">karvi v0.45.0 build and qualification result</a></li>
+<li><a href="../release/DOWNLOADS.html">karvi v0.45.0 artifact index</a></li>
 </ul>
 <p class="group">The project</p>
 <ul>
@@ -27087,8 +27091,186 @@ One turns off the three <code>weak</code> methods after 2026-12-31. One refuses 
 inventory load a device name a <code>known_hosts</code> line would misread. An open
 fault: karvi reads <code>[</code> and <code>\</code> in a <code>known_hosts</code> host name as pattern
 characters. OpenSSH reads only <code>*</code>, <code>?</code> and <code>!</code>.</p>
+<h2 id="117-one-name-one-device-2026-12-07">117. One name, one device (2026-12-07) <a class="anchor" href="#117-one-name-one-device-2026-12-07" aria-label="Link to this section">#</a></h2>
+<p><strong>What it gains.</strong> A name on the command line reaches the device the operator
+means, or none. Before, karvi took the first inventory device the name matched,
+and <code>--all</code> could drop a device, both without a word.</p>
+<p><strong>The rules, as built.</strong> A device's full name is its row's name after its name
+transform.</p>
+<ul>
+<li><strong>A full name names one device.</strong> Two devices with one full name, case
+ignored, and different IDs refuse the inventory: <code>inventory_name_conflict</code>.
+Rows of one ID, case ignored, still merge or conflict as before.</li>
+<li><strong>A plain name names one device.</strong> A name with no glob matches a device by
+its name as written, its full name, or its ID. A name that matches more than
+one is refused: <code>target_name_ambiguous</code>. The message lists, for each device,
+the word that names it alone: its name, else its full name, else its ID. Tab
+completion offers the same word, and an <code>--address-authority</code> TARGET must
+name one device too. A glob still selects every match; <code>!</code> and <code>--exclude</code>
+remove every match.</li>
+<li><strong>A name in no inventory keeps its typed name.</strong> The default transform shapes
+only its DNS query. So the same device, listed under a transformed name, has
+a second store line. That is two names, not a fault.</li>
+</ul>
+<p>Both refusals come on the client, before planning. Every command that picks
+targets shares that step, with or without a daemon: <code>run</code>, <code>crun</code>, <code>stream</code>,
+<code>command</code>, <code>login</code>, <code>ssh check</code>, and <code>karvi DEVICE</code>.</p>
+<p><strong>The executed example.</strong> No device was contacted. <code>$LAB</code> is the lab folder.
+<code>tenants.toml</code> reads <code>tenant-a.csv</code> under a transform that adds <code>.example.net</code>,
+and <code>tenant-b.csv</code> under one that adds <code>.example.com</code>. <code>sites.toml</code>
+reads <code>sites.csv</code>, which has an <code>id</code> column. First 0.44.0:</p>
+<pre><code class="language-text">$ cat tenant-a.csv tenant-b.csv
+name,management_address,platform
+router1,192.0.2.11,linux
+name,management_address,platform
+router1,192.0.2.22,linux
+$ karvi --config tenants.toml run --no-daemon --dry-run -t router1 'show clock' | grep -e &quot;^targets&quot; -e &quot;^- &quot;
+targets: 1 (client 1, daemon 0)
+- name:router1.example.net: planned
+$ cat sites.csv
+id,name,management_address,platform,site
+101,router1,192.0.2.11,linux,austin
+202,router1,192.0.2.22,linux,dallas
+$ karvi --config sites.toml run --no-daemon --dry-run --all 'show clock' | grep -e &quot;^targets&quot; -e &quot;^- &quot;
+targets: 1 (client 1, daemon 0)
+- 101: planned
+</code></pre>
+<p>Then the fix. The full name selects one device; <code>karvi DEVICE</code> is refused too:</p>
+<pre><code class="language-text">$ karvi --config tenants.toml run --no-daemon --dry-run -t router1 'show clock'; echo &quot;exit $?&quot;
+target_name_ambiguous: client planning: router1 names 2 devices
+  router1.example.net
+  router1.example.com
+exit 5
+$ karvi --config tenants.toml run --no-daemon --dry-run -t router1.example.com 'show clock' | grep -e &quot;^targets&quot; -e &quot;^- &quot;
+targets: 1 (client 1, daemon 0)
+- name:router1.example.com: planned
+$ karvi --config tenants.toml router1; echo &quot;exit $?&quot;
+target_name_ambiguous: router1 names 2 devices
+  router1.example.net
+  router1.example.com
+exit 5
+$ karvi --config sites.toml run --no-daemon --dry-run --all 'show clock'; echo &quot;exit $?&quot;
+inventory_name_conflict: client planning: full name router1 on two devices
+  id 101  $LAB/sites.csv:2
+  id 202  $LAB/sites.csv:3
+exit 5
+</code></pre>
+<p>With <code>tenant-b.csv</code> under no transform (<code>mixed.toml</code>), one device's name and
+full name are both <code>router1</code>, so the list gives its ID:</p>
+<pre><code class="language-text">$ karvi --config mixed.toml run --no-daemon --dry-run -t router1 'show clock'; echo &quot;exit $?&quot;
+target_name_ambiguous: client planning: router1 names 2 devices
+  router1.example.net
+  name:router1
+exit 5
+$ karvi --config mixed.toml run --no-daemon --dry-run -t name:router1 'show clock' | grep -e &quot;^targets&quot; -e &quot;^- &quot;
+targets: 1 (client 1, daemon 0)
+- name:router1: planned
+</code></pre>
+<p><strong>Not taken.</strong></p>
+<ul>
+<li>The typed name taking the default transform: it puts a site rule between
+the operator and the device, and renames a consultant's customer devices by
+the laptop's home rule.</li>
+<li>DNS to confirm or choose among rows: karvi resolves only the name chosen.</li>
+<li>The first match: a silent wrong device.</li>
+<li>The target set keyed by ID, so full names could repeat: the trust store,
+the records, and <code>crun</code>'s files key on the name.</li>
+</ul>
+<p><strong>Left for later.</strong> A device whose <code>id</code> cell is another device's name may
+have no word that names it alone; the loader could refuse it. Bash completion
+splits a word at <code>:</code>, so a listed ID such as <code>name:router1</code> does not complete
+after its colon.</p>
+<h2 id="118-a-word-for-each-device-and-tab-after--or-a-colon-2026-12-08">118. A word for each device, and Tab after <code>=</code> or a colon (2026-12-08) <a class="anchor" href="#118-a-word-for-each-device-and-tab-after--or-a-colon-2026-12-08" aria-label="Link to this section">#</a></h2>
+<p><strong>What it gains.</strong> Each device has a word that reaches it alone, and Tab
+completes after <code>=</code> or a colon, file names too.</p>
+<p><strong>The rules, as built.</strong></p>
+<ul>
+<li><strong>A device's ID is no other device's name.</strong> The loader refuses a device
+whose ID is another device's name as written or full name, case ignored:
+<code>inventory_name_conflict</code>. An ID may be its own device's name. So each word
+a refusal lists works when typed. The loader folds case as the target
+matcher does: <code>İrtr1</code> and <code>irtr1</code> stay two names.</li>
+<li><strong>Tab completes after <code>=</code> or a colon.</strong> bash replaces only its own part of
+the word: after the last <code>=</code> or <code>:</code> (when <code>COMP_WORDBREAKS</code> holds it), or
+after an open quote. The function joins the word again for karvi and cuts
+each answer to that part.</li>
+<li><strong>File names come from bash-completion's file finder,</strong> for the word or the
+text after the first <code>=</code> of <code>--opt=PATH</code>, and are cut as other answers are.
+Where an answer is not the bare name, the function adds a directory's <code>/</code>.</li>
+<li><strong>The function needs bash-completion 2.12 or later.</strong> It calls
+<code>_comp_initialize</code>. The old <code>_init_completion</code> is only in a compatibility
+file that a shell may skip: with <code>BASH_COMPLETION_COMPAT_IGNORE='000_*'</code>,
+Tab printed <code>_init_completion: command not found</code>. The function no longer
+leaves <code>prev</code> set. Run <code>sudo karvi setup tab</code> again to replace the file.</li>
+</ul>
+<p><strong>The executed example.</strong> No device was contacted. <code>$LAB</code> is the lab folder;
+<code>NETUSER</code> and <code>NETPASS</code> hold made-up values. In <code>a.csv</code> (an <code>id</code> column), one
+device has the ID <code>edge1</code> and the name <code>router1</code>; a second, ID <code>w1</code>, is named
+<code>edge1</code>. <code>b.csv</code> lists <code>router1</code> under a transform that adds <code>.example.com</code>.
+First chapter 117's build, <code>e6eba15</code>: <code>router1</code> is refused and lists <code>edge1</code>,
+which is refused in turn.</p>
+<pre><code class="language-text">$ karvi --config k.toml run --no-daemon --dry-run -t router1 hostname; echo &quot;exit $?&quot;
+target_name_ambiguous: client planning: router1 names 2 devices
+  edge1
+  router1.example.com
+exit 5
+$ karvi --config k.toml run --no-daemon --dry-run -t edge1 hostname; echo &quot;exit $?&quot;
+target_name_ambiguous: client planning: edge1 names 2 devices
+  edge1
+  w1
+exit 5
+</code></pre>
+<p>Now the inventory is refused, with both rows named. With the first device's
+ID changed to <code>e-1</code>, each listed word works:</p>
+<pre><code class="language-text">$ karvi --config k.toml run --no-daemon --dry-run -t edge1 hostname; echo &quot;exit $?&quot;
+inventory_name_conflict: client planning: edge1: id of first device, name of second
+  id edge1  $LAB/a.csv:2
+  id w1     $LAB/a.csv:3
+exit 5
+$ sed -i 's/^edge1,router1,/e-1,router1,/' a.csv
+$ karvi --config k.toml run --no-daemon --dry-run -t router1 hostname; echo &quot;exit $?&quot;
+target_name_ambiguous: client planning: router1 names 2 devices
+  e-1
+  router1.example.com
+exit 5
+$ karvi --config k.toml run --no-daemon --dry-run -t e-1 hostname | grep -e &quot;^targets&quot; -e &quot;^- &quot;
+targets: 1 (client 1, daemon 0)
+- e-1: planned
+</code></pre>
+<p>Tab in a real bash, bash-completion 2.16, with <code>e6eba15</code>'s build, then today's.
+A second <code>k.toml</code> lists <code>router1</code> and <code>router2</code> in two sources, one under a
+transform; the other's devices have only their IDs as words (<code>name:router1</code>).
+The folder holds <code>zz.toml</code> and <code>a:dir/</code>.</p>
+<pre><code class="language-text">typed   karvi --set=display.colors.tar&lt;Tab&gt;
+before  karvi --set=--set=display.colors.target=
+now     karvi --set=display.colors.target=
 
-<footer>Generated from <code>docs/EXAMPLES.md</code> at <code>karvi-v0.44.0</code>.</footer>
+typed   karvi --config k.toml run --target name:r&lt;Tab&gt;
+before  karvi --config k.toml run --target name:r
+now     karvi --config k.toml run --target name:router
+
+typed   karvi-prune --scoreboards x=z&lt;Tab&gt;
+before  karvi-prune --scoreboards x=zz.toml
+now     karvi-prune --scoreboards x=z
+
+typed   karvi-prune --scoreboards a:d&lt;Tab&gt;
+before  karvi-prune --scoreboards a:d
+now     karvi-prune --scoreboards a:dir/
+</code></pre>
+<p><strong>Not taken.</strong></p>
+<ul>
+<li>Refusing only a device left with no word at all: a three-way check, a longer
+message, and a typed ID could still match two devices.</li>
+<li>Cutting each answer at the word's last <code>=</code> or <code>:</code>: after a quote or a <code>\:</code>
+the cut missed, and the option came out twice
+(<code>--config=--config\=a\:b.toml</code>).</li>
+<li>karvi naming where the path starts, on its <code>:files</code> line: exact, but until
+<code>setup tab</code> ran again, the old file would offer that line as an answer.</li>
+</ul>
+<p><strong>Left for later.</strong> Moving the file out of <code>/etc/bash_completion.d</code>, which
+bash-completion keeps for compatibility and no longer recommends.</p>
+
+<footer>Generated from <code>docs/EXAMPLES.md</code> at <code>karvi-v0.45.0</code>.</footer>
 </main>
 </body>
 </html>

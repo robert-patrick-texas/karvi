@@ -47,6 +47,7 @@
 <li><a href="docs/EXAMPLES.html">karvi worked examples</a></li>
 <li><a href="CHANGELOG.html" aria-current="page">Changelog</a>
 <ul class="sections">
+<li><a href="#0450---2026-12-10">0.45.0 - 2026-12-10</a></li>
 <li><a href="#0440---2026-12-07">0.44.0 - 2026-12-07</a></li>
 <li><a href="#0430---2026-12-05">0.43.0 - 2026-12-05</a></li>
 <li><a href="#0420---2026-11-12">0.42.0 - 2026-11-12</a></li>
@@ -84,8 +85,8 @@
 <li><a href="docs/BUILD-QUALIFICATION.html">Build qualification</a></li>
 <li><a href="docs/CISCO-IOSXE-QUALIFICATION.html">Cisco IOS XE qualification</a></li>
 <li><a href="docs/DEVICE-QUALIFICATION-RUNBOOK.html">Device qualification runbook</a></li>
-<li><a href="release/BUILD-RESULT.html">karvi v0.44.0 build and qualification result</a></li>
-<li><a href="release/DOWNLOADS.html">karvi v0.44.0 artifact index</a></li>
+<li><a href="release/BUILD-RESULT.html">karvi v0.45.0 build and qualification result</a></li>
+<li><a href="release/DOWNLOADS.html">karvi v0.45.0 artifact index</a></li>
 </ul>
 <p class="group">The project</p>
 <ul>
@@ -134,6 +135,7 @@
 <li><a href="docs/EXAMPLES.html">karvi worked examples</a></li>
 <li><a href="CHANGELOG.html" aria-current="page">Changelog</a>
 <ul class="sections">
+<li><a href="#0450---2026-12-10">0.45.0 - 2026-12-10</a></li>
 <li><a href="#0440---2026-12-07">0.44.0 - 2026-12-07</a></li>
 <li><a href="#0430---2026-12-05">0.43.0 - 2026-12-05</a></li>
 <li><a href="#0420---2026-11-12">0.42.0 - 2026-11-12</a></li>
@@ -171,8 +173,8 @@
 <li><a href="docs/BUILD-QUALIFICATION.html">Build qualification</a></li>
 <li><a href="docs/CISCO-IOSXE-QUALIFICATION.html">Cisco IOS XE qualification</a></li>
 <li><a href="docs/DEVICE-QUALIFICATION-RUNBOOK.html">Device qualification runbook</a></li>
-<li><a href="release/BUILD-RESULT.html">karvi v0.44.0 build and qualification result</a></li>
-<li><a href="release/DOWNLOADS.html">karvi v0.44.0 artifact index</a></li>
+<li><a href="release/BUILD-RESULT.html">karvi v0.45.0 build and qualification result</a></li>
+<li><a href="release/DOWNLOADS.html">karvi v0.45.0 artifact index</a></li>
 </ul>
 <p class="group">The project</p>
 <ul>
@@ -198,8 +200,160 @@ notes and the release's <code>release/BUILD-RESULT.md</code> show every value. T
 block headed Unreleased takes its table, and &quot;None.&quot; under an empty heading,
 when the release is made. The blocks before the first table keep the form
 they were published in.</p>
-<h2 id="0440---2026-12-07">0.44.0 - 2026-12-07 <a class="anchor" href="#0440---2026-12-07" aria-label="Link to this section">#</a></h2>
+<h2 id="0450---2026-12-10">0.45.0 - 2026-12-10 <a class="anchor" href="#0450---2026-12-10" aria-label="Link to this section">#</a></h2>
 <h3 id="new-features">New features <a class="anchor" href="#new-features" aria-label="Link to this section">#</a></h3>
+<p>None.</p>
+<h3 id="bugs-fixed">Bugs fixed <a class="anchor" href="#bugs-fixed" aria-label="Link to this section">#</a></h3>
+<ul>
+<li>
+<p><strong>A device's host key is kept under its own name.</strong> karvi cut <code>[</code>, <code>]</code> and
+spaces from each end of a name, so a device named <code>rtr1]</code> or <code>[rtr1]</code> was
+trusted with <code>rtr1</code>'s stored key, on both transports and in <code>ssh check</code>.
+So was a name that a name transform left with a space at one end. Now the
+name is used as written: such a device reads no other device's key, and
+<code>accept-new</code>, <code>ssh check --enroll</code> and <code>--replace</code> refuse it
+(<code>host_key_identity_invalid</code>).</p>
+</li>
+<li>
+<p><strong><code>system</code> refuses a name OpenSSH would read as another.</strong> OpenSSH read
+<code>&quot;rtr1&quot;</code> and <code> rtr1</code> as <code>rtr1</code>, so the device was trusted with <code>rtr1</code>'s
+key. Now <code>system</code> refuses a name with white space, a quote or a backslash
+under every policy (<code>host_key_identity_invalid</code>).</p>
+</li>
+<li>
+<p><strong>A list that leaves out a stored key's algorithm is no key change.</strong> A
+device with a stored RSA key that signs only with <code>ssh-rsa</code> failed with
+<code>host_key_changed</code> when the host-key list left <code>ssh-rsa</code> out. Now both
+transports fail with <code>ssh_algorithm_negotiation_failed</code>, naming both
+offers, and <code>ssh check</code>'s host-key rows predict it. Such a device no
+longer halts a run under <code>ssh.halt-run-on-host-key-mismatch</code>. A device
+that offers no algorithm of a stored key type still fails with
+<code>host_key_changed</code>.</p>
+</li>
+<li>
+<p><strong><code>login</code> warns of the name lookup as a run does.</strong> When the preferred
+address family has no sockets, a run warns <code>resolution_notice: NAME: preferred address family ipv6 is unavailable; using ipv4</code>; <code>login</code> said
+nothing. It now writes the same line, once, before it connects.</p>
+</li>
+<li>
+<p><strong><code>job list --target</code> matches as <code>run --target</code> does.</strong> It lowered the
+value first, so <code>İrtr1</code> listed <code>irtr1</code>'s jobs, and a range such as <code>[A-_]</code>
+was refused. Now the value is matched as typed, case ignored.</p>
+</li>
+<li>
+<p><strong>Tab completes a word or a file name after its <code>=</code> or colon.</strong> Tab doubled
+the text up to the <code>=</code> (<code>--set=--set=KEY=</code>) and offered nothing after a
+colon, as in the ID <code>name:router1</code> or the file <code>a:b.toml</code>. After an <code>=</code>, a
+file name took only the text after it as its path: <code>--scoreboards x=z&lt;Tab&gt;</code>
+gave <code>x=zz.toml</code>, a file that does not exist. Each Tab also left the
+variable <code>prev</code> set in the shell. Run <code>sudo karvi setup tab</code> again to
+replace the file.</p>
+</li>
+<li>
+<p><strong>Go 1.27.5 and the newest modules.</strong> The executables are built with
+Go 1.27.5, where 0.44.0's were built with Go 1.27.4. Go 1.27.5 carries
+security fixes to <code>encoding/json</code>, <code>encoding/json/v2</code>, <code>mime</code>,
+<code>mime/multipart</code>, and <code>net/http</code>. It also fixes bugs in cgo, the <code>go</code>
+command, the compiler, the runtime, and <code>crypto/fips140</code>, <code>crypto/tls</code>,
+<code>encoding/json</code>, <code>net</code>, <code>net/http</code>, and <code>time</code>. Every executable links
+<code>encoding/json</code>. <code>karvi</code> also links <code>net/http</code>, for the Vault credential
+backend's client, and with it <code>mime</code> and <code>mime/multipart</code>. <code>govulncheck</code>
+finds no advisory at Go 1.27.4 or 1.27.5. Its database, last changed on
+2026-12-04, does not yet list Go 1.27.5's fixes. The modules move to
+<code>golang.org/x/crypto</code> v0.61.0, <code>golang.org/x/sys</code> v0.51.0,
+<code>golang.org/x/term</code> v0.49.0, and <code>github.com/yuin/goldmark/v2</code> v2.1.17.
+x/crypto and x/term change no file that karvi builds from. x/sys changes
+how it builds a Unix socket's address, and karvi's one <code>Sendmsg</code> call
+passes no address. Its other changes are in functions karvi does not
+call, or in a CPU flag that only other platforms read. goldmark is
+vendored for <code>tools/md-to-html</code> alone, and <code>make html</code> builds the same 40
+pages, byte for byte.</p>
+</li>
+</ul>
+<h3 id="breaking-changes">Breaking changes <a class="anchor" href="#breaking-changes" aria-label="Link to this section">#</a></h3>
+<ul>
+<li><strong>A plain name that matches more than one device is refused.</strong> A name with
+no glob matches a device by its name as written, its full name (the name
+after its name transform), or its ID. karvi took the first match without a
+word: with two sources that list <code>router1</code> under the transforms to
+<code>.example.net</code> and <code>.example.com</code>, <code>--target router1</code> reached the
+first tenant's device. Now such a name is refused, in every command and
+every target input (<code>target_name_ambiguous</code>, exit 5). The message lists,
+for each device, the word that names it alone: its name, else its full
+name, else its ID. Tab completion offers the same word. A glob still
+selects every match; <code>!</code> and <code>--exclude</code> remove every match.</li>
+<li><strong>An <code>--address-authority</code> TARGET names one device.</strong> It set every device
+of the set that it matched. Now a TARGET that matches more than one is
+refused the same way (<code>target_name_ambiguous</code>).</li>
+<li><strong>Two devices with one full name refuse the inventory.</strong> With an <code>id</code>
+column, two sites' <code>router1</code> loaded as two devices, and <code>--all</code> planned one
+and dropped the other without a word. Now two devices with one full name,
+case ignored, and different IDs are refused at load, across every source
+(<code>inventory_name_conflict</code>, exit 5). The message names each device's ID,
+file, and line. Identical rows still merge. IDs now compare with case
+ignored: rows with IDs <code>A-1</code> and <code>a-1</code> are <code>inventory_conflict</code>, not two
+devices.</li>
+<li><strong>A device's ID is no other device's name.</strong> An <code>id</code> cell could hold
+another device's name, and a device could then have no word of its own:
+every word that matched it matched another device too, and only a glob
+reached it. Now a device whose ID is another device's name or full name,
+case ignored, refuses the inventory (<code>inventory_name_conflict</code>, exit 5).
+An ID may still be its own device's name. Names and IDs now compare as a
+typed name matches them, which differs from lower case only for a few
+letters outside ASCII.</li>
+<li><strong>Tab completion needs bash-completion 2.12 or later.</strong> The file uses the
+package's current names. An older package, such as Ubuntu 24.04's 2.11,
+prints <code>_comp_initialize: command not found</code> at each Tab.</li>
+</ul>
+<table>
+<thead>
+<tr>
+<th></th>
+<th>0.44.0</th>
+<th>0.45.0</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Go</td>
+<td>1.27.4</td>
+<td>1.27.5</td>
+</tr>
+<tr>
+<td><code>github.com/yuin/goldmark/v2</code></td>
+<td>v2.1.16</td>
+<td>v2.1.17</td>
+</tr>
+<tr>
+<td><code>golang.org/x/crypto</code></td>
+<td>v0.60.0</td>
+<td>v0.61.0</td>
+</tr>
+<tr>
+<td><code>golang.org/x/sys</code></td>
+<td>v0.50.0</td>
+<td>v0.51.0</td>
+</tr>
+<tr>
+<td><code>golang.org/x/term</code></td>
+<td>v0.48.0</td>
+<td>v0.49.0</td>
+</tr>
+<tr>
+<td>Lines of Code: Go</td>
+<td>162,767</td>
+<td>163,942</td>
+</tr>
+<tr>
+<td>Lines of Code: Other</td>
+<td>11,338</td>
+<td>11,448</td>
+</tr>
+</tbody>
+</table>
+<p>Every other value is 0.44.0's.</p>
+<h2 id="0440---2026-12-07">0.44.0 - 2026-12-07 <a class="anchor" href="#0440---2026-12-07" aria-label="Link to this section">#</a></h2>
+<h3 id="new-features-1">New features <a class="anchor" href="#new-features-1" aria-label="Link to this section">#</a></h3>
 <ul>
 <li><strong>The newest SSH methods are on.</strong> <code>native</code> offers the ML-DSA host keys
 (<code>ssh-mldsa-87</code>, <code>ssh-mldsa-65</code>, <code>ssh-mldsa44-ed25519</code>, <code>ssh-mldsa-44</code>)
@@ -255,7 +409,7 @@ misread (<code>--enroll</code>, <code>--replace</code>). More exit 101. An audit
 written exits 111. The fake device refuses a version line SSH does not
 allow.</li>
 </ul>
-<h3 id="bugs-fixed">Bugs fixed <a class="anchor" href="#bugs-fixed" aria-label="Link to this section">#</a></h3>
+<h3 id="bugs-fixed-1">Bugs fixed <a class="anchor" href="#bugs-fixed-1" aria-label="Link to this section">#</a></h3>
 <ul>
 <li><strong>The schemas' job ID fields take karvi's job IDs.</strong> Ten <code>job_id</code> and
 <code>activity_id</code> fields of four schemas required the long identifier, so they
@@ -284,7 +438,7 @@ name up in lower case; karvi hashed it as written. So for a device such
 as <code>RTR1</code>, whose key a hashed line held, <code>accept-new</code> learned a second
 key.</li>
 </ul>
-<h3 id="breaking-changes">Breaking changes <a class="anchor" href="#breaking-changes" aria-label="Link to this section">#</a></h3>
+<h3 id="breaking-changes-1">Breaking changes <a class="anchor" href="#breaking-changes-1" aria-label="Link to this section">#</a></h3>
 <ul>
 <li><strong>Planning no longer judges the type of the operator's keys.</strong> It still
 skips a DSA key, a key under a passphrase, and a hardware-backed (<code>sk-</code>)
@@ -393,9 +547,9 @@ client tried.</li>
 </table>
 <p>Every other value is 0.43.0's.</p>
 <h2 id="0430---2026-12-05">0.43.0 - 2026-12-05 <a class="anchor" href="#0430---2026-12-05" aria-label="Link to this section">#</a></h2>
-<h3 id="new-features-1">New features <a class="anchor" href="#new-features-1" aria-label="Link to this section">#</a></h3>
+<h3 id="new-features-2">New features <a class="anchor" href="#new-features-2" aria-label="Link to this section">#</a></h3>
 <p>None.</p>
-<h3 id="bugs-fixed-1">Bugs fixed <a class="anchor" href="#bugs-fixed-1" aria-label="Link to this section">#</a></h3>
+<h3 id="bugs-fixed-2">Bugs fixed <a class="anchor" href="#bugs-fixed-2" aria-label="Link to this section">#</a></h3>
 <ul>
 <li><strong>An RSA key over <code>native</code> signs with SHA-2.</strong> Over <code>native</code> an RSA key of
 <code>ssh.identities</code> signed with <code>ssh-rsa</code> (SHA-1) alone, so a server without
@@ -474,7 +628,7 @@ a connection no longer ends it at a re-key. The algorithm lists <code>native</co
 offers are unchanged, and none holds an ML-DSA host-key algorithm.
 <code>govulncheck</code> finds no advisory, before or after the move.</li>
 </ul>
-<h3 id="breaking-changes-1">Breaking changes <a class="anchor" href="#breaking-changes-1" aria-label="Link to this section">#</a></h3>
+<h3 id="breaking-changes-2">Breaking changes <a class="anchor" href="#breaking-changes-2" aria-label="Link to this section">#</a></h3>
 <p>None.</p>
 <h3 id="other-notes-1">Other notes <a class="anchor" href="#other-notes-1" aria-label="Link to this section">#</a></h3>
 <ul>
@@ -645,7 +799,7 @@ the path out of the line first.</li>
 </table>
 <p>Every other value is 0.42.0's.</p>
 <h2 id="0420---2026-11-12">0.42.0 - 2026-11-12 <a class="anchor" href="#0420---2026-11-12" aria-label="Link to this section">#</a></h2>
-<h3 id="new-features-2">New features <a class="anchor" href="#new-features-2" aria-label="Link to this section">#</a></h3>
+<h3 id="new-features-3">New features <a class="anchor" href="#new-features-3" aria-label="Link to this section">#</a></h3>
 <ul>
 <li><strong>A run's text display can be gathered: <code>--gather</code>,
 <code>display.run.gather</code>.</strong> Set true (false by default), a run's text display
@@ -763,7 +917,7 @@ own limit applies. OpenSSH's own questions stay
 refused. Without a controlling terminal, and in <code>command</code>, <code>run</code>, <code>crun</code>,
 and <code>stream</code>, a prompt is answered by the rule alone.</li>
 </ul>
-<h3 id="bugs-fixed-2">Bugs fixed <a class="anchor" href="#bugs-fixed-2" aria-label="Link to this section">#</a></h3>
+<h3 id="bugs-fixed-3">Bugs fixed <a class="anchor" href="#bugs-fixed-3" aria-label="Link to this section">#</a></h3>
 <ul>
 <li>
 <p><strong>A followed job's display failing at its end no longer says the job
@@ -1046,7 +1200,7 @@ Go 1.27.3, GO-2026-6859 (an HTTP/1 server's crash in <code>net/http</code>), and
 names none at Go 1.27.4.</p>
 </li>
 </ul>
-<h3 id="breaking-changes-2">Breaking changes <a class="anchor" href="#breaking-changes-2" aria-label="Link to this section">#</a></h3>
+<h3 id="breaking-changes-3">Breaking changes <a class="anchor" href="#breaking-changes-3" aria-label="Link to this section">#</a></h3>
 <ul>
 <li><strong>The registry artifact's keys no longer carry <code>since</code>.</strong> Each key in
 <code>schema/config-schema.json</code> carried a <code>since</code>, meant as the release it first
@@ -4115,7 +4269,7 @@ operator's private archive. Their executables are not installed anywhere
 outside the operator's own environment, and every release is installed as
 new.</p>
 
-<footer>Generated from <code>CHANGELOG.md</code> at <code>karvi-v0.44.0</code>.</footer>
+<footer>Generated from <code>CHANGELOG.md</code> at <code>karvi-v0.45.0</code>.</footer>
 </main>
 </body>
 </html>

@@ -74,8 +74,8 @@
 <li><a href="BUILD-QUALIFICATION.html">Build qualification</a></li>
 <li><a href="CISCO-IOSXE-QUALIFICATION.html">Cisco IOS XE qualification</a></li>
 <li><a href="DEVICE-QUALIFICATION-RUNBOOK.html">Device qualification runbook</a></li>
-<li><a href="../release/BUILD-RESULT.html">karvi v0.44.0 build and qualification result</a></li>
-<li><a href="../release/DOWNLOADS.html">karvi v0.44.0 artifact index</a></li>
+<li><a href="../release/BUILD-RESULT.html">karvi v0.45.0 build and qualification result</a></li>
+<li><a href="../release/DOWNLOADS.html">karvi v0.45.0 artifact index</a></li>
 </ul>
 <p class="group">The project</p>
 <ul>
@@ -151,8 +151,8 @@
 <li><a href="BUILD-QUALIFICATION.html">Build qualification</a></li>
 <li><a href="CISCO-IOSXE-QUALIFICATION.html">Cisco IOS XE qualification</a></li>
 <li><a href="DEVICE-QUALIFICATION-RUNBOOK.html">Device qualification runbook</a></li>
-<li><a href="../release/BUILD-RESULT.html">karvi v0.44.0 build and qualification result</a></li>
-<li><a href="../release/DOWNLOADS.html">karvi v0.44.0 artifact index</a></li>
+<li><a href="../release/BUILD-RESULT.html">karvi v0.45.0 build and qualification result</a></li>
+<li><a href="../release/DOWNLOADS.html">karvi v0.45.0 artifact index</a></li>
 </ul>
 <p class="group">The project</p>
 <ul>
@@ -473,10 +473,10 @@ inventory); listing aliases (the list would double); <code>k</code> bound in kar
 name given to <code>setup tab</code> (every later run would have to name it again or drop
 it).</p>
 <h2 id="3-targets-inventory-and-platforms">3. Targets, inventory, and platforms <a class="anchor" href="#3-targets-inventory-and-platforms" aria-label="Link to this section">#</a></h2>
-<p><strong>Target names are lowercase identities.</strong> Every name is lowercased on input,
-and the lowercase name is the identity for duplicate removal, <code>--exclude</code>,
-ordering, and the shuffle rank. <em>Why:</em> every comparison already ignored case;
-one normalisation makes the identity explicit.</p>
+<p><strong>Target names ignore case.</strong> A direct target's name is lowercased. Duplicate
+removal (by full name) and <code>--exclude</code> ignore case as a typed name does;
+ordering and the shuffle rank use the lowercase name. <em>Why:</em> a name typed in
+another case names the same device.</p>
 <p><strong>One target set, assembled in command-line order, in every mode.</strong> <code>login</code>,
 <code>command</code>, and <code>run</code> assemble one list from a positional device, repeatable
 <code>--target</code> (globs and numeric ranges allowed), <code>--tl</code> (not in <code>login</code>),
@@ -494,6 +494,25 @@ removes matching devices from the set the other inputs selected; alone it
 selects nothing. <code>--exclude</code> matches names only and refuses a double negative.
 In a target file a line beginning with <code>!</code> is a comment. <em>Why:</em> the operator's
 direction: negation behaves as <code>--exclude</code> does.</p>
+<p><strong>A plain name names one device.</strong> A target name with no glob, typed, read from
+a target file or standard input, or spelled by a range, matches an inventory
+device by its name as written, its full name, or its ID, case ignored. A name
+that more than one device matches is refused, <code>target_name_ambiguous</code>
+(inventory, exit 5), after the inventory loads and before planning. The message
+lists, for each device, the word that names it alone: its name as written, else
+its full name, else its ID. The ID always names it alone: no ID is another
+device's name. Tab completion offers the same word, and an
+<code>--address-authority</code> TARGET names one device of the set the same way. A glob
+selects every match, and <code>!</code> and <code>--exclude</code> remove every match;
+under <code>--i</code> a range selects as a glob does. <em>Why:</em> the first match was taken
+without a word: two tenants' <code>router1</code>, under the transforms to <code>.example.net</code>
+and <code>.example.com</code>, reached the first tenant's device
+(<a href="EXAMPLES.html#117-one-name-one-device-2026-12-07"><code>docs/EXAMPLES.md</code>, chapter
+117</a>). <em>Not taken:</em> the first
+match (a silent wrong device); the typed name taking the default name transform
+(a site rule between the operator and the device, which renames a consultant's
+customer devices by the laptop's home rule); DNS to confirm or choose among rows
+(karvi resolves only the name chosen).</p>
 <p><strong>A bracket of digits is a numeric range, in every selector.</strong> A bracket
 holding only digits, hyphens, and commas is a list whose every item is a number
 or two numbers joined by one <code>-</code> (<code>[1-12]</code>, <code>[01-12]</code>, <code>[1,4,7-9]</code>), a range
@@ -770,6 +789,23 @@ transport and one leaving it to the mode's default differ. Any difference is
 <code>inventory_conflict</code>, naming both lines. <em>Why:</em> the first row stood for both,
 so the device's session cap, risk tier, and attributes hung on the file's
 order.</p>
+<p><strong>A full name names one device.</strong> A device's full name is its row's name after
+its name transform. Two devices with one full name, case ignored, and different
+IDs are refused at load, <code>inventory_name_conflict</code> (inventory, exit 5), in one
+source or across every source loaded together. The message names the full name,
+then each device's ID, file, and line. Rows of one ID, case ignored, merge or
+conflict as above. A device whose ID is another device's name as written or
+full name, case ignored, is refused the same way, the message naming the ID.
+An ID may be its own device's name. <em>Why:</em> the target set, the trust store,
+the records, and <code>crun</code>'s files key on the full name. With an <code>id</code> column, two
+sites' <code>router1</code> loaded as two devices: <code>--all</code> planned one and dropped the
+other without a word, and both would have shared one host key. An ID could
+leave a device no word reached: with <code>router1</code> of ID <code>edge1</code>, a device named
+<code>edge1</code>, and another source's <code>router1</code>, the names <code>router1</code> and <code>edge1</code> were
+each refused, and each refusal listed <code>edge1</code>. <em>Not taken:</em> the target set
+keyed by ID (the store, the records, and <code>crun</code>'s files would still key on the
+name); refusing only a device left with no word (a three-way check, a longer
+message, and a typed ID could still match two devices).</p>
 <p><strong>The inventory <code>credkeyref</code> pin.</strong> A device row may carry <code>credkeyref</code>, a
 literal key compared case-folded; it is outside the inventory digest (which
 covers identity and connection facts alone) and outside the plan, and the key a
@@ -1950,18 +1986,24 @@ trees' times); <code>--explain</code> asking a running daemon; <code>sharedroot<
 <code>crun.after</code> (no one place, not a place); an unset key shown as <code>value: null</code>;
 the keys before a refused one printed first; a JSON form of the keys' view, a
 new contract for readers that take two lines with <code>sed</code>.</p>
-<p><strong>The host-key identity is the canonical name and, off port 22, the port.</strong>
-Both transports enroll and look up <code>name</code> on port 22 and <code>[name]:PORT</code>
-elsewhere; the address is not part of it. karvi writes no store line for a
-name a line would misread: one that is empty, or holds white space, a comma,
-<code>*</code>, <code>?</code>, <code>!</code>, <code>[</code>, <code>]</code>, or <code>\</code>, or begins with <code>@</code>, <code>#</code>, or <code>|</code>
-(<code>host_key_identity_invalid</code>). The <code>[name]:PORT</code> form stays valid. Under
-<code>accept-new</code>, <code>system</code> refuses such a device before it connects, and <code>native</code>
-before it stores a key. <code>ssh check --enroll</code> and <code>--replace</code> refuse it too.
-<em>Why:</em> different ports on one host may be different SSH servers with different
-keys. The two transports had used different entry forms. A line <code>router1,* KEY</code>
-trusts the key for every host. <code>[</code> and <code>]</code> would blur the <code>[name]:PORT</code> form.
-OpenSSH reads <code>\\</code> in <code>HostKeyAlias</code> as <code>\</code>.</p>
+<p><strong>The host-key identity is the canonical name and, off port 22, the port.</strong> Both
+transports enroll and look up <code>name</code> on port 22 and <code>[name]:PORT</code> elsewhere; the
+address is not part of it. A typed name no inventory lists keeps that name, in
+lower case, as its identity: the default name transform shapes only its DNS
+query, so the same device listed under a transformed name has another store
+line. The name keeps every character, so <code>rtr1]</code> never reads the key of <code>rtr1</code>,
+and a name in the <code>[name]:PORT</code> form is not read as that port's identity. karvi
+writes no store line for a name a line would misread: one that is empty, or
+holds white space, a comma, <code>*</code>, <code>?</code>, <code>!</code>, <code>[</code>, <code>]</code>, or <code>\</code>, or begins with <code>@</code>,
+<code>#</code>, or <code>|</code> (<code>host_key_identity_invalid</code>). The <code>[name]:PORT</code> form stays valid.
+Under <code>accept-new</code>, <code>system</code> refuses such a device before it connects, and
+<code>native</code> before it stores a key. <code>ssh check --enroll</code> and <code>--replace</code> refuse it
+too. Under every policy, <code>system</code> refuses a name with white space, a quote, or
+<code>\</code>, which OpenSSH would read in <code>HostKeyAlias</code> as another name. <em>Why:</em>
+different ports on one host may be different SSH servers with different keys.
+The two transports had used different entry forms. A line <code>router1,* KEY</code> trusts
+the key for every host. <code>[</code> and <code>]</code> would blur the <code>[name]:PORT</code> form. OpenSSH
+reads <code>\\</code> in <code>HostKeyAlias</code> as <code>\</code>.</p>
 <p><strong>Host-key algorithms strongest first, filtered to the stored types the
 transport reads.</strong> One preference list serves both transports (ML-DSA, ed25519,
 the ECDSA curves, RSA with SHA-2, <code>ssh-rsa</code> last). A transport reads a stored
@@ -4732,7 +4774,7 @@ requirement identifiers, decision numbers, and worked sessions behind these
 entries are in the operator's private archive; a reader who needs a rule's
 evidence finds it in the code and its tests, which are the reference.</p>
 
-<footer>Generated from <code>docs/DESIGN.md</code> at <code>karvi-v0.44.0</code>.</footer>
+<footer>Generated from <code>docs/DESIGN.md</code> at <code>karvi-v0.45.0</code>.</footer>
 </main>
 </body>
 </html>

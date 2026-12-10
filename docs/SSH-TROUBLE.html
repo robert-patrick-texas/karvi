@@ -62,8 +62,8 @@
 <li><a href="BUILD-QUALIFICATION.html">Build qualification</a></li>
 <li><a href="CISCO-IOSXE-QUALIFICATION.html">Cisco IOS XE qualification</a></li>
 <li><a href="DEVICE-QUALIFICATION-RUNBOOK.html">Device qualification runbook</a></li>
-<li><a href="../release/BUILD-RESULT.html">karvi v0.44.0 build and qualification result</a></li>
-<li><a href="../release/DOWNLOADS.html">karvi v0.44.0 artifact index</a></li>
+<li><a href="../release/BUILD-RESULT.html">karvi v0.45.0 build and qualification result</a></li>
+<li><a href="../release/DOWNLOADS.html">karvi v0.45.0 artifact index</a></li>
 </ul>
 <p class="group">The project</p>
 <ul>
@@ -127,8 +127,8 @@
 <li><a href="BUILD-QUALIFICATION.html">Build qualification</a></li>
 <li><a href="CISCO-IOSXE-QUALIFICATION.html">Cisco IOS XE qualification</a></li>
 <li><a href="DEVICE-QUALIFICATION-RUNBOOK.html">Device qualification runbook</a></li>
-<li><a href="../release/BUILD-RESULT.html">karvi v0.44.0 build and qualification result</a></li>
-<li><a href="../release/DOWNLOADS.html">karvi v0.44.0 artifact index</a></li>
+<li><a href="../release/BUILD-RESULT.html">karvi v0.45.0 build and qualification result</a></li>
+<li><a href="../release/DOWNLOADS.html">karvi v0.45.0 artifact index</a></li>
 </ul>
 <p class="group">The project</p>
 <ul>
@@ -271,7 +271,7 @@ names none, but a device chooses the same at every connection, so a completed
 one names what a failed one used. A key the server takes is named as it signs,
 with its algorithm: <code>native SSH connection key signs path=… algorithm=rsa-sha2-512</code>; a key the server refuses writes no line. A failed
 negotiation names the list at fault: its <code>karvi offered</code> against <code>the device offered</code>. <code>karvi offered</code> is the transport's whole offer, its own defaults
-included.
+included, with the host keys narrowed to the stored types.
 <a href="COMMAND-TROUBLESHOOTING.html"><code>docs/COMMAND-TROUBLESHOOTING.md</code></a> reads a
 command's capture.</p>
 <p>A failure that only some connections meet, <code>cipher: message authentication failed</code> or <code>invalid packet length</code> just after the key exchange, is the device
@@ -360,7 +360,7 @@ type not read, and 5 for <code>host_key_identity_invalid</code>.</li>
 (<code>--keys</code> with two devices: 4).</li>
 </ul>
 
-<footer>Generated from <code>docs/SSH-TROUBLE.md</code> at <code>karvi-v0.44.0</code>.</footer>
+<footer>Generated from <code>docs/SSH-TROUBLE.md</code> at <code>karvi-v0.45.0</code>.</footer>
 </main>
 </body>
 </html>
