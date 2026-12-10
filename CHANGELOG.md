@@ -15,7 +15,11 @@ block headed Unreleased takes its table, and "None." under an empty heading,
 when the release is made. The blocks before the first table keep the form
 they were published in.
 
-## Unreleased
+## 0.45.0 - 2026-12-10
+
+### New features
+
+None.
 
 ### Bugs fixed
 
@@ -106,6 +110,18 @@ they were published in.
 - **Tab completion needs bash-completion 2.12 or later.** The file uses the
   package's current names. An older package, such as Ubuntu 24.04's 2.11,
   prints `_comp_initialize: command not found` at each Tab.
+
+|                               | 0.44.0  | 0.45.0  |
+| ----------------------------- | ------- | ------- |
+| Go                            | 1.27.4  | 1.27.5  |
+| `github.com/yuin/goldmark/v2` | v2.1.16 | v2.1.17 |
+| `golang.org/x/crypto`         | v0.60.0 | v0.61.0 |
+| `golang.org/x/sys`            | v0.50.0 | v0.51.0 |
+| `golang.org/x/term`           | v0.48.0 | v0.49.0 |
+| Lines of Code: Go             | 162,767 | 163,942 |
+| Lines of Code: Other          | 11,338  | 11,448  |
+
+Every other value is 0.44.0's.
 
 ## 0.44.0 - 2026-12-07
 
