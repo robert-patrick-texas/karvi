@@ -198,6 +198,9 @@ func scanHTMLBlockOpen7(line []byte) (tagName []byte, isCloseTag, hasAttr, ok bo
 	}
 	switch line[end] {
 	case '/':
+		if isCloseTag {
+			return tagName, isCloseTag, hasAttr, false
+		}
 		if end+1 >= len(line) || line[end+1] != '>' {
 			return tagName, isCloseTag, hasAttr, false
 		}
@@ -248,8 +251,8 @@ func (b *htmlBlockParser) Open(_ ast.Node, reader text.Reader, pc Context) (ast.
 		_, ok := allowedBlockTags[tagName]
 		if ok {
 			node = ast.NewHTMLBlock(ast.HTMLBlockKind6)
-		} else if tagName != "script" && tagName != "style" &&
-			tagName != "pre" && tagName != "textarea" &&
+		} else if (isCloseTag || (tagName != "script" && tagName != "style" &&
+			tagName != "pre" && tagName != "textarea")) &&
 			!ast.IsParagraph(last) && (!isCloseTag || !hasAttr) { // type 7 can not interrupt paragraph
 			node = ast.NewHTMLBlock(ast.HTMLBlockKind7)
 		}

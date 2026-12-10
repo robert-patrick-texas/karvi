@@ -53,6 +53,25 @@ they were published in.
   variable `prev` set in the shell. Run `sudo karvi setup tab` again to
   replace the file.
 
+- **Go 1.27.5 and the newest modules.** The executables are built with
+  Go 1.27.5, where 0.44.0's were built with Go 1.27.4. Go 1.27.5 carries
+  security fixes to `encoding/json`, `encoding/json/v2`, `mime`,
+  `mime/multipart`, and `net/http`. It also fixes bugs in cgo, the `go`
+  command, the compiler, the runtime, and `crypto/fips140`, `crypto/tls`,
+  `encoding/json`, `net`, `net/http`, and `time`. Every executable links
+  `encoding/json`. `karvi` also links `net/http`, for the Vault credential
+  backend's client, and with it `mime` and `mime/multipart`. `govulncheck`
+  finds no advisory at Go 1.27.4 or 1.27.5. Its database, last changed on
+  2026-12-04, does not yet list Go 1.27.5's fixes. The modules move to
+  `golang.org/x/crypto` v0.61.0, `golang.org/x/sys` v0.51.0,
+  `golang.org/x/term` v0.49.0, and `github.com/yuin/goldmark/v2` v2.1.17.
+  x/crypto and x/term change no file that karvi builds from. x/sys changes
+  how it builds a Unix socket's address, and karvi's one `Sendmsg` call
+  passes no address. Its other changes are in functions karvi does not
+  call, or in a CPU flag that only other platforms read. goldmark is
+  vendored for `tools/md-to-html` alone, and `make html` builds the same 40
+  pages, byte for byte.
+
 ### Breaking changes
 
 - **A plain name that matches more than one device is refused.** A name with
