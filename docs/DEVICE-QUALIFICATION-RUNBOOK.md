@@ -45,7 +45,7 @@ command line or in a file.
 ## 2. Before the laboratory: the script against the fake
 
 ```bash
-cd karvi-v0.44.0
+cd karvi-v0.45.0
 sha256sum -c CHECKSUMS.sha256          # bin/ against the release's sums
 FAKE=1 CONFIG_ROW=1 RELOAD="system native" scripts/device-qualification.sh
 ```
