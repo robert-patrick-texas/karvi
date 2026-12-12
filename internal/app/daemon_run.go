@@ -324,17 +324,7 @@ func RunViaDaemon(ctx context.Context, opts RunOptions, socket string, maxFrame 
 	}
 	result := ActivityResult{ExitCode: o.ExitCode, ExitName: o.ExitName, ActivityID: o.ActivityID, JobID: jobReceipt.JobID, ArtifactDir: jobReceipt.ArtifactDir, Summary: o.Summary, Error: o.Error}
 	if mode == executionplan.ModeExercise {
-		report, err := readExerciseReport(jobReceipt.ReportPath, jobReceipt.JobID, final.PlanDigest)
-		if err != nil {
-			r := failedResult("exercise_report_unreadable", err)
-			r.JobID, r.ArtifactDir = jobReceipt.JobID, jobReceipt.ArtifactDir
-			return r
-		}
-		if err := renderExercise(streams.Stdout, opts.Format, report, socket); err != nil {
-			r := failedResult("terminal_write_failed", err)
-			r.JobID, r.ArtifactDir = jobReceipt.JobID, jobReceipt.ArtifactDir
-			return r
-		}
+		return showExercise(streams.Stdout, opts.Format, socket, jobReceipt.ReportPath, final.PlanDigest, result)
 	}
 	return result
 }

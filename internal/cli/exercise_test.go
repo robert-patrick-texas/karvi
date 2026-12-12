@@ -214,6 +214,47 @@ func TestRunExerciseNotReadyExitsWithTheFindingsCode(t *testing.T) {
 	t.Logf("not ready: exit %d, %s", got, strings.TrimSpace(stderr.String()))
 }
 
+// TestRunExerciseWithoutAReportGivesTheJobsError: an exercise that cannot
+// write its report ends with the job's own error and exit, not
+// exercise_report_unreadable, which would hide it; job list and job cancel
+// show the job ended. The fake ssh puts a folder at the report's name when
+// the exercise asks it which host keys it reads.
+func TestRunExerciseWithoutAReportGivesTheJobsError(t *testing.T) {
+	base, sets, _, _, stop := exerciseRuntime(t)
+	defer stop()
+	t.Setenv("NETPASS", "not-a-real-secret")
+	entry := "127.0.0.1 ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8g\n"
+	if err := os.WriteFile(filepath.Join(base, "trust", "known_hosts"), []byte(entry), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	script := "#!/bin/sh\nfor job in '" + base + "'/jobs/*/*; do /bin/mkdir -p \"$job/exercise.json\"; done\nexit 1\n"
+	if err := os.WriteFile(filepath.Join(base, "fake-ssh"), []byte(script), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	var stdout, stderr bytes.Buffer
+	if got := Main(exerciseArgs(sets), strings.NewReader(""), &stdout, &stderr); got != exitcode.ExitOutputFailure || !strings.HasPrefix(stderr.String(), "output_manifest_write_failed: ") || stdout.Len() != 0 {
+		t.Errorf("exit=%d stdout=%q stderr=%q", got, stdout.String(), stderr.String())
+	}
+	jobs, _ := filepath.Glob(filepath.Join(base, "jobs", "*", "*"))
+	if len(jobs) != 1 {
+		t.Fatalf("job directories: %v", jobs)
+	}
+	id := filepath.Base(jobs[0])
+	for _, c := range []struct {
+		args []string
+		want string
+	}{
+		{[]string{"job", "cancel", id}, "job " + id + " already ended: error (exit 111); artifacts " + jobs[0] + "\n"},
+		{[]string{"job", "list"}, " error "},
+	} {
+		stdout.Reset()
+		stderr.Reset()
+		if got := Main(append(append([]string{}, sets...), c.args...), strings.NewReader(""), &stdout, &stderr); got != 0 || !strings.Contains(stdout.String(), c.want) {
+			t.Errorf("%v: exit=%d stdout=%q stderr=%q\nwant %q", c.args, got, stdout.String(), stderr.String(), c.want)
+		}
+	}
+}
+
 // TestRunExerciseConflictsAndStages: the rehearsal-flag pairs and
 // --no-daemon are run_mode_conflict, and a client-planning abort names its
 // stage.

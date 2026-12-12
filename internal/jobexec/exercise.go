@@ -7,7 +7,6 @@ import (
 	"sort"
 	"strconv"
 	"strings"
-	"sync"
 	"time"
 
 	"github.com/robert-patrick-texas/karvi/dispatch"
@@ -33,6 +32,10 @@ import (
 // ExerciseReportName is the exercise artifact in the job directory.
 const ExerciseReportName = "exercise.json"
 
+// exerciseFailed is the outcome of an exercise that made no report, and then
+// its job's final status too.
+const exerciseFailed = "error"
+
 // exerciseState is what Run built before the branch: the accepted job's
 // store, sinks, and managers, none of which has touched a device.
 type exerciseState struct {
@@ -55,6 +58,10 @@ type exerciseState struct {
 // finalizes with exercise.json, the summary, the scoreboard, and the audit
 // record. Grants are read only through ForTarget and SafeProjection.
 //
+// The job is accepted, so it always ends: a report that fails its checks or
+// cannot be written is the job's error, and the same end follows, with the
+// status error and every device not started.
+//
 // The context is read once, for the summary's cancellation block, and
 // never observed: an exercise never ends cancelled. Its work is local and
 // takes milliseconds, so a
@@ -67,9 +74,8 @@ func runExercise(ctx context.Context, req Request, st exerciseState) ActivityRes
 	result := ActivityResult{ActivityID: st.id, JobID: st.id, ArtifactDir: st.artifact}
 	// The heartbeat for an exercise as for a run:
 	// its snapshot is the initial one until the final write, before which
-	// it stops, and it stops on every return before that.
-	stopHeartbeat := sync.OnceFunc(st.scoreboardWriter.Heartbeat(cfg.Duration("watch.refresh"), func() records.ScoreboardSnapshot { return st.initial }))
-	defer stopHeartbeat()
+	// it stops.
+	stopHeartbeat := st.scoreboardWriter.Heartbeat(cfg.Duration("watch.refresh"), func() records.ScoreboardSnapshot { return st.initial })
 
 	// Host-key inputs once per job, the transport's own call.
 	hk := exerciseHostKey(cfg, req.Operator.Home, st.base)
@@ -190,12 +196,8 @@ func runExercise(ctx context.Context, req Request, st exerciseState) ActivityRes
 			timing.TotalNS += *v
 		}
 	}
-	reportID, err := osutil.NewID(time.Now())
-	if err != nil {
-		return FailedResult("activity_id_generation_failed", err)
-	}
 	report := records.PlanReport{
-		SchemaVersion: records.PlanReportSchemaVersion, Kind: records.ReportExercise, ReportID: reportID, GeneratedAt: time.Now(),
+		SchemaVersion: records.PlanReportSchemaVersion, Kind: records.ReportExercise, GeneratedAt: time.Now(),
 		Producer: producerInfo(), ProducerRole: records.ProducerDaemon, Operator: osutil.RecordOperator(req.Operator), ActivityID: st.id, JobID: st.id,
 		Plan: plan, PlanDigest: plan.PlanDigest,
 		Daemons: daemons, Preparations: preparations, CredentialPackage: &pkg,
@@ -204,19 +206,15 @@ func runExercise(ctx context.Context, req Request, st exerciseState) ActivityRes
 		Timing:  timing, Findings: findings, Outcome: outcome,
 		JobSubmitted: true, TargetDataSubmitted: true, DeviceContacted: false, NextOperation: records.NextSubmitNewLiveJob,
 	}
-	if err := report.Validate(); err != nil {
-		return FailedResult("plan_report_invalid", err)
-	}
 	reportPath := filepath.Join(st.artifact, ExerciseReportName)
-	if err := osutil.AtomicJSON(reportPath, report, osutil.OutputFileMode); err != nil {
-		return FailedResult("output_manifest_write_failed", err)
-	}
+	failed := writeExerciseReport(reportPath, report)
 
-	// Exit and error text: the first error
+	// Exit and error text: the report's failure, or the first error
 	// finding's registry exit; exercise_not_ready names the outcome.
-	exit := exitcode.ExitSuccess
-	var errText string
-	if outcome == records.OutcomeNotReady {
+	exit, errText := failed.ExitCode, failed.Error
+	if errText != "" {
+		outcome = exerciseFailed
+	} else if outcome == records.OutcomeNotReady {
 		exit = exitcode.ExitDependencyError
 		notReady := []string{}
 		first := ""
@@ -259,6 +257,9 @@ func runExercise(ctx context.Context, req Request, st exerciseState) ActivityRes
 	finalSnap.Status = "exercise"
 	finalSnap.LastUpdatedAt, finalSnap.EndedAt, finalSnap.ElapsedNS = ended, &ended, ended.Sub(st.started).Nanoseconds()
 	finalSnap.Counts = records.Counts{Total: len(plan.Targets), Completed: len(plan.Targets)}
+	if outcome == exerciseFailed {
+		finalSnap.Status, finalSnap.Counts = exerciseFailed, st.initial.Counts
+	}
 	stopHeartbeat()
 	if err := st.scoreboardWriter.Write(finalSnap); err != nil && exit == exitcode.ExitSuccess {
 		exit = exitcode.ExitOutputFailure
@@ -276,12 +277,22 @@ func runExercise(ctx context.Context, req Request, st exerciseState) ActivityRes
 		accepted.Devices[i] = records.SummaryDevice{Name: st.accepted.Devices[i].Name, Outcome: tr.Readiness}
 	}
 	summary := buildExerciseSummary(req, accepted, st.store.Paths(), reportPath, ended, exit, outcome, byReadiness, cancellationOf(ctx), st.auditSink.Status(), metric.Bottleneck, ping)
-	if err := st.store.WriteSummary(summary); err != nil {
+	reason, details := "no_device_contact", map[string]any{"device_contacted": false, "ready": byReadiness[records.ReadinessReady], "not_ready": byReadiness[records.ReadinessNotReady], "report": reportPath}
+	if outcome == exerciseFailed {
+		// The failure is the cause, no report is named, and no device started.
+		summary.FinalStatus, summary.TerminalCauses = exerciseFailed, []string{errText}
+		summary.DeviceCounts = map[string]int{"total": len(targets), "done": 0, "not_started": len(targets)}
+		summary.Devices = deviceOutcomes(summary.Devices, plan.Targets, dispatch.Summary{}, nil, false)
+		delete(summary.Paths, "exercise")
+		reason, details = errText, map[string]any{"device_contacted": false}
+	}
+	// A job that failed keeps its first error.
+	if err := st.store.WriteSummary(summary); err != nil && outcome != exerciseFailed {
 		exit = exitcode.ExitOutputFailure
 		errText = errorcodes.Message(errorcodes.Ensure(err, "output_summary_write_failed"))
 		summary.ExitCode, summary.ExitName = exit, exitcode.ExitName(exit)
 	}
-	if err := writeActivityAudit(st.auditSink, req, st.id, "end", outcome, exit, "no_device_contact", map[string]any{"device_contacted": false, "ready": byReadiness[records.ReadinessReady], "not_ready": byReadiness[records.ReadinessNotReady], "report": reportPath}); err != nil && exit == exitcode.ExitSuccess {
+	if err := writeActivityAudit(st.auditSink, req, st.id, "end", outcome, exit, reason, details); err != nil && exit == exitcode.ExitSuccess {
 		exit = exitcode.ExitOutputFailure
 		errText = errorcodes.Message(errorcodes.Ensure(err, "audit_write_failed"))
 		summary.ExitCode, summary.ExitName = exit, exitcode.ExitName(exit)
@@ -289,6 +300,22 @@ func runExercise(ctx context.Context, req Request, st exerciseState) ActivityRes
 	}
 	result.ExitCode, result.ExitName, result.Summary, result.Error = exit, exitcode.ExitName(exit), summary, errText
 	return result
+}
+
+// writeExerciseReport names, checks, and writes the report at path. The
+// result is a failure's (FailedResult), or zero when the report is written.
+func writeExerciseReport(path string, report records.PlanReport) ActivityResult {
+	var err error
+	if report.ReportID, err = osutil.NewID(time.Now()); err != nil {
+		return FailedResult("activity_id_generation_failed", err)
+	}
+	if err := report.Validate(); err != nil {
+		return FailedResult("plan_report_invalid", err)
+	}
+	if err := osutil.AtomicJSON(path, report, osutil.OutputFileMode); err != nil {
+		return FailedResult("output_manifest_write_failed", err)
+	}
+	return ActivityResult{}
 }
 
 // hostKeyState is the job's host-key policy resolution.

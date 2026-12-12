@@ -2511,8 +2511,12 @@ structural; the exercise predicts the live refusal exactly.
 **`commit_job` answers at acceptance; the job runs on its own goroutine.**
 Acceptance is the moment the manifest is durable and the `start` audit event is
 written; the job slot is released when the run returns, so `drain` and `stop`
-still see the job. *Why:* one client path and one daemon path for a followed
-run, a detached run, and an exercise.
+still see the job. A failure after acceptance, such as an exercise's report that
+cannot be written, ends the job as any other end does: the final scoreboard, the
+whole summary, and the `end` audit event, with the status `error` and the
+failure's own exit and error. What can be refused before acceptance is refused
+there. *Why:* one client path and one daemon path for a followed run, a detached
+run, and an exercise; a job without an end shows `unfinished` for good.
 
 **The follow stream carries the records themselves.** `follow_job` answers one
 request with a start, zero or more `record` frames each holding the record's

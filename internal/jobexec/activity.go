@@ -166,6 +166,13 @@ func Run(ctx context.Context, req Request, streams IO) ActivityResult {
 		}
 		artifact, shownArtifact = "", "none"
 	}
+	// Built before the job is accepted, since it refuses a border that cannot
+	// be rendered: a load refuses one too, but a daemon's job runs under its
+	// plan's configuration block.
+	renderer, err := newRecordRenderer(streams.Stdout, plan.Output.Format, cfg, req.Quiet, req.Debug, id, shownArtifact, req.ActivityType, plan.Output.Echo, plan.Output.DynamicBorder, plan.Output.NoBorder)
+	if err != nil {
+		return FailedResult("config_display_border_invalid", err)
+	}
 	result.ArtifactDir = artifact
 	if artifact != "" {
 		// The reserved directory is claimed empty; one
@@ -332,10 +339,6 @@ func Run(ctx context.Context, req Request, streams IO) ActivityResult {
 		// The exercise branch: everything above is
 		// the accepted job; nothing below it is built.
 		return runExercise(ctx, req, exerciseState{id: id, artifact: artifact, started: now, accepted: accepted, store: store, auditSink: auditSink, scoreboardWriter: scoreboardWriter, initial: initial, capManager: capManager, sampler: sampler, base: base})
-	}
-	renderer, err := newRecordRenderer(streams.Stdout, plan.Output.Format, cfg, req.Quiet, req.Debug, id, shownArtifact, req.ActivityType, plan.Output.Echo, plan.Output.DynamicBorder, plan.Output.NoBorder)
-	if err != nil {
-		return FailedResult("config_display_border_invalid", err)
 	}
 	// The daemon's job has no reader of its standard output: the renderer
 	// keeps the counts and formats nothing.

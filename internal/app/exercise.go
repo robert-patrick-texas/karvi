@@ -61,6 +61,27 @@ func readExerciseReport(path, jobID string, planDigest executionplan.Digest) (re
 	return report, nil
 }
 
+// showExercise renders the report of an exercise whose job ended with
+// result, and returns the invocation's result: the job's, unless the report
+// cannot be read or shown. An exercise that failed made no report.
+func showExercise(out io.Writer, format, socket, reportPath string, planDigest executionplan.Digest, result ActivityResult) ActivityResult {
+	if result.Summary.FinalStatus != "exercise" {
+		return result
+	}
+	report, err := readExerciseReport(reportPath, result.JobID, planDigest)
+	if err != nil {
+		r := failedResult("exercise_report_unreadable", err)
+		r.JobID, r.ArtifactDir = result.JobID, result.ArtifactDir
+		return r
+	}
+	if err := renderExercise(out, format, report, socket); err != nil {
+		r := failedResult("terminal_write_failed", err)
+		r.JobID, r.ArtifactDir = result.JobID, result.ArtifactDir
+		return r
+	}
+	return result
+}
+
 // renderExercise writes the report in the run's --format.
 func renderExercise(out io.Writer, format string, r records.PlanReport, socket string) error {
 	switch format {

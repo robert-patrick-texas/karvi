@@ -120,9 +120,11 @@ or `jsonl`) and submits nothing. `karvi run --exercise ...` submits the
 plan and package and has the daemon validate everything but the device: the
 report lands in the job directory as `exercise.json` and on stdout, the
 summary reads `exercise`, and the exit is 0 when every target is `ready`
-or the first finding's exit otherwise. Neither mode sends ICMP, opens a
-session, invokes askpass, or runs a command. The two flags exclude each
-other, neither combines with `--detach`, and `--exercise` needs the daemon.
+or the first finding's exit otherwise. An exercise that cannot write its
+report ends `error`, with that failure's exit. Neither mode sends ICMP,
+opens a session, invokes askpass, or runs a command. The two flags exclude
+each other, neither combines with `--detach`, and `--exercise` needs the
+daemon.
 
 A live run renders records as the daemon makes them durable. `--detach`
 prints the job ID and artifact directory and returns at acceptance (exit 0
@@ -2784,8 +2786,8 @@ match it; and the whole event as JSON in `KARVI_AUDIT_JSON`, the line
 are named `<kind>.<event>`, the kind `cmd`, `run`, or `crun` as `job list`
 shows it:
 
-- `start` and `end`, once each per job; an exercise ends in `end` with the
-  outcome `exercise`;
+- `start` and `end`, once each per job; an exercise's `end` has the outcome
+  `exercise`, `not_ready`, or, when it could not write its report, `error`;
 - `command`, once per device per command, a command never sent included, so
   a job's `command` events name its every device;
 - `cancel`, when a cancel is asked;

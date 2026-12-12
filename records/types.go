@@ -702,7 +702,7 @@ type AcceptedSummary struct {
 // SummaryDevice is one device of the job, in the plan's order: its name,
 // and from the job's end its outcome, the device_counts category it is
 // counted in (succeeded, failed, not_started, incomplete, or cancelled; an
-// exercise's ready or not_ready).
+// exercise's ready or not_ready, or not_started when it made no report).
 type SummaryDevice struct {
 	Name    string `json:"name"`
 	Outcome string `json:"outcome,omitempty"`

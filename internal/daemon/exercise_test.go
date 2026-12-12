@@ -10,6 +10,7 @@ import (
 	"reflect"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/robert-patrick-texas/karvi/executionplan"
 	"github.com/robert-patrick-texas/karvi/internal/canary"
@@ -328,5 +329,55 @@ func TestExerciseWithoutAJobFolderIsRefused(t *testing.T) {
 	}
 	if left, _ := os.ReadDir(cwd); len(left) != 0 {
 		t.Fatalf("the daemon's working directory holds %v", left)
+	}
+}
+
+// TestAnExerciseThatCannotWriteItsReportEndsInError: the report's write
+// fails after commit_job has answered, the fake ssh having put a folder at
+// its name when the exercise asked it which host keys it reads. The follow's
+// terminal and the answer to a later cancel carry the job whole: its ID, its
+// folder, its own exit and error, and the summary on disk, as the IPC schema
+// asks of a finished job. The daemon then holds no job.
+func TestAnExerciseThatCannotWriteItsReportEndsInError(t *testing.T) {
+	f := newV5Fixture(t)
+	store := filepath.Join(f.cfg.String("basedir"), "known_hosts")
+	if err := os.WriteFile(store, []byte("127.0.0.1 ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8g\n"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	jobID := mustID(t)
+	sub := f.prepareAndPackageMode(jobID, []string{"show clock"}, []inventory.Device{direct("127.0.0.1")}, fixedInput{user: "jsmith", pass: "not-a-real-secret"}, executionplan.ModeExercise)
+	script := fmt.Sprintf("#!/bin/sh\nfor job in '%s'/*/%s; do /bin/mkdir -p \"$job/exercise.json\"; done\nexit 1\n", sub.final.Output.Root, jobID)
+	if err := os.WriteFile(f.cfg.String("ssh.transports.system"), []byte(script), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if receipt, err := f.provide(sub); err != nil || !receipt.Accepted {
+		t.Fatalf("frame: %+v %v", receipt, err)
+	}
+	result, err := CommitJob(f.ctx(), f.socket, 1<<20, sub.request)
+	if err != nil {
+		t.Fatal(err)
+	}
+	dir := result.Receipt.ArtifactDir
+	terminal := f.followToEnd(jobID)
+	canarytest.SchemaParityAt(t, "../../schema/daemon-ipc.schema.json", "#/$defs/follow_terminal", terminal)
+	o := terminal.Outcome
+	if o.JobID != jobID || o.ActivityID != jobID || o.ArtifactDir != dir || o.ExitCode != exitcode.ExitOutputFailure || !strings.HasPrefix(o.Error, "output_manifest_write_failed: ") {
+		t.Errorf("outcome: job=%q activity=%q dir=%q exit=%d error=%q", o.JobID, o.ActivityID, o.ArtifactDir, o.ExitCode, o.Error)
+	}
+	if o.Summary.FinalStatus != "error" || o.Summary.ExitCode != o.ExitCode {
+		t.Errorf("summary: final_status=%q exit=%d", o.Summary.FinalStatus, o.Summary.ExitCode)
+	}
+	if onDisk := readSummary(t, dir); !reflect.DeepEqual(onDisk, o.Summary) {
+		t.Errorf("summary.json %+v\nwant the outcome's %+v", onDisk, o.Summary)
+	}
+	res, err := CancelJob(f.ctx(), f.socket, 1<<20, ipc.CancelRequest{JobID: jobID})
+	if err != nil || res.State != ipc.CancelStateTerminal || res.Outcome == nil || !reflect.DeepEqual(*res.Outcome, o) {
+		t.Errorf("a cancel after the end: %+v %v", res, err)
+	}
+	// The stream ends before the job's slot is given back.
+	for end := time.Now().Add(5 * time.Second); f.s.active.Load() != 0 || len(f.s.jobs) != 0; time.Sleep(5 * time.Millisecond) {
+		if time.Now().After(end) {
+			t.Fatalf("the daemon holds %d active jobs, %d slots", f.s.active.Load(), len(f.s.jobs))
+		}
 	}
 }

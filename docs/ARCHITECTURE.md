@@ -713,8 +713,10 @@ the dispatch arithmetic (`dispatch.Plan.Check`) and a read-only capacity
 assessment (`capacity.Manager.Assess`). It writes `exercise.json`, leaves
 `commands.jsonl` empty, finalizes the summary and scoreboard as `exercise`
 with the first error finding's exit when a target is `not_ready`, and
-writes the `<kind>.end` audit event, outcome `exercise`, with
-`device_contacted=false`. The
+writes the `<kind>.end` audit event, outcome `exercise` or `not_ready`, with
+`device_contacted=false`. When the report cannot be written, the same end
+gives the status and the outcome `error`, every device `not_started`, and
+the client shows the job's error. The
 client reads the report under the canonical-file discipline and renders
 it. An interrupt before the frame aborts `cancelled` with its stage named;
 the frame and the commit run without cancellation; an interrupt during the

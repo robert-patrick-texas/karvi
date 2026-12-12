@@ -15,6 +15,20 @@ block headed Unreleased takes its table, and "None." under an empty heading,
 when the release is made. The blocks before the first table keep the form
 they were published in.
 
+## Unreleased
+
+### Bugs fixed
+
+- **A job that fails after it is accepted still ends.** When `run --exercise`
+  could not write `exercise.json` (a full disk), the job had no end.
+  `job list` showed it `unfinished` for good, `job cancel` printed a blank
+  status, the scoreboard kept its first state, and the audit had no `end`
+  event. The client said `exercise_report_unreadable`, which hid the cause.
+  Now the job ends `error`, with a whole summary, a final scoreboard and its
+  `end` event, and the client shows the job's own error and exit. Where not
+  even `summary.json` can be written, the client still shows them, but
+  `job list` shows the job `unfinished`.
+
 ## 0.45.0 - 2026-12-10
 
 ### New features
