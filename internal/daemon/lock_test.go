@@ -39,11 +39,17 @@ func serveLocked(t *testing.T, s *Server) (context.CancelFunc, <-chan error) {
 	return stop, served
 }
 
+// waitAnswers returns once the daemon at socket answers a ping. Its start is
+// then over, the state file written; it takes connections before that.
 func waitAnswers(t *testing.T, socket string) {
 	t.Helper()
 	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
 	defer cancel()
-	if err := ipc.Wait(ctx, socket); err != nil {
+	err := ipc.Wait(ctx, socket)
+	if err == nil {
+		_, err = Ping(ctx, socket, 1<<20)
+	}
+	if err != nil {
 		t.Fatalf("no daemon answers at %s: %v", socket, err)
 	}
 }
@@ -130,12 +136,6 @@ func TestAStartWaitsForAStoppingDaemon(t *testing.T) {
 		t.Fatalf("the stopping daemon's Serve = %v", err)
 	}
 	waitAnswers(t, socket)
-	// Its answer comes after its state file is written (the accept loop).
-	ctx, cancel := context.WithTimeout(context.Background(), 2*time.Second)
-	defer cancel()
-	if _, err := Ping(ctx, socket, 1<<20); err != nil {
-		t.Fatalf("the second daemon does not answer: %v", err)
-	}
 	// The first's removals came before the second took the lock: the
 	// second's files stay.
 	for _, p := range []string{socket, CredentialSocket(socket), state, LockPath(socket)} {

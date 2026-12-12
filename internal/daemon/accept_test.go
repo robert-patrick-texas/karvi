@@ -4,8 +4,6 @@ import (
 	"bytes"
 	"context"
 	"errors"
-	"fmt"
-	"io"
 	"log/slog"
 	"net"
 	"os"
@@ -58,23 +56,12 @@ func TestAcceptOutOfDescriptorsIsRetried(t *testing.T) {
 		case <-time.After(5 * time.Second):
 		}
 	})
-	// The daemon answers once its start is done: the state file appears at
-	// its rename, before the daemon opens the folder to sync it, so the file
-	// alone does not say the start is over. The ping's connection is read to
-	// its end, the daemon's descriptor for it closed, so that none of the
-	// daemon's is freed under the limit below.
-	for deadline := time.Now().Add(5 * time.Second); ; time.Sleep(10 * time.Millisecond) {
-		err := pingToEnd(socket)
-		if err == nil {
-			break
-		}
-		if time.Now().After(deadline) {
-			t.Fatalf("the daemon did not answer: %v", err)
-		}
-	}
-	// Both client sockets are made first; then the limit is set to the
-	// lowest free descriptor, so the daemon's accept of either connection
-	// gets EMFILE until the limit is restored.
+	// The daemon's start opens files, so it must be over before the limit.
+	waitAnswers(t, socket)
+	// Both client sockets are made first; then the limit is set to 0, so the
+	// daemon's accept of either connection gets EMFILE until the limit is
+	// restored. The lowest free descriptor would not do: the C library opens
+	// a file in threads Go starts, and closing it may free a lower one.
 	sockets := map[string]int{}
 	for _, path := range []string{socket, CredentialSocket(socket)} {
 		fd, err := syscall.Socket(syscall.AF_UNIX, syscall.SOCK_STREAM|syscall.SOCK_CLOEXEC, 0)
@@ -87,11 +74,6 @@ func TestAcceptOutOfDescriptorsIsRetried(t *testing.T) {
 	if err := syscall.Getrlimit(syscall.RLIMIT_NOFILE, &limit); err != nil {
 		t.Fatal(err)
 	}
-	lowest, err := syscall.Dup(0)
-	if err != nil {
-		t.Fatal(err)
-	}
-	syscall.Close(lowest)
 	restored := false
 	restore := func() {
 		if !restored {
@@ -102,7 +84,7 @@ func TestAcceptOutOfDescriptorsIsRetried(t *testing.T) {
 		}
 	}
 	defer restore()
-	if err := syscall.Setrlimit(syscall.RLIMIT_NOFILE, &syscall.Rlimit{Cur: uint64(lowest), Max: limit.Max}); err != nil {
+	if err := syscall.Setrlimit(syscall.RLIMIT_NOFILE, &syscall.Rlimit{Cur: 0, Max: limit.Max}); err != nil {
 		t.Fatal(err)
 	}
 	for path, fd := range sockets {
@@ -168,33 +150,6 @@ func TestAcceptOutOfDescriptorsIsRetried(t *testing.T) {
 	default:
 	}
 	t.Logf("daemon log:\n%s", log.String())
-}
-
-// pingToEnd asks the daemon at socket for a ping and reads the connection
-// to its end, which comes once the daemon has closed its side.
-func pingToEnd(socket string) error {
-	conn, err := net.Dial("unix", socket)
-	if err != nil {
-		return err
-	}
-	defer conn.Close()
-	_ = conn.SetDeadline(time.Now().Add(5 * time.Second))
-	req, err := ipc.NewRequest("request-0", "ping", map[string]any{})
-	if err != nil {
-		return err
-	}
-	if err := ipc.Write(conn, req, 1<<20); err != nil {
-		return err
-	}
-	var resp ipc.Response
-	if err := ipc.Read(conn, &resp, 1<<20); err != nil {
-		return err
-	}
-	if resp.Error != nil || len(resp.Result) == 0 {
-		return fmt.Errorf("ping answered %+v", resp)
-	}
-	_, err = io.Copy(io.Discard, conn)
-	return err
 }
 
 // scriptedListener answers each accept with the next of its errors.
