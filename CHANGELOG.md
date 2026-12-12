@@ -38,6 +38,23 @@ they were published in.
   the scoreboard, and `job list` showed it `unfinished` for good. Now the job
   removes both. Where journald took the `start` event and the file did not,
   journald gets an `end` too, with the outcome `error` and the cause.
+- **A refused run no longer takes the day's folder from another run.** A
+  refused run removes the day's folder under `output.root` when no job is left
+  in it. Another run that was making its own folder there at that moment was
+  then refused too, most often with `output_directory_not_writable` and `no
+  such file or directory`. Now that run makes the day's folder again and goes
+  on. So does a recorded login where `transcript.root` is the same folder. In
+  a group's tree the folder made again keeps the setgid bit, which it could
+  lose. One case is left there: with a umask that takes the group's write bit
+  (`0022`), a member's new day folder is closed to the others until karvi sets
+  its mode. A run that meets it at that moment is refused with `permission
+  denied`.
+
+### Other notes
+
+- **The daemon's accept test no longer fails under load.**
+  `TestAcceptOutOfDescriptorsIsRetried` failed now and then on a busy host,
+  when the C library closed a file of its own. It now sets a limit of 0.
 
 ## 0.45.0 - 2026-12-10
 

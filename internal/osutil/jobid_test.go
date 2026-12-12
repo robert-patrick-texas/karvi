@@ -4,7 +4,10 @@ import (
 	"errors"
 	"os"
 	"path/filepath"
+	"regexp"
 	"strings"
+	"sync"
+	"syscall"
 	"testing"
 	"time"
 
@@ -267,6 +270,108 @@ func TestReleaseJobIDRemovesOnlyAnEmptyDirectory(t *testing.T) {
 	ReleaseJobID(other)
 	if _, err := os.Stat(dir); err != nil {
 		t.Errorf("the day folder with a job was removed: %v", err)
+	}
+}
+
+// TestAReleaseRefusesNoOtherRun: activities that take and release their job
+// folders at once, with no other job that day, remove the day folder under
+// each other at every step. None is refused, each gets the name it asked
+// for, by the reservation or by the claim, in a day folder that keeps the
+// group root's setgid bit, and no day folder stays.
+func TestAReleaseRefusesNoOtherRun(t *testing.T) {
+	root := t.TempDir()
+	if err := os.Chmod(root, os.ModeSetgid|0o770); err != nil {
+		t.Fatal(err)
+	}
+	loc := jobTestNow.Location()
+	var runs sync.WaitGroup
+	for n := range 8 {
+		runs.Go(func() {
+			id := JobIDStamp(jobTestNow, loc) + "-" + jobSequence(n)
+			dir := JobDirectory(root, id, jobTestNow, loc)
+			for range 300 {
+				var err error
+				if n%2 == 0 {
+					_, err = reserveJobDirectory(root, id, 0o700, jobTestNow, loc)
+				} else {
+					err = claimed(dir, 0o700)
+				}
+				if err != nil {
+					t.Error(err)
+					return
+				}
+				if fi, err := os.Lstat(filepath.Dir(dir)); err != nil || fi.Mode()&os.ModeSetgid == 0 {
+					t.Errorf("a held job's day folder went (%v) or lost its setgid bit", err)
+					return
+				}
+				ReleaseJobID(dir)
+			}
+		})
+	}
+	runs.Wait()
+	if entries, err := os.ReadDir(root); err != nil || len(entries) != 0 {
+		t.Errorf("left in the root: %v %v", entries, err)
+	}
+}
+
+// TestInDayFolder: a try that says the folder is gone, whatever wraps it, is
+// made again up to dayFolderTries times, and the last try's end comes back;
+// every other end is the first try's.
+func TestInDayFolder(t *testing.T) {
+	gone := errorcodes.Errorf("output_directory_not_writable", "gone: %w", &os.PathError{Op: "open", Path: "day", Err: syscall.ENOENT})
+	for _, c := range []struct {
+		name string
+		gone int   // the tries that say so before the last
+		end  error // the last try's
+	}{
+		{"made", 0, nil},
+		{"gone once", 1, nil},
+		{"gone at all tries but the last", dayFolderTries - 1, nil},
+		{"gone for good", dayFolderTries - 1, gone},
+		{"name taken", 0, os.ErrExist},
+		{"not writable", 0, errorcodes.Errorf("output_directory_not_writable", "%w", syscall.EACCES)},
+		{"disk full", 0, syscall.ENOSPC},
+	} {
+		tries := 0
+		err := InDayFolder(func() error {
+			if tries++; tries <= c.gone {
+				return gone
+			}
+			return c.end
+		})
+		if err != c.end || tries != c.gone+1 {
+			t.Errorf("%s: %v after %d tries, want %v after %d", c.name, err, tries, c.end, c.gone+1)
+		}
+	}
+}
+
+// TestADayFolderRefusal: what is at the day folder's name, when it is no
+// folder the operator can write to, is refused by its own name and cause, and
+// never as a folder that is gone, which alone is tried again.
+func TestADayFolderRefusal(t *testing.T) {
+	loc := jobTestNow.Location()
+	for _, c := range []struct {
+		put  func(day string) error
+		want string
+	}{
+		{func(day string) error { return os.Symlink(t.TempDir(), day) }, "is a link, not a folder"},
+		{func(day string) error { return os.Symlink("absent", day) }, "is a link, not a folder"},
+		{func(day string) error { return os.WriteFile(day, nil, 0o600) }, "exists and is not a folder"},
+		{func(day string) error { return os.Mkdir(day, 0o500) }, "is not writable by the operator: open DAY/.karvi-write-[0-9]+: permission denied"},
+	} {
+		if strings.HasSuffix(c.want, "denied") && os.Geteuid() == 0 {
+			continue // root writes in a folder of any mode
+		}
+		root := t.TempDir()
+		day := filepath.Join(root, DayFolder(jobTestNow, loc))
+		if err := c.put(day); err != nil {
+			t.Fatal(err)
+		}
+		_, _, err := claimJob(t, t.TempDir(), root, 0o750, loc)
+		want := strings.ReplaceAll("^output_directory_not_writable: DAY "+c.want+"$", "DAY", day)
+		if err == nil || !regexp.MustCompile(want).MatchString(err.Error()) || errors.Is(err, os.ErrNotExist) {
+			t.Errorf("%v, want %s", err, want)
+		}
 	}
 }
 

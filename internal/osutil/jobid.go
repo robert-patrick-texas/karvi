@@ -115,33 +115,44 @@ func ClaimActivityID(claims string, mode os.FileMode, root string, dirMode os.Fi
 // with the root's mode, DayFolderMode), and a taken name is os.ErrExist.
 func reserveJobDirectory(root, id string, mode os.FileMode, now time.Time, loc *time.Location) (string, error) {
 	day := filepath.Join(root, DayFolder(now, loc))
-	dayMode := DayFolderMode(root, mode)
-	if err := EnsureOutputDirectory(root, day, dayMode, "output_directory_not_writable"); err != nil {
-		return "", err
-	}
 	dir := filepath.Join(day, id)
-	err := os.Mkdir(dir, mode)
-	if errors.Is(err, os.ErrNotExist) {
-		// Another activity's release removed the day folder between its
-		// creation above and this mkdir (ReleaseJobID leaves no empty day
-		// folder behind); make it again and try the same name once more.
-		if err = EnsureOutputDirectory(root, day, dayMode, "output_directory_not_writable"); err != nil {
-			return "", err
+	err := InDayFolder(func() error {
+		if err := EnsureOutputDirectory(root, day, mode, "output_directory_not_writable"); err != nil {
+			return err
 		}
-		err = os.Mkdir(dir, mode)
-	}
-	if errors.Is(err, os.ErrExist) {
-		return "", err
-	}
+		if err := os.Mkdir(dir, mode); err != nil {
+			return errorcodes.Errorf("output_directory_not_writable", "cannot create %s: %w", dir, err)
+		}
+		return nil
+	})
 	if err != nil {
-		return "", errorcodes.Errorf("output_directory_not_writable", "cannot create %s: %w", dir, err)
+		return "", err
 	}
 	// The mode explicitly, so the umask cannot narrow it; an inherited
 	// setgid bit stays.
-	if err := chmodKeepingSetgid(dir, mode); err != nil {
+	if _, err := chmodKeepingSetgid(dir, mode); err != nil {
 		return "", errorcodes.Errorf("output_directory_not_writable", "chmod %s: %w", dir, err)
 	}
 	return dir, nil
+}
+
+// dayFolderTries ends the tries where the folder cannot be made at all. Each
+// lost try takes another activity's release, and an activity releases once:
+// processes that only take and release a folder needed 11 tries at most in
+// 11 million runs.
+const dayFolderTries = 100
+
+// InDayFolder runs try, which makes a day folder where there is none and then
+// something in it, and runs it again when the folder went in between
+// (os.ErrNotExist): another activity's release removes the day folder it
+// leaves empty (ReleaseJobID). Any other error ends the tries.
+func InDayFolder(try func() error) (err error) {
+	for range dayFolderTries {
+		if err = try(); !errors.Is(err, os.ErrNotExist) {
+			break
+		}
+	}
+	return err
 }
 
 // sweepClaims removes the claims this process's user owns from the days
@@ -259,7 +270,7 @@ func ClaimJobDirectory(dir string, mode os.FileMode) (*os.Root, error) {
 			return nil, errorcodes.Errorf("output_directory_in_use", "%s is owned by uid %d, not %d", dir, st.Uid, os.Geteuid())
 		}
 	case errors.Is(err, os.ErrNotExist):
-		if err := ensure(); err != nil {
+		if err := InDayFolder(ensure); err != nil {
 			return nil, err
 		}
 	default:

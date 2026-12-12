@@ -6,11 +6,14 @@ import (
 	"os"
 	"path/filepath"
 	"strings"
+	"sync"
+	"sync/atomic"
 	"syscall"
 	"testing"
 	"time"
 
 	"github.com/robert-patrick-texas/karvi/internal/errorcodes"
+	"github.com/robert-patrick-texas/karvi/internal/osutil"
 	"github.com/robert-patrick-texas/karvi/internal/termtext"
 )
 
@@ -521,6 +524,38 @@ func TestALinkAtTheDayFolderIsRefused(t *testing.T) {
 	if _, err := os.Lstat(filepath.Join(siteRoot, "261101", "router1-120000.log")); err != nil {
 		t.Fatalf("the transcript under the root's target: %v", err)
 	}
+}
+
+// TestClaimBesideRefusedRuns: where transcript.root is output.root too, a
+// refused run's release of its job folder removes the day folder that a login
+// has just made. The login makes it again.
+func TestClaimBesideRefusedRuns(t *testing.T) {
+	root := t.TempDir()
+	dest := Destination{Root: root, Folder: filepath.Join(root, "261101")}
+	started := time.Date(2026, 11, 1, 12, 0, 0, 0, time.UTC)
+	var done atomic.Bool
+	var runs sync.WaitGroup
+	for _, id := range []string{"261101-120000-00", "261101-120000-01"} {
+		runs.Go(func() {
+			for job := filepath.Join(dest.Folder, id); !done.Load(); {
+				_ = os.MkdirAll(job, 0o770)
+				osutil.ReleaseJobID(job)
+			}
+		})
+	}
+	for range 500 {
+		p, err := Claim(dest, "router1", started, time.UTC, ".log", ".meta.jsonl", 0o770)
+		if err != nil {
+			t.Error(err)
+			break
+		}
+		p.Close()
+		if err := errors.Join(os.Remove(p.Transcript), os.Remove(p.Metadata)); err != nil {
+			t.Error(err)
+		}
+	}
+	done.Store(true)
+	runs.Wait()
 }
 
 // TestMetadataIsReadOnlyFromARegularFile: IsEnd and EndedAt read a

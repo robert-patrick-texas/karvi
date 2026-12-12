@@ -1,6 +1,7 @@
 package osutil
 
 import (
+	"errors"
 	"os"
 	"path/filepath"
 	"strings"
@@ -516,9 +517,82 @@ func TestDayFolderMode(t *testing.T) {
 	if m := mode(t, dir); m != 0o750 {
 		t.Fatalf("job folder %s: %o, want 0750", dir, m)
 	}
+	// The claim of a job folder that is gone makes both as the reservation does.
+	ReleaseJobID(dir)
+	withUmask(t, func() { err = claimed(dir, 0o750) })
+	if err != nil || mode(t, day) != 0o770 || mode(t, dir) != 0o750 {
+		t.Fatalf("the claim's folders: %v %o %o, want 0770 and 0750", err, mode(t, day), mode(t, dir))
+	}
+	// Below a job folder's setgid bit, what is no day folder takes the mode.
+	commands := filepath.Join(dir, "commands")
+	if err := EnsureOutputDirectory(dir, commands, 0o770, "output_directory_not_writable"); err != nil || mode(t, commands) != 0o770 {
+		t.Fatalf("a folder in the job folder: %v %o, want 0770", err, mode(t, commands))
+	}
 	withUmask(t, func() { _, dir, err = ClaimActivityID(t.TempDir(), 0o600, plain, 0o750, jobTestNow, time.UTC) })
 	if err != nil || mode(t, filepath.Dir(dir)) != 0o750 {
 		t.Fatalf("plain day folder: %v %o", err, mode(t, filepath.Dir(dir)))
+	}
+}
+
+// TestChmodKeepingSetgid: the mode goes to the folder karvi made or to
+// nothing: a name that is gone is os.ErrNotExist, and a link is refused with
+// its target as it was. Another user's folder is told apart, with the chmod's
+// own error: os.ErrExist there would be a taken job ID (reserveSequence).
+func TestChmodKeepingSetgid(t *testing.T) {
+	top := t.TempDir()
+	target, link := filepath.Join(top, "target"), filepath.Join(top, "link")
+	if err := errors.Join(os.Mkdir(target, 0o700), os.Symlink(target, link)); err != nil {
+		t.Fatal(err)
+	}
+	if others, err := chmodKeepingSetgid(filepath.Join(top, "absent"), 0o770); others || !errors.Is(err, os.ErrNotExist) {
+		t.Errorf("a name that is gone: %v %v", others, err)
+	}
+	if others, err := chmodKeepingSetgid(link, 0o770); others || err == nil || mode(t, target) != 0o700 {
+		t.Errorf("a link: %v %v, its target %o, want a refusal and 0700", others, err, mode(t, target))
+	}
+	if os.Geteuid() != 0 { // /proc is root's
+		if others, err := chmodKeepingSetgid("/proc", 0o770); !others || !errors.Is(err, syscall.EPERM) {
+			t.Errorf("another user's folder: %v %v", others, err)
+		}
+	}
+}
+
+// TestAModeNotSetIsRefused: a folder karvi made but could not give its mode is
+// an error, never left as the umask made it. A umask that takes the owner's
+// read bit forces that: the folder cannot be opened for its mode.
+func TestAModeNotSetIsRefused(t *testing.T) {
+	if os.Geteuid() == 0 {
+		t.Skip("root opens a folder of any mode")
+	}
+	root, loc := t.TempDir(), jobTestNow.Location()
+	day := filepath.Join(root, DayFolder(jobTestNow, loc))
+	defer syscall.Umask(syscall.Umask(0o400))
+	if err := EnsureOutputDirectory(root, day, 0o750, "output_directory_not_writable"); !errors.Is(err, os.ErrPermission) {
+		t.Errorf("a day folder: %v", err)
+	}
+	if err := os.Chmod(day, 0o700); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := reserveJobDirectory(root, JobIDStamp(jobTestNow, loc)+"-00", 0o750, jobTestNow, loc); !errors.Is(err, os.ErrPermission) {
+		t.Errorf("a job folder: %v", err)
+	}
+	if err := MakeDirectories(filepath.Join(root, "plain"), 0o750); !errors.Is(err, os.ErrPermission) {
+		t.Errorf("a folder elsewhere: %v", err)
+	}
+}
+
+// TestUninterrupted: a call that a signal ends early is made again, and any
+// other end comes back.
+func TestUninterrupted(t *testing.T) {
+	calls := 0
+	err := uninterrupted(func() error {
+		if calls++; calls < 3 {
+			return syscall.EINTR
+		}
+		return syscall.ENOENT
+	})
+	if err != syscall.ENOENT || calls != 3 {
+		t.Errorf("%v after %d calls, want ENOENT after 3", err, calls)
 	}
 }
 

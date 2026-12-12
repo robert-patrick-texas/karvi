@@ -201,8 +201,19 @@ func isHeld(held, fi os.FileInfo) bool {
 // both taken the claim is refused with transcript_name_taken. Both files
 // exist, empty and mode 0640, when Claim returns; the pair holds them
 // (Pair), and its caller closes it.
-func Claim(dest Destination, device string, started time.Time, loc *time.Location, ext, metaExt string, mode os.FileMode) (Pair, error) {
-	if err := osutil.EnsureOutputDirectory(dest.Root, dest.Folder, osutil.DayFolderMode(dest.Root, mode), "transcript_directory_not_writable"); err != nil {
+func Claim(dest Destination, device string, started time.Time, loc *time.Location, ext, metaExt string, mode os.FileMode) (pair Pair, err error) {
+	// Where transcript.root is output.root too, a refused run can remove the
+	// day folder before it holds a file.
+	err = osutil.InDayFolder(func() error {
+		pair, err = claim(dest, device, started, loc, ext, metaExt, mode)
+		return err
+	})
+	return pair, err
+}
+
+// claim is Claim's one try.
+func claim(dest Destination, device string, started time.Time, loc *time.Location, ext, metaExt string, mode os.FileMode) (Pair, error) {
+	if err := osutil.EnsureOutputDirectory(dest.Root, dest.Folder, mode, "transcript_directory_not_writable"); err != nil {
 		return Pair{}, err
 	}
 	if loc == nil {

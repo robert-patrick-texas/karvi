@@ -189,19 +189,51 @@ func mkdirs(path string, mode os.FileMode) error {
 		}
 		return err
 	}
-	return chmodKeepingSetgid(path, mode)
+	_, err := chmodKeepingSetgid(path, mode)
+	return err
 }
 
 // chmodKeepingSetgid applies mode to a folder karvi has just created: the
 // explicit chmod defeats the umask, and it keeps the setgid bit the new
 // folder inherited from a setgid parent, so a folder made inside a site's
 // group directory stays in the group for what is made below it. Nothing
-// else of the parent's is kept.
-func chmodKeepingSetgid(path string, mode os.FileMode) error {
-	if fi, err := os.Lstat(path); err == nil {
-		mode |= fi.Mode() & os.ModeSetgid
+// else of the parent's is kept. Another activity may have removed the folder
+// since, or put its own at the name, so the mode goes to the folder opened
+// here: one that is gone is os.ErrNotExist, a link is refused, and others says
+// that the chmod was refused because the folder is another user's. It makes
+// the system calls itself, since os.File takes longer, and until the chmod a
+// group's other members are refused.
+func chmodKeepingSetgid(path string, mode os.FileMode) (others bool, err error) {
+	var fd int
+	err = uninterrupted(func() (err error) {
+		fd, err = syscall.Open(path, syscall.O_DIRECTORY|syscall.O_NOFOLLOW|syscall.O_CLOEXEC, 0)
+		return err
+	})
+	if err != nil {
+		return false, &os.PathError{Op: "open", Path: path, Err: err}
 	}
-	return os.Chmod(path, mode)
+	defer syscall.Close(fd)
+	var st syscall.Stat_t
+	err = uninterrupted(func() error {
+		if err := syscall.Fstat(fd, &st); err != nil {
+			return err
+		}
+		return syscall.Fchmod(fd, uint32(mode.Perm())|st.Mode&syscall.S_ISGID)
+	})
+	if err != nil {
+		return err == syscall.EPERM && int(st.Uid) != os.Geteuid(), &os.PathError{Op: "chmod", Path: path, Err: err}
+	}
+	return false, nil
+}
+
+// uninterrupted makes call again while a signal ends it early, as package os
+// does for its own calls: a FUSE or network mount can answer so.
+func uninterrupted(call func() error) error {
+	for {
+		if err := call(); err != syscall.EINTR {
+			return err
+		}
+	}
 }
 
 // MakeDirectories is makeDirectories for a package outside osutil that
@@ -613,8 +645,8 @@ func DayFolder(accepted time.Time, loc *time.Location) string {
 // IsDayFolder says whether name is a day folder of the job or transcript
 // tree: exactly DayFolderLayout, a valid date. It is
 // the one matcher beside the one layout, for a walker that reads a tree
-// karvi wrote (karvi-prune); a writer never needs it, since it derives the
-// folder from the time. Any other name, the earlier `YYYY-MM-DD` layout
+// karvi wrote (karvi-prune) and for the mode of a folder karvi makes
+// (makeBelow). Any other name, the earlier `YYYY-MM-DD` layout
 // included, is not a day folder.
 func IsDayFolder(name string) bool {
 	_, ok := DayFolderDate(name, time.UTC)
@@ -655,6 +687,8 @@ func JobDirectory(root, id string, accepted time.Time, loc *time.Location) strin
 // takes no one's files elsewhere. A path that is root itself is made as the
 // root is. code names the not-writable failure
 // (output_directory_not_writable or transcript_directory_not_writable).
+// A day folder is created with DayFolderMode, and one that goes meanwhile is
+// os.ErrNotExist (InDayFolder).
 func EnsureOutputDirectory(root, path string, mode os.FileMode, code string) error {
 	if err := makeBelow(root, path, mode, code); err != nil {
 		if pe, ok := err.(*os.PathError); ok && pe.Err == syscall.ENOTDIR {
@@ -671,9 +705,9 @@ func EnsureOutputDirectory(root, path string, mode os.FileMode, code string) err
 
 // makeBelow is makeDirectories for path below root: root and what is above
 // it are made as mkdirs makes them, and each component below root is
-// created with mode or must be a real folder already, a link there refused
-// under code. A path that is not below root is made as makeDirectories
-// makes it.
+// created with mode, a day folder with DayFolderMode, or must be a real
+// folder already, a link there refused under code. A path that is not below
+// root is made as makeDirectories makes it.
 func makeBelow(root, path string, mode os.FileMode, code string) error {
 	rel, err := filepath.Rel(root, path)
 	if root == "" || err != nil || rel == "." || rel == ".." || strings.HasPrefix(rel, ".."+string(filepath.Separator)) {
@@ -688,18 +722,25 @@ func makeBelow(root, path string, mode os.FileMode, code string) error {
 	dir := root
 	for _, name := range strings.Split(rel, string(filepath.Separator)) {
 		dir = filepath.Join(dir, name)
+		as := mode
+		if IsDayFolder(name) {
+			as = DayFolderMode(root, mode)
+		}
+		// mkdir before the look: it waits for a removal to end, where a look
+		// can find the folder that is going at every try.
+		made := os.Mkdir(dir, as)
+		if made == nil {
+			var others bool
+			if others, made = chmodKeepingSetgid(dir, as); others {
+				made = os.ErrExist // another member's, made since
+			}
+		}
+		if made == nil {
+			continue
+		}
 		fi, err := os.Lstat(dir)
-		if os.IsNotExist(err) {
-			if err = os.Mkdir(dir, mode); err == nil {
-				if err := chmodKeepingSetgid(dir, mode); err != nil {
-					return err
-				}
-				continue
-			}
-			if !os.IsExist(err) {
-				return err
-			}
-			fi, err = os.Lstat(dir)
+		if os.IsNotExist(err) && !os.IsExist(made) {
+			return made
 		}
 		if err != nil {
 			return err
@@ -709,6 +750,9 @@ func makeBelow(root, path string, mode os.FileMode, code string) error {
 		}
 		if !fi.IsDir() {
 			return &os.PathError{Op: "mkdir", Path: dir, Err: syscall.ENOTDIR}
+		}
+		if !os.IsExist(made) {
+			return made
 		}
 	}
 	return nil
