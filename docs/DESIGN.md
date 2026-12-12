@@ -2883,9 +2883,13 @@ first, the next when the name is taken. A job that writes files also creates
 its job directory exclusively under the same ID, and a name taken in either
 moves it to the next sequence. An activity never removes its claim; each claim
 removes the operator's own claims of earlier days. The client releases an empty
-job directory if the activity fails before submission, so a refused run leaves
-no folder; the daemon refuses an ID it already holds. A claim that cannot be
-created stops the activity before anything runs
+job directory if the activity fails before the job is accepted. A job refused
+after it wrote files removes them and its scoreboard first, so a refused run
+leaves no folder and shows in no list. It clears the folder it holds open since
+its claim, never the name again, where another member of a group's tree may have
+put a link; that member's own entry in it stays, and the folder with it. The
+daemon refuses an ID it already holds. A claim that cannot be created stops the
+activity before anything runs
 (`activity_id_generation_failed`); a shared folder that cannot be used falls
 back to the private one with the scoreboards' one warning, and a site that
 wants no fallback names the shared folder in `scoreboards` and locks the key.

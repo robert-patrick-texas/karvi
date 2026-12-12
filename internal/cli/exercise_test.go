@@ -255,6 +255,31 @@ func TestRunExerciseWithoutAReportGivesTheJobsError(t *testing.T) {
 	}
 }
 
+// TestARefusedJobIsInNoList: a job refused because its audit start cannot be
+// written leaves nothing for job list, through the daemon and in process.
+func TestARefusedJobIsInNoList(t *testing.T) {
+	base, sets, _, _, stop := exerciseRuntime(t)
+	defer stop()
+	t.Setenv("NETPASS", "not-a-real-secret")
+	sets = append(sets, "--set", `audit.file="/dev/full"`, "--set", "audit.file-required=true")
+	for _, args := range [][]string{
+		exerciseArgs(sets),
+		append(append([]string{}, sets...), "run", "--no-daemon", "--target", "127.0.0.1", "--transport", "system", "show", "clock"),
+	} {
+		var stdout, stderr bytes.Buffer
+		if got := Main(args, strings.NewReader(""), &stdout, &stderr); got == 0 || !strings.Contains(stderr.String(), "audit_write_failed: ") {
+			t.Errorf("%v: exit=%d stdout=%q stderr=%q", args, got, stdout.String(), stderr.String())
+		}
+		stdout.Reset()
+		if got := Main(append(append([]string{}, sets...), "job", "list"), strings.NewReader(""), &stdout, &stderr); got != 0 || stdout.String() != "(no jobs)\n" {
+			t.Errorf("job list: exit=%d stdout=%q", got, stdout.String())
+		}
+		if left, _ := filepath.Glob(filepath.Join(base, "jobs", "*")); len(left) != 0 {
+			t.Errorf("left behind: %v", left)
+		}
+	}
+}
+
 // TestRunExerciseConflictsAndStages: the rehearsal-flag pairs and
 // --no-daemon are run_mode_conflict, and a client-planning abort names its
 // stage.

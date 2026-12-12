@@ -33,6 +33,11 @@ they were published in.
   (`host_key_identity_invalid`). Now the exercise gives the run's refusal, by
   the same transport, host-key policy and trust store, and the device is
   `not_ready`.
+- **A refused job leaves no trace.** A job refused after its folder was filled,
+  as when a required `audit.file` could not be written, left the folder and
+  the scoreboard, and `job list` showed it `unfinished` for good. Now the job
+  removes both. Where journald took the `start` event and the file did not,
+  journald gets an `end` too, with the outcome `error` and the cause.
 
 ## 0.45.0 - 2026-12-10
 

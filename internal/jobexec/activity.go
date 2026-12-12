@@ -174,13 +174,24 @@ func Run(ctx context.Context, req Request, streams IO) ActivityResult {
 		return FailedResult("config_display_border_invalid", err)
 	}
 	result.ArtifactDir = artifact
+	// A job refused before its acceptance leaves no trace: its files go once
+	// the store is closed, and its scoreboard (below); the client then
+	// releases the empty folder.
+	refused := true
 	if artifact != "" {
 		// The reserved directory is claimed empty; one
 		// holding another job's files refuses this job before a byte is
 		// written.
-		if err := osutil.ClaimJobDirectory(artifact, directoryMode); err != nil {
+		claimed, err := osutil.ClaimJobDirectory(artifact, directoryMode)
+		if err != nil {
 			return FailedResult("output_directory_in_use", err)
 		}
+		defer func() {
+			if refused {
+				osutil.ClearJobDirectory(claimed, os.Geteuid())
+			}
+			claimed.Close()
+		}()
 	}
 	warn := func(msg string) { WriteWarning(streams.Stderr, req.Config, msg) }
 	// A crun's directory is checked once, before any device is contacted,
@@ -309,6 +320,11 @@ func Run(ctx context.Context, req Request, streams IO) ActivityResult {
 	}
 	// The activity's ID was claimed by its client before the draft.
 	scoreboardWriter.Use(id)
+	defer func() {
+		if refused {
+			_ = scoreboardWriter.Remove()
+		}
+	}()
 	producer := producerInfo()
 	// The scoreboard's schema 2 state: the
 	// targets with their states, the inputs and the commands from the plan,
@@ -330,8 +346,12 @@ func Run(ctx context.Context, req Request, streams IO) ActivityResult {
 		return FailedResult("output_summary_write_failed", err)
 	}
 	if err := writeActivityAudit(auditSink, req, id, "start", "", 0, ""); err != nil {
-		return FailedResult("audit_write_failed", err)
+		failed := FailedResult("audit_write_failed", err)
+		// One sink may have taken the start: it gets the end too.
+		_ = writeActivityAudit(auditSink, req, id, "end", "error", failed.ExitCode, failed.Error)
+		return failed
 	}
+	refused = false
 	if req.OnAccepted != nil {
 		req.OnAccepted(artifact, store.CommandsReader(), admissionWarnings)
 	}

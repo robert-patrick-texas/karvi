@@ -33,8 +33,9 @@ func outputRootFor(cfg configload.Snapshot, operator credentials.Operator) (stri
 // A cmd, a run, a crun, each run of a stream, and an exercise reserve
 // alike; a job that writes no files (`--nof`, or every output.files key
 // off) has its claim alone. release removes the job directory when the
-// activity ends before submission; it removes only an empty directory, so
-// it is safe to call after a job that wrote files. The claim stays.
+// activity ends before its job is accepted; it removes only an empty
+// directory, so it is safe to call after a job that wrote files. The claim
+// stays.
 func reserveActivityID(cfg configload.Snapshot, operator credentials.Operator, now time.Time) (id string, release func(), err error) {
 	root := ""
 	if planner.OutputFilesOn(cfg) {

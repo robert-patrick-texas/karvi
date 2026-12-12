@@ -2787,7 +2787,9 @@ are named `<kind>.<event>`, the kind `cmd`, `run`, or `crun` as `job list`
 shows it:
 
 - `start` and `end`, once each per job; an exercise's `end` has the outcome
-  `exercise`, `not_ready`, or, when it could not write its report, `error`;
+  `exercise`, `not_ready`, or, when it could not write its report, `error`.
+  Where a required sink did not take the `start`, the job is refused, and
+  each sink is sent an `end` with the outcome `error`;
 - `command`, once per device per command, a command never sent included, so
   a job's `command` events name its every device;
 - `cancel`, when a cancel is asked;

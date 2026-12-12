@@ -170,6 +170,60 @@ func TestJobSequenceCoversTheAlphabet(t *testing.T) {
 	}
 }
 
+// TestClearJobDirectory: every entry of the user goes, a folder with its
+// files and a link without its target, and no entry of another user; and the
+// directory cleared is the one claimed, not a link put at its name since.
+func TestClearJobDirectory(t *testing.T) {
+	dir, outside := filepath.Join(t.TempDir(), "261212", "261212-101500-00"), filepath.Join(t.TempDir(), "kept")
+	held, err := ClaimJobDirectory(dir, 0o700)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer held.Close()
+	for _, path := range []string{filepath.Join(dir, "summary.json"), filepath.Join(dir, "commands", "router1"), filepath.Join(outside, "file")} {
+		if err := os.MkdirAll(filepath.Dir(path), 0o700); err != nil {
+			t.Fatal(err)
+		}
+		if err := os.WriteFile(path, []byte("x"), 0o600); err != nil {
+			t.Fatal(err)
+		}
+	}
+	for name, target := range map[string]string{"link": outside, "dangling": "absent"} {
+		if err := os.Symlink(target, filepath.Join(dir, name)); err != nil {
+			t.Fatal(err)
+		}
+	}
+	// A link at the name is not the directory held, though it holds nothing.
+	empty := filepath.Join(t.TempDir(), "link")
+	if err := os.Symlink(t.TempDir(), empty); err != nil {
+		t.Fatal(err)
+	}
+	target, err := os.OpenRoot(empty)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer target.Close()
+	if err := emptyAt(target, empty); errorcodes.Of(err) != "output_directory_in_use" {
+		t.Errorf("a link's target: %v", err)
+	}
+	moved := dir + ".moved"
+	if err := os.Rename(dir, moved); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.Symlink(outside, dir); err != nil {
+		t.Fatal(err)
+	}
+	for _, c := range []struct{ uid, left int }{{os.Geteuid() + 1, 4}, {os.Geteuid(), 0}} {
+		ClearJobDirectory(held, c.uid)
+		if entries, err := os.ReadDir(moved); err != nil || len(entries) != c.left {
+			t.Errorf("uid %d: %d entries left, want %d (%v)", c.uid, len(entries), c.left, err)
+		}
+	}
+	if _, err := os.Stat(filepath.Join(outside, "file")); err != nil {
+		t.Errorf("the link's target: %v", err)
+	}
+}
+
 // TestReleaseJobIDRemovesOnlyAnEmptyDirectory: a reservation that gained
 // files is never touched, and the claim stays whatever the release does.
 func TestReleaseJobIDRemovesOnlyAnEmptyDirectory(t *testing.T) {
@@ -216,6 +270,15 @@ func TestReleaseJobIDRemovesOnlyAnEmptyDirectory(t *testing.T) {
 	}
 }
 
+// claimed is ClaimJobDirectory without the directory it holds.
+func claimed(dir string, mode os.FileMode) error {
+	held, err := ClaimJobDirectory(dir, mode)
+	if err == nil {
+		held.Close()
+	}
+	return err
+}
+
 // TestClaimJobDirectory: the reserved empty directory is
 // accepted, an absent one is created, and one holding entries is refused
 // as output_directory_in_use before anything is written.
@@ -225,27 +288,52 @@ func TestClaimJobDirectory(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if err := ClaimJobDirectory(dir, 0o700); err != nil {
+	if err := claimed(dir, 0o700); err != nil {
 		t.Errorf("reserved: %v", err)
 	}
 	absent := filepath.Join(root, "260923", "260923-215106-07")
-	if err := ClaimJobDirectory(absent, 0o750); err != nil {
+	if err := claimed(absent, 0o750); err != nil {
 		t.Errorf("absent: %v", err)
 	}
 	if fi, err := os.Stat(absent); err != nil || fi.Mode().Perm() != 0o750 {
 		t.Errorf("absent created: %v %v", fi, err)
 	}
+	if err := os.Chmod(absent, 0o500); err != nil {
+		t.Fatal(err)
+	}
+	// Root writes in a directory of any mode.
+	if err := claimed(absent, 0o750); os.Geteuid() != 0 && errorcodes.Of(err) != "output_directory_not_writable" {
+		t.Errorf("empty, not writable: %v", err)
+	}
 	if err := os.WriteFile(filepath.Join(dir, "summary.json"), []byte("{}"), 0o640); err != nil {
 		t.Fatal(err)
 	}
-	if err := ClaimJobDirectory(dir, 0o700); errorcodes.Of(err) != "output_directory_in_use" {
-		t.Errorf("in use: %v", err)
+	// Refused as in use, and not written in: not by the writability check
+	// either, whose refusal would come first in a directory of mode 0500.
+	old := time.Date(2026, 9, 1, 0, 0, 0, 0, time.UTC)
+	if err := os.Chtimes(dir, old, old); err != nil {
+		t.Fatal(err)
+	}
+	for _, mode := range []os.FileMode{0o500, 0o700} {
+		if err := os.Chmod(dir, mode); err != nil {
+			t.Fatal(err)
+		}
+		if err := claimed(dir, 0o700); errorcodes.Of(err) != "output_directory_in_use" {
+			t.Errorf("in use, mode %04o: %v", mode, err)
+		}
+		fi, err := os.Stat(dir)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if !fi.ModTime().Equal(old) {
+			t.Errorf("in use, mode %04o: written in at %v", mode, fi.ModTime())
+		}
 	}
 	file := filepath.Join(root, "file")
 	if err := os.WriteFile(file, nil, 0o640); err != nil {
 		t.Fatal(err)
 	}
-	if err := ClaimJobDirectory(file, 0o700); errorcodes.Of(err) != "output_directory_not_writable" {
+	if err := claimed(file, 0o700); errorcodes.Of(err) != "output_directory_not_writable" {
 		t.Errorf("not a folder: %v", err)
 	}
 }
@@ -330,7 +418,7 @@ func TestALinkAtTheDayFolderIsRefused(t *testing.T) {
 	if _, _, err := claimJob(t, t.TempDir(), root, 0o750, loc); errorcodes.Of(err) != "output_directory_not_writable" {
 		t.Errorf("reservation: %v", err)
 	}
-	if err := ClaimJobDirectory(filepath.Join(day, "260923-215106-00"), 0o750); errorcodes.Of(err) != "output_directory_not_writable" {
+	if err := claimed(filepath.Join(day, "260923-215106-00"), 0o750); errorcodes.Of(err) != "output_directory_not_writable" {
 		t.Errorf("claim: %v", err)
 	}
 	if entries, err := os.ReadDir(elsewhere); err != nil || len(entries) != 0 {
@@ -345,7 +433,7 @@ func TestALinkAtTheDayFolderIsRefused(t *testing.T) {
 	if err != nil {
 		t.Fatalf("a linked root: %v", err)
 	}
-	if err := ClaimJobDirectory(dir, 0o750); err != nil {
+	if err := claimed(dir, 0o750); err != nil {
 		t.Fatalf("a linked root's job: %v", err)
 	}
 	if fi, err := os.Lstat(filepath.Join(siteRoot, filepath.Base(filepath.Dir(dir)), filepath.Base(dir))); err != nil || !fi.IsDir() {

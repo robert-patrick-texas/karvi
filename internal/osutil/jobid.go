@@ -2,8 +2,10 @@ package osutil
 
 import (
 	"errors"
+	"io/fs"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"syscall"
 	"time"
@@ -170,7 +172,8 @@ func sweepClaims(claims, id string) {
 }
 
 // ReleaseJobID removes a job directory that never became a job: a
-// refused plan or a credential error before submission. It removes only an
+// refused plan, a credential error before submission, or a job refused
+// before its acceptance (ClearJobDirectory). It removes only an
 // empty directory, so a directory that gained files is never touched, and
 // an absent one is nothing to do; the day folder goes too when the
 // reservation was the only thing in it, so a refused activity leaves no
@@ -184,6 +187,30 @@ func ReleaseJobID(dir string) {
 		return
 	}
 	_ = os.Remove(filepath.Dir(dir))
+}
+
+// ClearJobDirectory removes what a refused job wrote in its directory, for
+// the client's ReleaseJobID after it: every entry uid owns, since the
+// directory was empty when the job claimed it. dir is what ClaimJobDirectory
+// held, never the name again: another member of a group's day folder may
+// have put a link there since. That member's entry stays, and each folder
+// that holds it; a link is removed, never followed.
+func ClearJobDirectory(dir *os.Root, uid int) {
+	var found []string
+	_ = fs.WalkDir(dir.FS(), ".", func(path string, _ fs.DirEntry, err error) error {
+		if err == nil && path != "." {
+			found = append(found, path)
+		}
+		return nil
+	})
+	// The deepest first: Remove takes no folder that still holds an entry.
+	for _, path := range slices.Backward(found) {
+		if fi, err := dir.Lstat(path); err == nil {
+			if st, ok := fi.Sys().(*syscall.Stat_t); ok && int(st.Uid) == uid {
+				_ = dir.Remove(path)
+			}
+		}
+	}
 }
 
 // JobIDTime is the instant a job ID's stamp names in loc, to the second.
@@ -211,29 +238,65 @@ func JobIDTime(id string, loc *time.Location) (time.Time, error) {
 // never write into one directory (earlier an existing directory was
 // accepted as it was). A directory that does not exist is created with
 // mode, as before: a job whose ID was made without a reservation on this
-// host. The writability check then applies as to any folder. dir is
+// host. The writability check applies as to any folder. dir is
 // <root>/YYMMDD/<id> (JobDirectory), so its day folder and itself are below
 // the tree's root and must be real folders (EnsureOutputDirectory).
-func ClaimJobDirectory(dir string, mode os.FileMode) error {
+//
+// The directory comes back held open, the caller's to close, and it is the
+// one held that was empty: a member of a group's day folder may put another
+// folder, or a link, at the name at any moment.
+func ClaimJobDirectory(dir string, mode os.FileMode) (*os.Root, error) {
+	ensure := func() error {
+		return EnsureOutputDirectory(filepath.Dir(filepath.Dir(dir)), dir, mode, "output_directory_not_writable")
+	}
 	fi, err := os.Lstat(dir)
 	switch {
 	case err == nil:
 		if !fi.IsDir() {
-			return errorcodes.Errorf("output_directory_not_writable", "%s exists and is not a folder", dir)
+			return nil, errorcodes.Errorf("output_directory_not_writable", "%s exists and is not a folder", dir)
 		}
 		if st, ok := fi.Sys().(*syscall.Stat_t); ok && int(st.Uid) != os.Geteuid() {
-			return errorcodes.Errorf("output_directory_in_use", "%s is owned by uid %d, not %d", dir, st.Uid, os.Geteuid())
-		}
-		entries, err := os.ReadDir(dir)
-		if err != nil {
-			return errorcodes.Errorf("output_directory_not_writable", "read %s: %w", dir, err)
-		}
-		if len(entries) > 0 {
-			return errorcodes.Errorf("output_directory_in_use", "%s already holds %d entries (%s); another job's?", dir, len(entries), entries[0].Name())
+			return nil, errorcodes.Errorf("output_directory_in_use", "%s is owned by uid %d, not %d", dir, st.Uid, os.Geteuid())
 		}
 	case errors.Is(err, os.ErrNotExist):
+		if err := ensure(); err != nil {
+			return nil, err
+		}
 	default:
-		return errorcodes.Errorf("output_directory_not_writable", "lstat %s: %w", dir, err)
+		return nil, errorcodes.Errorf("output_directory_not_writable", "lstat %s: %w", dir, err)
 	}
-	return EnsureOutputDirectory(filepath.Dir(filepath.Dir(dir)), dir, mode, "output_directory_not_writable")
+	held, err := os.OpenRoot(dir)
+	if err != nil {
+		return nil, errorcodes.Errorf("output_directory_not_writable", "read %s: %w", dir, err)
+	}
+	// Empty first: the writability check writes, and another job's directory
+	// is not to be touched.
+	if err = emptyAt(held, dir); err == nil {
+		err = ensure()
+	}
+	if err != nil {
+		held.Close()
+		return nil, err
+	}
+	return held, nil
+}
+
+// emptyAt says whether held is the folder at dir, no link's target, and
+// holds nothing.
+func emptyAt(held *os.Root, dir string) error {
+	entries, err := fs.ReadDir(held.FS(), ".")
+	if err != nil {
+		return errorcodes.Errorf("output_directory_not_writable", "read %s: %w", dir, err)
+	}
+	if len(entries) > 0 {
+		return errorcodes.Errorf("output_directory_in_use", "%s already holds %d entries (%s); another job's?", dir, len(entries), entries[0].Name())
+	}
+	is, err := held.Stat(".")
+	if err != nil {
+		return errorcodes.Errorf("output_directory_not_writable", "stat %s: %w", dir, err)
+	}
+	if at, err := os.Lstat(dir); err != nil || !os.SameFile(is, at) {
+		return errorcodes.Errorf("output_directory_in_use", "%s was replaced while the job claimed it", dir)
+	}
+	return nil
 }
