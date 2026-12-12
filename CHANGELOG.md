@@ -28,6 +28,11 @@ they were published in.
   `end` event, and the client shows the job's own error and exit. Where not
   even `summary.json` can be written, the client still shows them, but
   `job list` shows the job `unfinished`.
+- **`--exercise` refuses a device name the run refuses.** An exercise called a
+  device named `"rtr1"` or `router1,*` ready, and the run then refused it
+  (`host_key_identity_invalid`). Now the exercise gives the run's refusal, by
+  the same transport, host-key policy and trust store, and the device is
+  `not_ready`.
 
 ## 0.45.0 - 2026-12-10
 

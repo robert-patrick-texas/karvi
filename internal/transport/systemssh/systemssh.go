@@ -86,10 +86,8 @@ func (f Factory) Open(ctx context.Context, req platform.OpenRequest) (platform.D
 	if host == "" {
 		host = req.Address
 	}
-	// OpenSSH would read some HostKeyAlias values as another name (" rtr1"
-	// as rtr1): refused under every policy, before anything runs.
 	f.hostKeyIdentity = hostkey.Identity(host, int(req.Port))
-	if err := hostkey.CheckAlias(f.hostKeyIdentity); err != nil {
+	if err := CheckName(policy, f.hostKeyIdentity); err != nil {
 		return nil, err
 	}
 	// Under insecure OpenSSH's store is /dev/null: the key is compared with
@@ -105,13 +103,6 @@ func (f Factory) Open(ctx context.Context, req platform.OpenRequest) (platform.D
 			req.HostKeyNotice(platform.HostKeyNotice{Code: platform.HostKeyMismatchAccepted, Enrolled: m.Enrolled, Presented: m.Presented})
 		} else if nc != nil {
 			req.HostKeyNotice(platform.HostKeyNotice{Code: platform.HostKeyNotCompared, Cause: nc.Cause, Reason: nc.Reason})
-		}
-	}
-	// Under accept-new OpenSSH writes the store line itself, under
-	// HostKeyAlias: a name the line would misread is refused first.
-	if policy.Mode == hostkey.AcceptNew {
-		if err := hostkey.CheckIdentity(f.hostKeyIdentity); err != nil {
-			return nil, err
 		}
 	}
 	binary := f.Binary
@@ -167,6 +158,17 @@ func (f Factory) Open(ctx context.Context, req platform.OpenRequest) (platform.D
 		return nil, errorcodes.Errorf("ssh_config_write_failed", "write generated SSH configuration: %w", err)
 	}
 	return &Driver{f: f, req: req, binary: binary, configPath: cf.Name()}, nil
+}
+
+// CheckName refuses, before anything runs, an identity OpenSSH would read in
+// HostKeyAlias as another name (hostkey.CheckAlias) and, under accept-new,
+// where OpenSSH writes the store line itself, one the line would misread
+// (hostkey.CheckIdentity). Open and the exercise both use it.
+func CheckName(policy hostkey.Policy, identity string) error {
+	if err := hostkey.CheckAlias(identity); err != nil || policy.Mode != hostkey.AcceptNew {
+		return err
+	}
+	return hostkey.CheckIdentity(identity)
 }
 
 // Prepare opens the device session: one interactive OpenSSH shell, the

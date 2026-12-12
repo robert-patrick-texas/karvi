@@ -401,18 +401,28 @@ func exerciseTarget(req Request, t executionplan.ExecutionTarget, hk hostKeyStat
 			add("host_key", executionplan.SeverityError, errorcodes.Ensure(hk.err, "host_key_trust_store_unavailable"), nil)
 		} else {
 			tr.IntendedTransport.HostKeyPolicy = string(hk.policy.Mode)
+			identity := hostkey.Identity(t.Device.CanonicalName, int(tr.IntendedTransport.Port))
 			// The stored keys as the transport reads them, by the rule its
 			// session follows: a device new to it is not enrolled.
 			var policy hostkey.Policy
+			var nameErr error
 			if sel.Kind == transportselect.KindSystem {
 				policy = systemssh.HostKeyPolicy(hk.policy, cfg, sel.Binary)
+				nameErr = systemssh.CheckName(policy, identity)
 			} else {
 				policy = native.HostKeyPolicy(hk.policy, cfg.SSHAlgorithmsProhibit())
 			}
-			read, _, storeErr := policy.StoredTypes(hostkey.Identity(t.Device.CanonicalName, int(tr.IntendedTransport.Port)))
+			read, _, storeErr := policy.StoredTypes(identity)
 			enrolled := len(read) > 0
+			// accept-new stores a new device's key, which refuses a name the
+			// store line would misread (hostkey.Enroll).
+			if storeErr == nil && !enrolled && policy.Mode == hostkey.AcceptNew {
+				storeErr = hostkey.CheckIdentity(identity)
+			}
 			details := map[string]string{"enrolled": strconv.FormatBool(enrolled), "file": hk.policy.KnownHostsFile}
 			switch {
+			case nameErr != nil:
+				add("host_key", executionplan.SeverityError, nameErr, details)
 			case storeErr != nil && hk.policy.Mode != hostkey.Insecure:
 				add("host_key", executionplan.SeverityError, errorcodes.Ensure(storeErr, "host_key_trust_store_unavailable"), details)
 			case hk.policy.Mode == hostkey.Secure && !enrolled:

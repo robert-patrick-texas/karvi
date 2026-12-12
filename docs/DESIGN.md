@@ -2498,12 +2498,12 @@ first half means the rehearsal cannot drift from what a live run drafts.
 
 **An exercise is a job that never builds the executor.** `--exercise` runs the
 full submission (prepare, frame, commit) and the daemon runs every local,
-read-only check the executor would (binding, transport, askpass, host key
-enrollment, ICMP capability, output preflight, dispatch arithmetic, capacity)
-and writes `exercise.json` in the job folder; no session, probe, or command
-path exists in exercise mode, and the report has no command status field, so
-it cannot claim success by construction. Status `exercise`, exit 0 or the
-first error finding's exit. The host-key check reads the stored keys as the
+read-only check the executor would (binding, transport, askpass, host key name
+and enrollment, ICMP capability, output preflight, dispatch arithmetic,
+capacity) and writes `exercise.json` in the job folder; no session, probe, or
+command path exists in exercise mode, and the report has no command status
+field, so it cannot claim success by construction. Status `exercise`, exit 0 or
+the first error finding's exit. The host-key check reads the stored keys as the
 device's transport would; for `system` it may run `ssh -Q` and `ssh -G` on this
 host, never reaching the device. *Why:* the proof of "no device contact" is
 structural; the exercise predicts the live refusal exactly.
