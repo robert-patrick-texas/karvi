@@ -71,8 +71,8 @@ func TestSSHCheckParses(t *testing.T) {
 	}
 	sets, _, _ := sshCheckSets(t, sshStandIn(t))
 	for args, want := range map[string]string{
-		"ssh check router1 --address-authority router1": "cli_option_value_invalid: --address-authority \"router1\" must be TARGET=client|daemon\n",
-		"ssh check router1 --enroll --replace":          "ssh_check_options_conflict: --enroll and --replace are mutually exclusive\n",
+		"ssh check router1 --address-authority router1=\"daemon\"": "cli_option_value_invalid: --address-authority \"router1=\\\"daemon\\\"\" must be TARGET=client|daemon\n",
+		"ssh check router1 --enroll --replace":                     "ssh_check_options_conflict: --enroll and --replace are mutually exclusive\n",
 		// The conflict comes first, before a target file is read.
 		"ssh check --tf /nonexistent/targets --enroll --replace": "ssh_check_options_conflict: --enroll and --replace are mutually exclusive\n",
 	} {

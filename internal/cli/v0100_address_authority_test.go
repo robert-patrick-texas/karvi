@@ -3,6 +3,7 @@ package cli
 import (
 	"bytes"
 	"fmt"
+	"io"
 	"reflect"
 	"strings"
 	"testing"
@@ -16,6 +17,8 @@ import (
 // codes: a malformed value cli_option_value_invalid, a target outside the set
 // address_authority_target_unknown, and daemon authority while the gate is
 // closed daemon_resolution_not_allowed, before any device is contacted.
+// run and ssh check keep the values as typed, and refuse a malformed one
+// before the configuration is read.
 func TestV0100AddressAuthorityOptions(t *testing.T) {
 	inv := mustParse(t, "command", "--address-authority", "daemon", "r1", "show", "clock")
 	if inv.String(optAddrAuthority) != "daemon" || len(inv.Pending) != 0 {
@@ -25,9 +28,9 @@ func TestV0100AddressAuthorityOptions(t *testing.T) {
 	if inv.String(optAddrAuthority) != "client" {
 		t.Fatalf("login: %q", inv.String(optAddrAuthority))
 	}
-	inv = mustParse(t, "run", "--target", "r1", "--address-authority", "r1=daemon", "--address-authority", "r2=client", "show", "clock")
-	if !reflect.DeepEqual(inv.Strings(optAddrAuthorityRun), []string{"r1=daemon", "r2=client"}) {
-		t.Fatalf("run: %v", inv.Strings(optAddrAuthorityRun))
+	inv = mustParse(t, "run", "--target", "r1", "--address-authority", " r1 =Daemon", "--address-authority", "r2=client", "show", "clock")
+	if got, _, ok := addressAuthorities(inv, io.Discard); !ok || !reflect.DeepEqual(got, []string{" r1 =Daemon", "r2=client"}) {
+		t.Fatalf("run: %q %t", got, ok)
 	}
 	for _, tc := range []struct {
 		args []string
@@ -37,6 +40,8 @@ func TestV0100AddressAuthorityOptions(t *testing.T) {
 		{[]string{"command", "--address-authority", "bogus", "r1", "show", "clock"}, "cli_option_value_invalid", exitcode.ExitUsageError},
 		{[]string{"run", "--no-daemon", "--target", "127.0.0.1", "--address-authority", "127.0.0.1=bogus", "show", "clock"}, "cli_option_value_invalid", exitcode.ExitUsageError},
 		{[]string{"run", "--no-daemon", "--target", "127.0.0.1", "--address-authority", "daemon", "show", "clock"}, "cli_option_value_invalid", exitcode.ExitUsageError},
+		{[]string{"--config", "/nonexistent/karvi.toml", "run", "--no-daemon", "--target", "127.0.0.1", "--address-authority", "127.0.0.1=daemon", "--address-authority", "127.0.0.1= daemon", "show", "clock"}, "cli_option_value_invalid", exitcode.ExitUsageError},
+		{[]string{"--config", "/nonexistent/karvi.toml", "ssh", "check", "127.0.0.1", "--address-authority", "127.0.0.1= daemon"}, "cli_option_value_invalid", exitcode.ExitUsageError},
 		{[]string{"run", "--no-daemon", "--target", "127.0.0.1", "--address-authority", "ghost=daemon", "show", "clock"}, "address_authority_target_unknown", exitcode.ExitUsageError},
 		{[]string{"run", "--no-daemon", "--target", "127.0.0.1", "--address-authority", "127.0.0.1=daemon", "show", "clock"}, "daemon_resolution_not_allowed", exitcode.ExitPermissionError},
 		{[]string{"command", "--address-authority", "daemon", "127.0.0.1", "show", "clock"}, "daemon_resolution_not_allowed", exitcode.ExitPermissionError},

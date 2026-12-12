@@ -57,14 +57,12 @@ func checkTargetSources(inv *Invocation, w io.Writer) (int, bool) {
 }
 
 // addressAuthorities are run's and ssh check's --address-authority
-// values, TARGET=client|daemon, each checked before the configuration is
-// read.
+// values, as typed, each checked before the configuration is read.
 func addressAuthorities(inv *Invocation, w io.Writer) ([]string, int, bool) {
 	authorities := inv.Strings(optAddrAuthorityRun)
 	for _, raw := range authorities {
-		target, value, ok := strings.Cut(raw, "=")
-		if !ok || strings.TrimSpace(target) == "" || (!strings.EqualFold(value, "client") && !strings.EqualFold(value, "daemon")) {
-			return nil, inv.Global.usageError(w, "cli_option_value_invalid", "--address-authority %q must be TARGET=client|daemon", raw), false
+		if _, _, err := app.ParseAddressAuthority(raw); err != nil {
+			return nil, inv.Global.reportError(w, errorcodes.Of(err), err), false
 		}
 	}
 	return authorities, 0, true

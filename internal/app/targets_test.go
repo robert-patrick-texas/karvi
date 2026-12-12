@@ -368,7 +368,7 @@ func TestV0100AuthorityOverridesAndLiteralAlternates(t *testing.T) {
 		}
 	}
 	set := TargetSet{Devices: []inventory.Device{core, edge}}
-	overrides, err := applyAuthorityOverrides(&set, []string{"CORE-A=daemon", "name:edge-b=Client", "core-a=client"})
+	overrides, err := applyAuthorityOverrides(&set, []string{"CORE-A=daemon", " name:edge-b\t=Client", "core-a=client"})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -380,10 +380,25 @@ func TestV0100AuthorityOverridesAndLiteralAlternates(t *testing.T) {
 		{"core-*=daemon", "address_authority_target_unknown"},
 		{"core-a", "cli_option_value_invalid"},
 		{"core-a=bogus", "cli_option_value_invalid"},
+		{"core-a=", "cli_option_value_invalid"},
 		{"=daemon", "cli_option_value_invalid"},
+		{" =daemon", "cli_option_value_invalid"},
+		{"core-a= daemon", "cli_option_value_invalid"},
+		{"core-a=daemon ", "cli_option_value_invalid"},
+		{"core-a=\tclient", "cli_option_value_invalid"},
+		{"core-a=client\n", "cli_option_value_invalid"},
+		{"core-a=b=daemon", "cli_option_value_invalid"},
+		// U+0130, whose lower case is an ASCII i.
+		{"core-a=cl" + string(rune(0x130)) + "ent", "cli_option_value_invalid"},
 	} {
-		if _, err := applyAuthorityOverrides(&set, []string{tc.value}); errorcodes.Of(err) != tc.code {
+		_, err := applyAuthorityOverrides(&set, []string{tc.value})
+		if errorcodes.Of(err) != tc.code {
 			t.Errorf("%q: code=%q err=%v, want %s", tc.value, errorcodes.Of(err), err, tc.code)
+		}
+		// The refusal shows the value as typed.
+		want := fmt.Sprintf("--address-authority %q must be TARGET=client|daemon", tc.value)
+		if got := errorcodes.Text(err); tc.code == "cli_option_value_invalid" && got != want {
+			t.Errorf("%q: %s, want %s", tc.value, got, want)
 		}
 	}
 	single := TargetSet{Devices: []inventory.Device{core}}

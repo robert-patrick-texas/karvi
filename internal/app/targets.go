@@ -524,7 +524,7 @@ func applyManagementAddress(set *TargetSet, address string) error {
 func applyAuthorityOverrides(set *TargetSet, values []string) (map[string]string, error) {
 	overrides := map[string]string{}
 	for _, raw := range values {
-		target, authority, err := parseAuthorityOverride(raw)
+		target, authority, err := ParseAddressAuthority(raw)
 		if err != nil {
 			return nil, err
 		}
@@ -548,15 +548,19 @@ func applyAuthorityOverrides(set *TargetSet, values []string) (map[string]string
 	return overrides, nil
 }
 
-// parseAuthorityOverride splits TARGET=client|daemon.
-func parseAuthorityOverride(raw string) (target, authority string, err error) {
-	target, authority, ok := strings.Cut(raw, "=")
+// ParseAddressAuthority splits an --address-authority TARGET=client|daemon
+// value. The target is trimmed; white space around client or daemon is
+// refused. Their case is folded, not lowered: strings.ToLower makes an ASCII
+// i of U+0130.
+func ParseAddressAuthority(raw string) (target, authority string, err error) {
+	target, word, _ := strings.Cut(raw, "=")
 	target = strings.TrimSpace(target)
-	authority = strings.ToLower(strings.TrimSpace(authority))
-	if !ok || target == "" || (authority != inventory.AuthorityClient && authority != inventory.AuthorityDaemon) {
-		return "", "", errorcodes.Errorf("cli_option_value_invalid", "--address-authority %q must be TARGET=client|daemon", raw)
+	for _, authority := range []string{inventory.AuthorityClient, inventory.AuthorityDaemon} {
+		if target != "" && strings.EqualFold(word, authority) {
+			return target, authority, nil
+		}
 	}
-	return target, authority, nil
+	return "", "", errorcodes.Errorf("cli_option_value_invalid", "--address-authority %q must be TARGET=client|daemon", raw)
 }
 
 // applyFirstAuthority applies command's and login's single --address-authority
