@@ -15,9 +15,11 @@ block headed Unreleased takes its table, and "None." under an empty heading,
 when the release is made. The blocks before the first table keep the form
 they were published in.
 
-## Unreleased
+## 0.46.1 - 2026-12-13
 
 ### New features
+
+None.
 
 ### Bugs fixed
 
@@ -51,6 +53,15 @@ they were published in.
   it, is refused (`device_name_letter_unsupported`, exit 4).
 
 ### Breaking changes
+
+None.
+
+|                      | 0.46.0  | 0.46.1  |
+| -------------------- | ------- | ------- |
+| Lines of Code: Go    | 166,391 | 166,899 |
+| Lines of Code: Other | 11,444  | 11,444  |
+
+Every other value is 0.46.0's.
 
 ## 0.46.0 - 2026-12-13
 
