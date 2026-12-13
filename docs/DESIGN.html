@@ -74,8 +74,8 @@
 <li><a href="BUILD-QUALIFICATION.html">Build qualification</a></li>
 <li><a href="CISCO-IOSXE-QUALIFICATION.html">Cisco IOS XE qualification</a></li>
 <li><a href="DEVICE-QUALIFICATION-RUNBOOK.html">Device qualification runbook</a></li>
-<li><a href="../release/BUILD-RESULT.html">karvi v0.46.0 build and qualification result</a></li>
-<li><a href="../release/DOWNLOADS.html">karvi v0.46.0 artifact index</a></li>
+<li><a href="../release/BUILD-RESULT.html">karvi v0.46.1 build and qualification result</a></li>
+<li><a href="../release/DOWNLOADS.html">karvi v0.46.1 artifact index</a></li>
 </ul>
 <p class="group">The project</p>
 <ul>
@@ -151,8 +151,8 @@
 <li><a href="BUILD-QUALIFICATION.html">Build qualification</a></li>
 <li><a href="CISCO-IOSXE-QUALIFICATION.html">Cisco IOS XE qualification</a></li>
 <li><a href="DEVICE-QUALIFICATION-RUNBOOK.html">Device qualification runbook</a></li>
-<li><a href="../release/BUILD-RESULT.html">karvi v0.46.0 build and qualification result</a></li>
-<li><a href="../release/DOWNLOADS.html">karvi v0.46.0 artifact index</a></li>
+<li><a href="../release/BUILD-RESULT.html">karvi v0.46.1 build and qualification result</a></li>
+<li><a href="../release/DOWNLOADS.html">karvi v0.46.1 artifact index</a></li>
 </ul>
 <p class="group">The project</p>
 <ul>
@@ -476,7 +476,11 @@ it).</p>
 <p><strong>Target names ignore case.</strong> A direct target's name is lowercased. Duplicate
 removal (by full name) and <code>--exclude</code> ignore case as a typed name does;
 ordering and the shuffle rank use the lowercase name. <em>Why:</em> a name typed in
-another case names the same device.</p>
+another case names the same device. The Turkish <code>İ</code> is the one exception: its
+lower case is a plain <code>i</code>, which makes another name, so a direct target that
+holds it is refused (<code>device_name_letter_unsupported</code>). <em>Why:</em> <code>-t İrtr1</code> was
+looked up as <code>irtr1</code>, past the inventory's own <code>irtr1</code>. <em>Not taken:</em> keep the
+<code>İ</code> in the name; a <code>lowercase</code> name transform makes it an <code>i</code> again.</p>
 <p><strong>One target set, assembled in command-line order, in every mode.</strong> <code>login</code>,
 <code>command</code>, and <code>run</code> assemble one list from a positional device, repeatable
 <code>--target</code> (globs and numeric ranges allowed), <code>--tl</code> (not in <code>login</code>),
@@ -2854,8 +2858,10 @@ folder of their own; a key to turn the claim off.</p>
 files are <code>0640</code>, created exclusively without following symlinks; an existing
 folder is accepted when writable and never changed in mode or group. A day
 folder under a setgid root takes the root's own bits so a second operator's
-first job of the day is not refused. Below a tree's root a day folder and a
-job folder are real folders: a link at either's name is refused
+first job of the day is not refused. The umask can close that folder for the
+moment between its <code>mkdir</code> and its <code>chmod</code>; another member's run that meets it
+then looks again, 7 times at most with longer waits between. Below a tree's root
+a day folder and a job folder are real folders: a link at either's name is refused
 (<code>output_directory_not_writable</code>, <code>transcript_directory_not_writable</code>) and
 nothing is made where it points. karvi holds the day folder open while it
 makes the job folder, or a login's two files, so a link that comes in that
@@ -2869,7 +2875,8 @@ teams read output through group membership and setgid folders with no copying
 and no karvi-managed ACLs; karvi sets permissions only on what it creates; a
 shared tree's day folders are every member's to write, with no sticky bit,
 and a link one member planted at a day's name would take every member's jobs
-or logins of that day where the link points.</p>
+or logins of that day where the link points. <em>Not taken:</em> the day folder made on
+a thread with a umask of its own (a container refuses it the call it needs).</p>
 <p><strong>The record is the authority; every file derives from it.</strong> <code>commands.jsonl</code>
 holds one record per command, <code>errors.jsonl</code> the non-succeeded ones,
 <code>output.TARGET.txt</code> one readable terminal session per device (header, prompt
@@ -3859,6 +3866,14 @@ showed them coloured in a plain login. <em>Not taken:</em> the word <code>warnin
 coloured; the load's warnings alone; the colour decided by <code>output.ansi</code> (it
 governs device output's escapes) (<a href="EXAMPLES.html#52-one-read-of-the-configuration-per-invocation-2026-10-10"><code>docs/EXAMPLES.md</code>, chapter 52, issue
 5</a>).</p>
+<p><strong>A daemon's job loses no warning.</strong> The job has no standard error, so the
+daemon's log gets each of its warnings when it comes. The client gets those from
+before the first device with the receipt, and those of the devices with the
+outcome: the first ten, and a line with the count of the rest. <em>Why:</em> a crun
+whose file could not be saved ended with exit 0 and no reason; and one cause,
+such as a disk with no free inode, gives a warning for each device, so what the
+daemon holds and sends has a bound. <em>Not taken:</em> every one sent to the client,
+as in process (a wide failure fills the screen).</p>
 <p><strong>A refusal in the error colour, a dropped line in the warning colour.</strong> Every
 refusal that ends an invocation, the code and its message, is written bold in
 the <code>error</code> role's colour, as a device's failure line is, and a line a stream
@@ -4788,7 +4803,7 @@ requirement identifiers, decision numbers, and worked sessions behind these
 entries are in the operator's private archive; a reader who needs a rule's
 evidence finds it in the code and its tests, which are the reference.</p>
 
-<footer>Generated from <code>docs/DESIGN.md</code> at <code>karvi-v0.46.0</code>.</footer>
+<footer>Generated from <code>docs/DESIGN.md</code> at <code>karvi-v0.46.1</code>.</footer>
 </main>
 </body>
 </html>

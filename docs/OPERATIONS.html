@@ -97,8 +97,8 @@
 <li><a href="BUILD-QUALIFICATION.html">Build qualification</a></li>
 <li><a href="CISCO-IOSXE-QUALIFICATION.html">Cisco IOS XE qualification</a></li>
 <li><a href="DEVICE-QUALIFICATION-RUNBOOK.html">Device qualification runbook</a></li>
-<li><a href="../release/BUILD-RESULT.html">karvi v0.46.0 build and qualification result</a></li>
-<li><a href="../release/DOWNLOADS.html">karvi v0.46.0 artifact index</a></li>
+<li><a href="../release/BUILD-RESULT.html">karvi v0.46.1 build and qualification result</a></li>
+<li><a href="../release/DOWNLOADS.html">karvi v0.46.1 artifact index</a></li>
 </ul>
 <p class="group">The project</p>
 <ul>
@@ -197,8 +197,8 @@
 <li><a href="BUILD-QUALIFICATION.html">Build qualification</a></li>
 <li><a href="CISCO-IOSXE-QUALIFICATION.html">Cisco IOS XE qualification</a></li>
 <li><a href="DEVICE-QUALIFICATION-RUNBOOK.html">Device qualification runbook</a></li>
-<li><a href="../release/BUILD-RESULT.html">karvi v0.46.0 build and qualification result</a></li>
-<li><a href="../release/DOWNLOADS.html">karvi v0.46.0 artifact index</a></li>
+<li><a href="../release/BUILD-RESULT.html">karvi v0.46.1 build and qualification result</a></li>
+<li><a href="../release/DOWNLOADS.html">karvi v0.46.1 artifact index</a></li>
 </ul>
 <p class="group">The project</p>
 <ul>
@@ -249,15 +249,15 @@ of its executable, equal the client's. The next submission (<code>run</code>, <c
 <code>--exercise</code>, <code>--detach</code>, a stream's job, or <code>daemon start</code>) drains a daemon of
 another build. Holding no job, it exits at once, and the client starts one of
 its own build in the same invocation:</p>
-<pre><code>daemon drained version=0.45.0 build=nh5padXoStfVyKGo-5je
+<pre><code>daemon drained version=0.46.0 build=1H5g1T7YPWrsWBVcooLn
 daemon started socket=/home/neteng/.local/share/karvi/socket/d.sock
 </code></pre>
 <p>Holding jobs, the drained daemon finishes them and exits after the last,
 killing nothing. Until then every submission is refused, the daemon's build
 over the client's:</p>
 <pre><code>daemon_draining: 1 job running; none submitted; retry when it exits, or --no-daemon
-  daemon build nh5padXoStfVyKGo-5je 0.45.0
-  client build 1H5g1T7YPWrsWBVcooLn 0.46.0
+  daemon build 1H5g1T7YPWrsWBVcooLn 0.46.0
+  client build _OlVJS6_hK-fXuBJ2dCo 0.46.1
 </code></pre>
 <p>Meanwhile <code>karvi run --no-daemon</code> runs in the foreground, and <code>karvi job follow</code> and <code>karvi job cancel</code> reach the draining daemon's jobs, as a client of
 any build does at the same IPC schema. <code>karvi daemon status</code> stacks each of the
@@ -2351,6 +2351,12 @@ out (<code>output_text_write_failed</code>, the job continues); a record that
 would pass it ends the job as an output failure, exit 111, with
 <code>output_job_limit_exceeded</code> and the device on standard error, the
 device listed in <code>failed-devices.txt</code>.</li>
+<li><strong>Through the daemon, a job's warnings come at two moments.</strong> The client
+shows at the job's start those from before the first device, and at its end
+those of the devices (<code>output_text_write_failed</code>,
+<code>collection_write_failed</code>): the first ten, and then, for example, <code>20 more warnings are in the daemon's log</code>. That log has every one, under the job's
+ID. <code>karvi job follow ID</code> shows the same ones while the daemon holds the job,
+after <code>--detach</code> too. With <code>--no-daemon</code> each is shown when it comes.</li>
 <li><code>output.persist-command = false</code> (<code>--nof</code>) writes no folder and no
 file, on <code>cmd</code>, <code>run --no-daemon</code>, and a run through the daemon alike: the
 invocation's keys travel in the plan and the daemon's store honours
@@ -2999,7 +3005,7 @@ journald's and the forwarder's; <code>karvi-prune</code> never touches it (&quot
 records, and scoreboards as authoritative. Human headers, borders, and footers
 are projections only.</p>
 
-<footer>Generated from <code>docs/OPERATIONS.md</code> at <code>karvi-v0.46.0</code>.</footer>
+<footer>Generated from <code>docs/OPERATIONS.md</code> at <code>karvi-v0.46.1</code>.</footer>
 </main>
 </body>
 </html>
