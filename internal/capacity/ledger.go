@@ -307,6 +307,9 @@ func notFolder(fi os.FileInfo) string {
 // through the descriptor; another member's is left as it is.
 func (m *Manager) openLock(path string) (*os.File, error) {
 	name := path + ".lock"
+	if _, err := os.Lstat(name); os.IsNotExist(err) {
+		m.placeLock(name)
+	}
 	f, err := os.OpenFile(name, os.O_CREATE|os.O_RDWR|syscall.O_NOFOLLOW, m.fileMode)
 	if err != nil {
 		if errors.Is(err, syscall.ELOOP) {
@@ -321,6 +324,22 @@ func (m *Manager) openLock(path string) (*os.File, error) {
 		return nil, err
 	}
 	return f, nil
+}
+
+// placeLock makes the lock file name with fileMode before it has that name, so
+// that no other member meets one that the umask has closed. A hard link never
+// replaces what is there. Where the file system has no hard links, openLock makes
+// the file.
+func (m *Manager) placeLock(name string) {
+	tmp, err := os.CreateTemp(filepath.Dir(name), ".ledger-")
+	if err != nil {
+		return
+	}
+	defer os.Remove(tmp.Name())
+	defer tmp.Close()
+	if tmp.Chmod(m.fileMode) == nil {
+		_ = os.Link(tmp.Name(), name)
+	}
 }
 
 // ownMode sets mode on f, through its descriptor, when this process owns

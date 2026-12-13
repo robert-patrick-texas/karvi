@@ -1,6 +1,7 @@
 package capacity
 
 import (
+	"bytes"
 	"context"
 	"fmt"
 	"net"
@@ -11,6 +12,9 @@ import (
 	"syscall"
 	"testing"
 	"time"
+	"unsafe"
+
+	"golang.org/x/sys/unix"
 
 	"github.com/robert-patrick-texas/karvi/internal/errorcodes"
 	"github.com/robert-patrick-texas/karvi/internal/osutil"
@@ -1059,5 +1063,65 @@ func TestAMalformedServerLedgerIsRefusedUnderOneCode(t *testing.T) {
 	}
 	if want := []string{"shared capacity root unavailable (" + refusal + "); using private fallback " + fallback}; !slices.Equal(warned, want) {
 		t.Errorf("auto: warnings %q\nwant %q", warned, want)
+	}
+}
+
+// TestALockNeverStandsClosed: a new lock file of a shared ledger has its mode
+// before it has its name, so another member never meets one that the umask closed.
+// The folder's events say so: the name comes, and no change of mode after it.
+// Nothing else stays in the folder, and a lock that is there is not replaced. Not
+// covered: a file system with no hard links.
+func TestALockNeverStandsClosed(t *testing.T) {
+	root := t.TempDir()
+	if err := os.Chmod(root, os.ModeSetgid|0o770); err != nil {
+		t.Fatal(err)
+	}
+	m := &Manager{Root: root}
+	m.dirMode, m.fileMode = ledgerModes(root)
+	watch, err := unix.InotifyInit1(unix.IN_CLOEXEC | unix.IN_NONBLOCK)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer unix.Close(watch)
+	if _, err := unix.InotifyAddWatch(watch, root, unix.IN_CREATE|unix.IN_ATTRIB|unix.IN_MOVED_TO); err != nil {
+		t.Fatal(err)
+	}
+	defer syscall.Umask(syscall.Umask(0o077))
+	first, err := m.openLock(filepath.Join(root, "server"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer first.Close()
+	var events []uint32 // those of the lock's name
+	buffer := make([]byte, 4096)
+	n, err := unix.Read(watch, buffer)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for at := 0; at < n; {
+		e := (*unix.InotifyEvent)(unsafe.Pointer(&buffer[at]))
+		name := string(bytes.TrimRight(buffer[at+unix.SizeofInotifyEvent:at+unix.SizeofInotifyEvent+int(e.Len)], "\x00"))
+		if at += unix.SizeofInotifyEvent + int(e.Len); name == "server.lock" {
+			events = append(events, e.Mask)
+		}
+	}
+	if !slices.Equal(events, []uint32{unix.IN_CREATE}) {
+		t.Errorf("events of the lock %x, want its creation alone (%x)", events, unix.IN_CREATE)
+	}
+	was, err := first.Stat()
+	if err != nil || was.Mode() != 0o660 {
+		t.Fatalf("the lock: %v %v, want mode 0660", was.Mode(), err)
+	}
+	m.placeLock(filepath.Join(root, "server.lock"))
+	second, err := m.openLock(filepath.Join(root, "server"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer second.Close()
+	if is, err := second.Stat(); err != nil || !os.SameFile(was, is) {
+		t.Errorf("the lock was replaced: %v", err)
+	}
+	if entries, err := os.ReadDir(root); err != nil || len(entries) != 1 {
+		t.Errorf("in the folder: %v %v, want the lock alone", entries, err)
 	}
 }

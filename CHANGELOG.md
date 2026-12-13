@@ -36,6 +36,14 @@ they were published in.
   `permission denied`, and worked when run again. Now it tries again, 7 times at
   most with longer waits between. A day's folder that stays closed to the group
   is refused as before, after about 0.1 second on a local disk.
+- **A new lock file of the capacity ledger no longer shuts out another member.**
+  In a group's ledger, with a umask that takes the group's write bit (`0022`,
+  `0077`), the first use after a boot makes a lock file closed to the group, and
+  opens it a moment later: one for the ledger, and one for each device. Another
+  member's job that met the ledger's took its private ledger, with the warning
+  `capacity_root_unusable`. One that met a device's failed that device with
+  `capacity_admission_failed`. Now each lock file is open to the group from the
+  start.
 
 ### Breaking changes
 
