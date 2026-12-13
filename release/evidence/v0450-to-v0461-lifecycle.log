@@ -1,9 +1,9 @@
 old executable: karvi 0.45.0; daemon_ipc_schema: 12
-new executable: karvi 0.46.0; daemon_ipc_schema: 13
+new executable: karvi 0.46.1; daemon_ipc_schema: 13
 [1] the old daemon, then the new client's status
     status: running
     daemon_version: 0.45.0
-    client_version: 0.46.0
+    client_version: 0.46.1
     daemon_ipc_schema: 12
     client_ipc_schema: 13
     compatible: false
@@ -11,7 +11,7 @@ new executable: karvi 0.46.0; daemon_ipc_schema: 13
     active_jobs: 0
 [2] the new client's run drains the idle old daemon and starts its own
     daemon drained version=0.45.0 build=nh5padXoStfVyKGo-5je
-    daemon started socket=$TMPDIR/karvitest.replay.AbJjmD/state/socket/d.sock
+    daemon started socket=$TMPDIR/karvitest.replay.LGnBje/state/socket/d.sock
     exit 0
 [3] daemon stop with no option (the old daemon reports no active job)
     daemon stopped (version=0.45.0 ipc_schema=12; client_schema=13)
@@ -19,11 +19,11 @@ new executable: karvi 0.46.0; daemon_ipc_schema: 13
     stopped incompatible daemon version=0.45.0 ipc_schema=12
     daemon restarted
     status: running
-    pid: 1352591
-    daemon_version: 0.46.0
+    pid: 3508633
+    daemon_version: 0.46.1
     daemon_ipc_schema: 13
-    daemon_build: 1H5g1T7YPWrsWBVcooLn
-    client_build: 1H5g1T7YPWrsWBVcooLn
+    daemon_build: _OlVJS6_hK-fXuBJ2dCo
+    client_build: _OlVJS6_hK-fXuBJ2dCo
     compatible: true
 [5] daemon stop --force against the old daemon
     daemon stopped (version=0.45.0 ipc_schema=12; client_schema=13)
