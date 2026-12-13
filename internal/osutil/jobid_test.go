@@ -324,11 +324,11 @@ func TestInDayFolder(t *testing.T) {
 		{"disk full", 0, syscall.ENOSPC},
 	} {
 		tries := 0
-		err := inDayFolder(func() error {
+		err := inDayFolder(func() (bool, error) {
 			if tries++; tries <= c.gone {
-				return gone
+				return false, gone
 			}
-			return c.end
+			return false, c.end
 		})
 		if err != c.end || tries != c.gone+1 {
 			t.Errorf("%s: %v after %d tries, want %v after %d", c.name, err, tries, c.end, c.gone+1)
@@ -362,6 +362,67 @@ func TestADayFolderRefusal(t *testing.T) {
 		want := strings.ReplaceAll("^output_directory_not_writable: DAY "+c.want+"$", "DAY", day)
 		if err == nil || !regexp.MustCompile(want).MatchString(err.Error()) || errors.Is(err, os.ErrNotExist) {
 			t.Errorf("%v, want %s", err, want)
+		}
+	}
+}
+
+// TestANewDayFolderIsWaitedFor: in a group's tree another member's new day
+// folder is closed until its chmod. The call that meets it waits for that, and
+// refuses a folder that stays closed as it refuses any other. Where the folder
+// has the mode that karvi gives it, nothing is waited for.
+func TestANewDayFolderIsWaitedFor(t *testing.T) {
+	if os.Geteuid() == 0 {
+		t.Skip("root writes in a folder of any mode")
+	}
+	loc := jobTestNow.Location()
+	for _, c := range []struct {
+		name         string
+		root, folder os.FileMode
+		job          bool // the folder is a job's, in an open day folder
+		opens        int  // the try before which the folder gets its mode, 0 for never
+		tries        int
+		refused      bool
+	}{
+		{"open", os.ModeSetgid | 0o770, 0o770, false, 0, 1, false},
+		{"opened after the first try", os.ModeSetgid | 0o770, 0o550, false, 2, 2, false},
+		{"opened after many", os.ModeSetgid | 0o770, 0o550, false, 20, 20, false},
+		{"never opened", os.ModeSetgid | 0o770, 0o550, false, 0, dayFolderTries, true},
+		{"not a group's tree", 0o770, 0o550, false, 0, 1, true},
+		{"closed by the root's own mode", os.ModeSetgid | 0o570, 0o570, false, 0, 1, true},
+		{"a closed job folder", os.ModeSetgid | 0o770, 0o550, true, 0, 1, true},
+	} {
+		root := t.TempDir()
+		folder := filepath.Join(root, DayFolder(jobTestNow, loc))
+		if c.job {
+			folder = filepath.Join(folder, JobIDStamp(jobTestNow, loc)+"-00")
+		}
+		if err := errors.Join(os.MkdirAll(folder, 0o770), os.Chmod(folder, c.folder), os.Chmod(root, c.root)); err != nil {
+			t.Fatal(err)
+		}
+		t.Cleanup(func() { _ = os.Chmod(root, 0o700) }) // for its removal
+		tries, start := 0, time.Now()
+		err := HoldOutputDirectory(root, folder, 0o750, "output_directory_not_writable", func(held Folder) error {
+			err := held.Writable("output_directory_not_writable")
+			if tries++; tries+1 == c.opens {
+				if err := os.Chmod(folder, 0o770); err != nil {
+					t.Error(err)
+				}
+			}
+			return err
+		})
+		want := "^output_directory_not_writable: " + folder + " is not writable by the operator: open " + folder + "/.karvi-write-[0-9]+: permission denied$"
+		if tries != c.tries || (err != nil) != c.refused || err != nil && !regexp.MustCompile(want).MatchString(err.Error()) {
+			t.Errorf("%s: %v after %d tries, want refused %v after %d", c.name, err, tries, c.refused, c.tries)
+		}
+		// Between two tries the other member has the time for its chmod.
+		if took := time.Since(start); took < time.Duration(c.tries-1)*time.Millisecond {
+			t.Errorf("%s: %d tries in %v", c.name, tries, took)
+		}
+		// A refusal for no permission's sake comes at once: a taken ID.
+		taken := 0
+		_ = HoldOutputDirectory(root, folder, 0o750, "output_directory_not_writable", func(Folder) error { taken++; return os.ErrExist })
+		if taken != 1 {
+			t.Errorf("%s: a taken name tried %d times", c.name, taken)
 		}
 	}
 }

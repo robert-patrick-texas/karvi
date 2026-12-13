@@ -200,7 +200,7 @@ func mkdirs(path string, mode os.FileMode) error {
 // here: one that is gone is os.ErrNotExist, a link is refused, and others says
 // that the chmod was refused because the folder is another user's. It makes
 // the system calls itself, since os.File takes longer, and until the chmod a
-// group's other members are refused.
+// group's other members wait (opening).
 func chmodKeepingSetgid(path string, mode os.FileMode) (others bool, err error) {
 	return byName.chmodKeepingSetgid(path, mode)
 }
@@ -209,7 +209,10 @@ func chmodKeepingSetgid(path string, mode os.FileMode) (others bool, err error) 
 func (f Folder) chmodKeepingSetgid(name string, mode os.FileMode) (others bool, err error) {
 	fd, err := f.open(name, unix.O_DIRECTORY|unix.O_NOFOLLOW, 0)
 	if err != nil {
-		return false, err
+		// Another user's can be closed to the open too, until its own chmod.
+		var at unix.Stat_t
+		look := unix.Fstatat(f.fd, name, &at, unix.AT_SYMLINK_NOFOLLOW)
+		return errors.Is(err, syscall.EACCES) && look == nil && int(at.Uid) != os.Geteuid(), err
 	}
 	defer syscall.Close(fd)
 	var st syscall.Stat_t
@@ -809,16 +812,25 @@ func EnsureOutputDirectory(root, path string, mode os.FileMode, code string) err
 // HoldOutputDirectory is EnsureOutputDirectory for a caller that goes on to
 // make something in path: work gets it held open, to test (Writable) and to
 // work in. Where the folder goes meanwhile, it is made again and work runs again
-// (inDayFolder).
+// (inDayFolder). So does work that a day folder refused while it was opening.
 func HoldOutputDirectory(root, path string, mode os.FileMode, code string, work func(held Folder) error) error {
-	return inDayFolder(func() error {
+	return inDayFolder(func() (bool, error) {
 		held, err := makeBelow(root, path, mode, code)
 		if err != nil {
-			return notMade(path, code, err)
+			return false, notMade(path, code, err)
 		}
 		defer held.Close()
-		return work(held)
+		err = work(held)
+		return errors.Is(err, os.ErrPermission) && held.opening(root), err
 	})
+}
+
+// opening says whether f is a day folder in a group's tree that did not have its
+// mode yet (DayFolderMode) when it was held: the umask narrows the one that another
+// member makes, until the chmod right after (makeFolder).
+func (f Folder) opening(root string) bool {
+	open := DayFolderMode(root, 0)
+	return open != 0 && f.is.Mode&0o777 != uint32(open) && IsDayFolder(filepath.Base(f.path))
 }
 
 // notMade is err, which kept the folder at path from being made, under code
@@ -897,9 +909,7 @@ func (f Folder) makeFolder(name string, mode os.FileMode, code string) (Folder, 
 			made = os.ErrExist // another member's, made since
 		}
 	}
-	// The look tells a link from a file. It also gives another member's new
-	// folder time for its chmod: without it, more runs met one that was still
-	// closed.
+	// The look tells a link from a file.
 	var at unix.Stat_t
 	err := f.call("lstat", name, func() error { return unix.Fstatat(f.fd, name, &at, unix.AT_SYMLINK_NOFOLLOW) })
 	if err == nil && at.Mode&unix.S_IFMT == unix.S_IFLNK {

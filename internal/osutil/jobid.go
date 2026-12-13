@@ -154,16 +154,21 @@ func (f Folder) reserve(id string, mode os.FileMode) error {
 // dayFolderTries ends the tries where the folder cannot be made at all. Each
 // lost try takes another activity's release, and an activity releases once:
 // processes that only take and release a folder needed 11 tries at most in
-// 11 million runs.
+// 11 million runs. A folder that stays closed (opening) ends them after about
+// 0.1 s on a local disk.
 const dayFolderTries = 100
 
 // inDayFolder runs try, which makes a day folder where there is none and then
 // something in it, and runs it again when the folder went in between
 // (os.ErrNotExist): another activity's release removes the day folder it
-// leaves empty (ReleaseJobID). Any other error ends the tries.
-func inDayFolder(try func() error) (err error) {
+// leaves empty (ReleaseJobID). It runs it again after a moment when try says that
+// the folder is opening. Any other error ends the tries.
+func inDayFolder(try func() (opening bool, err error)) (err error) {
 	for range dayFolderTries {
-		if err = try(); !errors.Is(err, os.ErrNotExist) {
+		var opening bool
+		if opening, err = try(); opening {
+			time.Sleep(time.Millisecond)
+		} else if !errors.Is(err, os.ErrNotExist) {
 			break
 		}
 	}

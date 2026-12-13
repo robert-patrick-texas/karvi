@@ -29,6 +29,13 @@ they were published in.
   and a private one is taken. It shows at the job's end each device whose text
   file (`output_text_write_failed`) or crun file (`collection_write_failed`)
   could not be written: the first ten, and then the count of the rest.
+- **A run waits for another member's new day folder.** In a group's tree, with a
+  umask that takes the group's write bit (`0022`, `0077`), the first run of the
+  day makes the day's folder closed to the group, and opens it a moment later.
+  Another member's run or recorded login in that moment was refused with
+  `permission denied`, and worked when run again. Now it tries again until the
+  folder is open. A day's folder that stays closed to the group is refused as
+  before, after about 0.1 second.
 
 ### Breaking changes
 

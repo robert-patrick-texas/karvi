@@ -554,6 +554,9 @@ func TestChmodKeepingSetgid(t *testing.T) {
 		if others, err := chmodKeepingSetgid("/proc", 0o770); !others || !errors.Is(err, syscall.EPERM) {
 			t.Errorf("another user's folder: %v %v", others, err)
 		}
+		if others, err := chmodKeepingSetgid("/proc/tty/driver", 0o500); !others || !errors.Is(err, syscall.EACCES) {
+			t.Errorf("another user's folder that cannot be opened: %v %v", others, err)
+		}
 	}
 }
 
