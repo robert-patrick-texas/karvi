@@ -74,8 +74,8 @@
 <li><a href="BUILD-QUALIFICATION.html">Build qualification</a></li>
 <li><a href="CISCO-IOSXE-QUALIFICATION.html">Cisco IOS XE qualification</a></li>
 <li><a href="DEVICE-QUALIFICATION-RUNBOOK.html">Device qualification runbook</a></li>
-<li><a href="../release/BUILD-RESULT.html">karvi v0.45.0 build and qualification result</a></li>
-<li><a href="../release/DOWNLOADS.html">karvi v0.45.0 artifact index</a></li>
+<li><a href="../release/BUILD-RESULT.html">karvi v0.46.0 build and qualification result</a></li>
+<li><a href="../release/DOWNLOADS.html">karvi v0.46.0 artifact index</a></li>
 </ul>
 <p class="group">The project</p>
 <ul>
@@ -151,8 +151,8 @@
 <li><a href="BUILD-QUALIFICATION.html">Build qualification</a></li>
 <li><a href="CISCO-IOSXE-QUALIFICATION.html">Cisco IOS XE qualification</a></li>
 <li><a href="DEVICE-QUALIFICATION-RUNBOOK.html">Device qualification runbook</a></li>
-<li><a href="../release/BUILD-RESULT.html">karvi v0.45.0 build and qualification result</a></li>
-<li><a href="../release/DOWNLOADS.html">karvi v0.45.0 artifact index</a></li>
+<li><a href="../release/BUILD-RESULT.html">karvi v0.46.0 build and qualification result</a></li>
+<li><a href="../release/DOWNLOADS.html">karvi v0.46.0 artifact index</a></li>
 </ul>
 <p class="group">The project</p>
 <ul>
@@ -2474,20 +2474,24 @@ abort before submission, the dry run aborts the same way. <em>Why:</em> sharing 
 first half means the rehearsal cannot drift from what a live run drafts.</p>
 <p><strong>An exercise is a job that never builds the executor.</strong> <code>--exercise</code> runs the
 full submission (prepare, frame, commit) and the daemon runs every local,
-read-only check the executor would (binding, transport, askpass, host key
-enrollment, ICMP capability, output preflight, dispatch arithmetic, capacity)
-and writes <code>exercise.json</code> in the job folder; no session, probe, or command
-path exists in exercise mode, and the report has no command status field, so
-it cannot claim success by construction. Status <code>exercise</code>, exit 0 or the
-first error finding's exit. The host-key check reads the stored keys as the
+read-only check the executor would (binding, transport, askpass, host key name
+and enrollment, ICMP capability, output preflight, dispatch arithmetic,
+capacity) and writes <code>exercise.json</code> in the job folder; no session, probe, or
+command path exists in exercise mode, and the report has no command status
+field, so it cannot claim success by construction. Status <code>exercise</code>, exit 0 or
+the first error finding's exit. The host-key check reads the stored keys as the
 device's transport would; for <code>system</code> it may run <code>ssh -Q</code> and <code>ssh -G</code> on this
 host, never reaching the device. <em>Why:</em> the proof of &quot;no device contact&quot; is
 structural; the exercise predicts the live refusal exactly.</p>
 <p><strong><code>commit_job</code> answers at acceptance; the job runs on its own goroutine.</strong>
 Acceptance is the moment the manifest is durable and the <code>start</code> audit event is
 written; the job slot is released when the run returns, so <code>drain</code> and <code>stop</code>
-still see the job. <em>Why:</em> one client path and one daemon path for a followed
-run, a detached run, and an exercise.</p>
+still see the job. A failure after acceptance, such as an exercise's report that
+cannot be written, ends the job as any other end does: the final scoreboard, the
+whole summary, and the <code>end</code> audit event, with the status <code>error</code> and the
+failure's own exit and error. What can be refused before acceptance is refused
+there. <em>Why:</em> one client path and one daemon path for a followed run, a detached
+run, and an exercise; a job without an end shows <code>unfinished</code> for good.</p>
 <p><strong>The follow stream carries the records themselves.</strong> <code>follow_job</code> answers one
 request with a start, zero or more <code>record</code> frames each holding the record's
 <code>commands.jsonl</code> line without its LF, and a terminal with the whole summary;
@@ -2824,9 +2828,13 @@ first, the next when the name is taken. A job that writes files also creates
 its job directory exclusively under the same ID, and a name taken in either
 moves it to the next sequence. An activity never removes its claim; each claim
 removes the operator's own claims of earlier days. The client releases an empty
-job directory if the activity fails before submission, so a refused run leaves
-no folder; the daemon refuses an ID it already holds. A claim that cannot be
-created stops the activity before anything runs
+job directory if the activity fails before the job is accepted. A job refused
+after it wrote files removes them and its scoreboard first, so a refused run
+leaves no folder and shows in no list. It clears the folder it holds open since
+its claim, never the name again, where another member of a group's tree may have
+put a link; that member's own entry in it stays, and the folder with it. The
+daemon refuses an ID it already holds. A claim that cannot be created stops the
+activity before anything runs
 (<code>activity_id_generation_failed</code>); a shared folder that cannot be used falls
 back to the private one with the scoreboards' one warning, and a site that
 wants no fallback names the shared folder in <code>scoreboards</code> and locks the key.
@@ -2849,7 +2857,13 @@ folder under a setgid root takes the root's own bits so a second operator's
 first job of the day is not refused. Below a tree's root a day folder and a
 job folder are real folders: a link at either's name is refused
 (<code>output_directory_not_writable</code>, <code>transcript_directory_not_writable</code>) and
-nothing is made where it points; a link at <code>output.root</code> or
+nothing is made where it points. karvi holds the day folder open while it
+makes the job folder, or a login's two files, so a link that comes in that
+time is refused too. It holds the job folder open to the job's end, and every
+file of the job goes through it, whatever its path leads to by then. When the
+path no longer leads there, the job goes on, keeps its exit, and warns once at
+its end with the old path and the new (<code>output_directory_moved</code>): the devices
+did their work and the record is whole. A link at <code>output.root</code> or
 <code>transcript.root</code>, or above either, is the site's and is followed. <em>Why:</em>
 teams read output through group membership and setgid folders with no copying
 and no karvi-managed ACLs; karvi sets permissions only on what it creates; a
@@ -4774,7 +4788,7 @@ requirement identifiers, decision numbers, and worked sessions behind these
 entries are in the operator's private archive; a reader who needs a rule's
 evidence finds it in the code and its tests, which are the reference.</p>
 
-<footer>Generated from <code>docs/DESIGN.md</code> at <code>karvi-v0.45.0</code>.</footer>
+<footer>Generated from <code>docs/DESIGN.md</code> at <code>karvi-v0.46.0</code>.</footer>
 </main>
 </body>
 </html>

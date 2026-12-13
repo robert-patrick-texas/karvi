@@ -63,8 +63,8 @@
 <li><a href="BUILD-QUALIFICATION.html">Build qualification</a></li>
 <li><a href="CISCO-IOSXE-QUALIFICATION.html">Cisco IOS XE qualification</a></li>
 <li><a href="DEVICE-QUALIFICATION-RUNBOOK.html">Device qualification runbook</a></li>
-<li><a href="../release/BUILD-RESULT.html">karvi v0.45.0 build and qualification result</a></li>
-<li><a href="../release/DOWNLOADS.html">karvi v0.45.0 artifact index</a></li>
+<li><a href="../release/BUILD-RESULT.html">karvi v0.46.0 build and qualification result</a></li>
+<li><a href="../release/DOWNLOADS.html">karvi v0.46.0 artifact index</a></li>
 </ul>
 <p class="group">The project</p>
 <ul>
@@ -129,8 +129,8 @@
 <li><a href="BUILD-QUALIFICATION.html">Build qualification</a></li>
 <li><a href="CISCO-IOSXE-QUALIFICATION.html">Cisco IOS XE qualification</a></li>
 <li><a href="DEVICE-QUALIFICATION-RUNBOOK.html">Device qualification runbook</a></li>
-<li><a href="../release/BUILD-RESULT.html">karvi v0.45.0 build and qualification result</a></li>
-<li><a href="../release/DOWNLOADS.html">karvi v0.45.0 artifact index</a></li>
+<li><a href="../release/BUILD-RESULT.html">karvi v0.46.0 build and qualification result</a></li>
+<li><a href="../release/DOWNLOADS.html">karvi v0.46.0 artifact index</a></li>
 </ul>
 <p class="group">The project</p>
 <ul>
@@ -4722,6 +4722,13 @@ of 111, 106, 113, 114, 102, 103, 104, and 105 is the exit.</p>
 <td>A file of <code>ssh.identities</code> exists and is not used: a symbolic link while <code>security.allow-credential-symlinks</code> is false, not a regular file, not the operator's, a mode other than 0600 or 0400, unreadable, over 64 KiB, a DSA key, protected by a passphrase, or a hardware-backed (<code>sk-</code>) key. The notice names the file and the reason, never the contents, on the dry run and the device's first record. Planning does not judge a key's type: every other key goes to both transports, and each passes over a key it cannot read.</td>
 </tr>
 <tr>
+<td><code>output_directory_moved</code></td>
+<td>notice</td>
+<td style="text-align:right">—</td>
+<td style="text-align:center">no</td>
+<td>The job's folder, or its day's folder, was renamed, replaced, or removed while the job ran. The job writes on in its own folder, and this warning does not change its exit; where the folder was removed, the job's next write fails with its own code. The warning at the job's end gives the path that the folder had and, where one leads to it, the path that it has now.</td>
+</tr>
+<tr>
 <td><code>output_text_write_failed</code></td>
 <td>notice</td>
 <td style="text-align:right">—</td>
@@ -5534,7 +5541,7 @@ of 111, 106, 113, 114, 102, 103, 104, and 105 is the exit.</p>
 </tbody>
 </table>
 
-<footer>Generated from <code>docs/ERROR-CODES.md</code> at <code>karvi-v0.45.0</code>.</footer>
+<footer>Generated from <code>docs/ERROR-CODES.md</code> at <code>karvi-v0.46.0</code>.</footer>
 </main>
 </body>
 </html>

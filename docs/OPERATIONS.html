@@ -97,8 +97,8 @@
 <li><a href="BUILD-QUALIFICATION.html">Build qualification</a></li>
 <li><a href="CISCO-IOSXE-QUALIFICATION.html">Cisco IOS XE qualification</a></li>
 <li><a href="DEVICE-QUALIFICATION-RUNBOOK.html">Device qualification runbook</a></li>
-<li><a href="../release/BUILD-RESULT.html">karvi v0.45.0 build and qualification result</a></li>
-<li><a href="../release/DOWNLOADS.html">karvi v0.45.0 artifact index</a></li>
+<li><a href="../release/BUILD-RESULT.html">karvi v0.46.0 build and qualification result</a></li>
+<li><a href="../release/DOWNLOADS.html">karvi v0.46.0 artifact index</a></li>
 </ul>
 <p class="group">The project</p>
 <ul>
@@ -197,8 +197,8 @@
 <li><a href="BUILD-QUALIFICATION.html">Build qualification</a></li>
 <li><a href="CISCO-IOSXE-QUALIFICATION.html">Cisco IOS XE qualification</a></li>
 <li><a href="DEVICE-QUALIFICATION-RUNBOOK.html">Device qualification runbook</a></li>
-<li><a href="../release/BUILD-RESULT.html">karvi v0.45.0 build and qualification result</a></li>
-<li><a href="../release/DOWNLOADS.html">karvi v0.45.0 artifact index</a></li>
+<li><a href="../release/BUILD-RESULT.html">karvi v0.46.0 build and qualification result</a></li>
+<li><a href="../release/DOWNLOADS.html">karvi v0.46.0 artifact index</a></li>
 </ul>
 <p class="group">The project</p>
 <ul>
@@ -249,15 +249,15 @@ of its executable, equal the client's. The next submission (<code>run</code>, <c
 <code>--exercise</code>, <code>--detach</code>, a stream's job, or <code>daemon start</code>) drains a daemon of
 another build. Holding no job, it exits at once, and the client starts one of
 its own build in the same invocation:</p>
-<pre><code>daemon drained version=0.44.0 build=jg43igX6Cm_pmy_TCkUP
+<pre><code>daemon drained version=0.45.0 build=nh5padXoStfVyKGo-5je
 daemon started socket=/home/neteng/.local/share/karvi/socket/d.sock
 </code></pre>
 <p>Holding jobs, the drained daemon finishes them and exits after the last,
 killing nothing. Until then every submission is refused, the daemon's build
 over the client's:</p>
 <pre><code>daemon_draining: 1 job running; none submitted; retry when it exits, or --no-daemon
-  daemon build jg43igX6Cm_pmy_TCkUP 0.44.0
-  client build nh5padXoStfVyKGo-5je 0.45.0
+  daemon build nh5padXoStfVyKGo-5je 0.45.0
+  client build 1H5g1T7YPWrsWBVcooLn 0.46.0
 </code></pre>
 <p>Meanwhile <code>karvi run --no-daemon</code> runs in the foreground, and <code>karvi job follow</code> and <code>karvi job cancel</code> reach the draining daemon's jobs, as a client of
 any build does at the same IPC schema. <code>karvi daemon status</code> stacks each of the
@@ -301,9 +301,11 @@ or <code>jsonl</code>) and submits nothing. <code>karvi run --exercise ...</code
 plan and package and has the daemon validate everything but the device: the
 report lands in the job directory as <code>exercise.json</code> and on stdout, the
 summary reads <code>exercise</code>, and the exit is 0 when every target is <code>ready</code>
-or the first finding's exit otherwise. Neither mode sends ICMP, opens a
-session, invokes askpass, or runs a command. The two flags exclude each
-other, neither combines with <code>--detach</code>, and <code>--exercise</code> needs the daemon.</p>
+or the first finding's exit otherwise. An exercise that cannot write its
+report ends <code>error</code>, with that failure's exit. Neither mode sends ICMP,
+opens a session, invokes askpass, or runs a command. The two flags exclude
+each other, neither combines with <code>--detach</code>, and <code>--exercise</code> needs the
+daemon.</p>
 <p>A live run renders records as the daemon makes them durable. <code>--detach</code>
 prints the job ID and artifact directory and returns at acceptance (exit 0
 means accepted; follow the job with <code>karvi job follow</code>, watch it with
@@ -2517,8 +2519,14 @@ by hand for an operator is taken as it is, whatever its mode.</p>
 not the jobs. Jobs land in <code>/opt/karvi/shared/jobs/YYMMDD/ID</code>, the day folder
 with the tree's own mode so any member can add a job folder to it, the job
 folder at <code>output.directory-mode</code> and its files 0640 in the group, so <code>karvi job list</code> shows every member's jobs and <code>karvi job follow ID</code> reads another
-operator's job, live or finished, from any member's shell. A tree the
-operator cannot create files in is refused, not passed by
+operator's job, live or finished, from any member's shell. Any member can also
+rename a day folder. A job that runs then goes on in its own folder, keeps its
+exit, and warns at its end (<code>output_directory_moved</code>) with the path the folder
+had and the path it has now. Put the folder back, and <code>karvi job list</code> shows
+the job. The client of an exercise reads the report by the old path. When that
+path no longer leads to the report, the client exits 111
+(<code>exercise_report_unreadable</code>): read <code>exercise.json</code> at the path it has now. A
+tree the operator cannot create files in is refused, not passed by
 (<code>output_directory_not_writable</code> and its siblings, the message naming the group
 and the setting); <code>sharedroot = &quot;none&quot;</code> keeps every tree under <code>basedir</code>, as
 every test suite sets it. <code>basedir</code> itself is never shared: its <code>socket</code> and
@@ -2884,8 +2892,10 @@ match it; and the whole event as JSON in <code>KARVI_AUDIT_JSON</code>, the line
 are named <code>&lt;kind&gt;.&lt;event&gt;</code>, the kind <code>cmd</code>, <code>run</code>, or <code>crun</code> as <code>job list</code>
 shows it:</p>
 <ul>
-<li><code>start</code> and <code>end</code>, once each per job; an exercise ends in <code>end</code> with the
-outcome <code>exercise</code>;</li>
+<li><code>start</code> and <code>end</code>, once each per job; an exercise's <code>end</code> has the outcome
+<code>exercise</code>, <code>not_ready</code>, or, when it could not write its report, <code>error</code>.
+Where a required sink did not take the <code>start</code>, the job is refused, and
+each sink is sent an <code>end</code> with the outcome <code>error</code>;</li>
 <li><code>command</code>, once per device per command, a command never sent included, so
 a job's <code>command</code> events name its every device;</li>
 <li><code>cancel</code>, when a cancel is asked;</li>
@@ -2989,7 +2999,7 @@ journald's and the forwarder's; <code>karvi-prune</code> never touches it (&quot
 records, and scoreboards as authoritative. Human headers, borders, and footers
 are projections only.</p>
 
-<footer>Generated from <code>docs/OPERATIONS.md</code> at <code>karvi-v0.45.0</code>.</footer>
+<footer>Generated from <code>docs/OPERATIONS.md</code> at <code>karvi-v0.46.0</code>.</footer>
 </main>
 </body>
 </html>

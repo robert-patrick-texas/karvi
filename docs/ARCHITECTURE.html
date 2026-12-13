@@ -67,8 +67,8 @@
 <li><a href="BUILD-QUALIFICATION.html">Build qualification</a></li>
 <li><a href="CISCO-IOSXE-QUALIFICATION.html">Cisco IOS XE qualification</a></li>
 <li><a href="DEVICE-QUALIFICATION-RUNBOOK.html">Device qualification runbook</a></li>
-<li><a href="../release/BUILD-RESULT.html">karvi v0.45.0 build and qualification result</a></li>
-<li><a href="../release/DOWNLOADS.html">karvi v0.45.0 artifact index</a></li>
+<li><a href="../release/BUILD-RESULT.html">karvi v0.46.0 build and qualification result</a></li>
+<li><a href="../release/DOWNLOADS.html">karvi v0.46.0 artifact index</a></li>
 </ul>
 <p class="group">The project</p>
 <ul>
@@ -137,8 +137,8 @@
 <li><a href="BUILD-QUALIFICATION.html">Build qualification</a></li>
 <li><a href="CISCO-IOSXE-QUALIFICATION.html">Cisco IOS XE qualification</a></li>
 <li><a href="DEVICE-QUALIFICATION-RUNBOOK.html">Device qualification runbook</a></li>
-<li><a href="../release/BUILD-RESULT.html">karvi v0.45.0 build and qualification result</a></li>
-<li><a href="../release/DOWNLOADS.html">karvi v0.45.0 artifact index</a></li>
+<li><a href="../release/BUILD-RESULT.html">karvi v0.46.0 build and qualification result</a></li>
+<li><a href="../release/DOWNLOADS.html">karvi v0.46.0 artifact index</a></li>
 </ul>
 <p class="group">The project</p>
 <ul>
@@ -792,13 +792,15 @@ answers the block only under the final status <code>cancel</code>.</p>
 (<code>internal/jobexec/exercise.go</code>) and builds no executor: per target it
 checks the binding (through <code>ForTarget</code> and the safe projection only), the
 transport selection with the executor's own call plus the located askpass
-helper for the system kind, and the host-key policy and enrollment; per job
-the dispatch arithmetic (<code>dispatch.Plan.Check</code>) and a read-only capacity
+helper for the system kind, and the host-key policy, name and enrollment; per
+job the dispatch arithmetic (<code>dispatch.Plan.Check</code>) and a read-only capacity
 assessment (<code>capacity.Manager.Assess</code>). It writes <code>exercise.json</code>, leaves
 <code>commands.jsonl</code> empty, finalizes the summary and scoreboard as <code>exercise</code>
 with the first error finding's exit when a target is <code>not_ready</code>, and
-writes the <code>&lt;kind&gt;.end</code> audit event, outcome <code>exercise</code>, with
-<code>device_contacted=false</code>. The
+writes the <code>&lt;kind&gt;.end</code> audit event, outcome <code>exercise</code> or <code>not_ready</code>, with
+<code>device_contacted=false</code>. When the report cannot be written, the same end
+gives the status and the outcome <code>error</code>, every device <code>not_started</code>, and
+the client shows the job's error. The
 client reads the report under the canonical-file discipline and renders
 it. An interrupt before the frame aborts <code>cancelled</code> with its stage named;
 the frame and the commit run without cancellation; an interrupt during the
@@ -833,7 +835,7 @@ rehearsals detect the capability without probing and report it as
 device from the <code>display.ping.header</code> template, with details and the notice
 under <code>--debug</code>.</p>
 
-<footer>Generated from <code>docs/ARCHITECTURE.md</code> at <code>karvi-v0.45.0</code>.</footer>
+<footer>Generated from <code>docs/ARCHITECTURE.md</code> at <code>karvi-v0.46.0</code>.</footer>
 </main>
 </body>
 </html>
