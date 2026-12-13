@@ -33,9 +33,9 @@ they were published in.
   umask that takes the group's write bit (`0022`, `0077`), the first run of the
   day makes the day's folder closed to the group, and opens it a moment later.
   Another member's run or recorded login in that moment was refused with
-  `permission denied`, and worked when run again. Now it tries again until the
-  folder is open. A day's folder that stays closed to the group is refused as
-  before, after about 0.1 second.
+  `permission denied`, and worked when run again. Now it tries again, 7 times at
+  most with longer waits between. A day's folder that stays closed to the group
+  is refused as before, after about 0.1 second on a local disk.
 
 ### Breaking changes
 

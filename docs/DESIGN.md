@@ -2912,8 +2912,8 @@ folder is accepted when writable and never changed in mode or group. A day
 folder under a setgid root takes the root's own bits so a second operator's
 first job of the day is not refused. The umask can close that folder for the
 moment between its `mkdir` and its `chmod`; another member's run that meets it
-then tries again, for about 0.1 second. Below a tree's root a day folder and a
-job folder are real folders: a link at either's name is refused
+then looks again, 7 times at most with longer waits between. Below a tree's root
+a day folder and a job folder are real folders: a link at either's name is refused
 (`output_directory_not_writable`, `transcript_directory_not_writable`) and
 nothing is made where it points. karvi holds the day folder open while it
 makes the job folder, or a login's two files, so a link that comes in that

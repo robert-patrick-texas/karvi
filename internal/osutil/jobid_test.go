@@ -336,6 +336,24 @@ func TestInDayFolder(t *testing.T) {
 	}
 }
 
+// TestInDayFolderBothReasons: a folder that is gone takes none of the tries for
+// one that is opening.
+func TestInDayFolderBothReasons(t *testing.T) {
+	tries := 0
+	err := inDayFolder(func() (opening bool, err error) {
+		switch tries++; {
+		case tries <= 8:
+			return false, os.ErrNotExist
+		case tries <= 15:
+			return true, os.ErrPermission
+		}
+		return false, nil
+	})
+	if err != nil || tries != 16 {
+		t.Errorf("%v after %d tries, want none after 16", err, tries)
+	}
+}
+
 // TestADayFolderRefusal: what is at the day folder's name, when it is no
 // folder the operator can write to, is refused by its own name and cause, and
 // never as a folder that is gone, which alone is tried again.
@@ -385,8 +403,8 @@ func TestANewDayFolderIsWaitedFor(t *testing.T) {
 	}{
 		{"open", os.ModeSetgid | 0o770, 0o770, false, 0, 1, false},
 		{"opened after the first try", os.ModeSetgid | 0o770, 0o550, false, 2, 2, false},
-		{"opened after many", os.ModeSetgid | 0o770, 0o550, false, 20, 20, false},
-		{"never opened", os.ModeSetgid | 0o770, 0o550, false, 0, dayFolderTries, true},
+		{"opened before the last", os.ModeSetgid | 0o770, 0o550, false, 8, 8, false},
+		{"never opened", os.ModeSetgid | 0o770, 0o550, false, 0, 8, true},
 		{"not a group's tree", 0o770, 0o550, false, 0, 1, true},
 		{"closed by the root's own mode", os.ModeSetgid | 0o570, 0o570, false, 0, 1, true},
 		{"a closed job folder", os.ModeSetgid | 0o770, 0o550, true, 0, 1, true},
@@ -414,8 +432,9 @@ func TestANewDayFolderIsWaitedFor(t *testing.T) {
 		if tries != c.tries || (err != nil) != c.refused || err != nil && !regexp.MustCompile(want).MatchString(err.Error()) {
 			t.Errorf("%s: %v after %d tries, want refused %v after %d", c.name, err, tries, c.refused, c.tries)
 		}
-		// Between two tries the other member has the time for its chmod.
-		if took := time.Since(start); took < time.Duration(c.tries-1)*time.Millisecond {
+		// Between two tries the other member has the time for its chmod: 1 ms,
+		// and then twice the time before.
+		if took := time.Since(start); took < time.Duration(1<<(c.tries-1)-1)*time.Millisecond {
 			t.Errorf("%s: %d tries in %v", c.name, tries, took)
 		}
 		// A refusal for no permission's sake comes at once: a taken ID.
