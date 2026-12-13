@@ -35,8 +35,10 @@ type ActivityResult struct {
 	ArtifactDir string          `json:"artifact_dir,omitempty"`
 	Summary     records.Summary `json:"summary"`
 	Error       string          `json:"error,omitempty"`
-	// Warnings are those of the job's end, each "code: message", written on
-	// the job's own standard error too.
+	// Warnings are what a daemon's job says of its devices, the first ten
+	// and a line that counts the rest, and then those of the job's end, which
+	// go on the job's own standard error too; each is "code: message" but that
+	// line.
 	Warnings []string `json:"warnings,omitempty"`
 }
 
@@ -104,9 +106,9 @@ type Request struct {
 	// OnAccepted is called once the job is accepted: the manifest is
 	// durable and the started audit record written. The daemon answers
 	// commit_job at this point, its receipt carrying warnings, the admission
-	// warnings raised before any device was contacted (spool_width_narrowed),
-	// each
-	// "code: message". commands is the job's commands.jsonl opened
+	// warnings raised before any device was contacted, each "code: message"
+	// (spool_width_narrowed) or the notice of a private folder taken for a
+	// shared one. commands is the job's commands.jsonl opened
 	// read-only when the store created it (output.Store.CommandsReader),
 	// the callee's to keep and close; nil when the job writes none.
 	OnAccepted func(artifactDir string, commands *os.File, warnings []string)

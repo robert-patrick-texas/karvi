@@ -15,6 +15,23 @@ block headed Unreleased takes its table, and "None." under an empty heading,
 when the release is made. The blocks before the first table keep the form
 they were published in.
 
+## Unreleased
+
+### New features
+
+### Bugs fixed
+
+- **A daemon's job loses no warning.** Four warnings of a job reached the
+  operator with `--no-daemon` alone. Through the daemon neither the client nor
+  the daemon's log had them: a crun whose file could not be saved ended with
+  exit 0 and no reason. Now the daemon's log has each one. The client shows at
+  the job's start that a shared capacity or scoreboard folder cannot be used
+  and a private one is taken. It shows at the job's end each device whose text
+  file (`output_text_write_failed`) or crun file (`collection_write_failed`)
+  could not be written: the first ten, and then the count of the rest.
+
+### Breaking changes
+
 ## 0.46.0 - 2026-12-13
 
 ### New features

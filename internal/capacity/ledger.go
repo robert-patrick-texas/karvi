@@ -25,7 +25,6 @@ type Manager struct {
 	Root, JobID      string
 	ServerLimit      int
 	PollMin, PollMax time.Duration
-	Warn             func(string)
 	// dirMode and fileMode are what the ledger creates under Root
 	// (ledgerModes).
 	dirMode, fileMode os.FileMode
@@ -57,7 +56,7 @@ func New(raw, home, base, jobID string, limit int, warn func(string)) (*Manager,
 	if err != nil {
 		return nil, err
 	}
-	m := &Manager{Root: f.Path, JobID: jobID, ServerLimit: limit, PollMin: 50 * time.Millisecond, PollMax: 250 * time.Millisecond, Warn: warn}
+	m := &Manager{Root: f.Path, JobID: jobID, ServerLimit: limit, PollMin: 50 * time.Millisecond, PollMax: 250 * time.Millisecond}
 	if f.Path != "" {
 		err := m.ensureRoot(true)
 		if err == nil {

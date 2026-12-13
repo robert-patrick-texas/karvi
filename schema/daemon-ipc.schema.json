@@ -74,7 +74,7 @@
         "plan_digest": {"$ref": "execution-plan.schema.json#/$defs/digest"},
         "mode": {"enum": ["live", "exercise"]},
         "report_path": {"type": "string"},
-        "warnings": {"type": "array", "items": {"type": "string"}, "description": "The admission warnings the daemon raised for the job before any device was contacted, each `code: message` (schema 10: spool_width_narrowed); absent when none."}
+        "warnings": {"type": "array", "items": {"type": "string"}, "description": "The admission warnings the daemon raised for the job before any device was contacted, each `code: message` (spool_width_narrowed) or the notice of a private folder taken for a shared one (schema 10); absent when none."}
       }
     },
     "activity_outcome": {
@@ -85,7 +85,7 @@
         "job_id": {"type": "string"}, "artifact_dir": {"type": "string"},
         "summary": {"$ref": "job-summary.schema.json"},
         "error": {"type": "string"},
-        "warnings": {"type": "array", "items": {"type": "string"}, "description": "The warnings of the job's end, each `code: message` (output_directory_moved), for a follower's standard error; absent when none, and from a cancel_result."}
+        "warnings": {"type": "array", "items": {"type": "string"}, "description": "The warnings of the job's devices (output_text_write_failed, collection_write_failed), the first ten and a line that counts the rest, and then those of the job's end (output_directory_moved), each `code: message` but that line, for a follower's standard error; absent when none, and from a cancel_result."}
       }
     },
     "commit_result": {

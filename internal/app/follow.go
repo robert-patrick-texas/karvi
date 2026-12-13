@@ -196,9 +196,9 @@ func followJob(ctx context.Context, o followOptions, artifactDir string, stdout 
 				return nil
 			})
 		if err == nil {
-			// The warnings of the job's end go before the display's last
-			// line, and on standard error alone: job cancel --follow
-			// prints the outcome.
+			// The outcome's warnings go before the display's last line, and
+			// on standard error alone: job cancel --follow prints the
+			// outcome.
 			for _, warning := range terminal.Outcome.Warnings {
 				jobexec.WriteWarning(o.stderr, o.cfg, warning)
 			}

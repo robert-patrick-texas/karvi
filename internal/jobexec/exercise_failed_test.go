@@ -50,6 +50,12 @@ func (netInput) Prompt(context.Context, credentialbackend.PromptRequest) (string
 // device, every folder of the job under the test's own, with more settings.
 func exerciseRequest(t *testing.T, more ...string) Request {
 	t.Helper()
+	return exerciseRequestOf(t, []inventory.Device{inventory.Direct("127.0.0.1", "generic", "system", 0)}, more...)
+}
+
+// exerciseRequestOf is exerciseRequest for these devices.
+func exerciseRequestOf(t *testing.T, devices []inventory.Device, more ...string) Request {
+	t.Helper()
 	must := func(err error) {
 		t.Helper()
 		if err != nil {
@@ -72,7 +78,7 @@ func exerciseRequest(t *testing.T, more ...string) Request {
 	must(err)
 	operator := credentials.Operator{Username: "jsmith", UID: os.Getuid(), Home: filepath.Join(dir, "home")}
 	now, ctx := time.Now(), context.Background()
-	set := planner.TargetSet{Devices: []inventory.Device{inventory.Direct("127.0.0.1", "generic", "system", 0)}, Order: executionplan.OrderDefault}
+	set := planner.TargetSet{Devices: devices, Order: executionplan.OrderDefault}
 	draft, err := planner.Draft(ctx, cfg, operator, set, planner.DraftOptions{ActivityType: "run", Commands: []string{"show clock"}, Follow: true}, now)
 	must(err)
 	cp, err := planner.NewCredentialPlanner(cfg, operator, set.Devices, now, planner.CredentialOptions{Input: netInput{}})

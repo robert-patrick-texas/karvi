@@ -225,6 +225,28 @@ func Run(ctx context.Context, req Request, streams IO) ActivityResult {
 		}
 		debug(code + ": " + msg)
 	}
+	// The daemon's job has no standard error: each of its warnings goes to
+	// the daemon's log, and to the client with the receipt (admissionWarnings)
+	// or, where its devices give it, with the outcome (kept).
+	var admissionWarnings []string
+	var kept keptWarnings
+	warnAtStart := func(code string) func(string) {
+		if !req.Daemon {
+			return warn
+		}
+		return func(msg string) {
+			logEvent(slog.LevelWarn, code, msg)
+			admissionWarnings = append(admissionWarnings, msg)
+		}
+	}
+	warnOfDevice := warn
+	if req.Daemon {
+		warnOfDevice = func(msg string) {
+			code, _, _ := strings.Cut(msg, ":")
+			logEvent(slog.LevelWarn, code, msg)
+			kept.add(msg)
+		}
+	}
 	// The spool directory's sweep, then the one free-space check of
 	// admission:
 	// the places this job writes, grouped by volume and read once each
@@ -262,12 +284,10 @@ func Run(ctx context.Context, req Request, streams IO) ActivityResult {
 	if err != nil {
 		return FailedResult("output_preflight_space", err)
 	}
-	// admissionWarnings ride the daemon's receipt and follow start to the
-	// client, since the daemon's job has no standard error; the in-process
-	// job prints them here. The job's host-key policy is the configuration
-	// it runs under, its invocation's on every path: under insecure it is
-	// said once for the job, not at every connection.
-	var admissionWarnings []string
+	// The in-process job prints the admission warnings here. The job's
+	// host-key policy is the configuration it runs under, its invocation's on
+	// every path: under insecure it is said once for the job, not at every
+	// connection.
 	if cfg.String("ssh.host-key-policy") == "insecure" {
 		logEvent(slog.LevelWarn, PolicyInsecureCode, PolicyInsecureWarning())
 		admissionWarnings = append(admissionWarnings, PolicyInsecureWarning())
@@ -287,7 +307,7 @@ func Run(ctx context.Context, req Request, streams IO) ActivityResult {
 	store, err := output.Create(output.Options{
 		// The daemon's followers take each record's notice from the store,
 		// in sequence.
-		Warn: warn, Skip: skip, OnDurable: req.OnDurable, Timestamp: formatter.Timestamp,
+		Warn: warnOfDevice, Skip: skip, OnDurable: req.OnDurable, Timestamp: formatter.Timestamp,
 		Folder: claimed, ID: id, CropNames: cfg.Bool("output.crop-to-dot"), Collection: collection, DirectoryMode: directoryMode, Fsync: cfg.Bool("output.fsync-command-records"),
 		MaxJobBytes: cfg.Int64("output.max-job-bytes"),
 	})
@@ -309,7 +329,7 @@ func Run(ctx context.Context, req Request, streams IO) ActivityResult {
 	}
 	auditSink.SetMasks(masks)
 	debug(fmt.Sprintf("activity=%s activity_id=%s plan_id=%s plan_digest=%s config_digest=%s config_sources=%q", req.ActivityType, id, plan.PlanID, plan.PlanDigest, cfg.Digest, strings.Join(cfg.Sources, ",")))
-	capManager, err := capacity.New(cfg.String("sessions.shared-capacity-root"), req.Operator.Home, base, id, serverLimit, warn)
+	capManager, err := capacity.New(cfg.String("sessions.shared-capacity-root"), req.Operator.Home, base, id, serverLimit, warnAtStart("capacity_root_unusable"))
 	if err != nil {
 		return FailedResult("shared_capacity_unavailable", err)
 	}
@@ -317,7 +337,7 @@ func Run(ctx context.Context, req Request, streams IO) ActivityResult {
 	capManager.PollMax = cfg.Duration("dispatch.admission-poll-max")
 	sampler := metrics.New(id, cfg.Duration("metrics.process-sample-interval"), cfg.Duration("dispatch.wave-cpu-half-life"), cfg.Int("dispatch.wave-cpu-warmup-samples"), cfg.Float("dispatch.wave-cpu-threshold-percent"), cfg.Float("dispatch.wave-cpu-target-zone-percent"))
 	sampler.Start(ctx)
-	scoreboardWriter, err := scoreboard.NewWriter(cfg.String("scoreboards"), req.Operator.Home, base, cfg.Bool("watch.enabled"), warn)
+	scoreboardWriter, err := scoreboard.NewWriter(cfg.String("scoreboards"), req.Operator.Home, base, cfg.Bool("watch.enabled"), warnAtStart("scoreboard_root_invalid"))
 	if err != nil {
 		return FailedResult("scoreboard_directory_unavailable", err)
 	}
@@ -545,7 +565,7 @@ func Run(ctx context.Context, req Request, streams IO) ActivityResult {
 		recordSummary.ExitCode, recordSummary.ExitName = exit, exitcode.ExitName(exit)
 		_ = store.WriteSummary(recordSummary)
 	}
-	result.Warnings = warnMoved()
+	result.Warnings = append(kept.list(), warnMoved()...)
 	// Render the operator-facing footer only after durable finalization has
 	// completed so its exit-status field reflects the process result rather
 	// than an earlier execution-only result. A footer write failure is itself

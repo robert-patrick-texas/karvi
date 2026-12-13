@@ -204,8 +204,9 @@ type ActivityOutcome struct {
 	ArtifactDir string          `json:"artifact_dir,omitempty"`
 	Summary     records.Summary `json:"summary"`
 	Error       string          `json:"error,omitempty"`
-	// Warnings are those of the job's end, each "code: message", for the
-	// follower's standard error; absent when none.
+	// Warnings are those of the job's devices, the first ten and a line that
+	// counts the rest, and then those of the job's end, for the follower's
+	// standard error; each is "code: message" but that line; absent when none.
 	Warnings []string `json:"warnings,omitempty"`
 }
 
@@ -218,9 +219,9 @@ type JobReceipt struct {
 	Mode        executionplan.Mode   `json:"mode"`
 	ReportPath  string               `json:"report_path,omitempty"`
 	// Warnings are the admission warnings the daemon raised for the job
-	// before any device was contacted, each "code: message" (schema 10:
-	// spool_width_narrowed), for the client's
-	// standard error; absent when none.
+	// before any device was contacted (schema 10), each "code: message"
+	// (spool_width_narrowed) or the notice of a private folder taken for a
+	// shared one, for the client's standard error; absent when none.
 	Warnings []string `json:"warnings,omitempty"`
 }
 

@@ -2217,6 +2217,13 @@ Relationships worth knowing:
   would pass it ends the job as an output failure, exit 111, with
   `output_job_limit_exceeded` and the device on standard error, the
   device listed in `failed-devices.txt`.
+- **Through the daemon, a job's warnings come at two moments.** The client
+  shows at the job's start those from before the first device, and at its end
+  those of the devices (`output_text_write_failed`,
+  `collection_write_failed`): the first ten, and then, for example, `20 more
+  warnings are in the daemon's log`. That log has every one, under the job's
+  ID. `karvi job follow ID` shows the same ones while the daemon holds the job,
+  after `--detach` too. With `--no-daemon` each is shown when it comes.
 - `output.persist-command = false` (`--nof`) writes no folder and no
   file, on `cmd`, `run --no-daemon`, and a run through the daemon alike: the
   invocation's keys travel in the plan and the daemon's store honours
