@@ -74,6 +74,9 @@ they were published in.
 - **The daemon's accept test no longer fails under load.**
   `TestAcceptOutOfDescriptorsIsRetried` failed now and then on a busy host,
   when the C library closed a file of its own. It now sets a limit of 0.
+- **The lifecycle replay runs against 0.45.0.**
+  `scripts/daemon-lifecycle-replay.sh` started the older daemon with a setting
+  that karvi no longer takes. Both daemons now start with the same settings.
 
 ## 0.45.0 - 2026-12-10
 

@@ -27,15 +27,11 @@ install -d -m 700 "$BASE" "$H"
 # Both executables take the suite's places file (lab_places, written below):
 # their trees, spool, scoreboards, capacity root, and audit file under the
 # base (sharedroot none), so neither daemon's start reaches the host's shared
-# root or makes /tmp/karvi-<uid>; every prior from v0.28.0 reads its keys.
+# root or makes /tmp/karvi-<uid>, and both serve $BASE/socket/d.sock.
 A=(--config "$TMP/places.toml" --set 'platform-resolution.default=""')
-# The old daemon's socket is the new client's d.sock under the base: a prior
-# release names the socket's file in daemon.socket, which the new client
-# refuses, where the new names the directory in daemon.sockets.
-O=("${A[@]}" --set "daemon.socket=\"$BASE/socket/d.sock\"")
 cleanup() {
   daemon_stop_force "$BASE/socket/d.sock" env HOME="$H" "$NEW" "${A[@]}" || :
-  daemon_stop_force "$BASE/socket/d.sock" env HOME="$H" "$OLD" "${O[@]}" || :
+  daemon_stop_force "$BASE/socket/d.sock" env HOME="$H" "$OLD" "${A[@]}" || :
   rm -rf "${TMP:?}"
 }
 . ./scripts/lib/lab.sh; on_exit cleanup
@@ -51,7 +47,7 @@ gone() {
   kill -0 "$1" 2>/dev/null && fail "$2: the old daemon process $1 is still running" || true
 }
 old_start() {
-  HOME=$H "$OLD" "${O[@]}" daemon start >/dev/null 2>&1 || fail "$1: the old daemon did not start"
+  HOME=$H "$OLD" "${A[@]}" daemon start >/dev/null 2>&1 || fail "$1: the old daemon did not start"
   [ -S "$BASE/socket/d.sock" ] || fail "$1: no socket after the old daemon started"
 }
 stopped() { [ ! -S "$BASE/socket/d.sock" ] || fail "$1: the socket remains"; }
