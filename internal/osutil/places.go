@@ -270,7 +270,7 @@ func (c chain) make() (string, error) {
 		} else if fi, err := os.Lstat(p); err != nil || !fi.IsDir() || fi.Mode()&os.ModeSymlink != 0 {
 			continue
 		}
-		if probeWritable(p) != nil {
+		if byName.probeWritable(p) != nil {
 			continue
 		}
 		return p, nil

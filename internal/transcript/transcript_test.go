@@ -526,6 +526,96 @@ func TestALinkAtTheDayFolderIsRefused(t *testing.T) {
 	}
 }
 
+// TestAClosedDayFolderIsRefused: a day folder the operator cannot make files in
+// is refused by its own name, before a file of the login is tried.
+func TestAClosedDayFolderIsRefused(t *testing.T) {
+	if os.Geteuid() == 0 {
+		t.Skip("root writes in a folder of any mode")
+	}
+	root := t.TempDir()
+	dest := Destination{Root: root, Folder: filepath.Join(root, "261101")}
+	if err := os.Mkdir(dest.Folder, 0o500); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := Claim(dest, "router1", time.Now(), time.UTC, ".log", ".meta.jsonl", 0o750); errorcodes.Of(err) != "transcript_directory_not_writable" {
+		t.Error(err)
+	}
+}
+
+// TestClaimInTheDayFolderHeld: a link comes to the day folder's name once it is
+// held, before the login's files are made: the claim is refused as any link there
+// is, one to the held folder itself too, nothing is made where it points, in the
+// tree or out of it, and no file stays in the folder that was held.
+func TestClaimInTheDayFolderHeld(t *testing.T) {
+	const code = "transcript_directory_not_writable"
+	started := time.Date(2026, 11, 1, 12, 0, 0, 0, time.UTC)
+	for _, where := range []string{"outside", "inside", "held"} {
+		root, target := t.TempDir(), t.TempDir()
+		if where == "inside" {
+			target = filepath.Join(root, "261031")
+			if err := os.Mkdir(target, 0o700); err != nil {
+				t.Fatal(err)
+			}
+		}
+		old := time.Date(2026, 9, 1, 0, 0, 0, 0, time.UTC)
+		if err := os.Chtimes(target, old, old); err != nil {
+			t.Fatal(err)
+		}
+		dest := Destination{Root: root, Folder: filepath.Join(root, "261101")}
+		link, moved := target, dest.Folder+".moved"
+		if where == "held" {
+			link = moved
+		}
+		planted := false
+		err := osutil.HoldOutputDirectory(dest.Root, dest.Folder, 0o750, code, func(folder osutil.Folder) error {
+			if !planted {
+				plantLink(t, dest.Folder, link)
+				planted = true
+			}
+			p, err := claim(folder, dest, "router1", started, time.UTC, ".log", ".meta.jsonl")
+			p.Close()
+			return err
+		})
+		if want := code + ": " + dest.Folder + " is a link, not a folder"; err == nil || err.Error() != want {
+			t.Errorf("%s: %v, want %s", where, err, want)
+		}
+		if fi, err := os.Stat(target); err != nil || !fi.ModTime().Equal(old) {
+			t.Errorf("%s: written in where the link points: %v %v", where, fi, err)
+		}
+		if entries, err := os.ReadDir(moved); err != nil || len(entries) != 0 {
+			t.Errorf("%s: left in the folder that was held: %v %v", where, entries, err)
+		}
+	}
+}
+
+// TestRemoveHeld: a refused claim removes the files it made, and not another
+// member's file or link that took a name since, nor one at a name it never took.
+func TestRemoveHeld(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "router1-120000.log")
+	mine := path + ".mine"
+	if err := os.WriteFile(path, nil, 0o640); err != nil {
+		t.Fatal(err)
+	}
+	held, err := os.Lstat(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	plantLink(t, path, "absent")
+	removeHeld(path, held)
+	if err := errors.Join(os.Rename(path+".moved", mine), os.Rename(path, path+".link"), os.WriteFile(path, nil, 0o640)); err != nil {
+		t.Fatalf("the link: %v", err)
+	}
+	removeHeld(path, held)
+	removeHeld(path, nil)
+	if _, err := os.Lstat(path); err != nil {
+		t.Errorf("the file: %v", err)
+	}
+	removeHeld(mine, held)
+	if _, err := os.Lstat(mine); !os.IsNotExist(err) {
+		t.Errorf("the claim's own file: %v", err)
+	}
+}
+
 // TestClaimBesideRefusedRuns: where transcript.root is output.root too, a
 // refused run's release of its job folder removes the day folder that a login
 // has just made. The login makes it again.

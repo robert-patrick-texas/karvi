@@ -2,6 +2,8 @@ package osutil
 
 import (
 	"errors"
+	"fmt"
+	"io/fs"
 	"os"
 	"path/filepath"
 	"regexp"
@@ -10,6 +12,8 @@ import (
 	"syscall"
 	"testing"
 	"time"
+
+	"golang.org/x/sys/unix"
 
 	"github.com/robert-patrick-texas/karvi/internal/errorcodes"
 )
@@ -196,19 +200,6 @@ func TestClearJobDirectory(t *testing.T) {
 			t.Fatal(err)
 		}
 	}
-	// A link at the name is not the directory held, though it holds nothing.
-	empty := filepath.Join(t.TempDir(), "link")
-	if err := os.Symlink(t.TempDir(), empty); err != nil {
-		t.Fatal(err)
-	}
-	target, err := os.OpenRoot(empty)
-	if err != nil {
-		t.Fatal(err)
-	}
-	defer target.Close()
-	if err := emptyAt(target, empty); errorcodes.Of(err) != "output_directory_in_use" {
-		t.Errorf("a link's target: %v", err)
-	}
 	moved := dir + ".moved"
 	if err := os.Rename(dir, moved); err != nil {
 		t.Fatal(err)
@@ -333,7 +324,7 @@ func TestInDayFolder(t *testing.T) {
 		{"disk full", 0, syscall.ENOSPC},
 	} {
 		tries := 0
-		err := InDayFolder(func() error {
+		err := inDayFolder(func() error {
 			if tries++; tries <= c.gone {
 				return gone
 			}
@@ -372,6 +363,350 @@ func TestADayFolderRefusal(t *testing.T) {
 		if err == nil || !regexp.MustCompile(want).MatchString(err.Error()) || errors.Is(err, os.ErrNotExist) {
 			t.Errorf("%v, want %s", err, want)
 		}
+	}
+}
+
+// look lists dir: each entry's name, mode and time of change.
+func look(t *testing.T, dir string) (list string) {
+	t.Helper()
+	err := filepath.WalkDir(dir, func(path string, d fs.DirEntry, err error) error {
+		if err != nil {
+			return err
+		}
+		fi, err := d.Info()
+		if err == nil {
+			list += fmt.Sprintln(strings.TrimPrefix(path, dir), fi.Mode(), fi.Sys().(*syscall.Stat_t).Ctim)
+		}
+		return err
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	return list
+}
+
+// TestTheDayFolderHeldIsWorkedIn: another thing comes to the day folder's name
+// once the folder is held, before the job folder's own steps. Behind a link, out
+// of the tree or to another day folder that holds a folder of the job's name,
+// nothing is made, changed or removed, and the call is refused as any link there
+// is, one to the held folder itself too. With another folder there the call begins
+// again in that one. Nothing stays in the folder that was held, and no descriptor
+// stays open.
+func TestTheDayFolderHeldIsWorkedIn(t *testing.T) {
+	const code = "output_directory_not_writable"
+	loc := jobTestNow.Location()
+	id := JobIDStamp(jobTestNow, loc) + "-00"
+	claim := func(job Folder) error {
+		held, err := job.claim(true)
+		if err == nil {
+			held.Close()
+		}
+		return err
+	}
+	// Each call holds the folder at its path, and swap comes before its work.
+	calls := []struct {
+		name, path string
+		work       func(held Folder) error
+	}{
+		{"reserve", "", func(day Folder) error { return day.reserve(id, 0o750) }},
+		{"make", "", func(day Folder) error {
+			job, err := day.makeFolder(id, 0o750, code)
+			if err != nil {
+				return err
+			}
+			defer job.Close()
+			return claim(job)
+		}},
+		{"claim", id, claim},
+	}
+	descriptors := func() int {
+		open, err := os.ReadDir("/proc/self/fd")
+		if err != nil {
+			t.Fatal(err)
+		}
+		return len(open)
+	}
+	before := descriptors()
+	for _, call := range calls {
+		for _, to := range []string{"outside", "inside", "held", "folder"} {
+			root, target := t.TempDir(), t.TempDir()
+			day, moved := filepath.Join(root, DayFolder(jobTestNow, loc)), filepath.Join(root, "moved")
+			if to == "inside" {
+				target = filepath.Join(root, "260922")
+				if err := os.MkdirAll(filepath.Join(target, id), 0o700); err != nil {
+					t.Fatal(err)
+				}
+			}
+			was, link := look(t, target), target
+			if to == "held" {
+				link = moved
+			}
+			swap := func() error {
+				if to == "folder" {
+					return errors.Join(os.Rename(day, moved), os.Mkdir(day, 0o700))
+				}
+				return errors.Join(os.Rename(day, moved), os.Symlink(link, day))
+			}
+			tries := 0
+			err := HoldOutputDirectory(root, filepath.Join(day, call.path), 0o750, code, func(held Folder) error {
+				if tries++; tries == 1 {
+					if err := swap(); err != nil {
+						t.Fatal(err)
+					}
+				}
+				return call.work(held)
+			})
+			if to == "folder" {
+				if err != nil || mode(t, filepath.Join(day, id)) != 0o750 {
+					t.Errorf("%s, %s: %v", call.name, to, err)
+				}
+			} else if want := code + ": " + day + " is a link, not a folder"; err == nil || err.Error() != want {
+				t.Errorf("%s, %s: %v, want %s", call.name, to, err, want)
+			}
+			if is := look(t, target); is != was {
+				t.Errorf("%s, %s: where the link points was\n%sand is\n%s", call.name, to, was, is)
+			}
+			if entries, err := os.ReadDir(moved); err != nil || len(entries) != 0 {
+				t.Errorf("%s, %s: left in the folder that was held: %v %v", call.name, to, entries, err)
+			}
+		}
+	}
+	if after := descriptors(); after > before {
+		t.Errorf("%d descriptors open, %d before", after, before)
+	}
+}
+
+// TestALinkIsNotTheFolderHeld: a link at the name of the folder held is not that
+// folder, though it leads there. The try ends as one whose folder is gone.
+func TestALinkIsNotTheFolderHeld(t *testing.T) {
+	for name, work := range map[string]func(held Folder) error{
+		"reserve": func(day Folder) error { return day.reserve("260923-215106-00", 0o750) },
+		"claim":   func(job Folder) error { _, err := job.claim(true); return err },
+	} {
+		path := filepath.Join(t.TempDir(), "held")
+		if err := os.Mkdir(path, 0o700); err != nil {
+			t.Fatal(err)
+		}
+		held, err := realDirectory(path)
+		if err != nil {
+			t.Fatal(err)
+		}
+		defer held.Close()
+		if err := errors.Join(os.Rename(path, path+".moved"), os.Symlink(path+".moved", path)); err != nil {
+			t.Fatal(err)
+		}
+		if err := work(held); !errors.Is(err, os.ErrNotExist) {
+			t.Errorf("%s: %v", name, err)
+		}
+	}
+}
+
+// TestAReleaseFollowsNoLink: the release of a job whose day folder's name is a
+// link by then removes nothing where it points, and not the link.
+func TestAReleaseFollowsNoLink(t *testing.T) {
+	root, target := t.TempDir(), t.TempDir()
+	id := "260923-215106-00"
+	if err := errors.Join(os.Mkdir(filepath.Join(target, id), 0o700), os.Symlink(target, filepath.Join(root, "260923"))); err != nil {
+		t.Fatal(err)
+	}
+	before := look(t, target)
+	ReleaseJobID(filepath.Join(root, "260923", id))
+	if after := look(t, target); after != before {
+		t.Errorf("before:\n%safter:\n%s", before, after)
+	}
+	if _, err := os.Readlink(filepath.Join(root, "260923")); err != nil {
+		t.Error(err)
+	}
+}
+
+// TestWhatComesToTheJobFoldersNameStays: another member renames the job folder
+// inside the day folder and puts a link, a file or an empty folder at its name.
+// The claim that holds the job folder refuses the link and the file as any there,
+// takes the folder, and removes none of them. A release removes no link and no
+// file, nor does the claim's own clean-up, where the day folder is renamed too.
+func TestWhatComesToTheJobFoldersNameStays(t *testing.T) {
+	const code = "output_directory_not_writable"
+	for what, c := range map[string]struct {
+		put     func(dir string) error
+		refused string
+	}{
+		"link":   {func(dir string) error { return os.Symlink(t.TempDir(), dir) }, " is a link, not a folder"},
+		"file":   {func(dir string) error { return os.WriteFile(dir, nil, 0o600) }, " exists and is not a folder"},
+		"folder": {func(dir string) error { return os.Mkdir(dir, 0o701) }, ""},
+	} {
+		root := t.TempDir()
+		dir := filepath.Join(root, "260923", "260923-215106-00")
+		var put os.FileInfo
+		stays := func(call string) {
+			if at, err := os.Lstat(dir); err != nil || at.Mode() != put.Mode() {
+				t.Errorf("%s, %s: what came to the name is gone: %v %v", call, what, at, err)
+			}
+		}
+		err := HoldOutputDirectory(root, dir, 0o750, code, func(job Folder) error {
+			if put == nil {
+				err := errors.Join(os.Rename(dir, dir+".moved"), c.put(dir))
+				if err != nil {
+					t.Fatal(err)
+				}
+				put, _ = os.Lstat(dir)
+			}
+			held, err := job.claim(true)
+			if err == nil {
+				held.Close()
+			}
+			return err
+		})
+		if c.refused == "" && err != nil || c.refused != "" && (err == nil || err.Error() != code+": "+dir+c.refused) {
+			t.Errorf("claim, %s: %v", what, err)
+		}
+		stays("claim")
+		if c.refused == "" {
+			continue
+		}
+		ReleaseJobID(dir)
+		stays("release")
+		// The claim's clean-up: the job folder held by its old name.
+		job, err := realDirectory(dir + ".moved")
+		if err != nil {
+			t.Fatal(err)
+		}
+		defer job.Close()
+		job.path = dir
+		if err := os.Rename(filepath.Dir(dir), filepath.Join(root, "moved")); err != nil {
+			t.Fatal(err)
+		}
+		if _, err := job.claim(true); !errors.Is(err, os.ErrNotExist) {
+			t.Errorf("clean-up, %s: %v", what, err)
+		}
+		dir = filepath.Join(root, "moved", filepath.Base(dir))
+		stays("clean-up")
+	}
+}
+
+// TestALinkThatComesAtAnyMoment: something does nothing but exchange the day
+// folder's name, or the job folder's, with a link, beside reservations, claims
+// and releases. Nothing changes where the link points, and the link stays.
+func TestALinkThatComesAtAnyMoment(t *testing.T) {
+	const id = "260923-215106-00"
+	// The job folder's name is there for less of a run.
+	for name, runs := range map[string]int{"260923": 2000, filepath.Join("260923", id): 12000} {
+		root, target := t.TempDir(), t.TempDir()
+		path, link := filepath.Join(root, name), filepath.Join(root, "link")
+		if err := os.Symlink(target, link); err != nil {
+			t.Fatal(err)
+		}
+		was := look(t, target)
+		stop, swaps := make(chan bool), make(chan int)
+		go func() {
+			n := 0
+			for {
+				select {
+				case <-stop:
+					swaps <- n
+					return
+				default:
+					if unix.Renameat2(unix.AT_FDCWD, path, unix.AT_FDCWD, link, unix.RENAME_EXCHANGE) == nil {
+						n++
+					}
+				}
+			}
+		}()
+		for range runs {
+			if dir, err := reserveJobDirectory(root, id, 0o750, jobTestNow, jobTestNow.Location()); err == nil {
+				_ = claimed(dir, 0o750)
+			}
+			ReleaseJobID(filepath.Join(root, "260923", id))
+		}
+		close(stop)
+		if <-swaps == 0 {
+			t.Errorf("%s: no exchange", name)
+		}
+		if is := look(t, target); is != was {
+			t.Errorf("%s: where the link points was\n%sand is\n%s", name, was, is)
+		}
+		_, atLink := os.Readlink(link)
+		if _, atPath := os.Readlink(path); atLink != nil && atPath != nil {
+			t.Errorf("%s: the link is gone", name)
+		}
+	}
+}
+
+// TestAClaimRefusedInPlaceLeavesTheFolder: a job folder that the claim refuses,
+// and that its name leads to, stays for the client's release. The refusal names
+// it by its path.
+func TestAClaimRefusedInPlaceLeavesTheFolder(t *testing.T) {
+	if os.Geteuid() == 0 {
+		t.Skip("root reads and writes in a folder of any mode")
+	}
+	for mode, want := range map[os.FileMode]string{
+		0:     "read DIR: open DIR: permission denied",
+		0o300: "read DIR: open DIR: permission denied",
+		0o500: "DIR is not writable by the operator: open DIR/.karvi-write-[0-9]+: permission denied",
+	} {
+		dir := filepath.Join(t.TempDir(), "260923", "260923-215106-00")
+		if err := errors.Join(os.Mkdir(filepath.Dir(dir), 0o700), os.Mkdir(dir, mode)); err != nil {
+			t.Fatal(err)
+		}
+		err := claimed(dir, 0o750)
+		if want = strings.ReplaceAll("^output_directory_not_writable: "+want+"$", "DIR", dir); err == nil || !regexp.MustCompile(want).MatchString(err.Error()) {
+			t.Errorf("mode %04o: %v, want %s", mode, err, want)
+		}
+		if _, err := os.Lstat(dir); err != nil {
+			t.Errorf("mode %04o: %v", mode, err)
+		}
+	}
+}
+
+// TestADayFolderThatCannotBeListed: a day folder the operator may write in and
+// not read takes a job, as any that is writable.
+func TestADayFolderThatCannotBeListed(t *testing.T) {
+	root, loc := t.TempDir(), jobTestNow.Location()
+	day := filepath.Join(root, DayFolder(jobTestNow, loc))
+	if err := os.Mkdir(day, 0o300); err != nil {
+		t.Fatal(err)
+	}
+	defer os.Chmod(day, 0o700) // for the test's own removal
+	_, dir, err := claimJob(t, t.TempDir(), root, 0o750, loc)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := claimed(dir, 0o750); err != nil {
+		t.Error(err)
+	}
+	ReleaseJobID(dir)
+	if _, err := os.Lstat(day); !os.IsNotExist(err) {
+		t.Errorf("after the release: %v", err)
+	}
+}
+
+// TestAShareThatGivesAnotherOwner: a share can give each folder another owner. A
+// job folder that the claim has just made is this job's all the same; a reserved
+// one is refused.
+func TestAShareThatGivesAnotherOwner(t *testing.T) {
+	job, err := realDirectory(t.TempDir())
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer job.Close()
+	job.is.Uid++
+	held, err := job.claim(false)
+	if err != nil {
+		t.Fatal(err)
+	}
+	held.Close()
+	if _, err := job.claim(true); errorcodes.Of(err) != "output_directory_in_use" {
+		t.Error(err)
+	}
+}
+
+// TestAnotherUsersJobFolderIsRefused: another user's folder at a job's path is
+// not this job's.
+func TestAnotherUsersJobFolderIsRefused(t *testing.T) {
+	if os.Geteuid() == 0 {
+		t.Skip("/proc is root's")
+	}
+	if err := claimed("/proc/sys/kernel", 0o750); errorcodes.Of(err) != "output_directory_in_use" || !strings.Contains(err.Error(), "is owned by uid") {
+		t.Error(err)
 	}
 }
 

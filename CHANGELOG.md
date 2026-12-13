@@ -49,6 +49,15 @@ they were published in.
   (`0022`), a member's new day folder is closed to the others until karvi sets
   its mode. A run that meets it at that moment is refused with `permission
   denied`.
+- **A job's folder is made in the day's folder that karvi checked.** In a
+  group's tree any member can put a link at the name of the day's folder.
+  karvi refuses a link that it finds there. But a link that came just after
+  that look was followed: the job's folder, or the two files of a recorded
+  login, were made where it points. Now karvi holds open the folder that it
+  checked, and makes them there. When the name is a link by then, karvi removes
+  what it made and refuses the run (`output_directory_not_writable`,
+  `transcript_directory_not_writable`). A refused run removes neither the link
+  nor anything through it.
 
 ### Other notes
 

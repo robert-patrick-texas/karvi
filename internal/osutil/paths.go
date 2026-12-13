@@ -3,12 +3,15 @@ package osutil
 import (
 	"errors"
 	"fmt"
+	"math/rand/v2"
 	"os"
 	"path/filepath"
 	"strconv"
 	"strings"
 	"syscall"
 	"time"
+
+	"golang.org/x/sys/unix"
 
 	"github.com/robert-patrick-texas/karvi/internal/errorcodes"
 )
@@ -67,7 +70,7 @@ func safePrivateDirectory(path string, uid int, create bool) (string, error) {
 	if err := checkPrivateDirectory(p, uid); err != nil {
 		return "", err
 	}
-	if err := probeWritable(p); err != nil {
+	if err := byName.probeWritable(p); err != nil {
 		return "", errorcodes.Errorf("private_directory_not_writable", "%s is not writable: %w", p, err)
 	}
 	return p, nil
@@ -122,29 +125,24 @@ func writableDirectory(path, code string) (string, error) {
 	if err != nil {
 		return "", err
 	}
-	fi, err := os.Lstat(p)
+	held, err := realDirectory(p)
 	if err != nil {
 		return "", err
 	}
-	if fi.Mode()&os.ModeSymlink != 0 || !fi.IsDir() {
-		return "", errorcodes.Errorf("private_directory_not_real", "%s is not a real directory", p)
-	}
-	if err := probeWritable(p); err != nil {
-		return "", errorcodes.Errorf(code, "%s is not writable by the operator: %w", p, err)
-	}
-	return p, nil
+	defer held.Close()
+	return p, held.Writable(code)
 }
 
-// probeWritable creates and removes a temporary file in dir.
-func probeWritable(dir string) error {
-	f, err := os.CreateTemp(dir, ".karvi-write-")
+// realDirectory holds the folder at path open; a link there is refused.
+func realDirectory(path string) (Folder, error) {
+	fi, err := os.Lstat(path)
 	if err != nil {
-		return err
+		return Folder{}, err
 	}
-	name := f.Name()
-	f.Close()
-	os.Remove(name)
-	return nil
+	if fi.Mode()&os.ModeSymlink != 0 || !fi.IsDir() {
+		return Folder{}, errorcodes.Errorf("private_directory_not_real", "%s is not a real directory", path)
+	}
+	return byName.hold(path, unix.O_NOFOLLOW)
 }
 
 // makeDirectories creates the missing components of path with mode, applying
@@ -204,26 +202,24 @@ func mkdirs(path string, mode os.FileMode) error {
 // the system calls itself, since os.File takes longer, and until the chmod a
 // group's other members are refused.
 func chmodKeepingSetgid(path string, mode os.FileMode) (others bool, err error) {
-	var fd int
-	err = uninterrupted(func() (err error) {
-		fd, err = syscall.Open(path, syscall.O_DIRECTORY|syscall.O_NOFOLLOW|syscall.O_CLOEXEC, 0)
-		return err
-	})
+	return byName.chmodKeepingSetgid(path, mode)
+}
+
+// chmodKeepingSetgid is the same for the folder name in f.
+func (f Folder) chmodKeepingSetgid(name string, mode os.FileMode) (others bool, err error) {
+	fd, err := f.open(name, unix.O_DIRECTORY|unix.O_NOFOLLOW, 0)
 	if err != nil {
-		return false, &os.PathError{Op: "open", Path: path, Err: err}
+		return false, err
 	}
 	defer syscall.Close(fd)
 	var st syscall.Stat_t
-	err = uninterrupted(func() error {
+	err = f.call("chmod", name, func() error {
 		if err := syscall.Fstat(fd, &st); err != nil {
 			return err
 		}
 		return syscall.Fchmod(fd, uint32(mode.Perm())|st.Mode&syscall.S_ISGID)
 	})
-	if err != nil {
-		return err == syscall.EPERM && int(st.Uid) != os.Geteuid(), &os.PathError{Op: "chmod", Path: path, Err: err}
-	}
-	return false, nil
+	return errors.Is(err, syscall.EPERM) && int(st.Uid) != os.Geteuid(), err
 }
 
 // uninterrupted makes call again while a signal ends it early, as package os
@@ -234,6 +230,104 @@ func uninterrupted(call func() error) error {
 			return err
 		}
 	}
+}
+
+// Folder is a folder held open: what is made or removed through it is in that
+// folder, whatever its name leads to since. In a group's tree another member
+// can put a link at a day folder's name at any moment.
+type Folder struct {
+	fd   int
+	path string         // its name
+	is   syscall.Stat_t // what was opened
+}
+
+// byName is the Folder in which each name is a path.
+var byName = Folder{fd: unix.AT_FDCWD}
+
+// call makes a system call on name in f, its error as package os gives it.
+func (f Folder) call(op, name string, call func() error) error {
+	if err := uninterrupted(call); err != nil {
+		return &os.PathError{Op: op, Path: filepath.Join(f.path, name), Err: err}
+	}
+	return nil
+}
+
+func (f Folder) open(name string, flags int, mode os.FileMode) (fd int, err error) {
+	err = f.call("open", name, func() (err error) {
+		fd, err = unix.Openat(f.fd, name, flags|unix.O_CLOEXEC, uint32(mode))
+		return err
+	})
+	return fd, err
+}
+
+// hold holds the folder name in f open: one behind a link there for follow 0,
+// none for O_NOFOLLOW. O_PATH, unlike os.Root, also holds a folder that the
+// operator may write in and not list.
+func (f Folder) hold(name string, follow int) (Folder, error) {
+	fd, err := f.open(name, unix.O_PATH|unix.O_DIRECTORY|follow, 0)
+	if err != nil {
+		return Folder{}, err
+	}
+	held := Folder{fd: fd, path: filepath.Join(f.path, name)}
+	if err := f.call("stat", name, func() error { return syscall.Fstat(fd, &held.is) }); err != nil {
+		held.Close()
+		return Folder{}, err
+	}
+	return held, nil
+}
+
+// Close ends the hold.
+func (f Folder) Close() { syscall.Close(f.fd) }
+
+func (f Folder) mkdir(name string, mode os.FileMode) error {
+	return f.call("mkdir", name, func() error { return unix.Mkdirat(f.fd, name, uint32(mode)) })
+}
+
+// At is a path to name in f that leads there whatever f's name leads to, while
+// f is held.
+func (f Folder) At(name string) string {
+	return filepath.Join("/proc/self/fd", strconv.Itoa(f.fd), name)
+}
+
+// unlink removes the file or the link name in f.
+func (f Folder) unlink(name string) error {
+	return f.call("remove", name, func() error { return unix.Unlinkat(f.fd, name, 0) })
+}
+
+// rmdir removes the empty folder name in f, and no file or link that came there.
+func (f Folder) rmdir(name string) error {
+	return f.call("remove", name, func() error { return unix.Unlinkat(f.fd, name, unix.AT_REMOVEDIR) })
+}
+
+// Writable refuses, under code, a folder the operator cannot make a file in.
+func (f Folder) Writable(code string) error {
+	if err := f.probeWritable(""); err != nil {
+		return errorcodes.Errorf(code, "%s is not writable by the operator: %w", f.path, err)
+	}
+	return nil
+}
+
+// probeWritable creates and removes a temporary file in f, or in its folder dir.
+func (f Folder) probeWritable(dir string) error {
+	name := filepath.Join(dir, ".karvi-write-"+strconv.FormatUint(rand.Uint64(), 10))
+	fd, err := f.open(name, unix.O_WRONLY|unix.O_CREAT|unix.O_EXCL, 0o600)
+	if err != nil {
+		return err
+	}
+	syscall.Close(fd)
+	_ = f.unlink(name)
+	return nil
+}
+
+// Still says whether f's name leads to f. One that leads elsewhere is
+// os.ErrNotExist, as one that is gone, so that inDayFolder begins again.
+func (f Folder) Still() error {
+	if at, err := os.Lstat(f.path); err == nil {
+		if st, ok := at.Sys().(*syscall.Stat_t); ok && st.Dev == f.is.Dev && st.Ino == f.is.Ino {
+			return nil
+		}
+	}
+	return &os.PathError{Op: "lstat", Path: f.path, Err: syscall.ENOENT}
 }
 
 // MakeDirectories is makeDirectories for a package outside osutil that
@@ -478,7 +572,7 @@ func ResolveSharedTree(shared, sub, key, code string) (path string, ok bool, err
 	if err != nil || !ok {
 		return "", false, err
 	}
-	if err := probeWritable(p); err != nil {
+	if err := byName.probeWritable(p); err != nil {
 		return "", false, sharedTreeClosed(sub, p, key, code, err.Error())
 	}
 	return p, true, nil
@@ -687,75 +781,97 @@ func JobDirectory(root, id string, accepted time.Time, loc *time.Location) strin
 // takes no one's files elsewhere. A path that is root itself is made as the
 // root is. code names the not-writable failure
 // (output_directory_not_writable or transcript_directory_not_writable).
-// A day folder is created with DayFolderMode, and one that goes meanwhile is
-// os.ErrNotExist (InDayFolder).
+// A day folder is created with DayFolderMode.
 func EnsureOutputDirectory(root, path string, mode os.FileMode, code string) error {
-	if err := makeBelow(root, path, mode, code); err != nil {
+	return HoldOutputDirectory(root, path, mode, code, func(held Folder) error { return held.Writable(code) })
+}
+
+// HoldOutputDirectory is EnsureOutputDirectory for a caller that goes on to
+// make something in path: work gets it held open, to test (Writable) and to
+// work in. Where the folder goes meanwhile, it is made again and work runs again
+// (inDayFolder).
+func HoldOutputDirectory(root, path string, mode os.FileMode, code string, work func(held Folder) error) error {
+	return inDayFolder(func() error {
+		held, err := makeBelow(root, path, mode, code)
 		if pe, ok := err.(*os.PathError); ok && pe.Err == syscall.ENOTDIR {
 			return errorcodes.Errorf(code, "%s exists and is not a folder", pe.Path)
 		}
 		if os.IsPermission(err) {
 			return errorcodes.Errorf(code, "cannot create %s: %w", path, err)
 		}
-		return err
-	}
-	_, err := writableDirectory(path, code)
-	return err
+		if err != nil {
+			return err
+		}
+		defer held.Close()
+		return work(held)
+	})
 }
 
-// makeBelow is makeDirectories for path below root: root and what is above
-// it are made as mkdirs makes them, and each component below root is
-// created with mode, a day folder with DayFolderMode, or must be a real
-// folder already, a link there refused under code. A path that is not below
-// root is made as makeDirectories makes it.
-func makeBelow(root, path string, mode os.FileMode, code string) error {
+// makeBelow is makeDirectories for path below root, held open: root and what
+// is above it are made as mkdirs makes them, and each component below root is
+// made in the one before it (makeFolder), a day folder with DayFolderMode. A
+// path that is not below root is made as makeDirectories makes it.
+func makeBelow(root, path string, mode os.FileMode, code string) (Folder, error) {
 	rel, err := filepath.Rel(root, path)
 	if root == "" || err != nil || rel == "." || rel == ".." || strings.HasPrefix(rel, ".."+string(filepath.Separator)) {
-		return makeDirectories(path, mode)
+		if err := makeDirectories(path, mode); err != nil {
+			return Folder{}, err
+		}
+		return realDirectory(path)
 	}
 	if err := CheckSetupPlaces(path, ""); err != nil {
-		return err
+		return Folder{}, err
 	}
 	if err := mkdirs(root, mode); err != nil {
-		return err
+		return Folder{}, err
 	}
-	dir := root
+	// The root is the site's: a link there is followed.
+	held, err := byName.hold(root, 0)
+	if err != nil {
+		return Folder{}, err
+	}
 	for _, name := range strings.Split(rel, string(filepath.Separator)) {
-		dir = filepath.Join(dir, name)
 		as := mode
 		if IsDayFolder(name) {
 			as = DayFolderMode(root, mode)
 		}
-		// mkdir before the look: it waits for a removal to end, where a look
-		// can find the folder that is going at every try.
-		made := os.Mkdir(dir, as)
-		if made == nil {
-			var others bool
-			if others, made = chmodKeepingSetgid(dir, as); others {
-				made = os.ErrExist // another member's, made since
-			}
-		}
-		if made == nil {
-			continue
-		}
-		fi, err := os.Lstat(dir)
-		if os.IsNotExist(err) && !os.IsExist(made) {
-			return made
-		}
+		next, err := held.makeFolder(name, as, code)
+		held.Close()
 		if err != nil {
-			return err
+			return Folder{}, err
 		}
-		if fi.Mode()&os.ModeSymlink != 0 {
-			return errorcodes.Errorf(code, "%s is a link, not a folder", dir)
-		}
-		if !fi.IsDir() {
-			return &os.PathError{Op: "mkdir", Path: dir, Err: syscall.ENOTDIR}
-		}
-		if !os.IsExist(made) {
-			return made
+		held = next
+	}
+	return held, nil
+}
+
+// makeFolder holds the folder name in f open, made with mode where there is
+// none. It must be a real folder: a link there is refused under code.
+func (f Folder) makeFolder(name string, mode os.FileMode, code string) (Folder, error) {
+	// mkdir before the look: it waits for a removal to end, where a look can
+	// find the folder that is going at every try.
+	made := f.mkdir(name, mode)
+	if made == nil {
+		var others bool
+		if others, made = f.chmodKeepingSetgid(name, mode); others {
+			made = os.ErrExist // another member's, made since
 		}
 	}
-	return nil
+	// The look tells a link from a file. It also gives another member's new
+	// folder time for its chmod: without it, more runs met one that was still
+	// closed.
+	var at unix.Stat_t
+	err := f.call("lstat", name, func() error { return unix.Fstatat(f.fd, name, &at, unix.AT_SYMLINK_NOFOLLOW) })
+	if err == nil && at.Mode&unix.S_IFMT == unix.S_IFLNK {
+		return Folder{}, errorcodes.Errorf(code, "%s is a link, not a folder", filepath.Join(f.path, name))
+	}
+	if made != nil && !os.IsExist(made) && (err == nil || os.IsNotExist(err)) {
+		err = made
+	}
+	if err != nil {
+		return Folder{}, err
+	}
+	return f.hold(name, unix.O_NOFOLLOW)
 }
 
 // CreateExclusive creates a file in the job or transcript tree:
@@ -763,16 +879,22 @@ func makeBelow(root, path string, mode os.FileMode, code string) error {
 // OutputFileMode applied explicitly so the umask cannot narrow it. flags adds
 // to O_WRONLY (for example os.O_APPEND).
 func CreateExclusive(path string, flags int) (*os.File, error) {
-	f, err := os.OpenFile(path, os.O_CREATE|os.O_EXCL|os.O_WRONLY|syscall.O_NOFOLLOW|flags, OutputFileMode)
+	return byName.CreateExclusive(path, flags)
+}
+
+// CreateExclusive is the same for the file name in f.
+func (f Folder) CreateExclusive(name string, flags int) (*os.File, error) {
+	fd, err := f.open(name, unix.O_CREAT|unix.O_EXCL|unix.O_WRONLY|flags, OutputFileMode)
 	if err != nil {
 		return nil, err
 	}
-	if err := f.Chmod(OutputFileMode); err != nil {
-		f.Close()
-		os.Remove(path)
+	file := os.NewFile(uintptr(fd), filepath.Join(f.path, name))
+	if err := file.Chmod(OutputFileMode); err != nil {
+		file.Close()
+		_ = f.unlink(name)
 		return nil, err
 	}
-	return f, nil
+	return file, nil
 }
 
 // ResolveScratch resolves tempdir, the scratch directory of the askpass

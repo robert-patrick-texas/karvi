@@ -49,6 +49,8 @@ var codeArgs = map[string]int{
 	// osutil: the not-writable code a folder check reports.
 	"writableDirectory":     1,
 	"EnsureOutputDirectory": 3,
+	"HoldOutputDirectory":   3,
+	"Writable":              0,
 	"usageError":            1,
 	// cli: the conflict code of two flags given together (--border with
 	// --noborder, --of with --nof).

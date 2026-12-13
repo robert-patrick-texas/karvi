@@ -180,6 +180,14 @@ func checkHeld(path string, held os.FileInfo) error {
 	return nil
 }
 
+// removeHeld removes path while its name holds the pair's file, and nothing that
+// another member put there since.
+func removeHeld(path string, held os.FileInfo) {
+	if checkHeld(path, held) == nil {
+		os.Remove(path)
+	}
+}
+
 // isHeld reports whether fi is the held file: the same device and inode, a
 // regular file, and the same owner, so an inode another member's new file
 // reuses is not taken for the session's.
@@ -204,16 +212,16 @@ func isHeld(held, fi os.FileInfo) bool {
 func Claim(dest Destination, device string, started time.Time, loc *time.Location, ext, metaExt string, mode os.FileMode) (pair Pair, err error) {
 	// Where transcript.root is output.root too, a refused run can remove the
 	// day folder before it holds a file.
-	err = osutil.InDayFolder(func() error {
-		pair, err = claim(dest, device, started, loc, ext, metaExt, mode)
+	err = osutil.HoldOutputDirectory(dest.Root, dest.Folder, mode, "transcript_directory_not_writable", func(folder osutil.Folder) error {
+		pair, err = claim(folder, dest, device, started, loc, ext, metaExt)
 		return err
 	})
 	return pair, err
 }
 
-// claim is Claim's one try.
-func claim(dest Destination, device string, started time.Time, loc *time.Location, ext, metaExt string, mode os.FileMode) (Pair, error) {
-	if err := osutil.EnsureOutputDirectory(dest.Root, dest.Folder, mode, "transcript_directory_not_writable"); err != nil {
+// claim is Claim's one try, in the destination folder held open.
+func claim(folder osutil.Folder, dest Destination, device string, started time.Time, loc *time.Location, ext, metaExt string) (Pair, error) {
+	if err := folder.Writable("transcript_directory_not_writable"); err != nil {
 		return Pair{}, err
 	}
 	if loc == nil {
@@ -242,7 +250,7 @@ func claim(dest Destination, device string, started time.Time, loc *time.Locatio
 			break
 		}
 		p := Pair{Transcript: filepath.Join(dest.Folder, name+ext), Metadata: filepath.Join(dest.Folder, name+metaExt)}
-		tf, err := osutil.CreateExclusive(p.Transcript, 0)
+		tf, err := folder.CreateExclusive(name+ext, 0)
 		if err != nil {
 			if os.IsExist(err) {
 				taken = append(taken, filepath.Base(p.Transcript))
@@ -250,15 +258,19 @@ func claim(dest Destination, device string, started time.Time, loc *time.Locatio
 			}
 			return Pair{}, errorcodes.Errorf("transcript_create_failed", "create %s: %w", p.Transcript, err)
 		}
-		if p.transcript, err = tf.Stat(); err != nil {
+		// drop ends a try that fails: the files it made go.
+		drop := func() {
+			removeHeld(folder.At(name+ext), p.transcript)
+			removeHeld(folder.At(name+metaExt), p.metadata)
 			tf.Close()
-			os.Remove(p.Transcript)
+		}
+		if p.transcript, err = tf.Stat(); err != nil {
+			drop()
 			return Pair{}, errorcodes.Errorf("transcript_create_failed", "create %s: %w", p.Transcript, err)
 		}
-		mf, err := osutil.CreateExclusive(p.Metadata, 0)
+		mf, err := folder.CreateExclusive(name+metaExt, 0)
 		if err != nil {
-			tf.Close()
-			os.Remove(p.Transcript)
+			drop()
 			if os.IsExist(err) {
 				taken = append(taken, filepath.Base(p.Metadata))
 				continue
@@ -267,10 +279,11 @@ func claim(dest Destination, device string, started time.Time, loc *time.Locatio
 		}
 		p.metadata, err = mf.Stat()
 		mf.Close()
+		if err == nil {
+			err = folder.Still()
+		}
 		if err != nil {
-			tf.Close()
-			os.Remove(p.Transcript)
-			os.Remove(p.Metadata)
+			drop()
 			return Pair{}, errorcodes.Errorf("transcript_create_failed", "create %s: %w", p.Metadata, err)
 		}
 		p.recorder = tf

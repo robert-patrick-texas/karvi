@@ -10,6 +10,8 @@ import (
 	"syscall"
 	"time"
 
+	"golang.org/x/sys/unix"
+
 	"github.com/robert-patrick-texas/karvi/internal/errorcodes"
 )
 
@@ -115,25 +117,38 @@ func ClaimActivityID(claims string, mode os.FileMode, root string, dirMode os.Fi
 // with the root's mode, DayFolderMode), and a taken name is os.ErrExist.
 func reserveJobDirectory(root, id string, mode os.FileMode, now time.Time, loc *time.Location) (string, error) {
 	day := filepath.Join(root, DayFolder(now, loc))
-	dir := filepath.Join(day, id)
-	err := InDayFolder(func() error {
-		if err := EnsureOutputDirectory(root, day, mode, "output_directory_not_writable"); err != nil {
-			return err
-		}
-		if err := os.Mkdir(dir, mode); err != nil {
-			return errorcodes.Errorf("output_directory_not_writable", "cannot create %s: %w", dir, err)
-		}
-		return nil
+	err := HoldOutputDirectory(root, day, mode, "output_directory_not_writable", func(held Folder) error {
+		return held.reserve(id, mode)
 	})
 	if err != nil {
 		return "", err
 	}
+	return filepath.Join(day, id), nil
+}
+
+// reserve makes id's job directory in the day folder f. One that cannot have
+// its mode, or that f's name no longer leads to, is removed.
+func (f Folder) reserve(id string, mode os.FileMode) error {
+	const code = "output_directory_not_writable"
+	if err := f.Writable(code); err != nil {
+		return err
+	}
+	dir := filepath.Join(f.path, id)
+	if err := f.mkdir(id, mode); err != nil {
+		return errorcodes.Errorf(code, "cannot create %s: %w", dir, err)
+	}
 	// The mode explicitly, so the umask cannot narrow it; an inherited
 	// setgid bit stays.
-	if _, err := chmodKeepingSetgid(dir, mode); err != nil {
-		return "", errorcodes.Errorf("output_directory_not_writable", "chmod %s: %w", dir, err)
+	_, err := f.chmodKeepingSetgid(id, mode)
+	if err != nil {
+		err = errorcodes.Errorf(code, "chmod %s: %w", dir, err)
+	} else {
+		err = f.Still()
 	}
-	return dir, nil
+	if err != nil {
+		_ = f.rmdir(id)
+	}
+	return err
 }
 
 // dayFolderTries ends the tries where the folder cannot be made at all. Each
@@ -142,11 +157,11 @@ func reserveJobDirectory(root, id string, mode os.FileMode, now time.Time, loc *
 // 11 million runs.
 const dayFolderTries = 100
 
-// InDayFolder runs try, which makes a day folder where there is none and then
+// inDayFolder runs try, which makes a day folder where there is none and then
 // something in it, and runs it again when the folder went in between
 // (os.ErrNotExist): another activity's release removes the day folder it
 // leaves empty (ReleaseJobID). Any other error ends the tries.
-func InDayFolder(try func() error) (err error) {
+func inDayFolder(try func() error) (err error) {
 	for range dayFolderTries {
 		if err = try(); !errors.Is(err, os.ErrNotExist) {
 			break
@@ -188,16 +203,21 @@ func sweepClaims(claims, id string) {
 // empty directory, so a directory that gained files is never touched, and
 // an absent one is nothing to do; the day folder goes too when the
 // reservation was the only thing in it, so a refused activity leaves no
-// trace in the tree (rmdir refuses a folder holding another job). The
+// trace in the tree (rmdir refuses a folder holding another job). A link or a
+// file at its name or the day folder's stays, and no link there is followed. The
 // claim stays, so the ID is not taken again.
 func ReleaseJobID(dir string) {
 	if dir == "" {
 		return
 	}
-	if err := os.Remove(dir); err != nil {
+	day, err := byName.hold(filepath.Dir(dir), unix.O_NOFOLLOW)
+	if err != nil {
 		return
 	}
-	_ = os.Remove(filepath.Dir(dir))
+	defer day.Close()
+	if day.rmdir(filepath.Base(dir)) == nil {
+		_ = byName.rmdir(day.path)
+	}
 }
 
 // ClearJobDirectory removes what a refused job wrote in its directory, for
@@ -254,36 +274,59 @@ func JobIDTime(id string, loc *time.Location) (time.Time, error) {
 // the tree's root and must be real folders (EnsureOutputDirectory).
 //
 // The directory comes back held open, the caller's to close, and it is the
-// one held that was empty: a member of a group's day folder may put another
-// folder, or a link, at the name at any moment.
-func ClaimJobDirectory(dir string, mode os.FileMode) (*os.Root, error) {
-	ensure := func() error {
-		return EnsureOutputDirectory(filepath.Dir(filepath.Dir(dir)), dir, mode, "output_directory_not_writable")
-	}
+// one held that was empty: a member of a group's tree may put another folder,
+// or a link, at its name or the day folder's at any moment. One that the name
+// leads to no longer is not used, and the claim begins again (inDayFolder).
+func ClaimJobDirectory(dir string, mode os.FileMode) (held *os.Root, err error) {
+	const code = "output_directory_not_writable"
 	fi, err := os.Lstat(dir)
-	switch {
-	case err == nil:
-		if !fi.IsDir() {
-			return nil, errorcodes.Errorf("output_directory_not_writable", "%s exists and is not a folder", dir)
-		}
-		if st, ok := fi.Sys().(*syscall.Stat_t); ok && int(st.Uid) != os.Geteuid() {
-			return nil, errorcodes.Errorf("output_directory_in_use", "%s is owned by uid %d, not %d", dir, st.Uid, os.Geteuid())
-		}
-	case errors.Is(err, os.ErrNotExist):
-		if err := InDayFolder(ensure); err != nil {
-			return nil, err
-		}
-	default:
-		return nil, errorcodes.Errorf("output_directory_not_writable", "lstat %s: %w", dir, err)
+	if err == nil && !fi.IsDir() {
+		return nil, errorcodes.Errorf(code, "%s exists and is not a folder", dir)
 	}
-	held, err := os.OpenRoot(dir)
+	if err != nil && !errors.Is(err, os.ErrNotExist) {
+		return nil, errorcodes.Errorf(code, "lstat %s: %w", dir, err)
+	}
+	err = HoldOutputDirectory(filepath.Dir(filepath.Dir(dir)), dir, mode, code, func(job Folder) error {
+		held, err = job.claim(fi != nil)
+		return err
+	})
+	return held, err
+}
+
+// claim opens the job directory f for its store: empty, what its name leads to,
+// and this process's where it was reserved. One that the claim has just made can
+// have another owner: a share may give it one. A refused one stays for the
+// client's release, and is removed here when the day folder's name leads
+// elsewhere, where that release cannot find it.
+func (f Folder) claim(reserved bool) (held *os.Root, err error) {
+	const code = "output_directory_not_writable"
+	if reserved && int(f.is.Uid) != os.Geteuid() {
+		return nil, errorcodes.Errorf("output_directory_in_use", "%s is owned by uid %d, not %d", f.path, f.is.Uid, os.Geteuid())
+	}
+	day, err := f.hold("..", 0)
+	if err == nil {
+		defer day.Close()
+		defer func() {
+			if err != nil && day.Still() != nil {
+				_ = day.rmdir(filepath.Base(f.path))
+			}
+		}()
+		held, err = os.OpenRoot(f.At("."))
+	}
 	if err != nil {
-		return nil, errorcodes.Errorf("output_directory_not_writable", "read %s: %w", dir, err)
+		return nil, errorcodes.Errorf(code, "read %s: %w", f.path, &os.PathError{Op: "open", Path: f.path, Err: errors.Unwrap(err)})
 	}
 	// Empty first: the writability check writes, and another job's directory
 	// is not to be touched.
-	if err = emptyAt(held, dir); err == nil {
-		err = ensure()
+	if err = emptyAt(held, f.path); err == nil {
+		err = f.Writable(code)
+	}
+	// The day folder's name too: f's own look follows a link there.
+	if err == nil {
+		err = day.Still()
+	}
+	if err == nil {
+		err = f.Still()
 	}
 	if err != nil {
 		held.Close()
@@ -292,8 +335,7 @@ func ClaimJobDirectory(dir string, mode os.FileMode) (*os.Root, error) {
 	return held, nil
 }
 
-// emptyAt says whether held is the folder at dir, no link's target, and
-// holds nothing.
+// emptyAt says whether held, the folder at dir, holds nothing.
 func emptyAt(held *os.Root, dir string) error {
 	entries, err := fs.ReadDir(held.FS(), ".")
 	if err != nil {
@@ -301,13 +343,6 @@ func emptyAt(held *os.Root, dir string) error {
 	}
 	if len(entries) > 0 {
 		return errorcodes.Errorf("output_directory_in_use", "%s already holds %d entries (%s); another job's?", dir, len(entries), entries[0].Name())
-	}
-	is, err := held.Stat(".")
-	if err != nil {
-		return errorcodes.Errorf("output_directory_not_writable", "stat %s: %w", dir, err)
-	}
-	if at, err := os.Lstat(dir); err != nil || !os.SameFile(is, at) {
-		return errorcodes.Errorf("output_directory_in_use", "%s was replaced while the job claimed it", dir)
 	}
 	return nil
 }
