@@ -13,6 +13,7 @@ import (
 
 	"github.com/robert-patrick-texas/karvi/executionplan"
 	"github.com/robert-patrick-texas/karvi/internal/osutil"
+	"github.com/robert-patrick-texas/karvi/internal/testdir"
 	"github.com/robert-patrick-texas/karvi/inventory"
 )
 
@@ -115,7 +116,9 @@ func TestADaemonsJobSaysItsPrivateFolders(t *testing.T) {
 				saved := osutil.ScratchRoot
 				osutil.ScratchRoot = root
 				t.Cleanup(func() { osutil.ScratchRoot = saved })
-				req := exerciseRequest(t, `ssh.run.transport="system"`, `scoreboards="auto"`, `sessions.shared-capacity-root="auto"`)
+				// A tempdir of its own: the auto chain, with root closed and this
+				// basedir too long, ends at the host's /tmp/karvi-<uid>.
+				req := exerciseRequest(t, `ssh.run.transport="system"`, `scoreboards="auto"`, `sessions.shared-capacity-root="auto"`, `tempdir="`+testdir.Short(t)+`"`)
 				req.Mode, req.Daemon, req.Debug = mode, daemon, !daemon
 				state := filepath.Join(req.Config.String("basedir"), "state")
 				want := []string{
