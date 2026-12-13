@@ -513,7 +513,7 @@ func (s *Server) commitJob(ctx context.Context, conn net.Conn, req ipc.Request) 
 		defer cancelJob(nil)
 		result := jobexec.Run(jobCtx, request, jobexec.IO{Stdout: io.Discard, Stderr: io.Discard})
 		destroy()
-		j.finish(outcomeOf(result.Summary, result.ExitCode, result.ExitName, result.ActivityID, result.JobID, result.ArtifactDir, result.Error))
+		j.finish(outcomeOf(result.Summary, result.ExitCode, result.ExitName, result.ActivityID, result.JobID, result.ArtifactDir, result.Error, result.Warnings))
 		s.active.Add(-1)
 		s.touch() // the idle clock runs from the job's end
 		<-s.jobs

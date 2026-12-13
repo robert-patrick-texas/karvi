@@ -10,6 +10,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/robert-patrick-texas/karvi/internal/osutil/osutiltest"
 	"github.com/robert-patrick-texas/karvi/records"
 )
 
@@ -56,7 +57,7 @@ func TestCollectionFilters(t *testing.T) {
 		t.Fatal(err)
 	}
 	filters := map[string][]string{"cisco_ios": {`^Building configuration\.\.\.$`, `^Current configuration : \d+ bytes$`, `^ntp clock-period \d+$`, ` uptime is `}, "cisco_nxos": {`^!Time: `}}
-	s, err := Create(Options{Root: filepath.Join(dir, "job"), ID: "260926-020000-00", Skip: FileSet{OutputTxt: true}, CropNames: true,
+	s, err := Create(Options{Folder: osutiltest.Claim(t, filepath.Join(dir, "job")), ID: "260926-020000-00", Skip: FileSet{OutputTxt: true}, CropNames: true,
 		Collection: &CollectionOptions{Directory: coll, FileMode: 0o660, Filters: filters}, Warn: func(string) {}})
 	if err != nil {
 		t.Fatal(err)
@@ -99,7 +100,7 @@ func TestCollectionFilters(t *testing.T) {
 	if err := s.Close(); err != nil {
 		t.Fatal(err)
 	}
-	_, err = Create(Options{Root: filepath.Join(dir, "job2"), ID: "260926-020001-00", Skip: FileSet{OutputTxt: true},
+	_, err = Create(Options{Folder: osutiltest.Claim(t, filepath.Join(dir, "job2")), ID: "260926-020001-00", Skip: FileSet{OutputTxt: true},
 		Collection: &CollectionOptions{Directory: coll, FileMode: 0o660, Filters: map[string][]string{"cisco_ios": {"("}}}, Warn: func(string) {}})
 	if err == nil || !strings.Contains(err.Error(), "execution_plan_invalid") || !strings.Contains(err.Error(), "pattern 1") {
 		t.Fatalf("a list that does not compile: %v", err)

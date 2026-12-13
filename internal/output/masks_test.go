@@ -10,6 +10,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/robert-patrick-texas/karvi/internal/osutil/osutiltest"
 	"github.com/robert-patrick-texas/karvi/records"
 )
 
@@ -53,7 +54,7 @@ func TestCollectionMasks(t *testing.T) {
 	config := "Building configuration...\nsnmp-server community Publ1c RO\nkey chain K\n key 1\n  key-string 0 ChainKey\nset snmp community Publ1c\nend\n"
 	write := func(id string, masks map[string][]string, device, platform string) string {
 		t.Helper()
-		s, err := Create(Options{Root: filepath.Join(dir, id), ID: id, Skip: FileSet{OutputTxt: true},
+		s, err := Create(Options{Folder: osutiltest.Claim(t, filepath.Join(dir, id)), ID: id, Skip: FileSet{OutputTxt: true},
 			Collection: &CollectionOptions{Directory: coll, FileMode: 0o660, Filters: map[string][]string{"cisco_ios": {`^Building configuration\.\.\.$`}}, Masks: masks}, Warn: func(string) {}})
 		if err != nil {
 			t.Fatal(err)
@@ -87,7 +88,7 @@ func TestCollectionMasks(t *testing.T) {
 		t.Fatalf("g1, a platform with no list:\n%s\nwant:\n%s", got, want)
 	}
 	for _, bad := range []string{"(", `^key \S+`} {
-		_, err := Create(Options{Root: filepath.Join(dir, "job2"), ID: "261017-020003-00", Skip: FileSet{OutputTxt: true},
+		_, err := Create(Options{Folder: osutiltest.Claim(t, filepath.Join(dir, "job2")), ID: "261017-020003-00", Skip: FileSet{OutputTxt: true},
 			Collection: &CollectionOptions{Directory: coll, FileMode: 0o660, Masks: map[string][]string{"cisco_ios": {bad}}}, Warn: func(string) {}})
 		if err == nil || !strings.Contains(err.Error(), "execution_plan_invalid") || !strings.Contains(err.Error(), "platform_masks") || !strings.Contains(err.Error(), "pattern 1") {
 			t.Fatalf("%q: %v", bad, err)

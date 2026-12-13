@@ -50,7 +50,8 @@ func TestDisplayDestinationSeesThroughAWriterNamingItsTerminal(t *testing.T) {
 }
 
 // TestWarningText: a warning's line is "warning: " and the message, the whole
-// line in the warning colour when the style is on, plain when it is off.
+// line in the warning colour when the style is on, plain when it is off. Each
+// line of stacked values is opened and closed on itself.
 func TestWarningText(t *testing.T) {
 	if got := WarningText("x y", display.LineStyle{}); got != "warning: x y" {
 		t.Errorf("off: %q", got)
@@ -59,5 +60,9 @@ func TestWarningText(t *testing.T) {
 	got := WarningText("x y", on)
 	if got != display.ANSIStyle("warning: x y", on.Warning, true, true) || !strings.HasPrefix(got, "\x1b[") || !strings.HasSuffix(got, "\x1b[0m") {
 		t.Errorf("on: %q", got)
+	}
+	line := func(s string) string { return display.ANSIStyle(s, on.Warning, true, true) }
+	if got, want := WarningText("x\n  was  y", on), line("warning: x")+"\n"+line("  was  y"); got != want {
+		t.Errorf("stacked: %q, want %q", got, want)
 	}
 }

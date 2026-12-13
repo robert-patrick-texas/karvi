@@ -58,8 +58,11 @@ type Options struct {
 	// the commands.jsonl lines and the text blocks together, each only if
 	// its file is written. The admission's free-space
 	// check (preflight.go) counts the same copies of the device estimate.
-	Skip      FileSet
-	Root, ID  string
+	Skip FileSet
+	// Folder is the job's folder as its claim holds it, the caller's to close
+	// after the store's last write; unused with every file skipped.
+	Folder    osutil.Folder
+	ID        string
 	CropNames bool // output.crop-to-dot from the plan: a device name in a file name is its first label
 	// Collection is present for a crun: the store then writes one file per
 	// device into Directory, whatever Skip says.
@@ -109,8 +112,9 @@ type Store struct {
 	skip           FileSet
 	crop           bool // CropNames
 	id             string
-	paths          Paths
-	dirMode        os.FileMode // DirectoryMode, the commands/ folder's
+	folder         osutil.Folder // every file is made and replaced in it
+	paths          Paths         // their names, for a reader
+	dirMode        os.FileMode   // DirectoryMode, the commands/ folder's
 	commands, errs jsonlFile
 	fsync          bool
 	sequence       int64 // the last durable record's
@@ -239,42 +243,40 @@ func Create(opts Options) (*Store, error) {
 		}
 		return &Store{skip: opts.Skip, crop: opts.CropNames, collection: opts.Collection, filters: filters, masks: masks, collections: map[string]*collectionFile{}, outcomes: map[string]records.CollectionDevice{}, failed: map[string]bool{}, texts: map[string]textState{}, setups: map[string][]platform.SetupLine{}, warn: opts.Warn, onDurable: opts.OnDurable, stamp: opts.Timestamp}, nil
 	}
-	if opts.Root == "" || opts.ID == "" {
-		return nil, errorcodes.Errorf("output_store_options_invalid", "output root and id are required")
+	root := opts.Folder.Path()
+	if root == "" || opts.ID == "" {
+		return nil, errorcodes.Errorf("output_store_options_invalid", "output folder and id are required")
 	}
 	// file is the path of a file this job writes, and empty for a skipped one.
 	file := func(skipped bool, name string) string {
 		if skipped {
 			return ""
 		}
-		return filepath.Join(opts.Root, name)
+		return filepath.Join(root, name)
 	}
 	skip := opts.Skip
-	p := Paths{Root: opts.Root, Manifest: file(skip.ManifestJSON, "manifest.json"), CommandsJSONL: file(skip.CommandsJSONL, "commands.jsonl"), CommandsText: file(skip.CommandsTxt, "commands.txt"), ErrorsJSONL: file(skip.ErrorsJSONL, "errors.jsonl"), FailedDevices: file(skip.FailedDevicesTxt, "failed-devices.txt"), Metrics: file(skip.MetricsJSON, "metrics.json"), Summary: file(skip.SummaryJSON, "summary.json")}
-	s := &Store{skip: opts.Skip, crop: opts.CropNames, collection: opts.Collection, filters: filters, masks: masks, collections: map[string]*collectionFile{}, outcomes: map[string]records.CollectionDevice{}, id: opts.ID, paths: p, fsync: opts.Fsync, maxBytes: opts.MaxJobBytes, failed: map[string]bool{}, texts: map[string]textState{}, setups: map[string][]platform.SetupLine{}, warn: opts.Warn, onDurable: opts.OnDurable, stamp: opts.Timestamp}
+	p := Paths{Root: root, Manifest: file(skip.ManifestJSON, "manifest.json"), CommandsJSONL: file(skip.CommandsJSONL, "commands.jsonl"), CommandsText: file(skip.CommandsTxt, "commands.txt"), ErrorsJSONL: file(skip.ErrorsJSONL, "errors.jsonl"), FailedDevices: file(skip.FailedDevicesTxt, "failed-devices.txt"), Metrics: file(skip.MetricsJSON, "metrics.json"), Summary: file(skip.SummaryJSON, "summary.json")}
+	s := &Store{skip: opts.Skip, crop: opts.CropNames, collection: opts.Collection, filters: filters, masks: masks, collections: map[string]*collectionFile{}, outcomes: map[string]records.CollectionDevice{}, id: opts.ID, folder: opts.Folder, paths: p, fsync: opts.Fsync, maxBytes: opts.MaxJobBytes, failed: map[string]bool{}, texts: map[string]textState{}, setups: map[string][]platform.SetupLine{}, warn: opts.Warn, onDurable: opts.OnDurable, stamp: opts.Timestamp}
 	mode := opts.DirectoryMode
 	if mode == 0 {
 		mode = osutil.DefaultDirectoryMode
 	}
 	s.dirMode = mode
-	if err := osutil.EnsureOutputDirectory(opts.Root, opts.Root, mode, "output_directory_not_writable"); err != nil {
-		return nil, err
-	}
 	// A skipped .jsonl file is nil, which appendLine passes by.
 	var err error
 	if !opts.Skip.CommandsJSONL {
 		var w *os.File
-		if w, err = osutil.CreateExclusive(p.CommandsJSONL, os.O_APPEND); err != nil {
+		if w, err = s.folder.CreateExclusive(filepath.Base(p.CommandsJSONL), os.O_APPEND); err != nil {
 			return nil, err
 		}
 		s.commands = w
-		if s.reader, err = readerOf(p.CommandsJSONL, w); err != nil {
+		if s.reader, err = readerOf(s.folder, w); err != nil {
 			w.Close()
 			return nil, err
 		}
 	}
 	if !opts.Skip.ErrorsJSONL {
-		if s.errs, err = osutil.CreateExclusive(p.ErrorsJSONL, os.O_APPEND); err != nil {
+		if s.errs, err = s.folder.CreateExclusive(filepath.Base(p.ErrorsJSONL), os.O_APPEND); err != nil {
 			if s.commands != nil {
 				s.commands.Close()
 				s.reader.Close()
@@ -285,18 +287,18 @@ func Create(opts Options) (*Store, error) {
 	return s, nil
 }
 
-// openRegular is osutil.OpenRegularFile, which readerOf opens with; a test
-// replaces it.
-var openRegular = osutil.OpenRegularFile
+// openRegular is osutil.Folder.OpenRegularFile, which readerOf opens with; a
+// test replaces it.
+var openRegular = osutil.Folder.OpenRegularFile
 
-// readerOf opens read-only the file w has just created at path, and
+// readerOf opens read-only the file w has just created in folder, and
 // requires it to be w's file: the job folder may be the group's to write
 // (output.directory-mode 0770), so another member may have put an entry at
 // the name since. The daemon's followers, and in process the gathered
 // display at the job's end, read commands.jsonl through it
 // (CommandsReader), never looking the name up again.
-func readerOf(path string, w *os.File) (*os.File, error) {
-	r, rfi, err := openRegular(path)
+func readerOf(folder osutil.Folder, w *os.File) (*os.File, error) {
+	r, rfi, err := openRegular(folder, filepath.Base(w.Name()))
 	if err != nil {
 		return nil, err
 	}
@@ -307,7 +309,7 @@ func readerOf(path string, w *os.File) (*os.File, error) {
 	}
 	if !os.SameFile(rfi, wfi) {
 		r.Close()
-		return nil, fmt.Errorf("%s is not the file the store created", path)
+		return nil, fmt.Errorf("%s is not the file the store created", w.Name())
 	}
 	return r, nil
 }
@@ -340,25 +342,26 @@ func (s *Store) WriteCommands(plan *executionplan.ExecutionPlan) error {
 	}
 	if len(plan.Commands) == 0 {
 		s.paths.CommandsText = ""
-	} else if err := atomicBytes(s.paths.CommandsText, commandfile.Text(plan.Commands, plan.BlindReturns, plan.SleepsNS, plan.Sudo), osutil.OutputFileMode); err != nil {
+	} else if err := replace(s.folder, filepath.Base(s.paths.CommandsText), commandfile.Text(plan.Commands, plan.BlindReturns, plan.SleepsNS, plan.Sudo)); err != nil {
 		return err
 	}
 	for name, list := range plan.PlatformCommands {
-		if err := atomicBytes(filepath.Join(s.paths.Root, "commands."+name+".txt"), commandfile.Text(list.Commands, list.BlindReturns, list.SleepsNS, list.Sudo), osutil.OutputFileMode); err != nil {
+		if err := replace(s.folder, "commands."+name+".txt", commandfile.Text(list.Commands, list.BlindReturns, list.SleepsNS, list.Sudo)); err != nil {
 			return err
 		}
 	}
 	if len(plan.TargetCommands) == 0 {
 		return nil
 	}
-	dir := filepath.Join(s.paths.Root, "commands")
-	if err := osutil.EnsureOutputDirectory(s.paths.Root, dir, s.dirMode, "output_directory_not_writable"); err != nil {
+	dir, err := s.folder.MakeFolder("commands", s.dirMode, "output_directory_not_writable")
+	if err != nil {
 		return err
 	}
+	defer dir.Close()
 	for i := range plan.Targets {
 		t := &plan.Targets[i]
 		list := plan.TargetCommands[t.TargetID]
-		if err := atomicBytes(filepath.Join(dir, FileName(t.Device.CanonicalName, s.crop)), commandfile.Text(list.Commands, list.BlindReturns, list.SleepsNS, list.Sudo), osutil.OutputFileMode); err != nil {
+		if err := replace(dir, FileName(t.Device.CanonicalName, s.crop), commandfile.Text(list.Commands, list.BlindReturns, list.SleepsNS, list.Sudo)); err != nil {
 			return err
 		}
 	}
@@ -369,19 +372,19 @@ func (s *Store) WriteManifest(v any) error {
 	if s.skip.ManifestJSON {
 		return nil
 	}
-	return osutil.AtomicJSON(s.paths.Manifest, v, osutil.OutputFileMode)
+	return s.folder.AtomicJSON(filepath.Base(s.paths.Manifest), v, osutil.OutputFileMode)
 }
 func (s *Store) WriteSummary(v any) error {
 	if s.skip.SummaryJSON {
 		return nil
 	}
-	return osutil.AtomicJSON(s.paths.Summary, v, osutil.OutputFileMode)
+	return s.folder.AtomicJSON(filepath.Base(s.paths.Summary), v, osutil.OutputFileMode)
 }
 func (s *Store) WriteMetrics(v any) error {
 	if s.skip.MetricsJSON {
 		return nil
 	}
-	return osutil.AtomicJSON(s.paths.Metrics, v, osutil.OutputFileMode)
+	return s.folder.AtomicJSON(filepath.Base(s.paths.Metrics), v, osutil.OutputFileMode)
 }
 
 // AppendRecord appends r's line to commands.jsonl (and errors.jsonl), then
@@ -504,13 +507,13 @@ func (s *Store) appendText(r *records.CommandRecord, src Source, first bool, set
 	if err := s.reserveText(r, src, first, setup); err != nil {
 		return err
 	}
-	path := filepath.Join(s.paths.Root, TextFileName(r.Device.CanonicalName, s.crop))
+	name := TextFileName(r.Device.CanonicalName, s.crop)
 	var f *os.File
 	var err error
 	if first {
-		f, err = osutil.CreateExclusive(path, os.O_APPEND)
+		f, err = s.folder.CreateExclusive(name, os.O_APPEND)
 	} else {
-		f, err = os.OpenFile(path, os.O_WRONLY|os.O_APPEND|syscall.O_NOFOLLOW, 0)
+		f, err = s.folder.OpenFile(name, os.O_WRONLY|os.O_APPEND|syscall.O_NOFOLLOW, 0)
 	}
 	if err != nil {
 		return err
@@ -725,7 +728,7 @@ func (s *Store) Close() error {
 	// before it, so a long-running daemon keeps none open.
 	var first error
 	if !s.skip.FailedDevicesTxt {
-		first = atomicBytes(s.paths.FailedDevices, []byte(content), osutil.OutputFileMode)
+		first = replace(s.folder, filepath.Base(s.paths.FailedDevices), []byte(content))
 	}
 	// A skipped file is nil and has nothing to close.
 	for _, f := range []jsonlFile{s.commands, s.errs} {
@@ -769,47 +772,12 @@ func FreeBytes(path string) (int64, error) {
 	}
 }
 
-// atomicBytes writes data to path by exclusive temporary file and rename:
-// the temporary file never follows a link, and the rename
-// replaces a link at path rather than writing through it.
-func atomicBytes(path string, data []byte, mode os.FileMode) error {
-	f, err := os.CreateTemp(filepath.Dir(path), ".karvi-atomic-")
-	if err != nil {
+// replace writes data to the file name in folder (osutil.Folder.Replace).
+func replace(folder osutil.Folder, name string, data []byte) error {
+	return folder.Replace(name, osutil.OutputFileMode, func(w io.Writer) error {
+		_, err := w.Write(data)
 		return err
-	}
-	name := f.Name()
-	ok := false
-	defer func() {
-		f.Close()
-		if !ok {
-			os.Remove(name)
-		}
-	}()
-	if err := f.Chmod(mode); err != nil {
-		return err
-	}
-	if _, err := f.Write(data); err != nil {
-		return err
-	}
-	if err := f.Sync(); err != nil {
-		return err
-	}
-	if err := f.Close(); err != nil {
-		return err
-	}
-	if err := os.Rename(name, path); err != nil {
-		return err
-	}
-	d, err := os.Open(filepath.Dir(path))
-	if err == nil {
-		err = d.Sync()
-		d.Close()
-	}
-	if err != nil {
-		return err
-	}
-	ok = true
-	return nil
+	})
 }
 
 // collectionOK is the collection rule for one record: succeeded, or a statement the

@@ -204,6 +204,9 @@ type ActivityOutcome struct {
 	ArtifactDir string          `json:"artifact_dir,omitempty"`
 	Summary     records.Summary `json:"summary"`
 	Error       string          `json:"error,omitempty"`
+	// Warnings are those of the job's end, each "code: message", for the
+	// follower's standard error; absent when none.
+	Warnings []string `json:"warnings,omitempty"`
 }
 
 // JobReceipt is the accepted job's identity.

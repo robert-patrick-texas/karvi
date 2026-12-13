@@ -27,6 +27,7 @@ import (
 	"github.com/robert-patrick-texas/karvi/internal/executor"
 	"github.com/robert-patrick-texas/karvi/internal/fakedevice"
 	"github.com/robert-patrick-texas/karvi/internal/hostkey"
+	"github.com/robert-patrick-texas/karvi/internal/osutil/osutiltest"
 	"github.com/robert-patrick-texas/karvi/internal/output"
 	"github.com/robert-patrick-texas/karvi/internal/resolver"
 	"github.com/robert-patrick-texas/karvi/inventory"
@@ -225,7 +226,7 @@ func TestRunSessionKeysTheStoreUnderTheSetName(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	job, err := output.Create(output.Options{Root: filepath.Join(dir, "job"), ID: plantest.JobID})
+	job, err := output.Create(output.Options{Folder: osutiltest.Claim(t, filepath.Join(dir, "job")), ID: plantest.JobID})
 	if err != nil {
 		t.Fatal(err)
 	}

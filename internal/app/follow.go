@@ -47,8 +47,12 @@ type followOptions struct {
 	// renderer's Gather took it), so an interrupt's line can name --gather
 	// (InterruptedLine).
 	gathering *bool
-	// stderr takes the not-kept line (NotKeptLine); nil prints none.
+	// stderr takes the not-kept line (NotKeptLine) and the warnings of the
+	// job's end; nil prints none.
 	stderr io.Writer
+	// waits is set for a follower that waits for the end alone (job cancel
+	// --follow): it is not told which records it missed.
+	waits bool
 }
 
 // NotKeptLine is what the client says when the stream starts later than
@@ -159,7 +163,7 @@ func followJob(ctx context.Context, o followOptions, artifactDir string, stdout 
 					jobexec.WriteAdmissionWarnings(o.stderr, o.cfg, start.Warnings)
 					warned = true
 				}
-				if line := NotKeptLine(cursor, start.FirstSequence, start.ArtifactDir); line != "" {
+				if line := NotKeptLine(cursor, start.FirstSequence, start.ArtifactDir); line != "" && !o.waits {
 					jobexec.WriteWarning(o.stderr, o.cfg, line)
 				}
 				if renderer == nil && o.render {
@@ -192,6 +196,13 @@ func followJob(ctx context.Context, o followOptions, artifactDir string, stdout 
 				return nil
 			})
 		if err == nil {
+			// The warnings of the job's end go before the display's last
+			// line, and on standard error alone: job cancel --follow
+			// prints the outcome.
+			for _, warning := range terminal.Outcome.Warnings {
+				jobexec.WriteWarning(o.stderr, o.cfg, warning)
+			}
+			terminal.Outcome.Warnings = nil
 			if renderer != nil {
 				// The terminal frame's summary ends the display, with the
 				// outcome's exit, the job's own as the client reports it.
@@ -363,8 +374,8 @@ func errorText(err error) string {
 // rendering records, as run --follow=false waits (for job cancel
 // --follow), through the invocation's runtime rt. An interrupt returns the
 // context's error; the job continues in the daemon either way.
-func FollowJobToTerminal(ctx context.Context, rt DaemonRuntime, jobID, artifactDir string) (ipc.FollowTerminal, error) {
-	return followJob(ctx, followOptions{cfg: rt.Config, socket: rt.Socket, maxFrame: rt.MaxFrame, jobID: jobID}, artifactDir, io.Discard)
+func FollowJobToTerminal(ctx context.Context, rt DaemonRuntime, jobID, artifactDir string, stderr io.Writer) (ipc.FollowTerminal, error) {
+	return followJob(ctx, followOptions{cfg: rt.Config, socket: rt.Socket, maxFrame: rt.MaxFrame, jobID: jobID, stderr: stderr, waits: true}, artifactDir, io.Discard)
 }
 
 // FollowRenderOptions are job follow's rendering options, run's own with

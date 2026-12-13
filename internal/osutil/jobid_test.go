@@ -880,3 +880,54 @@ func TestALinkAtTheDayFolderIsRefused(t *testing.T) {
 		t.Fatalf("the job folder under the root's target: %v %v", fi, err)
 	}
 }
+
+// TestMoved: a job folder is moved when its name, or its day folder's, no
+// longer leads to it, a link there that leads back too; where it is now is
+// given only for a path that leads to it.
+func TestMoved(t *testing.T) {
+	for _, c := range []struct {
+		name  string
+		do    func(dir, day string) error
+		now   string // below the root
+		moved bool
+	}{
+		{"it stays", func(string, string) error { return nil }, "", false},
+		{"its own name", func(dir, _ string) error { return os.Rename(dir, dir+".aside") }, "261212/261212-214500-00.aside", true},
+		{"a link back at its own name", func(dir, _ string) error {
+			return errors.Join(os.Rename(dir, dir+".aside"), os.Symlink(dir+".aside", dir))
+		}, "261212/261212-214500-00.aside", true},
+		{"the day folder's name", func(_, day string) error { return os.Rename(day, day+".aside") }, "261212.aside/261212-214500-00", true},
+		{"a link back at the day folder's name", func(_, day string) error {
+			return errors.Join(os.Rename(day, day+".aside"), os.Symlink(day+".aside", day))
+		}, "261212.aside/261212-214500-00", true},
+		{"another folder at its name", func(dir, _ string) error { return errors.Join(os.Remove(dir), os.Mkdir(dir, 0o700)) }, "", true},
+		{"it is removed, a folder at the name the kernel gives it", func(dir, _ string) error {
+			return errors.Join(os.Remove(dir), os.Mkdir(dir+" (deleted)", 0o700))
+		}, "", true},
+		{"it is closed to its owner", func(dir, _ string) error { return os.Chmod(dir, 0) }, "", false},
+	} {
+		t.Run(c.name, func(t *testing.T) {
+			root, err := filepath.EvalSymlinks(t.TempDir())
+			if err != nil {
+				t.Fatal(err)
+			}
+			day := filepath.Join(root, "261212")
+			dir := filepath.Join(day, "261212-214500-00")
+			held, err := ClaimJobDirectory(dir, 0o700)
+			if err != nil {
+				t.Fatal(err)
+			}
+			defer held.Close()
+			if err := c.do(dir, day); err != nil {
+				t.Fatal(err)
+			}
+			want := c.now
+			if want != "" {
+				want = filepath.Join(root, want)
+			}
+			if now, moved := held.Moved(); now != want || moved != c.moved {
+				t.Errorf("%q %t, want %q %t", now, moved, want, c.moved)
+			}
+		})
+	}
+}

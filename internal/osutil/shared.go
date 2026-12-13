@@ -259,20 +259,25 @@ var ErrNotRegular = errors.New("not a regular file")
 // O_NONBLOCK changes nothing in a regular file's reads: one at the end
 // returns io.EOF, and one after the file grows returns the new bytes.
 func OpenRegularFile(path string) (*os.File, os.FileInfo, error) {
-	f, err := os.OpenFile(path, os.O_RDONLY|syscall.O_NOFOLLOW|syscall.O_NONBLOCK, 0)
+	return byName.OpenRegularFile(path)
+}
+
+// OpenRegularFile is the same for the file name in f.
+func (f Folder) OpenRegularFile(name string) (*os.File, os.FileInfo, error) {
+	file, err := f.OpenFile(name, os.O_RDONLY|syscall.O_NOFOLLOW|syscall.O_NONBLOCK, 0)
 	if err != nil {
 		return nil, nil, err
 	}
-	fi, err := f.Stat()
+	fi, err := file.Stat()
 	if err != nil {
-		f.Close()
+		file.Close()
 		return nil, nil, err
 	}
 	if !fi.Mode().IsRegular() {
-		f.Close()
+		file.Close()
 		return nil, nil, ErrNotRegular
 	}
-	return f, fi, nil
+	return file, fi, nil
 }
 
 // ReadRegularFile is the file at path read through one descriptor

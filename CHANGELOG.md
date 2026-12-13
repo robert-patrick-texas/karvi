@@ -58,6 +58,16 @@ they were published in.
   what it made and refuses the run (`output_directory_not_writable`,
   `transcript_directory_not_writable`). A refused run removes neither the link
   nor anything through it.
+- **A running job writes in its own folder to its end.** In a group's tree any
+  member can rename the day's folder while a job runs, and put a link or
+  another folder at its name. The rest of the job's files then went there, over
+  another member's files of the same names, and the job ended with exit 0. Now
+  every file goes in the folder that the job started with. The job keeps its
+  exit and gives one warning at its end (`output_directory_moved`), with the
+  path that the folder had and the path that it has now. The daemon sends the
+  warning to each client that follows the job, so the daemon IPC schema is 13:
+  this karvi cannot follow or cancel the jobs that an older daemon is still
+  finishing (`daemon_incompatible`, which names the karvi that can).
 
 ### Other notes
 

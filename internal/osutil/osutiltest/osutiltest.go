@@ -10,14 +10,17 @@
 // its TestMain being the one without the guard. Both verifiers now count
 // the host's shared entries before the Go tests and after the suites
 // (scripts/lib/host.sh). NoFreeInodesUnder gives another package's tests
-// osutil's inode count to fake.
+// osutil's inode count to fake, Claim a job's folder, Tree what a folder
+// holds, and OpenPaths what the process holds open.
 package osutiltest
 
 import (
+	"fmt"
 	"os"
 	"path/filepath"
 	"strings"
 	"syscall"
+	"testing"
 
 	"github.com/robert-patrick-texas/karvi/internal/osutil"
 	"github.com/robert-patrick-texas/karvi/internal/testdir"
@@ -96,4 +99,64 @@ func NoFreeInodesUnder(roots ...string) (restore func()) {
 		return nil
 	}
 	return func() { osutil.Statfs = saved }
+}
+
+// Claim is the job folder at dir as a job claims it, held until the test ends.
+func Claim(t testing.TB, dir string) osutil.Folder {
+	t.Helper()
+	held, err := osutil.ClaimJobDirectory(dir, osutil.DefaultDirectoryMode)
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(held.Close)
+	return held
+}
+
+// Tree is every entry at and below dir with its mode, time, and bytes or
+// link, to compare before and after.
+func Tree(t testing.TB, dir string) string {
+	t.Helper()
+	var b strings.Builder
+	err := filepath.WalkDir(dir, func(path string, _ os.DirEntry, err error) error {
+		if err != nil {
+			return err
+		}
+		fi, err := os.Lstat(path)
+		if err != nil {
+			return err
+		}
+		var holds []byte
+		if fi.Mode().IsRegular() {
+			holds, err = os.ReadFile(path)
+		}
+		link, _ := os.Readlink(path)
+		fmt.Fprintf(&b, "%s %v %v %q %q\n", path, fi.Mode(), fi.ModTime(), holds, link)
+		return err
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	return b.String()
+}
+
+// OpenPaths is which of paths this process holds open, each resolved as
+// the kernel names an open file.
+func OpenPaths(t testing.TB, paths ...string) []string {
+	t.Helper()
+	var open []string
+	fds, err := os.ReadDir("/proc/self/fd")
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, p := range paths {
+		if resolved, err := filepath.EvalSymlinks(p); err == nil {
+			p = resolved
+		}
+		for _, fd := range fds {
+			if target, err := os.Readlink(filepath.Join("/proc/self/fd", fd.Name())); err == nil && target == p {
+				open = append(open, fd.Name()+" "+filepath.Base(p))
+			}
+		}
+	}
+	return open
 }

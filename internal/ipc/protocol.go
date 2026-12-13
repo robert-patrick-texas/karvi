@@ -16,7 +16,7 @@ import (
 )
 
 // SchemaVersion is the daemon IPC schema this executable serves and speaks.
-const SchemaVersion = 12
+const SchemaVersion = 13
 
 // SchemaMismatchError reports the protocol versions observed on each side of
 // an IPC exchange. Callers use the structured values to provide safe upgrade

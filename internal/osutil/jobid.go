@@ -226,9 +226,14 @@ func ReleaseJobID(dir string) {
 // held, never the name again: another member of a group's day folder may
 // have put a link there since. That member's entry stays, and each folder
 // that holds it; a link is removed, never followed.
-func ClearJobDirectory(dir *os.Root, uid int) {
+func ClearJobDirectory(dir Folder, uid int) {
+	root, err := os.OpenRoot(dir.At("."))
+	if err != nil {
+		return
+	}
+	defer root.Close()
 	var found []string
-	_ = fs.WalkDir(dir.FS(), ".", func(path string, _ fs.DirEntry, err error) error {
+	_ = fs.WalkDir(root.FS(), ".", func(path string, _ fs.DirEntry, err error) error {
 		if err == nil && path != "." {
 			found = append(found, path)
 		}
@@ -236,9 +241,9 @@ func ClearJobDirectory(dir *os.Root, uid int) {
 	})
 	// The deepest first: Remove takes no folder that still holds an entry.
 	for _, path := range slices.Backward(found) {
-		if fi, err := dir.Lstat(path); err == nil {
+		if fi, err := root.Lstat(path); err == nil {
 			if st, ok := fi.Sys().(*syscall.Stat_t); ok && int(st.Uid) == uid {
-				_ = dir.Remove(path)
+				_ = root.Remove(path)
 			}
 		}
 	}
@@ -273,18 +278,19 @@ func JobIDTime(id string, loc *time.Location) (time.Time, error) {
 // <root>/YYMMDD/<id> (JobDirectory), so its day folder and itself are below
 // the tree's root and must be real folders (EnsureOutputDirectory).
 //
-// The directory comes back held open, the caller's to close, and it is the
-// one held that was empty: a member of a group's tree may put another folder,
-// or a link, at its name or the day folder's at any moment. One that the name
-// leads to no longer is not used, and the claim begins again (inDayFolder).
-func ClaimJobDirectory(dir string, mode os.FileMode) (held *os.Root, err error) {
+// The directory comes back held open, the caller's to make each of the job's
+// files in and to close at the job's end, and it is the one that was empty: a
+// member of a group's tree may put another folder, or a link, at its name or
+// the day folder's at any moment. One that the name leads to no longer is not
+// used, and the claim begins again (inDayFolder).
+func ClaimJobDirectory(dir string, mode os.FileMode) (held Folder, err error) {
 	const code = "output_directory_not_writable"
 	fi, err := os.Lstat(dir)
 	if err == nil && !fi.IsDir() {
-		return nil, errorcodes.Errorf(code, "%s exists and is not a folder", dir)
+		return Folder{}, errorcodes.Errorf(code, "%s exists and is not a folder", dir)
 	}
 	if err != nil && !errors.Is(err, os.ErrNotExist) {
-		return nil, errorcodes.Errorf(code, "lstat %s: %w", dir, err)
+		return Folder{}, errorcodes.Errorf(code, "lstat %s: %w", dir, err)
 	}
 	err = HoldOutputDirectory(filepath.Dir(filepath.Dir(dir)), dir, mode, code, func(job Folder) error {
 		held, err = job.claim(fi != nil)
@@ -298,10 +304,10 @@ func ClaimJobDirectory(dir string, mode os.FileMode) (held *os.Root, err error) 
 // have another owner: a share may give it one. A refused one stays for the
 // client's release, and is removed here when the day folder's name leads
 // elsewhere, where that release cannot find it.
-func (f Folder) claim(reserved bool) (held *os.Root, err error) {
+func (f Folder) claim(reserved bool) (held Folder, err error) {
 	const code = "output_directory_not_writable"
 	if reserved && int(f.is.Uid) != os.Geteuid() {
-		return nil, errorcodes.Errorf("output_directory_in_use", "%s is owned by uid %d, not %d", f.path, f.is.Uid, os.Geteuid())
+		return Folder{}, errorcodes.Errorf("output_directory_in_use", "%s is owned by uid %d, not %d", f.path, f.is.Uid, os.Geteuid())
 	}
 	day, err := f.hold("..", 0)
 	if err == nil {
@@ -311,14 +317,14 @@ func (f Folder) claim(reserved bool) (held *os.Root, err error) {
 				_ = day.rmdir(filepath.Base(f.path))
 			}
 		}()
-		held, err = os.OpenRoot(f.At("."))
+		held, err = f.hold(".", 0)
 	}
 	if err != nil {
-		return nil, errorcodes.Errorf(code, "read %s: %w", f.path, &os.PathError{Op: "open", Path: f.path, Err: errors.Unwrap(err)})
+		return Folder{}, errorcodes.Errorf(code, "read %s: %w", f.path, &os.PathError{Op: "open", Path: f.path, Err: errors.Unwrap(err)})
 	}
 	// Empty first: the writability check writes, and another job's directory
 	// is not to be touched.
-	if err = emptyAt(held, f.path); err == nil {
+	if err = f.empty(); err == nil {
 		err = f.Writable(code)
 	}
 	// The day folder's name too: f's own look follows a link there.
@@ -330,19 +336,38 @@ func (f Folder) claim(reserved bool) (held *os.Root, err error) {
 	}
 	if err != nil {
 		held.Close()
-		return nil, err
+		return Folder{}, err
 	}
 	return held, nil
 }
 
-// emptyAt says whether held, the folder at dir, holds nothing.
-func emptyAt(held *os.Root, dir string) error {
-	entries, err := fs.ReadDir(held.FS(), ".")
+// Moved says whether the job directory f, or its day folder, is no longer at
+// its name, and where f is now: "" where no path leads to it.
+func (f Folder) Moved() (now string, moved bool) {
+	err := f.Still()
+	if day, held := f.hold("..", 0); held == nil {
+		defer day.Close()
+		err = errors.Join(err, day.Still())
+	}
+	if err == nil {
+		return "", false
+	}
+	at := Folder{is: f.is}
+	at.path, _ = os.Readlink(f.At("."))
+	if at.Still() != nil {
+		return "", true
+	}
+	return at.path, true
+}
+
+// empty says whether the job directory f holds nothing.
+func (f Folder) empty() error {
+	entries, err := os.ReadDir(f.At("."))
 	if err != nil {
-		return errorcodes.Errorf("output_directory_not_writable", "read %s: %w", dir, err)
+		return errorcodes.Errorf("output_directory_not_writable", "read %s: %w", f.path, &os.PathError{Op: "open", Path: f.path, Err: errors.Unwrap(err)})
 	}
 	if len(entries) > 0 {
-		return errorcodes.Errorf("output_directory_in_use", "%s already holds %d entries (%s); another job's?", dir, len(entries), entries[0].Name())
+		return errorcodes.Errorf("output_directory_in_use", "%s already holds %d entries (%s); another job's?", f.path, len(entries), entries[0].Name())
 	}
 	return nil
 }

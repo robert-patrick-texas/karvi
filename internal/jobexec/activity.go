@@ -28,6 +28,7 @@ import (
 	"github.com/robert-patrick-texas/karvi/internal/osutil"
 	"github.com/robert-patrick-texas/karvi/internal/output"
 	"github.com/robert-patrick-texas/karvi/internal/scoreboard"
+	"github.com/robert-patrick-texas/karvi/internal/termtext"
 	"github.com/robert-patrick-texas/karvi/internal/transportselect"
 	"github.com/robert-patrick-texas/karvi/platform"
 	"github.com/robert-patrick-texas/karvi/records"
@@ -178,12 +179,14 @@ func Run(ctx context.Context, req Request, streams IO) ActivityResult {
 	// the store is closed, and its scoreboard (below); the client then
 	// releases the empty folder.
 	refused := true
+	// The job's folder, held to the job's end: every file of the job goes
+	// through it, whatever its path leads to by then.
+	var claimed osutil.Folder
 	if artifact != "" {
 		// The reserved directory is claimed empty; one
 		// holding another job's files refuses this job before a byte is
 		// written.
-		claimed, err := osutil.ClaimJobDirectory(artifact, directoryMode)
-		if err != nil {
+		if claimed, err = osutil.ClaimJobDirectory(artifact, directoryMode); err != nil {
 			return FailedResult("output_directory_in_use", err)
 		}
 		defer func() {
@@ -285,7 +288,7 @@ func Run(ctx context.Context, req Request, streams IO) ActivityResult {
 		// The daemon's followers take each record's notice from the store,
 		// in sequence.
 		Warn: warn, Skip: skip, OnDurable: req.OnDurable, Timestamp: formatter.Timestamp,
-		Root: artifact, ID: id, CropNames: cfg.Bool("output.crop-to-dot"), Collection: collection, DirectoryMode: directoryMode, Fsync: cfg.Bool("output.fsync-command-records"),
+		Folder: claimed, ID: id, CropNames: cfg.Bool("output.crop-to-dot"), Collection: collection, DirectoryMode: directoryMode, Fsync: cfg.Bool("output.fsync-command-records"),
 		MaxJobBytes: cfg.Int64("output.max-job-bytes"),
 	})
 	if err != nil {
@@ -352,13 +355,33 @@ func Run(ctx context.Context, req Request, streams IO) ActivityResult {
 		return failed
 	}
 	refused = false
+	// warnMoved looks at the job's path once, after the job's last file: where
+	// it no longer leads to the folder, the operator is told. The exit stays.
+	warnMoved := func() []string {
+		if artifact == "" {
+			return nil
+		}
+		now, moved := claimed.Moved()
+		if !moved {
+			return nil
+		}
+		text := fmt.Sprintf("output_directory_moved: the job's folder was moved while it ran\n  was  %s", termtext.Visible(artifact))
+		if now != "" {
+			text += "\n  now  " + termtext.Visible(now)
+		}
+		logEvent(slog.LevelWarn, "output_directory_moved", strings.ReplaceAll(text, "\n ", ";"))
+		warn(text)
+		return []string{text}
+	}
 	if req.OnAccepted != nil {
 		req.OnAccepted(artifact, store.CommandsReader(), admissionWarnings)
 	}
 	if req.Mode == executionplan.ModeExercise {
 		// The exercise branch: everything above is
 		// the accepted job; nothing below it is built.
-		return runExercise(ctx, req, exerciseState{id: id, artifact: artifact, started: now, accepted: accepted, store: store, auditSink: auditSink, scoreboardWriter: scoreboardWriter, initial: initial, capManager: capManager, sampler: sampler, base: base})
+		result := runExercise(ctx, req, exerciseState{id: id, folder: claimed, started: now, accepted: accepted, store: store, auditSink: auditSink, scoreboardWriter: scoreboardWriter, initial: initial, capManager: capManager, sampler: sampler, base: base})
+		result.Warnings = warnMoved()
+		return result
 	}
 	// The daemon's job has no reader of its standard output: the renderer
 	// keeps the counts and formats nothing.
@@ -522,6 +545,7 @@ func Run(ctx context.Context, req Request, streams IO) ActivityResult {
 		recordSummary.ExitCode, recordSummary.ExitName = exit, exitcode.ExitName(exit)
 		_ = store.WriteSummary(recordSummary)
 	}
+	result.Warnings = warnMoved()
 	// Render the operator-facing footer only after durable finalization has
 	// completed so its exit-status field reflects the process result rather
 	// than an earlier execution-only result. A footer write failure is itself

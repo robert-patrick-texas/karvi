@@ -63,6 +63,7 @@ func (j *job) requestCancel(reason, requestID string, pid, uid int, now time.Tim
 	res := ipc.CancelResult{JobID: j.receipt.JobID, ArtifactDir: j.receipt.ArtifactDir}
 	if j.outcome != nil {
 		o := *j.outcome
+		o.Warnings = nil // a follower's
 		res.State, res.Outcome = ipc.CancelStateTerminal, &o
 		return res, false
 	}
@@ -560,6 +561,6 @@ func (s *Server) followJob(ctx context.Context, conn net.Conn, req ipc.Request) 
 }
 
 // outcomeOf converts the runner's result to the wire outcome.
-func outcomeOf(r records.Summary, exitCode int, exitName, activityID, jobID, artifactDir, errText string) ipc.ActivityOutcome {
-	return ipc.ActivityOutcome{ExitCode: exitCode, ExitName: exitName, ActivityID: activityID, JobID: jobID, ArtifactDir: artifactDir, Summary: r, Error: errText}
+func outcomeOf(r records.Summary, exitCode int, exitName, activityID, jobID, artifactDir, errText string, warnings []string) ipc.ActivityOutcome {
+	return ipc.ActivityOutcome{ExitCode: exitCode, ExitName: exitName, ActivityID: activityID, JobID: jobID, ArtifactDir: artifactDir, Summary: r, Error: errText, Warnings: warnings}
 }

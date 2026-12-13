@@ -260,6 +260,15 @@ func (f Folder) open(name string, flags int, mode os.FileMode) (fd int, err erro
 	return fd, err
 }
 
+// OpenFile is os.OpenFile for the file name in f.
+func (f Folder) OpenFile(name string, flags int, mode os.FileMode) (*os.File, error) {
+	fd, err := f.open(name, flags, mode)
+	if err != nil {
+		return nil, err
+	}
+	return os.NewFile(uintptr(fd), filepath.Join(f.path, name)), nil
+}
+
 // hold holds the folder name in f open: one behind a link there for follow 0,
 // none for O_NOFOLLOW. O_PATH, unlike os.Root, also holds a folder that the
 // operator may write in and not list.
@@ -276,6 +285,9 @@ func (f Folder) hold(name string, follow int) (Folder, error) {
 	return held, nil
 }
 
+// Path is f's name, which may lead elsewhere by now.
+func (f Folder) Path() string { return f.path }
+
 // Close ends the hold.
 func (f Folder) Close() { syscall.Close(f.fd) }
 
@@ -287,6 +299,14 @@ func (f Folder) mkdir(name string, mode os.FileMode) error {
 // f is held.
 func (f Folder) At(name string) string {
 	return filepath.Join("/proc/self/fd", strconv.Itoa(f.fd), name)
+}
+
+// rename puts the file from in f at the name to, its error as os.Rename gives it.
+func (f Folder) rename(from, to string) error {
+	if err := uninterrupted(func() error { return unix.Renameat(f.fd, from, f.fd, to) }); err != nil {
+		return &os.LinkError{Op: "rename", Old: filepath.Join(f.path, from), New: filepath.Join(f.path, to), Err: err}
+	}
+	return nil
 }
 
 // unlink removes the file or the link name in f.
@@ -793,18 +813,38 @@ func EnsureOutputDirectory(root, path string, mode os.FileMode, code string) err
 func HoldOutputDirectory(root, path string, mode os.FileMode, code string, work func(held Folder) error) error {
 	return inDayFolder(func() error {
 		held, err := makeBelow(root, path, mode, code)
-		if pe, ok := err.(*os.PathError); ok && pe.Err == syscall.ENOTDIR {
-			return errorcodes.Errorf(code, "%s exists and is not a folder", pe.Path)
-		}
-		if os.IsPermission(err) {
-			return errorcodes.Errorf(code, "cannot create %s: %w", path, err)
-		}
 		if err != nil {
-			return err
+			return notMade(path, code, err)
 		}
 		defer held.Close()
 		return work(held)
 	})
+}
+
+// notMade is err, which kept the folder at path from being made, under code
+// where a file or a permission is in the way.
+func notMade(path, code string, err error) error {
+	if pe, ok := err.(*os.PathError); ok && pe.Err == syscall.ENOTDIR {
+		return errorcodes.Errorf(code, "%s exists and is not a folder", pe.Path)
+	}
+	if os.IsPermission(err) {
+		return errorcodes.Errorf(code, "cannot create %s: %w", path, err)
+	}
+	return err
+}
+
+// MakeFolder is EnsureOutputDirectory for the folder name in f, which comes
+// back held open, the caller's to close.
+func (f Folder) MakeFolder(name string, mode os.FileMode, code string) (Folder, error) {
+	held, err := f.makeFolder(name, mode, code)
+	if err != nil {
+		return Folder{}, notMade(filepath.Join(f.path, name), code, err)
+	}
+	if err := held.Writable(code); err != nil {
+		held.Close()
+		return Folder{}, err
+	}
+	return held, nil
 }
 
 // makeBelow is makeDirectories for path below root, held open: root and what
@@ -874,21 +914,15 @@ func (f Folder) makeFolder(name string, mode os.FileMode, code string) (Folder, 
 	return f.hold(name, unix.O_NOFOLLOW)
 }
 
-// CreateExclusive creates a file in the job or transcript tree:
-// exclusively, without following a symbolic link at path, with
+// CreateExclusive creates the file name in f, a folder of the job or transcript
+// tree: exclusively, without following a symbolic link at name, with
 // OutputFileMode applied explicitly so the umask cannot narrow it. flags adds
 // to O_WRONLY (for example os.O_APPEND).
-func CreateExclusive(path string, flags int) (*os.File, error) {
-	return byName.CreateExclusive(path, flags)
-}
-
-// CreateExclusive is the same for the file name in f.
 func (f Folder) CreateExclusive(name string, flags int) (*os.File, error) {
-	fd, err := f.open(name, unix.O_CREAT|unix.O_EXCL|unix.O_WRONLY|flags, OutputFileMode)
+	file, err := f.OpenFile(name, unix.O_CREAT|unix.O_EXCL|unix.O_WRONLY|flags, OutputFileMode)
 	if err != nil {
 		return nil, err
 	}
-	file := os.NewFile(uintptr(fd), filepath.Join(f.path, name))
 	if err := file.Chmod(OutputFileMode); err != nil {
 		file.Close()
 		_ = f.unlink(name)

@@ -4,6 +4,7 @@ import (
 	"bufio"
 	"context"
 	"encoding/json"
+	"errors"
 	"os"
 	"path/filepath"
 	"strings"
@@ -90,8 +91,8 @@ func (f onWarning) Write(p []byte) (int, error) { f(); return len(p), nil }
 
 // TestARefusedJobClearsOnlyTheFolderItClaimed: a store that cannot open all
 // its files leaves none; and where another member of a group's tree puts a
-// link to another folder at the job folder's name, which the store refuses,
-// nothing in that folder is removed.
+// link to another folder at the job folder's name, nothing in that folder is
+// removed.
 func TestARefusedJobClearsOnlyTheFolderItClaimed(t *testing.T) {
 	other := t.TempDir()
 	for _, name := range []string{"summary.json", "notes.txt"} {
@@ -100,17 +101,14 @@ func TestARefusedJobClearsOnlyTheFolderItClaimed(t *testing.T) {
 		}
 	}
 	for _, c := range []struct {
-		name string
-		do   func(dir string) error
-		code string
+		name   string
+		do     func(dir string) error
+		linked bool
 	}{
-		{"a folder at a file's name", func(dir string) error { return os.Mkdir(filepath.Join(dir, "errors.jsonl"), 0o700) }, "output_store_create_failed"},
-		{"a link at the folder's name", func(dir string) error {
-			if err := os.Rename(dir, dir+".moved"); err != nil {
-				return err
-			}
-			return os.Symlink(other, dir)
-		}, "private_directory_not_real"},
+		{"a folder at a file's name", func(string) error { return nil }, false},
+		{"a link at the folder's name too", func(dir string) error {
+			return errors.Join(os.Rename(dir, dir+".moved"), os.Symlink(other, dir))
+		}, true},
 	} {
 		t.Run(c.name, func(t *testing.T) {
 			req := exerciseRequest(t)
@@ -120,20 +118,24 @@ func TestARefusedJobClearsOnlyTheFolderItClaimed(t *testing.T) {
 			result := Run(context.Background(), req, IO{Stderr: onWarning(func() {
 				if !done {
 					done = true
-					if err := c.do(dir); err != nil {
+					// The store cannot open all its files.
+					if err := errors.Join(os.Mkdir(filepath.Join(dir, "errors.jsonl"), 0o700), c.do(dir)); err != nil {
 						t.Error(err)
 					}
 				}
 			})})
-			if !done || !strings.HasPrefix(result.Error, c.code+": ") {
+			if !done || !strings.HasPrefix(result.Error, "output_store_create_failed: ") {
 				t.Errorf("done=%t error=%q", done, result.Error)
+			}
+			if len(result.Warnings) != 0 {
+				t.Errorf("a refused job warns: %q", result.Warnings)
 			}
 			for path, want := range map[string]int{other: 2, dir + ".moved": 0} {
 				if entries, _ := os.ReadDir(path); len(entries) != want {
 					t.Errorf("%s: %d entries, want %d", path, len(entries), want)
 				}
 			}
-			if entries, _ := os.ReadDir(dir); c.code == "output_store_create_failed" && len(entries) != 0 {
+			if entries, _ := os.ReadDir(dir); !c.linked && len(entries) != 0 {
 				t.Errorf("left behind: %v", entries)
 			}
 		})

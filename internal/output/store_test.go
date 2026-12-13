@@ -8,6 +8,7 @@ import (
 	"github.com/robert-patrick-texas/karvi/internal/errorcodes"
 	"github.com/robert-patrick-texas/karvi/internal/ipc"
 	"github.com/robert-patrick-texas/karvi/internal/osutil"
+	"github.com/robert-patrick-texas/karvi/internal/osutil/osutiltest"
 	"github.com/robert-patrick-texas/karvi/platform"
 	"github.com/robert-patrick-texas/karvi/records"
 	"os"
@@ -20,7 +21,7 @@ import (
 )
 
 func TestAppend(t *testing.T) {
-	s, err := Create(Options{Root: t.TempDir(), ID: "id", Fsync: true, MaxJobBytes: 1 << 20})
+	s, err := Create(Options{Folder: osutiltest.Claim(t, t.TempDir()), ID: "id", Fsync: true, MaxJobBytes: 1 << 20})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -45,7 +46,7 @@ func TestAppend(t *testing.T) {
 // non-succeeded record of either kind;
 // failed-devices.txt lists a device only for a non-succeeded requested one.
 func TestFailedDevicesFollowRequestedRecords(t *testing.T) {
-	s, err := Create(Options{Root: t.TempDir(), ID: "id", MaxJobBytes: 1 << 20})
+	s, err := Create(Options{Folder: osutiltest.Claim(t, t.TempDir()), ID: "id", MaxJobBytes: 1 << 20})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -82,7 +83,7 @@ func TestFailedDevicesFollowRequestedRecords(t *testing.T) {
 // (natural.Compare), so a rerun from it with --tf goes in that order:
 // router2 before router10, edge1 before edge01.
 func TestFailedDevicesInNaturalOrder(t *testing.T) {
-	s, err := Create(Options{Root: t.TempDir(), ID: "id", MaxJobBytes: 1 << 20})
+	s, err := Create(Options{Folder: osutiltest.Claim(t, t.TempDir()), ID: "id", MaxJobBytes: 1 << 20})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -116,7 +117,7 @@ func TestFailedDevicesInNaturalOrder(t *testing.T) {
 func TestTextFilePerDevice(t *testing.T) {
 	root := t.TempDir()
 	var warnings []string
-	s, err := Create(Options{Root: root, ID: "id", MaxJobBytes: 1 << 20, Warn: func(m string) { warnings = append(warnings, m) }})
+	s, err := Create(Options{Folder: osutiltest.Claim(t, root), ID: "id", MaxJobBytes: 1 << 20, Warn: func(m string) { warnings = append(warnings, m) }})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -226,7 +227,7 @@ func TestSkippedFiles(t *testing.T) {
 
 	parent := t.TempDir()
 	root := parent + "/job"
-	s, err := Create(Options{Skip: AllFiles, Root: root, ID: "id"})
+	s, err := Create(Options{Skip: AllFiles, ID: "id"})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -242,7 +243,7 @@ func TestSkippedFiles(t *testing.T) {
 		}
 	}
 
-	s, err = Create(Options{Skip: FileSet{ErrorsJSONL: true, OutputTxt: true, MetricsJSON: true}, Root: root, ID: "id", MaxJobBytes: 1 << 20})
+	s, err = Create(Options{Skip: FileSet{ErrorsJSONL: true, OutputTxt: true, MetricsJSON: true}, Folder: osutiltest.Claim(t, root), ID: "id", MaxJobBytes: 1 << 20})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -280,7 +281,7 @@ func TestJobLimitCountsTheText(t *testing.T) {
 	create := func(skip FileSet, limit int64, warn func(string)) (*Store, string) {
 		t.Helper()
 		root := t.TempDir() + "/job"
-		s, err := Create(Options{Skip: skip, Root: root, ID: "id", MaxJobBytes: limit, Warn: warn})
+		s, err := Create(Options{Skip: skip, Folder: osutiltest.Claim(t, root), ID: "id", MaxJobBytes: limit, Warn: warn})
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -368,7 +369,7 @@ func TestFinishedSizeCountsTheCopies(t *testing.T) {
 // at width 32 every output-scale run failed.
 func TestNoticesLeaveInSequence(t *testing.T) {
 	var got []int64 // written under the store's lock, which is the point
-	s, err := Create(Options{Root: t.TempDir() + "/job", ID: "id", OnDurable: func(_ *records.CommandRecord, n Notice) { got = append(got, n.Sequence) }})
+	s, err := Create(Options{Folder: osutiltest.Claim(t, t.TempDir()+"/job"), ID: "id", OnDurable: func(_ *records.CommandRecord, n Notice) { got = append(got, n.Sequence) }})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -422,7 +423,7 @@ func TestWriteCommands(t *testing.T) {
 	}
 	create := func(name string, skip FileSet) *Store {
 		t.Helper()
-		s, err := Create(Options{Root: filepath.Join(dir, name), ID: "260924-020000-00", CropNames: true, Skip: skip})
+		s, err := Create(Options{Folder: osutiltest.Claim(t, filepath.Join(dir, name)), ID: "260924-020000-00", CropNames: true, Skip: skip})
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -503,7 +504,7 @@ func TestCollectionFiles(t *testing.T) {
 		t.Fatal(err)
 	}
 	var warnings []string
-	s, err := Create(Options{Root: filepath.Join(dir, "job"), ID: "260924-020000-00", Skip: FileSet{OutputTxt: true}, CropNames: true,
+	s, err := Create(Options{Folder: osutiltest.Claim(t, filepath.Join(dir, "job")), ID: "260924-020000-00", Skip: FileSet{OutputTxt: true}, CropNames: true,
 		Collection: &CollectionOptions{Directory: coll, FileMode: 0o660}, Warn: func(m string) { warnings = append(warnings, m) }})
 	if err != nil {
 		t.Fatal(err)
@@ -585,7 +586,7 @@ func TestCollectionExecBlocks(t *testing.T) {
 	if err := os.WriteFile(filepath.Join(coll, "s2"), []byte("old s2\n"), 0o600); err != nil {
 		t.Fatal(err)
 	}
-	s, err := Create(Options{Root: filepath.Join(dir, "job"), ID: "260924-020000-00", Skip: FileSet{OutputTxt: true},
+	s, err := Create(Options{Folder: osutiltest.Claim(t, filepath.Join(dir, "job")), ID: "260924-020000-00", Skip: FileSet{OutputTxt: true},
 		Collection: &CollectionOptions{Directory: coll, FileMode: 0o660}})
 	if err != nil {
 		t.Fatal(err)
@@ -656,7 +657,7 @@ func TestCollectionSuffixAndSweep(t *testing.T) {
 				t.Fatal(err)
 			}
 		}
-		s, err := Create(Options{Root: filepath.Join(dir, "job"), ID: "260924-020000-00", Skip: FileSet{OutputTxt: true},
+		s, err := Create(Options{Folder: osutiltest.Claim(t, filepath.Join(dir, "job")), ID: "260924-020000-00", Skip: FileSet{OutputTxt: true},
 			Collection: &CollectionOptions{Directory: coll, FileMode: 0o660, Suffix: suffix}})
 		if err != nil {
 			t.Fatal(err)
@@ -792,7 +793,7 @@ func TestFailedAppendTakesNoSequence(t *testing.T) {
 	} {
 		t.Run(c.name, func(t *testing.T) {
 			var notices []Notice
-			s, err := Create(Options{Root: t.TempDir() + "/job", ID: "id", Skip: FileSet{OutputTxt: true}, Fsync: true, MaxJobBytes: 4096, OnDurable: func(_ *records.CommandRecord, n Notice) { notices = append(notices, n) }})
+			s, err := Create(Options{Folder: osutiltest.Claim(t, t.TempDir()+"/job"), ID: "id", Skip: FileSet{OutputTxt: true}, Fsync: true, MaxJobBytes: 4096, OnDurable: func(_ *records.CommandRecord, n Notice) { notices = append(notices, n) }})
 			if err != nil {
 				t.Fatal(err)
 			}
@@ -833,7 +834,7 @@ func TestAppendFailureKeepsThePreviousCollection(t *testing.T) {
 	if err := os.WriteFile(filepath.Join(coll, "router1"), []byte("old router1\n"), 0o600); err != nil {
 		t.Fatal(err)
 	}
-	s, err := Create(Options{Root: filepath.Join(dir, "job"), ID: "261101-020000-00", Skip: FileSet{OutputTxt: true}, MaxJobBytes: 4096,
+	s, err := Create(Options{Folder: osutiltest.Claim(t, filepath.Join(dir, "job")), ID: "261101-020000-00", Skip: FileSet{OutputTxt: true}, MaxJobBytes: 4096,
 		Collection: &CollectionOptions{Directory: coll, FileMode: 0o660}})
 	if err != nil {
 		t.Fatal(err)
@@ -953,7 +954,7 @@ func TestFailedLineIsCutBack(t *testing.T) {
 	} {
 		t.Run(c.name, func(t *testing.T) {
 			var notices []Notice
-			s, err := Create(Options{Root: t.TempDir() + "/job", ID: "id", Skip: FileSet{OutputTxt: true}, Fsync: true, OnDurable: func(_ *records.CommandRecord, n Notice) { notices = append(notices, n) }})
+			s, err := Create(Options{Folder: osutiltest.Claim(t, t.TempDir()+"/job"), ID: "id", Skip: FileSet{OutputTxt: true}, Fsync: true, OnDurable: func(_ *records.CommandRecord, n Notice) { notices = append(notices, n) }})
 			if err != nil {
 				t.Fatal(err)
 			}
@@ -1010,7 +1011,7 @@ func TestFailedLineIsCutBack(t *testing.T) {
 func TestFailedCutRefusesLaterAppends(t *testing.T) {
 	for _, errorsFile := range []bool{false, true} {
 		var notices []Notice
-		s, err := Create(Options{Root: t.TempDir() + "/job", ID: "id", Skip: FileSet{OutputTxt: true}, OnDurable: func(_ *records.CommandRecord, n Notice) { notices = append(notices, n) }})
+		s, err := Create(Options{Folder: osutiltest.Claim(t, t.TempDir()+"/job"), ID: "id", Skip: FileSet{OutputTxt: true}, OnDurable: func(_ *records.CommandRecord, n Notice) { notices = append(notices, n) }})
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -1061,7 +1062,7 @@ func TestFailedCutRefusesLaterAppends(t *testing.T) {
 // name, and stays open after the store's Close. A store that writes no
 // commands.jsonl hands over none.
 func TestCommandsReaderReadsTheFileTheStoreWrote(t *testing.T) {
-	s, err := Create(Options{Root: t.TempDir(), ID: "id", MaxJobBytes: 1 << 20})
+	s, err := Create(Options{Folder: osutiltest.Claim(t, t.TempDir()), ID: "id", MaxJobBytes: 1 << 20})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -1096,7 +1097,7 @@ func TestCommandsReaderReadsTheFileTheStoreWrote(t *testing.T) {
 	if _, err := r.ReadAt(line, n.LineOffset); err != nil || string(line) != string(written) {
 		t.Fatalf("the reader read %q (%v), want the store's line %q", line, err, written)
 	}
-	skipped, err := Create(Options{Root: t.TempDir(), ID: "id", Skip: FileSet{CommandsJSONL: true}})
+	skipped, err := Create(Options{Folder: osutiltest.Claim(t, t.TempDir()), ID: "id", Skip: FileSet{CommandsJSONL: true}})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -1113,42 +1114,21 @@ func TestCommandsReaderReadsTheFileTheStoreWrote(t *testing.T) {
 // the reader is opened beside the writer is refused, the reader never
 // another file than the one the store writes.
 func TestCreateRefusesAnotherFileAtCommandsJSONL(t *testing.T) {
-	openRegular = func(path string) (*os.File, os.FileInfo, error) {
+	openRegular = func(folder osutil.Folder, name string) (*os.File, os.FileInfo, error) {
+		path := filepath.Join(folder.Path(), name)
 		if err := os.Rename(path, path+".moved"); err != nil {
 			return nil, nil, err
 		}
 		if err := os.WriteFile(path, nil, 0o640); err != nil {
 			return nil, nil, err
 		}
-		return osutil.OpenRegularFile(path)
+		return folder.OpenRegularFile(name)
 	}
-	t.Cleanup(func() { openRegular = osutil.OpenRegularFile })
+	t.Cleanup(func() { openRegular = osutil.Folder.OpenRegularFile })
 	root := filepath.Join(t.TempDir(), "job")
-	if _, err := Create(Options{Root: root, ID: "id"}); err == nil || err.Error() != filepath.Join(root, "commands.jsonl")+" is not the file the store created" {
+	if _, err := Create(Options{Folder: osutiltest.Claim(t, root), ID: "id"}); err == nil || err.Error() != filepath.Join(root, "commands.jsonl")+" is not the file the store created" {
 		t.Fatalf("create: %v", err)
 	}
-}
-
-// openPaths is which of paths this process holds open, each resolved as
-// the kernel names an open file.
-func openPaths(t *testing.T, paths ...string) []string {
-	t.Helper()
-	var open []string
-	fds, err := os.ReadDir("/proc/self/fd")
-	if err != nil {
-		t.Fatal(err)
-	}
-	for _, p := range paths {
-		if resolved, err := filepath.EvalSymlinks(p); err == nil {
-			p = resolved
-		}
-		for _, fd := range fds {
-			if target, err := os.Readlink(filepath.Join("/proc/self/fd", fd.Name())); err == nil && target == p {
-				open = append(open, fd.Name()+" "+filepath.Base(p))
-			}
-		}
-	}
-	return open
 }
 
 // TestCloseClosesItsFilesWhenFailedDevicesFails: a failed-devices.txt that
@@ -1157,12 +1137,12 @@ func openPaths(t *testing.T, paths ...string) []string {
 // writer and reader and errors.jsonl's writer, none left open for the
 // daemon's life.
 func TestCloseClosesItsFilesWhenFailedDevicesFails(t *testing.T) {
-	s, err := Create(Options{Root: t.TempDir(), ID: "id", Fsync: true, MaxJobBytes: 1 << 20})
+	s, err := Create(Options{Folder: osutiltest.Claim(t, t.TempDir()), ID: "id", Fsync: true, MaxJobBytes: 1 << 20})
 	if err != nil {
 		t.Fatal(err)
 	}
 	p := s.Paths()
-	if open := openPaths(t, p.CommandsJSONL, p.ErrorsJSONL); len(open) != 3 {
+	if open := osutiltest.OpenPaths(t, p.CommandsJSONL, p.ErrorsJSONL); len(open) != 3 {
 		t.Fatalf("before the close: %v", open)
 	}
 	if err := os.MkdirAll(filepath.Join(p.FailedDevices, "x"), 0o700); err != nil {
@@ -1171,7 +1151,7 @@ func TestCloseClosesItsFilesWhenFailedDevicesFails(t *testing.T) {
 	if err := s.Close(); err == nil || !strings.Contains(err.Error(), "failed-devices.txt") {
 		t.Fatalf("Close: %v", err)
 	}
-	if open := openPaths(t, p.CommandsJSONL, p.ErrorsJSONL); len(open) != 0 {
+	if open := osutiltest.OpenPaths(t, p.CommandsJSONL, p.ErrorsJSONL); len(open) != 0 {
 		t.Fatalf("after the close: %v still open", open)
 	}
 }

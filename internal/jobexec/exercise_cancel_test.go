@@ -8,6 +8,7 @@ import (
 	"github.com/robert-patrick-texas/karvi/executionplan"
 	"github.com/robert-patrick-texas/karvi/internal/audit"
 	"github.com/robert-patrick-texas/karvi/internal/exitcode"
+	"github.com/robert-patrick-texas/karvi/internal/osutil/osutiltest"
 	"github.com/robert-patrick-texas/karvi/internal/output"
 	"github.com/robert-patrick-texas/karvi/records"
 )
@@ -19,7 +20,7 @@ import (
 // the final status nor the exit; a shutdown cause and an untouched context
 // leave the block null.
 func TestExerciseSummaryNamesAnAcceptedCancelAndStaysExercised(t *testing.T) {
-	store, err := output.Create(output.Options{Root: t.TempDir(), ID: "job"})
+	store, err := output.Create(output.Options{Folder: osutiltest.Claim(t, t.TempDir()), ID: "job"})
 	if err != nil {
 		t.Fatal(err)
 	}

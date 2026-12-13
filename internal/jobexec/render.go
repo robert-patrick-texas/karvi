@@ -229,7 +229,7 @@ func WarningLine(message string, style display.LineStyle) string {
 // whole line in the display's warning colour and bold when colour is on, as
 // WarningLine is.
 func WarningText(message string, style display.LineStyle) string {
-	return display.ANSIStyle("warning: "+message, style.Warning, style.Enabled, display.RoleBold("warning"))
+	return display.ANSILines("warning: "+message, style.Warning, style.Enabled, display.RoleBold("warning"))
 }
 
 // WriteWarning writes message's warning line on w in cfg's style for w, by

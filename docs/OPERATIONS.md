@@ -2406,8 +2406,14 @@ not the jobs. Jobs land in `/opt/karvi/shared/jobs/YYMMDD/ID`, the day folder
 with the tree's own mode so any member can add a job folder to it, the job
 folder at `output.directory-mode` and its files 0640 in the group, so `karvi job
 list` shows every member's jobs and `karvi job follow ID` reads another
-operator's job, live or finished, from any member's shell. A tree the
-operator cannot create files in is refused, not passed by
+operator's job, live or finished, from any member's shell. Any member can also
+rename a day folder. A job that runs then goes on in its own folder, keeps its
+exit, and warns at its end (`output_directory_moved`) with the path the folder
+had and the path it has now. Put the folder back, and `karvi job list` shows
+the job. The client of an exercise reads the report by the old path. When that
+path no longer leads to the report, the client exits 111
+(`exercise_report_unreadable`): read `exercise.json` at the path it has now. A
+tree the operator cannot create files in is refused, not passed by
 (`output_directory_not_writable` and its siblings, the message naming the group
 and the setting); `sharedroot = "none"` keeps every tree under `basedir`, as
 every test suite sets it. `basedir` itself is never shared: its `socket` and

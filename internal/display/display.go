@@ -1018,6 +1018,16 @@ func ANSIStyle(text, color string, enabled, bold bool) string {
 	return prefix + text + "\x1b[0m"
 }
 
+// ANSILines is ANSIStyle for a text whose values are stacked below its first
+// line: each line is opened and closed on itself (EXAMPLES chapter 57, issue 5).
+func ANSILines(text, color string, enabled, bold bool) string {
+	lines := strings.Split(text, "\n")
+	for i, line := range lines {
+		lines[i] = ANSIStyle(line, color, enabled, bold)
+	}
+	return strings.Join(lines, "\n")
+}
+
 // ANSIPrefix is the escape that opens a named foreground color with optional
 // bold emphasis, "" for an unknown or default name without bold: what
 // ANSIStyle writes before its text, and what the colour test shows.

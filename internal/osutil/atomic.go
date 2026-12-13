@@ -3,8 +3,11 @@ package osutil
 import (
 	"encoding/json"
 	"fmt"
+	"io"
+	"math/rand/v2"
 	"os"
 	"path/filepath"
+	"strconv"
 
 	"github.com/robert-patrick-texas/karvi/internal/errorcodes"
 )
@@ -14,32 +17,46 @@ import (
 // is one compact object per line and never uses it.
 const JSONIndent = "  "
 
-// AtomicJSON writes value to path as indented JSON ending in a newline,
-// through a temporary file of mode in the same directory, renamed into place
-// and synced with its directory. No reader sees a partial file.
+// AtomicJSON writes value to path as indented JSON ending in a newline, in one
+// step (Folder.Replace). Missing folders above it are made.
 func AtomicJSON(path string, value any, mode os.FileMode) error {
 	if err := os.MkdirAll(filepath.Dir(path), 0700); err != nil {
 		return err
 	}
-	tmp, err := os.CreateTemp(filepath.Dir(path), ".karvi-atomic-")
+	return byName.AtomicJSON(path, value, mode)
+}
+
+// AtomicJSON is the same for the file name in f, with no folder made.
+func (f Folder) AtomicJSON(name string, value any, mode os.FileMode) error {
+	return f.Replace(name, mode, func(w io.Writer) error {
+		enc := json.NewEncoder(w)
+		enc.SetEscapeHTML(false)
+		enc.SetIndent("", JSONIndent)
+		return enc.Encode(value)
+	})
+}
+
+// Replace puts what write writes at name in f, through a temporary file of
+// mode in the same folder, renamed into place and synced with its folder. No
+// reader sees a partial file, and a link at name is replaced, never followed.
+func (f Folder) Replace(name string, mode os.FileMode, write func(io.Writer) error) error {
+	dir := filepath.Dir(name)
+	as := filepath.Join(dir, ".karvi-atomic-"+strconv.FormatUint(rand.Uint64(), 10))
+	tmp, err := f.OpenFile(as, os.O_WRONLY|os.O_CREATE|os.O_EXCL, 0o600)
 	if err != nil {
 		return err
 	}
-	name := tmp.Name()
 	ok := false
 	defer func() {
 		tmp.Close()
 		if !ok {
-			os.Remove(name)
+			_ = f.unlink(as)
 		}
 	}()
 	if err := tmp.Chmod(mode); err != nil {
 		return err
 	}
-	enc := json.NewEncoder(tmp)
-	enc.SetEscapeHTML(false)
-	enc.SetIndent("", JSONIndent)
-	if err := enc.Encode(value); err != nil {
+	if err := write(tmp); err != nil {
 		return err
 	}
 	if err := tmp.Sync(); err != nil {
@@ -48,13 +65,13 @@ func AtomicJSON(path string, value any, mode os.FileMode) error {
 	if err := tmp.Close(); err != nil {
 		return err
 	}
-	if err := os.Rename(name, path); err != nil {
+	if err := f.rename(as, name); err != nil {
 		return err
 	}
-	dir, err := os.Open(filepath.Dir(path))
+	in, err := f.OpenFile(dir, os.O_RDONLY, 0)
 	if err == nil {
-		err = dir.Sync()
-		dir.Close()
+		err = in.Sync()
+		in.Close()
 	}
 	if err != nil {
 		return fmt.Errorf("sync parent directory: %w", err)

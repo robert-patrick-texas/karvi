@@ -35,6 +35,9 @@ type ActivityResult struct {
 	ArtifactDir string          `json:"artifact_dir,omitempty"`
 	Summary     records.Summary `json:"summary"`
 	Error       string          `json:"error,omitempty"`
+	// Warnings are those of the job's end, each "code: message", written on
+	// the job's own standard error too.
+	Warnings []string `json:"warnings,omitempty"`
 }
 
 // Request is everything Run needs: the final plan,

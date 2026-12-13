@@ -370,7 +370,7 @@ func TestCreateExclusive(t *testing.T) {
 	dir := t.TempDir()
 	path := filepath.Join(dir, "commands.jsonl")
 	withUmask(t, func() {
-		f, err := CreateExclusive(path, os.O_APPEND)
+		f, err := byName.CreateExclusive(path, os.O_APPEND)
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -379,14 +379,14 @@ func TestCreateExclusive(t *testing.T) {
 	if got := mode(t, path); got != 0o640 {
 		t.Fatalf("file mode %o, want 0640", got)
 	}
-	if _, err := CreateExclusive(path, 0); !os.IsExist(err) {
+	if _, err := byName.CreateExclusive(path, 0); !os.IsExist(err) {
 		t.Fatalf("second create must fail exclusively: %v", err)
 	}
 	link := filepath.Join(dir, "link")
 	if err := os.Symlink(filepath.Join(dir, "elsewhere"), link); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := CreateExclusive(link, 0); err == nil {
+	if _, err := byName.CreateExclusive(link, 0); err == nil {
 		t.Fatal("a link at the path must not be followed")
 	}
 	if _, err := os.Lstat(filepath.Join(dir, "elsewhere")); !os.IsNotExist(err) {

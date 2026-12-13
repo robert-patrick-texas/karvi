@@ -2,6 +2,8 @@ package osutil
 
 import (
 	"encoding/json"
+	"errors"
+	"io"
 	"os"
 	"path/filepath"
 	"testing"
@@ -35,4 +37,47 @@ func TestAtomicJSONWritesAnIndentedFile(t *testing.T) {
 		t.Fatalf("mode: %v %v", info, err)
 	}
 
+}
+
+// TestReplaceWorksInTheFolderHeld: through a held folder a file is replaced in
+// that folder, whatever its name leads to; a link at the file's name is
+// replaced, not followed; and a write that fails leaves the old file alone.
+func TestReplaceWorksInTheFolderHeld(t *testing.T) {
+	dir, other := filepath.Join(t.TempDir(), "job"), t.TempDir()
+	if err := os.Mkdir(dir, 0o700); err != nil {
+		t.Fatal(err)
+	}
+	held, err := realDirectory(dir)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer held.Close()
+	target := filepath.Join(other, "target")
+	if err := errors.Join(os.WriteFile(target, []byte("theirs"), 0o600), os.Symlink(target, filepath.Join(dir, "file")), os.Rename(dir, dir+".aside"), os.Symlink(other, dir)); err != nil {
+		t.Fatal(err)
+	}
+	fault := errors.New("no space")
+	for _, want := range []error{nil, fault} {
+		err := held.Replace("file", 0o640, func(w io.Writer) error {
+			_, err := io.WriteString(w, "ours")
+			return errors.Join(err, want)
+		})
+		if !errors.Is(err, want) {
+			t.Errorf("%v, want %v", err, want)
+		}
+		file := filepath.Join(dir+".aside", "file")
+		got, err := os.ReadFile(file)
+		fi, statErr := os.Lstat(file)
+		if err != nil || statErr != nil || string(got) != "ours" || fi.Mode() != 0o640 {
+			t.Errorf("%q %v %v %v", got, fi.Mode(), err, statErr)
+		}
+	}
+	for path, want := range map[string]string{dir + ".aside": "file", other: "target"} {
+		if entries, err := os.ReadDir(path); err != nil || len(entries) != 1 || entries[0].Name() != want {
+			t.Errorf("%s holds %v %v", path, entries, err)
+		}
+	}
+	if got, err := os.ReadFile(target); err != nil || string(got) != "theirs" {
+		t.Errorf("the link's target: %q %v", got, err)
+	}
 }

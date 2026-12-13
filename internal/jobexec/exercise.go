@@ -39,7 +39,8 @@ const exerciseFailed = "error"
 // exerciseState is what Run built before the branch: the accepted job's
 // store, sinks, and managers, none of which has touched a device.
 type exerciseState struct {
-	id, artifact     string
+	id               string
+	folder           osutil.Folder // the job's, as it claimed it
 	started          time.Time
 	store            *output.Store
 	auditSink        *audit.Sink
@@ -71,7 +72,7 @@ type exerciseState struct {
 func runExercise(ctx context.Context, req Request, st exerciseState) ActivityResult {
 	plan, cfg := req.Plan, req.Config
 	validationStart := time.Now()
-	result := ActivityResult{ActivityID: st.id, JobID: st.id, ArtifactDir: st.artifact}
+	result := ActivityResult{ActivityID: st.id, JobID: st.id, ArtifactDir: st.folder.Path()}
 	// The heartbeat for an exercise as for a run:
 	// its snapshot is the initial one until the final write, before which
 	// it stops.
@@ -206,8 +207,8 @@ func runExercise(ctx context.Context, req Request, st exerciseState) ActivityRes
 		Timing:  timing, Findings: findings, Outcome: outcome,
 		JobSubmitted: true, TargetDataSubmitted: true, DeviceContacted: false, NextOperation: records.NextSubmitNewLiveJob,
 	}
-	reportPath := filepath.Join(st.artifact, ExerciseReportName)
-	failed := writeExerciseReport(reportPath, report)
+	reportPath := filepath.Join(st.folder.Path(), ExerciseReportName)
+	failed := writeExerciseReport(st.folder, report)
 
 	// Exit and error text: the report's failure, or the first error
 	// finding's registry exit; exercise_not_ready names the outcome.
@@ -302,9 +303,9 @@ func runExercise(ctx context.Context, req Request, st exerciseState) ActivityRes
 	return result
 }
 
-// writeExerciseReport names, checks, and writes the report at path. The
+// writeExerciseReport names, checks, and writes the report in folder. The
 // result is a failure's (FailedResult), or zero when the report is written.
-func writeExerciseReport(path string, report records.PlanReport) ActivityResult {
+func writeExerciseReport(folder osutil.Folder, report records.PlanReport) ActivityResult {
 	var err error
 	if report.ReportID, err = osutil.NewID(time.Now()); err != nil {
 		return FailedResult("activity_id_generation_failed", err)
@@ -312,7 +313,7 @@ func writeExerciseReport(path string, report records.PlanReport) ActivityResult 
 	if err := report.Validate(); err != nil {
 		return FailedResult("plan_report_invalid", err)
 	}
-	if err := osutil.AtomicJSON(path, report, osutil.OutputFileMode); err != nil {
+	if err := folder.AtomicJSON(ExerciseReportName, report, osutil.OutputFileMode); err != nil {
 		return FailedResult("output_manifest_write_failed", err)
 	}
 	return ActivityResult{}

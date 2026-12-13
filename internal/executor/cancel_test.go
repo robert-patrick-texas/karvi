@@ -15,6 +15,7 @@ import (
 	"github.com/robert-patrick-texas/karvi/internal/capacity"
 	"github.com/robert-patrick-texas/karvi/internal/configload"
 	"github.com/robert-patrick-texas/karvi/internal/errorcodes"
+	"github.com/robert-patrick-texas/karvi/internal/osutil/osutiltest"
 	"github.com/robert-patrick-texas/karvi/internal/output"
 	"github.com/robert-patrick-texas/karvi/internal/testsocket"
 )
@@ -38,7 +39,7 @@ func newHoldHarness(t *testing.T) *gateHarness {
 	if err != nil {
 		t.Fatal(err)
 	}
-	store, err := output.Create(output.Options{Root: filepath.Join(dir, "job"), ID: plantest.JobID})
+	store, err := output.Create(output.Options{Folder: osutiltest.Claim(t, filepath.Join(dir, "job")), ID: plantest.JobID})
 	if err != nil {
 		t.Fatal(err)
 	}

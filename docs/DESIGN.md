@@ -2915,8 +2915,12 @@ job folder are real folders: a link at either's name is refused
 (`output_directory_not_writable`, `transcript_directory_not_writable`) and
 nothing is made where it points. karvi holds the day folder open while it
 makes the job folder, or a login's two files, so a link that comes in that
-time is refused too. A link at `output.root` or `transcript.root`, or above
-either, is the site's and is followed. *Why:*
+time is refused too. It holds the job folder open to the job's end, and every
+file of the job goes through it, whatever its path leads to by then. When the
+path no longer leads there, the job goes on, keeps its exit, and warns once at
+its end with the old path and the new (`output_directory_moved`): the devices
+did their work and the record is whole. A link at `output.root` or
+`transcript.root`, or above either, is the site's and is followed. *Why:*
 teams read output through group membership and setgid folders with no copying
 and no karvi-managed ACLs; karvi sets permissions only on what it creates; a
 shared tree's day folders are every member's to write, with no sticky bit,

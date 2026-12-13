@@ -158,7 +158,7 @@ func jobCancel(ctx context.Context, inv *Invocation, streams app.IO) int {
 	if res.State != ipc.CancelStateCancelling || !inv.Flag(optFollow) {
 		return 0
 	}
-	terminal, err := app.FollowJobToTerminal(ctx, rt, jobID, res.ArtifactDir)
+	terminal, err := app.FollowJobToTerminal(ctx, rt, jobID, res.ArtifactDir, streams.Stderr)
 	if err != nil {
 		if ctx.Err() != nil {
 			// No display was shown: the plain follow.

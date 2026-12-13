@@ -11,6 +11,7 @@ import (
 	"testing"
 
 	"github.com/robert-patrick-texas/karvi/internal/errorcodes"
+	"github.com/robert-patrick-texas/karvi/internal/osutil/osutiltest"
 	"github.com/robert-patrick-texas/karvi/records"
 )
 
@@ -103,7 +104,7 @@ func TestSpoolMismatchRefusesTheRecord(t *testing.T) {
 	src, enc := spoolOf(t, raw)
 	other := sha256.Sum256([]byte("the session read that\n"))
 	src.digest = hex.EncodeToString(other[:])
-	s, err := Create(Options{Root: t.TempDir(), ID: "id"})
+	s, err := Create(Options{Folder: osutiltest.Claim(t, t.TempDir()), ID: "id"})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -158,7 +159,7 @@ func TestSpoolReplacedByALinkAfterTheFirstPassDoesNotReachTheOutput(t *testing.T
 			t.Error(err)
 		}
 	}
-	s, err := Create(Options{Root: filepath.Join(dir, "job"), ID: "id", Collection: &CollectionOptions{Directory: coll, FileMode: 0o640}, OnDurable: swap})
+	s, err := Create(Options{Folder: osutiltest.Claim(t, filepath.Join(dir, "job")), ID: "id", Collection: &CollectionOptions{Directory: coll, FileMode: 0o640}, OnDurable: swap})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -194,7 +195,7 @@ func TestSpoolReplacedByALinkAfterTheFirstPassDoesNotReachTheOutput(t *testing.T
 	_, enc, digest := EncodeOutput(raw)
 	linked := FromSpool(link, digest, enc)
 	t.Cleanup(func() { linked.Close() })
-	s2, err := Create(Options{Root: filepath.Join(dir, "job2"), ID: "id2"})
+	s2, err := Create(Options{Folder: osutiltest.Claim(t, filepath.Join(dir, "job2")), ID: "id2"})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -220,7 +221,7 @@ func TestSpooledRecordFilesEqualTheStringForm(t *testing.T) {
 		dir := t.TempDir()
 		coll := filepath.Join(dir, "coll")
 		os.MkdirAll(coll, 0o700)
-		s, err := Create(Options{Root: filepath.Join(dir, "job"), ID: "id", Collection: &CollectionOptions{Directory: coll, FileMode: 0o640}})
+		s, err := Create(Options{Folder: osutiltest.Claim(t, filepath.Join(dir, "job")), ID: "id", Collection: &CollectionOptions{Directory: coll, FileMode: 0o640}})
 		if err != nil {
 			t.Fatal(err)
 		}

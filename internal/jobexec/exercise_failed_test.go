@@ -47,8 +47,8 @@ func (netInput) Prompt(context.Context, credentialbackend.PromptRequest) (string
 }
 
 // exerciseRequest is what the daemon hands Run for an exercise of one
-// device, every folder of the job under the test's own.
-func exerciseRequest(t *testing.T) Request {
+// device, every folder of the job under the test's own, with more settings.
+func exerciseRequest(t *testing.T, more ...string) Request {
 	t.Helper()
 	must := func(err error) {
 		t.Helper()
@@ -68,7 +68,7 @@ func exerciseRequest(t *testing.T) Request {
 	} {
 		sets = append(sets, key+`="`+filepath.Join(dir, name)+`"`)
 	}
-	cfg, err := configload.Load(configload.Options{HomeDir: filepath.Join(dir, "home"), SkipAuto: true, Environment: []string{}, Sets: sets})
+	cfg, err := configload.Load(configload.Options{HomeDir: filepath.Join(dir, "home"), SkipAuto: true, Environment: []string{}, Sets: append(sets, more...)})
 	must(err)
 	operator := credentials.Operator{Username: "jsmith", UID: os.Getuid(), Home: filepath.Join(dir, "home")}
 	now, ctx := time.Now(), context.Background()
