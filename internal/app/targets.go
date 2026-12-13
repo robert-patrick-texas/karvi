@@ -131,8 +131,9 @@ func rulesOf(cfg configload.Snapshot) targetRules {
 //
 // A plain name, a target name with no glob, names one device: the one
 // inventory device whose canonical name, name, or ID it matches, else a
-// direct target; a name more than one device matches is refused
-// (ambiguousNameError). A glob selects every device it matches.
+// direct target, refused when its lower case is another name; a name more
+// than one device matches is refused (ambiguousNameError). A glob selects
+// every device it matches.
 //
 // Every selector uses the shared grammar and matches without regard to
 // case. A --target, --site, --device-group,
@@ -216,6 +217,11 @@ func assemble(configured []inventory.Device, inputs []records.TargetInput, exclu
 		d.TransportExplicit = false
 		if err := d.Validate(); err != nil {
 			return err
+		}
+		if !strings.EqualFold(d.Name, typed) {
+			// The dotted capital I, U+0130, is an ASCII i in lower case. After
+			// Validate, which refuses a control character: this shows the name.
+			return errorcodes.Errorf("device_name_letter_unsupported", "the target's lower case is another name\n  %s\n  %s", typed, d.Name)
 		}
 		add(d)
 		return nil

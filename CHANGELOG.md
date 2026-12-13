@@ -44,6 +44,11 @@ they were published in.
   `capacity_root_unusable`. One that met a device's failed that device with
   `capacity_admission_failed`. Now each lock file is open to the group from the
   start.
+- **A name typed with the Turkish `İ` no longer reaches another device.** Its
+  lower case is a plain `i`, so `-t İrtr1` was looked up in DNS as `irtr1`, past
+  the inventory's own `irtr1`. `-t İrtr1 -t irtr1` dropped the inventory's
+  device without a word. Now a name with that letter, when the inventory lacks
+  it, is refused (`device_name_letter_unsupported`, exit 4).
 
 ### Breaking changes
 

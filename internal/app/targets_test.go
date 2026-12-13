@@ -11,6 +11,7 @@ import (
 	"strings"
 	"testing"
 	"time"
+	"unicode"
 
 	"github.com/robert-patrick-texas/karvi/internal/configload"
 	"github.com/robert-patrick-texas/karvi/internal/errorcodes"
@@ -857,6 +858,48 @@ func TestSetKeysAsTheLoader(t *testing.T) {
 	got, err := assemble(inv, []records.TargetInput{{Kind: "all"}}, nil, setPlatformAsIs, testRules)
 	if err != nil || !reflect.DeepEqual(names(got), []string{dottedI + "rtr1", "irtr1"}) {
 		t.Fatalf("--all: names=%q err=%v, want both devices", names(got), err)
+	}
+}
+
+// TestDirectNameIsNoOtherName: a name the inventory lacks, whose lower case
+// is another name to the matcher, makes no direct target. The dotted capital
+// I is "i" in lower case, so "İrtr1" was made the direct target "irtr1", and
+// the inventory's irtr1 was dropped for it. Of every letter, that one alone
+// is refused; an inventory device so named is selected as any other.
+func TestDirectNameIsNoOtherName(t *testing.T) {
+	dotted := string(rune(0x130)) + "rtr1"
+	assembled := func(inv []inventory.Device, typed ...string) ([]string, error) {
+		got, err := assemble(inv, []records.TargetInput{{Kind: "names", Names: typed}}, nil, setPlatformAsIs, testRules)
+		ids := []string{}
+		for _, d := range got {
+			ids = append(ids, d.ID)
+		}
+		return ids, err
+	}
+	listed := []inventory.Device{loaded("irtr1", "irtr1", "b-2")}
+	const want = "device_name_letter_unsupported: the target's lower case is another name\n  \xc4\xb0rtr1\n  irtr1"
+	for _, typed := range [][]string{{dotted}, {dotted, "irtr1"}, {"irtr1", dotted}, {string(rune(0x130)) + "rtr[1-2]"}} {
+		if ids, err := assembled(listed, typed...); err == nil || err.Error() != want {
+			t.Errorf("%+q: ids=%+q err=%v, want %q", typed, ids, err, want)
+		}
+	}
+	if _, err := assembled(nil, dotted+"\x1b]0;x\a"); errorcodes.Of(err) != "device_name_control_character" {
+		t.Errorf("a control character beside it: %v, want device_name_control_character", err)
+	}
+	if ids, err := assembled(listed, "IRTR1", "irtr1"); err != nil || !reflect.DeepEqual(ids, []string{"b-2"}) {
+		t.Errorf("another case: ids=%+q err=%v, want the inventory's", ids, err)
+	}
+	if ids, err := assembled([]inventory.Device{loaded(dotted, dotted, "")}, dotted); err != nil || !reflect.DeepEqual(ids, []string{"name:irtr1"}) {
+		t.Errorf("an inventory device: ids=%+q err=%v, want name:irtr1", ids, err)
+	}
+	for r := rune(0x80); r <= unicode.MaxRune; r++ {
+		if !unicode.IsLetter(r) {
+			continue
+		}
+		_, err := assembled(nil, "r"+string(r)+"1")
+		if refused := errorcodes.Of(err) == "device_name_letter_unsupported"; refused != (r == 0x130) {
+			t.Errorf("U+%04X: refused %v: %v", r, refused, err)
+		}
 	}
 }
 

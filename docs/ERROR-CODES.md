@@ -339,6 +339,7 @@ Active failure causes.
 | `device_invalid` | usage | 4 | no | Unclassified. A device definition fails validation without a specific code. |
 | `device_name_blank` | usage | 4 | no | A device name is blank. |
 | `device_name_control_character` | usage | 4 | no | A device name contains a control character. |
+| `device_name_letter_unsupported` | usage | 4 | no | A target name that the inventory lacks holds the Turkish `İ`. karvi looks a name up in lower case, where that letter is a plain `i`, which makes another name. The message shows both names. |
 | `device_schema_unsupported` | internal | 1 | no | A device uses an unsupported schema version. |
 | `device_session_cap_out_of_range` | inventory | 5 | no | A device `session_cap` is outside 1..32. |
 | `device_timeout` | timeout | 107 | yes | A device's command list, its session-init profile included, does not complete within `execution.device-timeout`; the session ends and the remaining commands are not attempted. |

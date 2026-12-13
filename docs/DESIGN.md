@@ -352,7 +352,11 @@ it).
 **Target names ignore case.** A direct target's name is lowercased. Duplicate
 removal (by full name) and `--exclude` ignore case as a typed name does;
 ordering and the shuffle rank use the lowercase name. *Why:* a name typed in
-another case names the same device.
+another case names the same device. The Turkish `İ` is the one exception: its
+lower case is a plain `i`, which makes another name, so a direct target that
+holds it is refused (`device_name_letter_unsupported`). *Why:* `-t İrtr1` was
+looked up as `irtr1`, past the inventory's own `irtr1`. *Not taken:* keep the
+`İ` in the name; a `lowercase` name transform makes it an `i` again.
 
 **One target set, assembled in command-line order, in every mode.** `login`,
 `command`, and `run` assemble one list from a positional device, repeatable

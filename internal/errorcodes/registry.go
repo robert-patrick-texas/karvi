@@ -497,6 +497,7 @@ var entries = []Entry{
 	fallback("device_invalid", "usage", exitUsage, "A device definition fails validation without a specific code."),
 	failure("device_name_blank", "usage", exitUsage, false, "A device name is blank."),
 	failure("device_name_control_character", "usage", exitUsage, false, "A device name contains a control character."),
+	failure("device_name_letter_unsupported", "usage", exitUsage, false, "A target name that the inventory lacks holds the Turkish `İ`. karvi looks a name up in lower case, where that letter is a plain `i`, which makes another name. The message shows both names."),
 	failure("device_schema_unsupported", "internal", exitGen, false, "A device uses an unsupported schema version."),
 	failure("device_session_cap_out_of_range", "inventory", exitInv, false, "A device `session_cap` is outside 1..32."),
 	failure("device_transport_selector_invalid", "usage", exitUsage, false, "A device transport selector is not `default`, `native`, `telnet`, or a valid slot name."),
