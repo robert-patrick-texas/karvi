@@ -15,7 +15,11 @@ block headed Unreleased takes its table, and "None." under an empty heading,
 when the release is made. The blocks before the first table keep the form
 they were published in.
 
-## Unreleased
+## 0.46.0 - 2026-12-13
+
+### New features
+
+None.
 
 ### Bugs fixed
 
@@ -69,6 +73,10 @@ they were published in.
   this karvi cannot follow or cancel the jobs that an older daemon is still
   finishing (`daemon_incompatible`, which names the karvi that can).
 
+### Breaking changes
+
+None.
+
 ### Other notes
 
 - **The daemon's accept test no longer fails under load.**
@@ -77,6 +85,14 @@ they were published in.
 - **The lifecycle replay runs against 0.45.0.**
   `scripts/daemon-lifecycle-replay.sh` started the older daemon with a setting
   that karvi no longer takes. Both daemons now start with the same settings.
+
+|                      | 0.45.0  | 0.46.0  |
+| -------------------- | ------- | ------- |
+| daemon IPC           | 12      | 13      |
+| Lines of Code: Go    | 163,942 | 166,391 |
+| Lines of Code: Other | 11,448  | 11,444  |
+
+Every other value is 0.45.0's.
 
 ## 0.45.0 - 2026-12-10
 
