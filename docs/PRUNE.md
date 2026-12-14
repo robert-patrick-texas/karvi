@@ -185,8 +185,9 @@ live), `not-owned`, `not-a-day-folder`, `symlink`,
 line, with or without `--verbose`, names a shared tree passed by or a
 folder that cannot be read, with the error.
 
-A control character in a name is shown as text, such as `\x1b` or `\n`, so an
-item is always one line. `--format jsonl` gives the exact name when it is UTF-8.
+A character in a name that does not show as itself is shown as text, such as
+`\x1b`, `\n` or `\u200b`, so an item is always one line. `--format jsonl` gives
+the exact name when it is UTF-8.
 
 The summary: `examined` records read, `removed` items removed (or that
 would be), `skipped` entries passed by (a name that is not a day folder,

@@ -11,9 +11,10 @@ import (
 )
 
 // TestReportShowsWhatEachCommandSends: a device's own list in the dry-run
-// text ends each command with the \r sequences it is sent with, and shows a
-// control character in one as text: a carriage return would write the rest
-// of the line over the command, and the operator would not see it.
+// text ends each command with the \r sequences it is sent with, and shows as
+// text a character in one that a terminal acts on or does not show: a carriage
+// return would write the rest of the line over the command, and U+202E would
+// turn its order, and the operator would not see what is sent.
 func TestReportShowsWhatEachCommandSends(t *testing.T) {
 	for _, tc := range []struct {
 		list executionplan.CommandList
@@ -24,6 +25,7 @@ func TestReportShowsWhatEachCommandSends(t *testing.T) {
 		{executionplan.CommandList{Commands: []string{"reboot"}, BlindReturns: []int{1}, Sudo: []bool{true}}, `--sudo reboot\r`},
 		{executionplan.CommandList{Commands: []string{`copy a b\r`}}, `copy a b\r`}, // --literal: the two characters
 		{executionplan.CommandList{Commands: []string{"reload\r  commands: show clock", "show x\x1b[2J", "a\nb"}}, `reload\r  commands: show clock; show x\x1b[2J; a\nb`},
+		{executionplan.CommandList{Commands: []string{"uptime \u202e\u2066; reboot #\u2069", "show\u200b clock", "show\u00a0version"}}, `uptime \u202e\u2066; reboot #\u2069; show\u200b clock; show\u00a0version`},
 	} {
 		if got := joinCommands(tc.list); got != tc.want {
 			t.Errorf("joinCommands(%q) = %q, want %q", tc.list.Commands, got, tc.want)

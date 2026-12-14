@@ -20,6 +20,7 @@ import (
 	"github.com/robert-patrick-texas/karvi/internal/hostkey"
 	"github.com/robert-patrick-texas/karvi/internal/osutil"
 	"github.com/robert-patrick-texas/karvi/internal/output"
+	"github.com/robert-patrick-texas/karvi/internal/termtext"
 	"github.com/robert-patrick-texas/karvi/records"
 )
 
@@ -195,7 +196,7 @@ func HostKeyLines(device string, notices []records.Notice, style display.LineSty
 			continue
 		}
 		lines = append(lines, display.ANSIStyle("! "+phrase.Before, colour, style.Enabled, true)+
-			display.ANSIStyle(device, style.Target, style.Enabled, display.RoleBold("target"))+
+			display.ANSIStyle(termtext.Visible(device), style.Target, style.Enabled, display.RoleBold("target"))+
 			display.ANSIStyle(phrase.After, colour, style.Enabled, true))
 	}
 	return lines
@@ -382,12 +383,8 @@ func (r *recordRenderer) OnRecordFrom(rec records.CommandRecord, src output.Sour
 	// stack under its failure.
 	if hiddenRecord(&rec) {
 		if !sessionInit {
-			if prefix := r.linePrefix(target); prefix != nil {
-				data = r.appendLines(data, prefix, fmt.Sprintf("karvi: status=%s command=%d/%d", rec.Status, rec.CommandIndex, rec.CommandCount), r.lineStyle.Error, true)
-			} else {
-				line := fmt.Sprintf("karvi: target=%s status=%s command=%d/%d", target, rec.Status, rec.CommandIndex, rec.CommandCount)
-				data = appendLine(data, display.ANSIStyle(line, r.lineStyle.Error, r.colorEnabled, true))
-			}
+			prefix, where := r.lineStart(target)
+			data = r.appendFailureLine(data, prefix, fmt.Sprintf("karvi: %sstatus=%s command=%d/%d", where, rec.Status, rec.CommandIndex, rec.CommandCount))
 		}
 		r.writeKarviLocked(data)
 		return
@@ -428,7 +425,7 @@ func (r *recordRenderer) OnRecordFrom(rec records.CommandRecord, src output.Sour
 			}
 			prompt = promptTarget + "#"
 		}
-		data = r.appendLines(data, r.linePrefix(target), prompt+rec.Command, "", false)
+		data = appendLines(data, r.linePrefix(target), prompt+rec.Command)
 	}
 	if r.writeAnswerLocked(rec, src, data, nil, r.linePrefix(target)) != nil {
 		return
@@ -476,7 +473,7 @@ func (r *recordRenderer) writeAnswerLocked(rec records.CommandRecord, src output
 		// the other record notices. The record's output_bytes and digest
 		// still describe the output, which commands.jsonl holds when kept.
 		if prefix != nil {
-			r.write(r.appendLines(nil, prefix, "karvi: "+omitted.Message, "", false))
+			r.write(appendLines(nil, prefix, "karvi: "+omitted.Message))
 		} else {
 			r.writeString("karvi: " + omitted.Message + "\n")
 		}
@@ -545,13 +542,18 @@ func hiddenRecord(rec *records.CommandRecord) bool {
 	return (rec.Error == nil && (sessionInit || rec.Status != "success")) || (sessionInit && stoppedStatuses[rec.Status])
 }
 
-// appendRecordFailure appends a failed record's line. Line mode's prefix names
-// the device; without it "target=NAME " does.
-func (r *recordRenderer) appendRecordFailure(dst []byte, rec records.CommandRecord, target string) []byte {
-	prefix, where := r.linePrefix(target), ""
-	if prefix == nil {
+// lineStart is what names the device in karvi's line about its record: line
+// mode's prefix, or without one "target=NAME " in the line.
+func (r *recordRenderer) lineStart(target string) (prefix []byte, where string) {
+	if prefix = r.linePrefix(target); prefix == nil {
 		where = "target=" + target + " "
 	}
+	return prefix, where
+}
+
+// appendRecordFailure appends a failed record's line.
+func (r *recordRenderer) appendRecordFailure(dst []byte, rec records.CommandRecord, target string) []byte {
+	prefix, where := r.lineStart(target)
 	if rec.CommandKind == "session_init" {
 		where += fmt.Sprintf("session_init=%s command=%d/%d ", rec.SessionInitProfile, rec.CommandIndex, rec.CommandCount)
 	}

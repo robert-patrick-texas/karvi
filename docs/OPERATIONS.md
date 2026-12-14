@@ -485,11 +485,11 @@ running job whose snapshot has not moved for `watch.stale-after` (`10s`) is
 flagged `!` and dimmed, its status word unchanged; a file the screen cannot read
 is flagged `?` with `invalid` as its status and its path as its target. Only a
 regular file is read, never through a link or from a FIFO, and at most 64 MiB of
-it, a larger one flagged `?`; a link or a FIFO is passed by. A control character
-in a snapshot's strings or a file's name is shown as Go writes it in a quoted
-string (`\x1b`), here and in `karvi job list`. The clock at the top right is the
-time of the last refresh. Nothing in the screen names a command: the statements
-are read in the job's folder.
+it, a larger one flagged `?`; a link or a FIFO is passed by. In a snapshot's
+strings or a file's name, a control character or one that shows nothing is shown
+as text (`\x1b`, `\u200b`), here and in `karvi job list`. The clock at the top
+right is the time of the last refresh. Nothing in the screen names a command:
+the statements are read in the job's folder.
 
 The keys: `q` or Ctrl-C leave, and the shell is as it was; `↑`/`↓` or
 `k`/`j` select a row (marked `>`), PgUp/PgDn a screen of rows, Home/End
@@ -1817,16 +1817,16 @@ karvi: status=not_attempted_prior_command_failure
 ! exit=101 elapsed=4.62s artifacts=/srv/karvi/jobs/261110/261110-173113-00
 ```
 
-**The header is a `--tl` value.** Names alike but for their digits fold
-into ranges written at the names' width (`router[01-04,10]`), an address the
-same way (`192.0.2.[11-12]`), the items in natural order, one line however
-long. A character the target grammar or `--tl`'s split reads (`*`, `?`, `,`,
-a bracket, `^`, `$`, a backslash, white space), a `!` that begins an item,
-and an item that is `-` alone are written after a backslash. A group's
-header, copied, selects exactly its
-devices (under `--i`, from the inventory alone: [Target ranges and the
-inventory](#target-ranges-and-the-inventory)); the five routers of
-`! router[01-04,10] (5)`:
+**The header is a `--tl` value.** Names alike but for their digits fold into
+ranges written at the names' width (`router[01-04,10]`), an address the same way
+(`192.0.2.[11-12]`), the items in natural order, one line however long. A
+character the target grammar or `--tl`'s split reads (`*`, `?`, `,`, a bracket,
+`^`, `$`, a backslash, white space), a `!` that begins an item, and an item that
+is `-` alone are written after a backslash. A group's header, copied, selects
+exactly its devices (under `--i`, from the inventory alone: [Target ranges and
+the inventory](#target-ranges-and-the-inventory)), unless a name holds a
+character that does not show as itself: the header shows it as text (`\u200b`),
+which does not select that device. The five routers of `! router[01-04,10] (5)`:
 
 ```text
 $ karvi run --tl 'router[01-04,10]' --dry-run -c 'show running-config' | grep -e '^targets:' -e '^- name:'
@@ -2131,8 +2131,12 @@ folder.
 - **`--dry-run`** shows each device's list on its `commands:` line, each
   command with the `\r` it ends in. A control character in a command is shown
   as text (`\r`, `\x1b`), so a carriage return in a file cannot write over the
-  command before it. Under `--literal` a `\r` or a `--sleep` shown is the
-  command's own text. `--format json` gives the exact text.
+  command before it. A character that shows nothing (`\u200b`), that looks like
+  a space (`\u00a0`) or that changes the order of the text (`\u202e`) is shown
+  as text too. A command copied from a web page can hold one, and a device can
+  refuse the command: type that part of the line again. Under `--literal` a `\r`
+  or a `--sleep` shown is the command's own text. `--format json` gives the
+  exact text.
 - **The job folder** keeps each device's list as `commands/NAME`, its `\r`
   returns and its sleeps written back, so `karvi run --tf J/failed-devices.txt --cf
   J/commands` reruns the failures, each with its own list.

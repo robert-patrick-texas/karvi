@@ -100,12 +100,12 @@ its `--debug` lines: a device the gate skipped shows by its failure line
 `display.gather.header` heads each group of the gathered display
 (`display.run.gather`, `display.command.gather`, `--gather`;
 [`docs/OPERATIONS.md`, "Gathered output and line
-mode"](OPERATIONS.md#gathered-output-and-line-mode)): the devices that
-answered a command alike, under the command's block marker. The default,
-`"! <targets> (<count>)"`, renders `<targets>`, the group's devices folded
-into one `--tl` value, in the `target` role, bold, and `<count>`, how many,
-in the `value` role, the literals in the `label` role, as the headers are
-rendered:
+mode"](OPERATIONS.md#gathered-output-and-line-mode)): the devices that answered
+a command alike, under the command's block marker. The default,
+`"! <targets> (<count>)"`, renders `<targets>`, the group's devices folded into
+one `--tl` value (a character that does not show as itself is written as text,
+`\u200b`), in the `target` role, bold, and `<count>`, how many, in the `value`
+role, the literals in the `label` role, as the headers are rendered:
 
 ```text
 ! show version

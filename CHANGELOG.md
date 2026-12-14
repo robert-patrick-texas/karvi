@@ -15,6 +15,31 @@ block headed Unreleased takes its table, and "None." under an empty heading,
 when the release is made. The blocks before the first table keep the form
 they were published in.
 
+## Unreleased
+
+### New features
+
+### Bugs fixed
+
+- **A character that shows nothing, or that changes the order of the text, is
+  shown as text.** In the dry run, a command with a U+202E in it could read as a
+  comment, and one copied from a web page with a U+200B in it looked right,
+  though a device can refuse it. Two devices whose names differ only in a U+200B
+  looked the same. Now each such character shows as text wherever a control
+  character did: `\u202e`, `\u200b`, and `\u00a0` for a space that is not the
+  plain one. The cost: the U+00A0 of a French text, the U+200D in an emoji of
+  two parts and the U+200C of a Persian word show as text too. What karvi sends,
+  a device's output, the job's files and the JSON forms are as they were.
+- **A device has the same name in every display.** The header, the `--gather`
+  header, the name before each line under `--prefix`, the line of a command that
+  was not sent, a host-key line and the password question wrote such a character
+  in a name as it was. So did the other values of a header or a footer, such as
+  the user and the paths. Now each shows it as text. The cost: a `--gather`
+  header with such a name, or a footer's path with such a character, can no
+  longer be copied and used.
+
+### Breaking changes
+
 ## 0.46.4 - 2026-12-14
 
 ### New features

@@ -435,9 +435,13 @@ func (f Formatter) RenderStyledLine(template string, values Values, style LineSt
 	return out.String(), nil
 }
 
+// placeholderValues is each placeholder's text, with a value's characters that
+// do not show as themselves as text (termtext.Visible): a device's name, a
+// user or a path can hold one, and the line's width and its border are then of
+// what is shown. The timestamp's pattern is the site's own text, as the
+// template is, and stays as it is written.
 func (f Formatter) placeholderValues(values Values) map[string]string {
-	return map[string]string{
-		"timestamp":    f.Timestamp(values.Timestamp),
+	shown := map[string]string{
 		"target":       values.Target,
 		"address":      values.Address,
 		"platform":     values.Platform,
@@ -460,6 +464,11 @@ func (f Formatter) placeholderValues(values Values) map[string]string {
 		"targets":      values.Targets,
 		"count":        strconv.Itoa(values.Count),
 	}
+	for name, value := range shown {
+		shown[name] = termtext.Visible(value)
+	}
+	shown["timestamp"] = f.Timestamp(values.Timestamp)
+	return shown
 }
 
 // RoleBold is true of the roles the display renders in bold as well as in

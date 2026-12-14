@@ -8,6 +8,7 @@ import (
 	"syscall"
 
 	"github.com/robert-patrick-texas/karvi/internal/termline"
+	"github.com/robert-patrick-texas/karvi/internal/termtext"
 )
 
 // Prompt fields of the built-in fallback.
@@ -40,6 +41,12 @@ func (r PromptRequest) Label() string {
 	}
 }
 
+// question is what the operator is asked, the device named as every display
+// names it (termtext.Visible).
+func (r PromptRequest) question() string {
+	return fmt.Sprintf("%s for %s: ", r.Label(), termtext.Visible(r.Target))
+}
+
 // InputProvider is the resolver's input: its one lookup of a variable, which
 // the built-in fallback reads for NETUSER, NETPASS, NETENABLE, and NETSUDO
 // and every backend reads through its request, and how the fallback asks for what is
@@ -63,7 +70,7 @@ func (TTYInput) LookupEnv(name string) (string, bool) { return os.LookupEnv(name
 // process as the interrupt it would have been: the run stops as at any
 // other moment, and a stream ends with it.
 func (TTYInput) Prompt(ctx context.Context, req PromptRequest) (string, error) {
-	answer, err := termline.Prompt(ctx, fmt.Sprintf("%s for %s: ", req.Label(), req.Target), req.Masked)
+	answer, err := termline.Prompt(ctx, req.question(), req.Masked)
 	if errors.Is(err, termline.ErrInterrupt) {
 		_ = syscall.Kill(os.Getpid(), syscall.SIGINT)
 	}

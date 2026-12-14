@@ -6,6 +6,7 @@ import (
 	"strings"
 
 	"github.com/robert-patrick-texas/karvi/internal/display"
+	"github.com/robert-patrick-texas/karvi/internal/termtext"
 )
 
 // Line mode (display.run.prefix, a command's display.command.prefix;
@@ -28,26 +29,25 @@ func (r *recordRenderer) lineMode() bool {
 	return r.prefix && r.format == "text" && !r.live
 }
 
-// linePrefix is line mode's "NAME: " before each of a record's lines, nil
-// outside line mode.
+// linePrefix is line mode's "NAME: " before each of a record's lines, the
+// name as a header shows it (termtext.Visible), nil outside line mode.
 func (r *recordRenderer) linePrefix(name string) []byte {
 	if !r.lineMode() {
 		return nil
 	}
-	return []byte(display.ANSIStyle(name, r.lineStyle.Target, r.colorEnabled, display.RoleBold("target")) +
+	return []byte(display.ANSIStyle(termtext.Visible(name), r.lineStyle.Target, r.colorEnabled, display.RoleBold("target")) +
 		display.ANSIStyle(": ", r.lineStyle.Label, r.colorEnabled, false))
 }
 
-// appendLines appends text, one of karvi's lines about a record, styled by
-// its role (colour and bold; "" and false plain): without a prefix as one
-// line, with one each of its lines after the prefix, styled apart.
-func (r *recordRenderer) appendLines(dst, prefix []byte, text, colour string, bold bool) []byte {
+// appendLines appends text, one of karvi's uncoloured lines about a record:
+// without a prefix as one line, with one each of its lines after the prefix.
+func appendLines(dst, prefix []byte, text string) []byte {
 	if prefix == nil {
-		return appendLine(dst, display.ANSIStyle(text, colour, r.colorEnabled, bold))
+		return appendLine(dst, text)
 	}
 	for _, line := range strings.Split(strings.TrimSuffix(text, "\n"), "\n") {
 		dst = append(dst, prefix...)
-		dst = append(dst, display.ANSIStyle(line, colour, r.colorEnabled, bold)...)
+		dst = append(dst, line...)
 		dst = append(dst, '\n')
 	}
 	return dst

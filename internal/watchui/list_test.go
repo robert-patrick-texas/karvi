@@ -198,6 +198,24 @@ func TestListTableCellsAreVisible(t *testing.T) {
 	}
 }
 
+// TestListTableShowsAHiddenCharacter: two devices, or two operators, whose
+// names differ only in a character that shows nothing do not look the same,
+// and the columns stand where they stood.
+func TestListTableShowsAHiddenCharacter(t *testing.T) {
+	row := func(operator, device string) ListRow {
+		return ListRow{JobID: "261016-002853-00", Operator: operator, Kind: "run", Status: "success", Finished: true, Completed: 1, Total: 1, Devices: []string{device}}
+	}
+	lines := ListTable{Rows: []ListRow{row("bob", "rtr1"), row("b\u200bob", "rtr\u200b1")}}.Lines()
+	want := []string{
+		"  JOB-ID            TIME      STATUS      OPERATOR   MODE    DONE   FAIL  TARGET",
+		"  261016-002853-00  0m00s     success     bob        run     1/1       0  rtr1",
+		`  261016-002853-00  0m00s     success     b\u200bob  run     1/1       0  rtr\u200b1`,
+	}
+	if strings.Join(lines, "\n") != strings.Join(want, "\n") {
+		t.Errorf("got\n%q\nwant\n%q", lines, want)
+	}
+}
+
 // rawControl names the first control character or byte that is not UTF-8
 // in s, "" when there is none.
 func rawControl(s string) string {

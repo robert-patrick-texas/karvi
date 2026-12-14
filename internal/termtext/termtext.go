@@ -554,10 +554,11 @@ func (r *Renderer) emit() {
 	r.cells, r.idx, r.pending = r.cells[:0], 0, false
 }
 
-// Visible is text to be written to a terminal with each control character
-// written as Go writes it in a quoted string (\t, \n, \a, \x1b, \u009b), a
-// C1 control and DEL among them, and a byte that is not UTF-8 as \xff: the
-// terminal shows the characters and acts on none, a line stays one line,
+// Visible is text to be written to a terminal with each character that does
+// not show as itself written as Go writes it in a quoted string: a control
+// (\t, \n, \x1b, \u009b), one that sets the direction of the text (\u202e) or
+// shows nothing (\u200b), a space other than ' ' (\u00a0); and a byte that is
+// not UTF-8 as \xff. The terminal acts on none of them, a line stays one line,
 // and its width is its cells.
 func Visible(s string) string {
 	if !strings.ContainsFunc(s, invisible) {
@@ -568,7 +569,7 @@ func Visible(s string) string {
 		switch {
 		case r == utf8.RuneError && !strings.HasPrefix(s[i:], "\uFFFD"):
 			fmt.Fprintf(&b, `\x%02x`, s[i])
-		case isControl(r):
+		case !strconv.IsPrint(r):
 			q := strconv.QuoteRune(r)
 			b.WriteString(q[1 : len(q)-1])
 		default:
@@ -578,9 +579,6 @@ func Visible(s string) string {
 	return b.String()
 }
 
-// invisible is a character Visible escapes: a control, or the decoding of a
-// byte that is not UTF-8.
-func invisible(r rune) bool { return r == utf8.RuneError || isControl(r) }
-
-// isControl is a C0 control, DEL, or a C1 control.
-func isControl(r rune) bool { return r < ' ' || r == 0x7f || (r >= 0x80 && r < 0xa0) }
+// invisible is a character Visible may escape: one that Go does not print, or
+// the decoding of a byte that is not UTF-8.
+func invisible(r rune) bool { return r == utf8.RuneError || !strconv.IsPrint(r) }

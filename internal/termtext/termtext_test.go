@@ -389,8 +389,9 @@ func allocatedBy(f func()) uint64 {
 	return after.TotalAlloc - before.TotalAlloc
 }
 
-// TestVisible: control characters, C1 among them, and bytes that are not
-// UTF-8 as Go's escapes; other text, a replacement character the text holds
+// TestVisible: control characters, C1 among them, bytes that are not UTF-8,
+// and the characters that set the direction of the text or show nothing or a
+// space, as Go's escapes; other text, a replacement character the text holds
 // included, as it is.
 func TestVisible(t *testing.T) {
 	for in, want := range map[string]string{
@@ -401,6 +402,12 @@ func TestVisible(t *testing.T) {
 		"show clock":                   "show clock",
 		"café ✓ \uFFFD":                "café ✓ \uFFFD",
 		"/dev/shm/karvi/x\x1b[2J.json": `/dev/shm/karvi/x\x1b[2J.json`,
+
+		"up \u202e\u2066 # \u2069":      `up \u202e\u2066 # \u2069`,      // direction
+		"show\u200b clock \u200d\u00ad": `show\u200b clock \u200d\u00ad`, // nothing
+		"show\u00a0version\u3000\u2028": `show\u00a0version\u3000\u2028`, // spaces and a line's end
+
+		"\u05e9\u05dc\u05d5\u05dd \U0001F527 e\u0301": "\u05e9\u05dc\u05d5\u05dd \U0001F527 e\u0301",
 	} {
 		if got := Visible(in); got != want {
 			t.Errorf("Visible(%q) = %q, want %q", in, got, want)
