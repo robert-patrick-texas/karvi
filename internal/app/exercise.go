@@ -82,7 +82,8 @@ func showExercise(out io.Writer, format, socket, reportPath string, planDigest e
 	return result
 }
 
-// renderExercise writes the report in the run's --format.
+// renderExercise writes the report in the run's --format, its text a line at a
+// time (reportLine).
 func renderExercise(out io.Writer, format string, r records.PlanReport, socket string) error {
 	switch format {
 	case "json":
@@ -101,38 +102,40 @@ func renderExercise(out io.Writer, format string, r records.PlanReport, socket s
 		return err
 	}
 	var b strings.Builder
-	fmt.Fprintf(&b, "exercise %s\n", r.JobID)
-	fmt.Fprintf(&b, "status: %s\n", r.Outcome)
-	fmt.Fprintf(&b, "job_submitted: %t\ndevice_contacted: %t\n", r.JobSubmitted, r.DeviceContacted)
+	line := func(format string, args ...any) { reportLine(&b, format, args...) }
+	line("exercise %s", r.JobID)
+	line("status: %s", r.Outcome)
+	line("job_submitted: %t", r.JobSubmitted)
+	line("device_contacted: %t", r.DeviceContacted)
 	for _, d := range r.Daemons {
-		fmt.Fprintf(&b, "daemon %s: %s pid=%d version=%s build=%s ipc_schema=%d", d.ExecutionEndpoint, d.Status, d.PID, d.Version, displayNone(d.Build), d.IPCSchemaVersion)
+		at := ""
 		if socket != "" {
-			fmt.Fprintf(&b, " socket=%s", socket)
+			at = " socket=" + socket
 		}
-		b.WriteString("\n")
+		line("daemon %s: %s pid=%d version=%s build=%s ipc_schema=%d%s", d.ExecutionEndpoint, d.Status, d.PID, d.Version, displayNone(d.Build), d.IPCSchemaVersion, at)
 	}
 	for _, p := range r.Preparations {
 		state := "refused"
 		if p.Accepted {
 			state = "accepted"
 		}
-		fmt.Fprintf(&b, "preparation %s: %s, %d daemon DNS answer(s)\n", p.PreparationID, state, len(p.Evidence.Addresses))
+		line("preparation %s: %s, %d daemon DNS answer(s)", p.PreparationID, state, len(p.Evidence.Addresses))
 	}
 	for _, f := range r.Findings {
-		fmt.Fprintf(&b, "finding: %s %s %s\n", f.Severity, f.Code, f.Message)
+		line("finding: %s %s %s", f.Severity, f.Code, f.Message)
 	}
 	for i, t := range r.Targets {
 		pt := r.Plan.Targets[i]
-		fmt.Fprintf(&b, "- %s: %s\n", t.TargetID, t.Readiness)
+		line("- %s: %s", t.TargetID, t.Readiness)
 		if t.Address.Authority == executionplan.AddressByDaemon {
-			fmt.Fprintf(&b, "  address: daemon %s (resolver_context=%s)\n", t.Address.Selected, pt.AddressPlan.ResolverContext)
+			line("  address: daemon %s (resolver_context=%s)", t.Address.Selected, pt.AddressPlan.ResolverContext)
 		} else {
-			fmt.Fprintf(&b, "  address: client %s\n", t.Address.Selected)
+			line("  address: client %s", t.Address.Selected)
 		}
 		if t.CredentialBinding.Status == records.BindingBound {
-			fmt.Fprintf(&b, "  credential: bound %s (policy=%s backend=%s user=%s; value not displayed)\n", t.CredentialBinding.CredentialID, t.CredentialBinding.Policy, t.CredentialBinding.Backend, t.CredentialBinding.DeviceUsername)
+			line("  credential: bound %s (policy=%s backend=%s user=%s; value not displayed)", t.CredentialBinding.CredentialID, t.CredentialBinding.Policy, t.CredentialBinding.Backend, t.CredentialBinding.DeviceUsername)
 		} else {
-			fmt.Fprintf(&b, "  credential: %s\n", t.CredentialBinding.Status)
+			line("  credential: %s", t.CredentialBinding.Status)
 		}
 		transport := fmt.Sprintf("  transport: %s %s", t.IntendedTransport.Transport, t.IntendedTransport.Available)
 		for _, f := range t.Findings {
@@ -148,16 +151,16 @@ func renderExercise(out io.Writer, format string, r records.PlanReport, socket s
 		if t.IntendedTransport.HostKeyPolicy != "" && !strings.Contains(transport, "host_key=") {
 			transport += " host_key=" + t.IntendedTransport.HostKeyPolicy
 		}
-		b.WriteString(transport + "\n")
-		fmt.Fprintf(&b, "  intended_ping: %s\n", describeIntendedPing(t.IntendedPing))
+		line("%s", transport)
+		line("  intended_ping: %s", describeIntendedPing(t.IntendedPing))
 		for _, f := range t.Findings {
 			if f.Severity == executionplan.SeverityInfo {
 				continue
 			}
-			fmt.Fprintf(&b, "  finding: %s %s %s\n", f.Severity, f.Code, f.Message)
+			line("  finding: %s %s %s", f.Severity, f.Code, f.Message)
 		}
 	}
-	fmt.Fprintf(&b, "next: %s (no device was contacted; this is not a command result)\n", r.NextOperation)
+	line("next: %s (no device was contacted; this is not a command result)", r.NextOperation)
 	_, err := io.WriteString(out, b.String())
 	return err
 }

@@ -284,13 +284,18 @@ func effectivePort(t executionplan.ExecutionTarget) uint16 {
 	return 22
 }
 
+// reportLine adds one line to the text of a dry run's or an exercise's report.
+// The operator reads the text to check what another person wrote, so the line
+// shows its values' control characters (termtext.Visible): no value acts on
+// the terminal or makes a line of its own.
+func reportLine(b *strings.Builder, format string, args ...any) {
+	b.WriteString(termtext.Visible(fmt.Sprintf(format, args...)) + "\n")
+}
+
 // renderInspection writes the report in the run's --format: json
 // indented, jsonl on one line, text in the inspection report's shape, its
 // dispatch line dispatchLine, the dispatch as the job would run it
-// (dispatch.Plan.Describe), which the plan's settings alone cannot say. The
-// operator reads the text to check what another person wrote, so each line
-// shows its values' control characters (termtext.Visible): no value acts on
-// the terminal or makes a line of its own.
+// (dispatch.Plan.Describe), which the plan's settings alone cannot say.
 func renderInspection(out io.Writer, format string, r records.PlanReport, socket, dispatchLine, fileMode string) error {
 	switch format {
 	case "json":
@@ -309,9 +314,7 @@ func renderInspection(out io.Writer, format string, r records.PlanReport, socket
 		return err
 	}
 	var b strings.Builder
-	line := func(format string, args ...any) {
-		b.WriteString(termtext.Visible(fmt.Sprintf(format, args...)) + "\n")
-	}
+	line := func(format string, args ...any) { reportLine(&b, format, args...) }
 	line("dry-run %s", r.ActivityID)
 	line("outcome: %s", r.Outcome)
 	line("job_submitted: %t", r.JobSubmitted)

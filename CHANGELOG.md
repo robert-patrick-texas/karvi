@@ -15,6 +15,21 @@ block headed Unreleased takes its table, and "None." under an empty heading,
 when the release is made. The blocks before the first table keep the form
 they were published in.
 
+## Unreleased
+
+### New features
+
+### Bugs fixed
+
+- **The text report of `karvi run --exercise` shows a control character as
+  text.** It wrote each value as it was. A user name with an escape in it could
+  set the terminal's title or clear its screen. One with a line break made a
+  line that karvi did not write, such as a false `finding: none`. Now each
+  value shows such a character as text (`\x1b`, `\n`), as the dry run does.
+  `--format json` and `jsonl` are as they were.
+
+### Breaking changes
+
 ## 0.46.3 - 2026-12-14
 
 ### New features
