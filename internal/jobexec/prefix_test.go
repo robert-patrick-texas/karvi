@@ -137,7 +137,8 @@ func TestLineModeKeys(t *testing.T) {
 // failure's; a message of several lines each line prefixed. --quiet keeps
 // every one of these and drops the footer.
 func TestLineModeLines(t *testing.T) {
-	echoed := shellAnswer("r1", 1, 1, 3, "show clock", "success", "a\n\nb")
+	// A line break in a command is Enter to the device: the echo has two lines.
+	echoed := shellAnswer("r1", 1, 1, 3, "show clock\nshow version", "success", "a\n\nb")
 	echoed.PromptBefore, echoed.PromptSource = "r1#", "observed"
 	omitted := shellAnswer("r1", 1, 2, 3, "show big", "success", "")
 	omitted.OutputBytes, omitted.OutputSHA256 = 73000, "abc"
@@ -154,7 +155,7 @@ func TestLineModeLines(t *testing.T) {
 		shellAnswer("edge2", 3, 1, 1, "show version", "not_attempted_session_init_failure", ""),
 	}
 	// The empty line is "r1: ", its space kept.
-	body := "r1: r1#show clock\nr1: a\nr1: \nr1: b\n" + `r1: r1#show big
+	body := "r1: r1#show clock\nr1: show version\nr1: a\nr1: \nr1: b\n" + `r1: r1#show big
 r1: karvi: output of 73000 bytes left out of the follow stream
 r1: r1#show bogus
 r1: % Invalid input
@@ -163,8 +164,9 @@ edge1: edge1# ls /srv
 edge1: d
 edge1: e
 edge1: f
-edge1: karvi: status=timeout error=command_timeout: timed out after 30s
-edge1: the second line
+edge1: karvi: status=timeout error=command_timeout:
+edge1:   timed out after 30s
+edge1:   the second line
 edge1: karvi: status=not_attempted_prior_command_failure command=3/3
 edge2: karvi: session_init=iosxe command=1/1 status=timeout error=command_timeout: session-init command timed out after 30s
 edge2: karvi: status=not_attempted_session_init_failure command=1/1

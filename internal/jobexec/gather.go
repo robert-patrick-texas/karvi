@@ -328,7 +328,7 @@ func (group *gatherGroup) failureLine() string {
 	case !group.failed:
 		return "karvi: status=" + group.key.status
 	case len(group.devices) == 1:
-		return "karvi: status=" + group.key.status + " error=" + group.key.code + ": " + group.message
+		return "karvi: status=" + group.key.status + " " + errorText(group.key.code, group.message)
 	}
 	return "karvi: status=" + group.key.status + " error=" + group.key.code
 }
@@ -571,7 +571,7 @@ func (r *recordRenderer) writeGatheredLocked(g *gatherer) error {
 				data = nil
 			}
 			if line := group.failureLine(); line != "" {
-				data = r.appendLines(data, prefix, line, r.lineStyle.Error, true)
+				data = r.appendFailureLine(data, prefix, line)
 			}
 			r.write(data)
 			if r.err != nil {

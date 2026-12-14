@@ -53,6 +53,19 @@ func (r *recordRenderer) appendLines(dst, prefix []byte, text, colour string, bo
 	return dst
 }
 
+// appendFailureLine appends a failure line in the error colour, each of its
+// lines after the prefix when there is one. Its message can be a device's own
+// text, so display.ANSILines says what is a line and shows its control
+// characters as text.
+func (r *recordRenderer) appendFailureLine(dst, prefix []byte, text string) []byte {
+	for line := range strings.SplitSeq(display.ANSILines(text, r.lineStyle.Error, r.colorEnabled, true), "\n") {
+		dst = append(dst, prefix...)
+		dst = append(dst, line...)
+		dst = append(dst, '\n')
+	}
+	return dst
+}
+
 // prefixChunk bounds what a linePrefixer holds before it writes: an
 // answer's text comes in one write, however large.
 const prefixChunk = 64 << 10

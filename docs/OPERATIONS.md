@@ -1781,7 +1781,9 @@ karvi: status=connection_error error=native_session_open_failed: dial tcp 127.0.
 - **A failed group** shows its output first when it has some, then the
   failure line without the `target=` its header names: `karvi: status=S
   error=CODE`, with `: MESSAGE` when the group is one device; for several the
-  messages are in `errors.jsonl` and each device's `output.NAME.txt`. A
+  messages are in `errors.jsonl` and each device's `output.NAME.txt`. A message
+  of more than one line, such as a device's banner and then OpenSSH's reason,
+  stands below the failure line, two spaces in, as in the ordinary display. A
   device's commands not sent after its failure are a group of their own,
   their status alone. A session-init statement that failed is a block ahead
   of the rest, `! session_init=PROFILE: COMMAND`; one that succeeded is

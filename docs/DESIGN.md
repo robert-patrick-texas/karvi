@@ -3597,8 +3597,8 @@ groups apart by the border alone. In a block the succeeded groups come first,
 the largest first, then the others, the largest first, a tie by the first name
 in natural order. A succeeded group shows its first device's answer (stdout
 then stderr on the exec channel, under `output.ansi` as the text display's); a
-group that failed shows its answer first when it has one, then one line in the
-error colour, the text display's failure line without what the header and the
+group that failed shows its answer first when it has one, then, in the error
+colour, the text display's failure line without what the header and the
 marker name (`target=`, and for a session-init command
 `session_init=PROFILE command=i/n`), `karvi: status=S error=CODE`, with
 `: MESSAGE` when the group is one device (for several the messages stay in
@@ -4020,15 +4020,21 @@ the first; a line break without them is in a value, and shows as `\n`. The first
 line is the heading over the values below it. Where the lines are of one kind
 (OpenSSH's own for a failed login, the `--cf` folders of a
 `commands_file_missing` that names more than one), all of them stand below the
-line of the code. *Why:* a configuration warning and a device's failure were
-coloured while a refusal at planning, the line an operator most needs to see,
-was in none; a name in a target file, or a file's name under `--tfr`, can be
-another person's. *Not taken:* the credential helper's refusals coloured alone;
-a role of its own for refusals (the error role means failed); refusals left
-plain; the configuration's display keys read for a refusal of the command line
-(a second read); each refusal left to clean the names it shows (the next one
-forgets); an error that marks its own line breaks (the mark is lost where the
-error becomes text, in the daemon's answer and the records).
+line of the code. A device's failure line follows these rules too, in every text
+display, but each line break in its message starts a line. When OpenSSH's text
+has more than one line, a device's banner first, all of them stand below the
+code. The job's files keep the message as it came. *Why:* a configuration
+warning and a device's failure were coloured while a refusal at planning, the
+line an operator most needs to see, was in none; a name in a target file, or a
+file's name under `--tfr`, can be another person's; a banner's line at the
+margin reads as karvi's own. *Not taken:* the credential helper's refusals
+coloured alone; a role of its own for refusals (the error role means failed);
+refusals left plain; the configuration's display keys read for a refusal of the
+command line (a second read); each refusal left to clean the names it shows (the
+next one forgets); an error that marks its own line breaks (the mark is lost
+where the error becomes text, in the daemon's answer and the records); a
+device's message given its form where the error is made (the records would
+change).
 
 **A file is written plain, and `--nocolor` turns colour off for one
 invocation.** `display.ColorEnabled(mode, theme, to)` decides every line karvi

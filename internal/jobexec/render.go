@@ -8,6 +8,7 @@ import (
 	"io"
 	"os"
 	"regexp"
+	"slices"
 	"strings"
 	"sync"
 	"time"
@@ -401,7 +402,7 @@ func (r *recordRenderer) OnRecordFrom(rec records.CommandRecord, src output.Sour
 		}
 		data = append(data, header...)
 		if rec.Error != nil {
-			data = appendLine(data, r.failureLine(rec, target))
+			data = r.appendRecordFailure(data, rec, target)
 		}
 		r.writeKarviLocked(data)
 		return
@@ -438,11 +439,7 @@ func (r *recordRenderer) OnRecordFrom(rec records.CommandRecord, src output.Sour
 	// a second target's failure but rendered no line when that record contained
 	// no device output, which made a partial run appear to stop after target one.
 	if rec.Error != nil {
-		if prefix := r.linePrefix(target); prefix != nil {
-			data = r.appendLines(data, prefix, failureText(rec, ""), r.lineStyle.Error, true)
-		} else {
-			data = appendLine(data, r.failureLine(rec, target))
-		}
+		data = r.appendRecordFailure(data, rec, target)
 	}
 
 	r.write(data)
@@ -548,18 +545,30 @@ func hiddenRecord(rec *records.CommandRecord) bool {
 	return (rec.Error == nil && (sessionInit || rec.Status != "success")) || (sessionInit && stoppedStatuses[rec.Status])
 }
 
-// failureLine is a failed record's line, styled as an error.
-func (r *recordRenderer) failureLine(rec records.CommandRecord, target string) string {
-	return display.ANSIStyle(failureText(rec, "target="+target+" "), r.lineStyle.Error, r.colorEnabled, true)
+// appendRecordFailure appends a failed record's line. Line mode's prefix names
+// the device; without it "target=NAME " does.
+func (r *recordRenderer) appendRecordFailure(dst []byte, rec records.CommandRecord, target string) []byte {
+	prefix, where := r.linePrefix(target), ""
+	if prefix == nil {
+		where = "target=" + target + " "
+	}
+	if rec.CommandKind == "session_init" {
+		where += fmt.Sprintf("session_init=%s command=%d/%d ", rec.SessionInitProfile, rec.CommandIndex, rec.CommandCount)
+	}
+	return r.appendFailureLine(dst, prefix, fmt.Sprintf("karvi: %sstatus=%s %s", where, rec.Status, errorText(rec.Error.Code, rec.Error.Message)))
 }
 
-// failureText is a failed record's line after "karvi: " and where, the
-// device's "target=NAME " (line mode's prefix names it, and where is "").
-func failureText(rec records.CommandRecord, where string) string {
-	if rec.CommandKind == "session_init" {
-		return fmt.Sprintf("karvi: %ssession_init=%s command=%d/%d status=%s error=%s: %s", where, rec.SessionInitProfile, rec.CommandIndex, rec.CommandCount, rec.Status, rec.Error.Code, rec.Error.Message)
+// errorText ends a failure line: the error's code and its message. The
+// message can be OpenSSH's own text, a device's banner first in it: then its
+// lines are of one kind, and all stand below the code, two spaces in
+// (display.ANSILines). One line stands beside the code, and so does karvi's
+// own heading, its values below it with their two spaces.
+func errorText(code, message string) string {
+	lines := strings.Split(strings.TrimSuffix(message, "\n"), "\n")
+	if slices.ContainsFunc(lines[1:], func(line string) bool { return !strings.HasPrefix(line, "  ") }) {
+		return "error=" + code + ":\n  " + strings.Join(lines, "\n  ")
 	}
-	return fmt.Sprintf("karvi: %sstatus=%s error=%s: %s", where, rec.Status, rec.Error.Code, rec.Error.Message)
+	return "error=" + code + ": " + strings.Join(lines, "\n")
 }
 
 // pingLinesLocked is the ICMP gate's one line for the device, before its

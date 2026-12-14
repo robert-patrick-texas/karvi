@@ -37,6 +37,13 @@ they were published in.
   `commands_file_missing` when it names more than one `--cf` folder, each
   folder's devices below it. Before, the first line stood beside the code,
   though it was no heading for the rest.
+- **A device's failure shows every line of its reason below the code, two
+  spaces in.** Over OpenSSH, `karvi run` and `karvi command` show OpenSSH's
+  text, and a device's banner comes first in it. Its second and later lines
+  stood at the margin, where a banner's line could read as one of karvi's. A
+  control character in the text went to the terminal; now it shows as text
+  (`\x1b`). `--gather`, `--prefix` and `--live` show the same form. A reason of
+  one line, and the job's files, are as they were.
 
 ### Breaking changes
 
