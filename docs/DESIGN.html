@@ -74,8 +74,8 @@
 <li><a href="BUILD-QUALIFICATION.html">Build qualification</a></li>
 <li><a href="CISCO-IOSXE-QUALIFICATION.html">Cisco IOS XE qualification</a></li>
 <li><a href="DEVICE-QUALIFICATION-RUNBOOK.html">Device qualification runbook</a></li>
-<li><a href="../release/BUILD-RESULT.html">karvi v0.46.2 build and qualification result</a></li>
-<li><a href="../release/DOWNLOADS.html">karvi v0.46.2 artifact index</a></li>
+<li><a href="../release/BUILD-RESULT.html">karvi v0.46.3 build and qualification result</a></li>
+<li><a href="../release/DOWNLOADS.html">karvi v0.46.3 artifact index</a></li>
 </ul>
 <p class="group">The project</p>
 <ul>
@@ -151,8 +151,8 @@
 <li><a href="BUILD-QUALIFICATION.html">Build qualification</a></li>
 <li><a href="CISCO-IOSXE-QUALIFICATION.html">Cisco IOS XE qualification</a></li>
 <li><a href="DEVICE-QUALIFICATION-RUNBOOK.html">Device qualification runbook</a></li>
-<li><a href="../release/BUILD-RESULT.html">karvi v0.46.2 build and qualification result</a></li>
-<li><a href="../release/DOWNLOADS.html">karvi v0.46.2 artifact index</a></li>
+<li><a href="../release/BUILD-RESULT.html">karvi v0.46.3 build and qualification result</a></li>
+<li><a href="../release/DOWNLOADS.html">karvi v0.46.3 artifact index</a></li>
 </ul>
 <p class="group">The project</p>
 <ul>
@@ -2186,16 +2186,22 @@ names every <code>--cf</code> by its base name in the order given (<code>command
 for standard input), and so does the scoreboard (<code>commands.files</code>), whose one
 reader, the watch screen, joins them: <code>run: 3 statements from one.txt, two.txt</code>.
 A command file's lines are statements, never karvi options; a trailing <code>\r</code> is
-the one escape read in them. Device text stays refused beside <code>--cmd</code> or <code>--cf</code>:
-its words may sit anywhere on the line and have no place in an order. <em>Why:</em> a
-job is its arguments in the order given, so an operator stacks actions on one
-line: a timestamp, each device's own lines, a save (<code>--cmd &quot;show clock&quot; --cf DIR1 --cf DIR2 --cmd &quot;write mem&quot;</code>); a name per file keeps the job told apart on
-the watch screen. <em>Not taken:</em> the <code>--cmd</code> values first wherever <code>--cf</code> stands,
-and one <code>--cf</code>, the tree's rule before, which no operator document stated; a
-declaration after a <code>--cf</code> on the nearest <code>--cmd</code> however far back (defined, but
-not what the line shows); the first file's name alone, or none, on the watch
-screen (<a href="EXAMPLES.html#79-a-command-file-per-target-2026-10-25"><code>docs/EXAMPLES.md</code>, chapter
-79</a>).</p>
+the one escape read in them. A real control character in a command, typed or in
+a file, is sent as it is: Ctrl-C, ESC, a tab, an arrow key, Ctrl-A, Ctrl-E. A
+carriage return or a line break in a command is Enter to the device, which then
+runs two commands under the one record. The dry run shows each as text (<code>\x03</code>,
+<code>\r</code>). Device text stays refused beside <code>--cmd</code> or <code>--cf</code>: its words may sit
+anywhere on the line and have no place in an order. <em>Why:</em> a job is its
+arguments in the order given, so an operator stacks actions on one line: a
+timestamp, each device's own lines, a save (<code>--cmd &quot;show clock&quot; --cf DIR1 --cf DIR2 --cmd &quot;write mem&quot;</code>); a name per file keeps the job told apart on the watch
+screen. <em>Not taken:</em> the <code>--cmd</code> values first wherever <code>--cf</code> stands, and one
+<code>--cf</code>, the tree's rule before, which no operator document stated; a declaration
+after a <code>--cf</code> on the nearest <code>--cmd</code> however far back (defined, but not what
+the line shows); the first file's name alone, or none, on the watch screen
+(<a href="EXAMPLES.html#79-a-command-file-per-target-2026-10-25"><code>docs/EXAMPLES.md</code>, chapter
+79</a>); a refusal of control
+characters (an operator needs them at some prompts, and a server's shell takes a
+line break).</p>
 <p><strong>A job may send each target its own command list: <code>--cf DIR</code>.</strong> <code>--cf</code> names a
 file or a folder. A folder sends each selected target the file <code>DIR/NAME</code>, NAME
 its collection file's (<code>core-nyc-01</code>, lowercase; the whole name under
@@ -3292,17 +3298,17 @@ nothing changes; there is no built-in <code>crun-filters</code>. Under exec a bl
 text in the block and the file is replaced, as a rejected statement's is, the
 exit status staying in the record. A command that needs root is a list entry
 <code>--sudo TEXT</code>, its block's marker <code>! --sudo TEXT</code>: the entries are read as a
-commands file's lines, <code>--sleep</code> and <code>--sudo</code> the statements (<code>--literal</code>
-sends every entry as written), a malformed one refused naming the platform and
-the entry. Distribution-specific state (the package list, the
-firewall rules) is a site's alias list. <em>Why:</em> with no list, <code>crun --all</code> over
-a fleet with servers refused every server at planning; two collections of the
-list seconds apart were identical, and the hostname (<code>uname -n</code>), the IPv6 and
-local routing tables (<code>table all</code>), and the enabled units are what an operator
-diffs; one list must serve every distribution, and a server without systemd
-answers <code>systemctl</code> with an error block, as a model that lacks a command does.
-<em>Not taken:</em> no built-in list; root-only commands in it; package lists;
-<code>/etc/hosts</code> and <code>/etc/resolv.conf</code>; the exit status in the file.</p>
+commands file's lines, <code>--sleep</code> and <code>--sudo</code> the statements and a trailing <code>\r</code>
+one more Enter (<code>--literal</code> sends every entry as written), a malformed one
+refused naming the platform and the entry. Distribution-specific state (the
+package list, the firewall rules) is a site's alias list. <em>Why:</em> with no list,
+<code>crun --all</code> over a fleet with servers refused every server at planning; two
+collections of the list seconds apart were identical, and the hostname
+(<code>uname -n</code>), the IPv6 and local routing tables (<code>table all</code>), and the enabled
+units are what an operator diffs; one list must serve every distribution, and a
+server without systemd answers <code>systemctl</code> with an error block, as a model that
+lacks a command does. <em>Not taken:</em> no built-in list; root-only commands in it;
+package lists; <code>/etc/hosts</code> and <code>/etc/resolv.conf</code>; the exit status in the file.</p>
 <p><strong>Replacement needs the directory's write bit only; the directory is checked
 once.</strong> An operator replaces a file another wrote whatever its mode, because
 the write is a new temporary and one rename; the directory must be a real
@@ -4807,7 +4813,7 @@ requirement identifiers, decision numbers, and worked sessions behind these
 entries are in the operator's private archive; a reader who needs a rule's
 evidence finds it in the code and its tests, which are the reference.</p>
 
-<footer>Generated from <code>docs/DESIGN.md</code> at <code>karvi-v0.46.2</code>.</footer>
+<footer>Generated from <code>docs/DESIGN.md</code> at <code>karvi-v0.46.3</code>.</footer>
 </main>
 </body>
 </html>

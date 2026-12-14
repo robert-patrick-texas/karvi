@@ -65,8 +65,8 @@
 <li><a href="BUILD-QUALIFICATION.html">Build qualification</a></li>
 <li><a href="CISCO-IOSXE-QUALIFICATION.html">Cisco IOS XE qualification</a></li>
 <li><a href="DEVICE-QUALIFICATION-RUNBOOK.html">Device qualification runbook</a></li>
-<li><a href="../release/BUILD-RESULT.html">karvi v0.46.2 build and qualification result</a></li>
-<li><a href="../release/DOWNLOADS.html">karvi v0.46.2 artifact index</a></li>
+<li><a href="../release/BUILD-RESULT.html">karvi v0.46.3 build and qualification result</a></li>
+<li><a href="../release/DOWNLOADS.html">karvi v0.46.3 artifact index</a></li>
 </ul>
 <p class="group">The project</p>
 <ul>
@@ -133,8 +133,8 @@
 <li><a href="BUILD-QUALIFICATION.html">Build qualification</a></li>
 <li><a href="CISCO-IOSXE-QUALIFICATION.html">Cisco IOS XE qualification</a></li>
 <li><a href="DEVICE-QUALIFICATION-RUNBOOK.html">Device qualification runbook</a></li>
-<li><a href="../release/BUILD-RESULT.html">karvi v0.46.2 build and qualification result</a></li>
-<li><a href="../release/DOWNLOADS.html">karvi v0.46.2 artifact index</a></li>
+<li><a href="../release/BUILD-RESULT.html">karvi v0.46.3 build and qualification result</a></li>
+<li><a href="../release/DOWNLOADS.html">karvi v0.46.3 artifact index</a></li>
 </ul>
 <p class="group">The project</p>
 <ul>
@@ -201,8 +201,13 @@ is sent its platform's <code>crun-commands</code> list, and a device whose platf
 no list is refused at planning. The list's entries are read as a commands
 file's lines: an entry <code>--sleep DURATION</code> or <code>--sudo TEXT</code> is the statement,
 one malformed refused at planning naming the platform and the entry
-(<code>commands_file_sleep_invalid</code>, <code>commands_file_sudo_invalid</code>), and
-<code>--literal</code> sends every entry as written. The job folder holds <code>commands.PLATFORM.txt</code>
+(<code>commands_file_sleep_invalid</code>, <code>commands_file_sudo_invalid</code>), a <code>\r</code> at an
+entry's end is one more Enter, and <code>--literal</code> sends every entry as written.
+Put an entry with a <code>\r</code> in single quotes,
+<code>'copy running-config startup-config\r'</code>, or write <code>\\r</code> in double quotes. A
+single <code>\r</code> in double quotes is a real carriage return: the command then waits
+for its prompt until it times out, and the dry run shows the same <code>\r</code>. The job
+folder holds <code>commands.PLATFORM.txt</code>
 per list sent, and <code>commands/NAME</code> per device beside a <code>--cf</code> folder.</li>
 <li><strong>The collection never writes over its own lists.</strong> A <code>--cf</code> folder that is
 the collection directory, with or without <code>--fs</code>, or a <code>--cf</code> file that is a
@@ -916,7 +921,7 @@ change to one changes both.</li>
 <code>/usr/share/karvi/cron/karvi-crun</code>: the schedule's two forms.</li>
 </ul>
 
-<footer>Generated from <code>docs/COLLECTION.md</code> at <code>karvi-v0.46.2</code>.</footer>
+<footer>Generated from <code>docs/COLLECTION.md</code> at <code>karvi-v0.46.3</code>.</footer>
 </main>
 </body>
 </html>

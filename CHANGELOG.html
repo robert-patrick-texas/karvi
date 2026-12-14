@@ -47,6 +47,7 @@
 <li><a href="docs/EXAMPLES.html">karvi worked examples</a></li>
 <li><a href="CHANGELOG.html" aria-current="page">Changelog</a>
 <ul class="sections">
+<li><a href="#0463---2026-12-14">0.46.3 - 2026-12-14</a></li>
 <li><a href="#0462---2026-12-14">0.46.2 - 2026-12-14</a></li>
 <li><a href="#0461---2026-12-13">0.46.1 - 2026-12-13</a></li>
 <li><a href="#0460---2026-12-13">0.46.0 - 2026-12-13</a></li>
@@ -88,8 +89,8 @@
 <li><a href="docs/BUILD-QUALIFICATION.html">Build qualification</a></li>
 <li><a href="docs/CISCO-IOSXE-QUALIFICATION.html">Cisco IOS XE qualification</a></li>
 <li><a href="docs/DEVICE-QUALIFICATION-RUNBOOK.html">Device qualification runbook</a></li>
-<li><a href="release/BUILD-RESULT.html">karvi v0.46.2 build and qualification result</a></li>
-<li><a href="release/DOWNLOADS.html">karvi v0.46.2 artifact index</a></li>
+<li><a href="release/BUILD-RESULT.html">karvi v0.46.3 build and qualification result</a></li>
+<li><a href="release/DOWNLOADS.html">karvi v0.46.3 artifact index</a></li>
 </ul>
 <p class="group">The project</p>
 <ul>
@@ -138,6 +139,7 @@
 <li><a href="docs/EXAMPLES.html">karvi worked examples</a></li>
 <li><a href="CHANGELOG.html" aria-current="page">Changelog</a>
 <ul class="sections">
+<li><a href="#0463---2026-12-14">0.46.3 - 2026-12-14</a></li>
 <li><a href="#0462---2026-12-14">0.46.2 - 2026-12-14</a></li>
 <li><a href="#0461---2026-12-13">0.46.1 - 2026-12-13</a></li>
 <li><a href="#0460---2026-12-13">0.46.0 - 2026-12-13</a></li>
@@ -179,8 +181,8 @@
 <li><a href="docs/BUILD-QUALIFICATION.html">Build qualification</a></li>
 <li><a href="docs/CISCO-IOSXE-QUALIFICATION.html">Cisco IOS XE qualification</a></li>
 <li><a href="docs/DEVICE-QUALIFICATION-RUNBOOK.html">Device qualification runbook</a></li>
-<li><a href="release/BUILD-RESULT.html">karvi v0.46.2 build and qualification result</a></li>
-<li><a href="release/DOWNLOADS.html">karvi v0.46.2 artifact index</a></li>
+<li><a href="release/BUILD-RESULT.html">karvi v0.46.3 build and qualification result</a></li>
+<li><a href="release/DOWNLOADS.html">karvi v0.46.3 artifact index</a></li>
 </ul>
 <p class="group">The project</p>
 <ul>
@@ -206,10 +208,59 @@ notes and the release's <code>release/BUILD-RESULT.md</code> show every value. T
 block headed Unreleased takes its table, and &quot;None.&quot; under an empty heading,
 when the release is made. The blocks before the first table keep the form
 they were published in.</p>
-<h2 id="0462---2026-12-14">0.46.2 - 2026-12-14 <a class="anchor" href="#0462---2026-12-14" aria-label="Link to this section">#</a></h2>
+<h2 id="0463---2026-12-14">0.46.3 - 2026-12-14 <a class="anchor" href="#0463---2026-12-14" aria-label="Link to this section">#</a></h2>
 <h3 id="new-features">New features <a class="anchor" href="#new-features" aria-label="Link to this section">#</a></h3>
 <p>None.</p>
 <h3 id="bugs-fixed">Bugs fixed <a class="anchor" href="#bugs-fixed" aria-label="Link to this section">#</a></h3>
+<ul>
+<li><strong><code>karvi-prune</code>'s report shows a control character in a file's name as
+text.</strong> A shared tree holds other members' files, and root may run the helper
+over it. A name with an escape in it could set the terminal's title or clear
+its screen. A name with a line break made a second line, such as a false
+<code>removed kind=activity path=...</code>. Now each item is one line, with <code>\x1b</code> and
+<code>\n</code> in the name. <code>--format jsonl</code> is as it was.</li>
+<li><strong>The dry run shows every command that a <code>--cf</code> folder would send.</strong>
+<code>--dry-run</code> left out the <code>\r</code> at a command's end, which presses Enter once
+more: <code>reload\r</code> was shown as <code>reload</code>. A real carriage return inside a line
+went to the terminal, which then wrote the rest of the line over the command
+before it, so a file could hide a command. Now the <code>\r</code> endings are shown, and
+a control character in any value of the dry run's text is shown as text, in a
+platform's crun list too. What is sent does not change.</li>
+<li><strong>A <code>\r</code> at the end of a <code>crun-commands</code> entry is one more Enter,</strong> as at the
+end of a commands file's line. It was sent as the two characters, so a device
+rejected <code>'copy running-config startup-config\r'</code>, while a rerun from the
+job's own <code>commands.PLATFORM.txt</code> worked. For a platform on an exec channel
+(<code>linux</code>) such an entry is now refused at planning, as such a line is
+(<code>channel_exec_declaration_refused</code>). <code>--literal</code> sends an entry as written.</li>
+</ul>
+<h3 id="breaking-changes">Breaking changes <a class="anchor" href="#breaking-changes" aria-label="Link to this section">#</a></h3>
+<p>None.</p>
+<table>
+<thead>
+<tr>
+<th></th>
+<th>0.46.2</th>
+<th>0.46.3</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Lines of Code: Go</td>
+<td>166,962</td>
+<td>167,241</td>
+</tr>
+<tr>
+<td>Lines of Code: Other</td>
+<td>11,444</td>
+<td>11,444</td>
+</tr>
+</tbody>
+</table>
+<p>Every other value is 0.46.2's.</p>
+<h2 id="0462---2026-12-14">0.46.2 - 2026-12-14 <a class="anchor" href="#0462---2026-12-14" aria-label="Link to this section">#</a></h2>
+<h3 id="new-features-1">New features <a class="anchor" href="#new-features-1" aria-label="Link to this section">#</a></h3>
+<p>None.</p>
+<h3 id="bugs-fixed-1">Bugs fixed <a class="anchor" href="#bugs-fixed-1" aria-label="Link to this section">#</a></h3>
 <ul>
 <li><strong>A refusal or a warning no longer sends a control character to the
 terminal.</strong> Some showed a name, a path or an option as it was typed or read,
@@ -218,7 +269,7 @@ target file could then set the terminal's title or clear its screen. Now each
 refusal and warning of <code>karvi</code> and <code>karvi-audit</code> shows such a character as
 text: <code>\x1b</code>, <code>\a</code>.</li>
 </ul>
-<h3 id="breaking-changes">Breaking changes <a class="anchor" href="#breaking-changes" aria-label="Link to this section">#</a></h3>
+<h3 id="breaking-changes-1">Breaking changes <a class="anchor" href="#breaking-changes-1" aria-label="Link to this section">#</a></h3>
 <p>None.</p>
 <table>
 <thead>
@@ -243,9 +294,9 @@ text: <code>\x1b</code>, <code>\a</code>.</li>
 </table>
 <p>Every other value is 0.46.1's.</p>
 <h2 id="0461---2026-12-13">0.46.1 - 2026-12-13 <a class="anchor" href="#0461---2026-12-13" aria-label="Link to this section">#</a></h2>
-<h3 id="new-features-1">New features <a class="anchor" href="#new-features-1" aria-label="Link to this section">#</a></h3>
+<h3 id="new-features-2">New features <a class="anchor" href="#new-features-2" aria-label="Link to this section">#</a></h3>
 <p>None.</p>
-<h3 id="bugs-fixed-1">Bugs fixed <a class="anchor" href="#bugs-fixed-1" aria-label="Link to this section">#</a></h3>
+<h3 id="bugs-fixed-2">Bugs fixed <a class="anchor" href="#bugs-fixed-2" aria-label="Link to this section">#</a></h3>
 <ul>
 <li><strong>A daemon's job loses no warning.</strong> Four warnings of a job reached the
 operator with <code>--no-daemon</code> alone. Through the daemon neither the client nor
@@ -276,7 +327,7 @@ the inventory's own <code>irtr1</code>. <code>-t İrtr1 -t irtr1</code> dropped 
 device without a word. Now a name with that letter, when the inventory lacks
 it, is refused (<code>device_name_letter_unsupported</code>, exit 4).</li>
 </ul>
-<h3 id="breaking-changes-1">Breaking changes <a class="anchor" href="#breaking-changes-1" aria-label="Link to this section">#</a></h3>
+<h3 id="breaking-changes-2">Breaking changes <a class="anchor" href="#breaking-changes-2" aria-label="Link to this section">#</a></h3>
 <p>None.</p>
 <table>
 <thead>
@@ -301,9 +352,9 @@ it, is refused (<code>device_name_letter_unsupported</code>, exit 4).</li>
 </table>
 <p>Every other value is 0.46.0's.</p>
 <h2 id="0460---2026-12-13">0.46.0 - 2026-12-13 <a class="anchor" href="#0460---2026-12-13" aria-label="Link to this section">#</a></h2>
-<h3 id="new-features-2">New features <a class="anchor" href="#new-features-2" aria-label="Link to this section">#</a></h3>
+<h3 id="new-features-3">New features <a class="anchor" href="#new-features-3" aria-label="Link to this section">#</a></h3>
 <p>None.</p>
-<h3 id="bugs-fixed-2">Bugs fixed <a class="anchor" href="#bugs-fixed-2" aria-label="Link to this section">#</a></h3>
+<h3 id="bugs-fixed-3">Bugs fixed <a class="anchor" href="#bugs-fixed-3" aria-label="Link to this section">#</a></h3>
 <ul>
 <li><strong>A job that fails after it is accepted still ends.</strong> When <code>run --exercise</code>
 could not write <code>exercise.json</code> (a full disk), the job had no end.
@@ -353,7 +404,7 @@ warning to each client that follows the job, so the daemon IPC schema is 13:
 this karvi cannot follow or cancel the jobs that an older daemon is still
 finishing (<code>daemon_incompatible</code>, which names the karvi that can).</li>
 </ul>
-<h3 id="breaking-changes-2">Breaking changes <a class="anchor" href="#breaking-changes-2" aria-label="Link to this section">#</a></h3>
+<h3 id="breaking-changes-3">Breaking changes <a class="anchor" href="#breaking-changes-3" aria-label="Link to this section">#</a></h3>
 <p>None.</p>
 <h3 id="other-notes">Other notes <a class="anchor" href="#other-notes" aria-label="Link to this section">#</a></h3>
 <ul>
@@ -392,9 +443,9 @@ that karvi no longer takes. Both daemons now start with the same settings.</li>
 </table>
 <p>Every other value is 0.45.0's.</p>
 <h2 id="0450---2026-12-10">0.45.0 - 2026-12-10 <a class="anchor" href="#0450---2026-12-10" aria-label="Link to this section">#</a></h2>
-<h3 id="new-features-3">New features <a class="anchor" href="#new-features-3" aria-label="Link to this section">#</a></h3>
+<h3 id="new-features-4">New features <a class="anchor" href="#new-features-4" aria-label="Link to this section">#</a></h3>
 <p>None.</p>
-<h3 id="bugs-fixed-3">Bugs fixed <a class="anchor" href="#bugs-fixed-3" aria-label="Link to this section">#</a></h3>
+<h3 id="bugs-fixed-4">Bugs fixed <a class="anchor" href="#bugs-fixed-4" aria-label="Link to this section">#</a></h3>
 <ul>
 <li>
 <p><strong>A device's host key is kept under its own name.</strong> karvi cut <code>[</code>, <code>]</code> and
@@ -461,7 +512,7 @@ vendored for <code>tools/md-to-html</code> alone, and <code>make html</code> bui
 pages, byte for byte.</p>
 </li>
 </ul>
-<h3 id="breaking-changes-3">Breaking changes <a class="anchor" href="#breaking-changes-3" aria-label="Link to this section">#</a></h3>
+<h3 id="breaking-changes-4">Breaking changes <a class="anchor" href="#breaking-changes-4" aria-label="Link to this section">#</a></h3>
 <ul>
 <li><strong>A plain name that matches more than one device is refused.</strong> A name with
 no glob matches a device by its name as written, its full name (the name
@@ -544,7 +595,7 @@ prints <code>_comp_initialize: command not found</code> at each Tab.</li>
 </table>
 <p>Every other value is 0.44.0's.</p>
 <h2 id="0440---2026-12-07">0.44.0 - 2026-12-07 <a class="anchor" href="#0440---2026-12-07" aria-label="Link to this section">#</a></h2>
-<h3 id="new-features-4">New features <a class="anchor" href="#new-features-4" aria-label="Link to this section">#</a></h3>
+<h3 id="new-features-5">New features <a class="anchor" href="#new-features-5" aria-label="Link to this section">#</a></h3>
 <ul>
 <li><strong>The newest SSH methods are on.</strong> <code>native</code> offers the ML-DSA host keys
 (<code>ssh-mldsa-87</code>, <code>ssh-mldsa-65</code>, <code>ssh-mldsa44-ed25519</code>, <code>ssh-mldsa-44</code>)
@@ -600,7 +651,7 @@ misread (<code>--enroll</code>, <code>--replace</code>). More exit 101. An audit
 written exits 111. The fake device refuses a version line SSH does not
 allow.</li>
 </ul>
-<h3 id="bugs-fixed-4">Bugs fixed <a class="anchor" href="#bugs-fixed-4" aria-label="Link to this section">#</a></h3>
+<h3 id="bugs-fixed-5">Bugs fixed <a class="anchor" href="#bugs-fixed-5" aria-label="Link to this section">#</a></h3>
 <ul>
 <li><strong>The schemas' job ID fields take karvi's job IDs.</strong> Ten <code>job_id</code> and
 <code>activity_id</code> fields of four schemas required the long identifier, so they
@@ -629,7 +680,7 @@ name up in lower case; karvi hashed it as written. So for a device such
 as <code>RTR1</code>, whose key a hashed line held, <code>accept-new</code> learned a second
 key.</li>
 </ul>
-<h3 id="breaking-changes-4">Breaking changes <a class="anchor" href="#breaking-changes-4" aria-label="Link to this section">#</a></h3>
+<h3 id="breaking-changes-5">Breaking changes <a class="anchor" href="#breaking-changes-5" aria-label="Link to this section">#</a></h3>
 <ul>
 <li><strong>Planning no longer judges the type of the operator's keys.</strong> It still
 skips a DSA key, a key under a passphrase, and a hardware-backed (<code>sk-</code>)
@@ -738,9 +789,9 @@ client tried.</li>
 </table>
 <p>Every other value is 0.43.0's.</p>
 <h2 id="0430---2026-12-05">0.43.0 - 2026-12-05 <a class="anchor" href="#0430---2026-12-05" aria-label="Link to this section">#</a></h2>
-<h3 id="new-features-5">New features <a class="anchor" href="#new-features-5" aria-label="Link to this section">#</a></h3>
+<h3 id="new-features-6">New features <a class="anchor" href="#new-features-6" aria-label="Link to this section">#</a></h3>
 <p>None.</p>
-<h3 id="bugs-fixed-5">Bugs fixed <a class="anchor" href="#bugs-fixed-5" aria-label="Link to this section">#</a></h3>
+<h3 id="bugs-fixed-6">Bugs fixed <a class="anchor" href="#bugs-fixed-6" aria-label="Link to this section">#</a></h3>
 <ul>
 <li><strong>An RSA key over <code>native</code> signs with SHA-2.</strong> Over <code>native</code> an RSA key of
 <code>ssh.identities</code> signed with <code>ssh-rsa</code> (SHA-1) alone, so a server without
@@ -819,7 +870,7 @@ a connection no longer ends it at a re-key. The algorithm lists <code>native</co
 offers are unchanged, and none holds an ML-DSA host-key algorithm.
 <code>govulncheck</code> finds no advisory, before or after the move.</li>
 </ul>
-<h3 id="breaking-changes-5">Breaking changes <a class="anchor" href="#breaking-changes-5" aria-label="Link to this section">#</a></h3>
+<h3 id="breaking-changes-6">Breaking changes <a class="anchor" href="#breaking-changes-6" aria-label="Link to this section">#</a></h3>
 <p>None.</p>
 <h3 id="other-notes-2">Other notes <a class="anchor" href="#other-notes-2" aria-label="Link to this section">#</a></h3>
 <ul>
@@ -990,7 +1041,7 @@ the path out of the line first.</li>
 </table>
 <p>Every other value is 0.42.0's.</p>
 <h2 id="0420---2026-11-12">0.42.0 - 2026-11-12 <a class="anchor" href="#0420---2026-11-12" aria-label="Link to this section">#</a></h2>
-<h3 id="new-features-6">New features <a class="anchor" href="#new-features-6" aria-label="Link to this section">#</a></h3>
+<h3 id="new-features-7">New features <a class="anchor" href="#new-features-7" aria-label="Link to this section">#</a></h3>
 <ul>
 <li><strong>A run's text display can be gathered: <code>--gather</code>,
 <code>display.run.gather</code>.</strong> Set true (false by default), a run's text display
@@ -1108,7 +1159,7 @@ own limit applies. OpenSSH's own questions stay
 refused. Without a controlling terminal, and in <code>command</code>, <code>run</code>, <code>crun</code>,
 and <code>stream</code>, a prompt is answered by the rule alone.</li>
 </ul>
-<h3 id="bugs-fixed-6">Bugs fixed <a class="anchor" href="#bugs-fixed-6" aria-label="Link to this section">#</a></h3>
+<h3 id="bugs-fixed-7">Bugs fixed <a class="anchor" href="#bugs-fixed-7" aria-label="Link to this section">#</a></h3>
 <ul>
 <li>
 <p><strong>A followed job's display failing at its end no longer says the job
@@ -1391,7 +1442,7 @@ Go 1.27.3, GO-2026-6859 (an HTTP/1 server's crash in <code>net/http</code>), and
 names none at Go 1.27.4.</p>
 </li>
 </ul>
-<h3 id="breaking-changes-6">Breaking changes <a class="anchor" href="#breaking-changes-6" aria-label="Link to this section">#</a></h3>
+<h3 id="breaking-changes-7">Breaking changes <a class="anchor" href="#breaking-changes-7" aria-label="Link to this section">#</a></h3>
 <ul>
 <li><strong>The registry artifact's keys no longer carry <code>since</code>.</strong> Each key in
 <code>schema/config-schema.json</code> carried a <code>since</code>, meant as the release it first
@@ -4460,7 +4511,7 @@ operator's private archive. Their executables are not installed anywhere
 outside the operator's own environment, and every release is installed as
 new.</p>
 
-<footer>Generated from <code>CHANGELOG.md</code> at <code>karvi-v0.46.2</code>.</footer>
+<footer>Generated from <code>CHANGELOG.md</code> at <code>karvi-v0.46.3</code>.</footer>
 </main>
 </body>
 </html>
