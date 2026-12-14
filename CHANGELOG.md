@@ -43,6 +43,14 @@ they were published in.
   the command as it was, so an escape in it could clear the screen. Now such a
   character shows as text (`\x1b`, `\u200b`), and so does a line break (`\n`): a
   command of several lines is one line there.
+- **Two records no longer repeat their error's code in its message.** They are
+  the records of a command that was not sent: after a blind send that ended the
+  session, and after a daemon's shutdown stopped a device that had started. They
+  were shown as `error=command_session_lost: command_session_lost: ...` and
+  `error=shutdown_incomplete: shutdown_incomplete: shutdown_forced: ...`. Now
+  each names its code once, on the screen, in `output.NAME.txt` and in the
+  record's `error.message` (`commands.jsonl`, `errors.jsonl`). A script that
+  reads the code from the message reads it from `error.code` instead.
 
 ### Breaking changes
 

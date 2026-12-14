@@ -913,21 +913,22 @@ func (e *DeviceExecutor) emitNotAttempted(work Work, dc dispatch.Context, cred *
 }
 
 // notAttemptedRecord is a command that was not sent: a cancelled or
-// shutdown one carries its error object, a not-attempted one none.
+// shutdown one carries its error object, a not-attempted one none. The
+// error's message is the cause without the code, which has its own field.
 func (e *DeviceExecutor) notAttemptedRecord(work Work, dc dispatch.Context, cred *records.CredentialProjection, g *gate, st step, status string, cause error) records.CommandRecord {
 	r := e.record(work, dc, cred, g, st, status, nil, nil, nil, "", "", nil, 0, 0, time.Time{}, time.Now())
 	switch status {
 	case "cancel":
 		r.Error = &records.StructuredError{Code: "cancelled", Category: "shutdown", Message: errorcodes.Text(cause), Operation: st.operation()}
 	case "incomplete_shutdown":
-		r.Error = &records.StructuredError{Code: "shutdown_incomplete", Category: "shutdown", Message: errorcodes.Message(cause), Operation: st.operation()}
+		r.Error = &records.StructuredError{Code: "shutdown_incomplete", Category: "shutdown", Message: errorcodes.Text(cause), Operation: st.operation()}
 	case "not_attempted_prior_command_failure":
 		// Only after a blind send that ended the session: the record names
 		// it (every other not-attempted record carries no error).
 		if cause != nil {
 			code := errorcodes.Of(cause)
 			entry, _ := errorcodes.Lookup(code)
-			r.Error = &records.StructuredError{Code: code, Category: entry.Category, Message: errorcodes.Message(cause), Operation: st.operation(), Retryable: entry.Retryable, External: true}
+			r.Error = &records.StructuredError{Code: code, Category: entry.Category, Message: errorcodes.Text(cause), Operation: st.operation(), Retryable: entry.Retryable, External: true}
 			r.RetryEligible = entry.Retryable
 		}
 	}

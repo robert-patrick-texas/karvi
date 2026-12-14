@@ -302,6 +302,10 @@ func TestBlindSendWithoutAPromptEndsTheDevice(t *testing.T) {
 	if recs[0].Error != nil || recs[0].PromptObserved == nil || *recs[0].PromptObserved || recs[0].Prompt != "" || !strings.Contains(recs[0].Output, "Proceed with reload? [confirm]") {
 		t.Fatalf("blind record: %+v", recs[0])
 	}
+	// The code stands in its own field, and the message does not repeat it.
+	if e := recs[1].Error; e == nil || e.Code != "command_session_lost" || e.Message != "the prompt did not return after the blind send of command 1; the session was closed and this command was not sent" {
+		t.Fatalf("the record of the command not sent: %+v", e)
+	}
 	// The sent statement's record has the prompt it was typed at, though no
 	// prompt came back; the one not sent has none.
 	if !strings.HasSuffix(recs[0].PromptBefore, "#") || recs[1].PromptBefore != "" {

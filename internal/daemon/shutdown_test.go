@@ -101,7 +101,8 @@ func (h *heldJob) waitStopped(t *testing.T, within time.Duration) time.Duration 
 }
 
 // assertAccounted checks every unit of every target has one terminal
-// record with the wanted status and code, the summary partitions the
+// record with the wanted status and code, a shutdown's naming its cause and
+// not its own code again in the message, the summary partitions the
 // targets under the wanted final status and exit, the scoreboard agrees,
 // the audit record names the reason, and the follower saw the terminal.
 func (h *heldJob) assertAccounted(t *testing.T, status, code, finalStatus string, exit int, cause, reason string) {
@@ -111,6 +112,10 @@ func (h *heldJob) assertAccounted(t *testing.T, status, code, finalStatus string
 	for _, r := range recs {
 		if r.Status != status || (code != "" && (r.Error == nil || r.Error.Code != code)) || (code == "" && r.Error != nil) {
 			t.Errorf("record %s/%d: status=%s error=%+v, want %s with code %q", r.SelectedAddress, r.CommandIndex, r.Status, r.Error, status, code)
+		}
+		// A device that dispatch did not start has the code as its message.
+		if status == "incomplete_shutdown" && r.Error != nil && r.Error.Operation != "dispatch" && !strings.HasPrefix(r.Error.Message, reason+": ") {
+			t.Errorf("record %s/%d: message %q, want it to begin %q", r.SelectedAddress, r.CommandIndex, r.Error.Message, reason+": ")
 		}
 	}
 	s := readSummary(t, h.dir)
