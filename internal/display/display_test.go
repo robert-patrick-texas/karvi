@@ -430,6 +430,8 @@ func TestANSILinesKeepsStackedBreaksAlone(t *testing.T) {
 		{"not found\n  a\n- r9: ready\n  b", []string{"not found", `  a\n- r9: ready`, "  b"}},
 		{"\na, \n\n  b, c\n", []string{`\na, \n`, `  b, c\n`}},
 		{"daemon\n  was  a\n  now  b", []string{"daemon", "  was  a", "  now  b"}},
+		{"a_code: \n  one: two\n    three: \n- r9: ready", []string{"a_code:", "  one: two", `    three: \n- r9: ready`}},
+		{"a_code: \n  was  a: \n  now  b", []string{"a_code:", "  was  a: ", "  now  b"}},
 		{"", []string{""}},
 	} {
 		if got := ANSILines(tc.text, "red", false, true); got != strings.Join(tc.want, "\n") {

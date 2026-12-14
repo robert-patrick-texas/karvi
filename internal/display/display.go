@@ -1024,9 +1024,10 @@ func ANSIStyle(text, color string, enabled, bold bool) string {
 // on itself (EXAMPLES chapter 57, issue 5). A value may be a name or a path
 // that another person wrote, so each line shows its control characters
 // (termtext.Visible) and the terminal acts on none. A line break with no two
-// spaces after it is in a value, and is shown so too: it makes no line.
+// spaces after it is in a value, and is shown so too: it makes no line. Where
+// all the content stands below its code, the code's line ends at the colon.
 func ANSILines(text, color string, enabled, bold bool) string {
-	lines := strings.Split(text, "\n  ")
+	lines := strings.Split(strings.Replace(text, ": \n  ", ":\n  ", 1), "\n  ")
 	for i, line := range lines {
 		if i > 0 {
 			line = "  " + line

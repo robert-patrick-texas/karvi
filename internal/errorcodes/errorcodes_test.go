@@ -100,3 +100,29 @@ func TestTextIsTheMessageAfterItsCode(t *testing.T) {
 		}
 	}
 }
+
+// TestContentBelowItsCode: a text that begins with a line break and two spaces
+// stands whole below its code: Message keeps that beginning, also under a
+// wrapping text and from an error made of its own string, with the code once.
+// Text, beside a code in its own field, leaves it out.
+func TestContentBelowItsCode(t *testing.T) {
+	err := Errorf("commands_file_missing", "\n  a\n  b")
+	for _, tc := range []struct {
+		err           error
+		message, text string
+	}{
+		{err, "commands_file_missing: \n  a\n  b", "a\n  b"},
+		{errors.New(Message(err)), "commands_file_missing: \n  a\n  b", "a\n  b"},
+		{fmt.Errorf("client planning: %w", err), "commands_file_missing: client planning: \n  a\n  b", "client planning: \n  a\n  b"},
+		{errors.New(Message(fmt.Errorf("client planning: %w", err))), "commands_file_missing: client planning: \n  a\n  b", "client planning: \n  a\n  b"},
+		{Errorf("commands_file_missing", " a \n"), "commands_file_missing: a", "a"},
+		{Errorf("commands_file_missing", "\na"), "commands_file_missing: a", "a"},
+	} {
+		if got := Message(tc.err); got != tc.message {
+			t.Errorf("Message(%q) = %q, want %q", tc.err, got, tc.message)
+		}
+		if got := Text(tc.err); got != tc.text {
+			t.Errorf("Text(%q) = %q, want %q", tc.err, got, tc.text)
+		}
+	}
+}

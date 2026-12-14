@@ -31,9 +31,12 @@ they were published in.
   refusal or a warning.** A file in a target folder (`--tf`, `--tfr`) with such
   a name could write a line there, such as `- rtr9: ready`. So could a path or
   an option. Now the break shows as `\n`. The lines that karvi writes under a
-  refusal begin with two spaces, as before. Two kinds have the spaces only now:
-  a second `--cf` folder's line in `commands_file_missing`, and OpenSSH's lines
-  after its first when `karvi login` fails.
+  refusal begin with two spaces, as before.
+- **Two refusals show all of their content below the code, two spaces in:** a
+  failed `karvi login` when OpenSSH says more than one line, and
+  `commands_file_missing` when it names more than one `--cf` folder, each
+  folder's devices below it. Before, the first line stood beside the code,
+  though it was no heading for the rest.
 
 ### Breaking changes
 

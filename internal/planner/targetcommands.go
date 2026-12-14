@@ -82,36 +82,43 @@ func targetCommandLists(cfg configload.Snapshot, targets []executionplan.Executi
 // missingFiles is the refusal of the targets a folder holds no file for:
 // each folder in order with its devices stacked, each device with the
 // file it lacks, resolver.ListedFailures devices in all and then the count
-// left. A second folder's line is stacked as a device's is (display.ANSILines).
+// left. One folder's line is the heading over its devices; two or more stand
+// below the code, their devices below them (display.ANSILines).
 func missingFiles(folders []string, devices map[string][]string) error {
 	var b strings.Builder
 	listed, total := 0, 0
 	for _, folder := range folders {
 		total += len(devices[folder])
 	}
-	for i, folder := range folders {
+	noun := func(n int) string {
+		if n == 1 {
+			return "device"
+		}
+		return "devices"
+	}
+	above, device := "", "\n  "
+	if len(folders) > 1 {
+		above, device = "\n  ", "\n    "
+	}
+	for _, folder := range folders {
 		if listed == resolver.ListedFailures {
 			break
 		}
-		if i > 0 {
-			b.WriteString("\n  ")
-		}
 		n := len(devices[folder])
-		noun := "devices"
-		if n == 1 {
-			noun = "device"
-		}
-		fmt.Fprintf(&b, "%s has no file for %d %s", folder, n, noun)
+		fmt.Fprintf(&b, "%s%s has no file for %d %s", above, folder, n, noun(n))
 		for _, d := range devices[folder] {
 			if listed == resolver.ListedFailures {
 				break
 			}
-			fmt.Fprintf(&b, "\n  %s", d)
+			b.WriteString(device + d)
 			listed++
 		}
 	}
-	if total > listed {
-		fmt.Fprintf(&b, "\n  and %d more", total-listed)
+	if left := total - listed; left > 0 {
+		fmt.Fprintf(&b, "\n  and %d more", left)
+		if len(folders) > 1 { // the count stands in line with the folders
+			b.WriteString(" " + noun(left))
+		}
 	}
 	return errorcodes.Errorf("commands_file_missing", "%s", b.String())
 }

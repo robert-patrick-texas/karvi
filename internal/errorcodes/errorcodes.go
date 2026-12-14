@@ -185,7 +185,9 @@ func Ensure(err error, code string) error {
 	return &codedError{code: code, err: err}
 }
 
-// Message renders err for an operator with its code first and exactly once.
+// Message renders err for an operator with its code first and exactly once. A
+// text that begins with a line break and two spaces keeps them: its lines are
+// of one kind, and all stand below the code (display.ANSILines).
 func Message(err error) string {
 	if err == nil {
 		return ""
@@ -195,7 +197,12 @@ func Message(err error) string {
 	if code == "" {
 		return msg
 	}
-	return code + ": " + strings.TrimSpace(strings.ReplaceAll(msg, code+": ", ""))
+	text := strings.ReplaceAll(msg, code+": ", "")
+	below := ""
+	if strings.HasPrefix(text, "\n  ") {
+		below = "\n  "
+	}
+	return code + ": " + below + strings.TrimSpace(text)
 }
 
 // Text is err's message without its leading code: Message's text after
@@ -210,7 +217,7 @@ func Text(err error) string {
 	if code == "" {
 		return err.Error()
 	}
-	return strings.TrimPrefix(Message(err), code+": ")
+	return strings.TrimSpace(strings.TrimPrefix(Message(err), code+": "))
 }
 
 func isActive(code string) bool {

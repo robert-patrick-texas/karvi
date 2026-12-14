@@ -422,8 +422,12 @@ func (d *Driver) Interactive(ctx context.Context, stdin io.Reader, stdout, stder
 		code, _, _, _ := classify(diagnostic.String(), err)
 		d.debugf("system SSH interactive session failed code=%s diagnostic=%q", code, compactDiagnostic(diagnostic.String()))
 		// OpenSSH can say more than one line, as for a host key not known:
-		// each is stacked under the refusal (display.ANSILines).
-		return fmt.Errorf("%s: %s", code, strings.ReplaceAll(safeDiagnostic(diagnostic.String(), err), "\n", "\n  "))
+		// then all of them stand below the code (display.ANSILines).
+		said := safeDiagnostic(diagnostic.String(), err)
+		if strings.Contains(said, "\n") {
+			said = strings.ReplaceAll("\n"+said, "\n", "\n  ")
+		}
+		return fmt.Errorf("%s: %s", code, said)
 	}
 	d.debugf("system SSH interactive session completed target=%q", d.req.Metadata["canonical_name"])
 	return nil

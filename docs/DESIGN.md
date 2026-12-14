@@ -4016,16 +4016,19 @@ command line's own display options, so `karvi --nocolor run --bogus` and a
 configuration that does not load are plain. Each of these lines, and each
 warning, shows a control character as `karvi-audit`'s table does (`\x1b`, `\a`),
 so the terminal acts on none. Two spaces begin each line that karvi stacks under
-the first, and OpenSSH's own lines under a failed login; a line break without
-them is in a value, and shows as `\n`. *Why:* a configuration warning and a
-device's failure were coloured while a refusal at planning, the line an operator
-most needs to see, was in none; a name in a target file, or a file's name under
-`--tfr`, can be another person's. *Not taken:* the credential helper's refusals
-coloured alone; a role of its own for refusals (the error role means failed);
-refusals left plain; the configuration's display keys read for a refusal of the
-command line (a second read); each refusal left to clean the names it shows (the
-next one forgets); an error that marks its own line breaks (the mark is lost
-where the error becomes text, in the daemon's answer and the records).
+the first; a line break without them is in a value, and shows as `\n`. The first
+line is the heading over the values below it. Where the lines are of one kind
+(OpenSSH's own for a failed login, the `--cf` folders of a
+`commands_file_missing` that names more than one), all of them stand below the
+line of the code. *Why:* a configuration warning and a device's failure were
+coloured while a refusal at planning, the line an operator most needs to see,
+was in none; a name in a target file, or a file's name under `--tfr`, can be
+another person's. *Not taken:* the credential helper's refusals coloured alone;
+a role of its own for refusals (the error role means failed); refusals left
+plain; the configuration's display keys read for a refusal of the command line
+(a second read); each refusal left to clean the names it shows (the next one
+forgets); an error that marks its own line breaks (the mark is lost where the
+error becomes text, in the daemon's answer and the records).
 
 **A file is written plain, and `--nocolor` turns colour off for one
 invocation.** `display.ColorEnabled(mode, theme, to)` decides every line karvi
