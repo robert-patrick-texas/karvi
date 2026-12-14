@@ -15,9 +15,11 @@ block headed Unreleased takes its table, and "None." under an empty heading,
 when the release is made. The blocks before the first table keep the form
 they were published in.
 
-## Unreleased
+## 0.46.3 - 2026-12-14
 
 ### New features
+
+None.
 
 ### Bugs fixed
 
@@ -42,6 +44,15 @@ they were published in.
   (`channel_exec_declaration_refused`). `--literal` sends an entry as written.
 
 ### Breaking changes
+
+None.
+
+|                      | 0.46.2  | 0.46.3  |
+| -------------------- | ------- | ------- |
+| Lines of Code: Go    | 166,962 | 167,241 |
+| Lines of Code: Other | 11,444  | 11,444  |
+
+Every other value is 0.46.2's.
 
 ## 0.46.2 - 2026-12-14
 
