@@ -15,6 +15,7 @@ import (
 	"github.com/robert-patrick-texas/karvi/internal/matching"
 	"github.com/robert-patrick-texas/karvi/internal/natural"
 	"github.com/robert-patrick-texas/karvi/internal/output"
+	"github.com/robert-patrick-texas/karvi/internal/termtext"
 	"github.com/robert-patrick-texas/karvi/records"
 )
 
@@ -473,10 +474,13 @@ func (r *recordRenderer) appendBorderLocked(data []byte) []byte {
 // (docs/COLLECTION.md): "! COMMAND", a root command "! --sudo COMMAND", a
 // session-init command "! session_init=PROFILE: COMMAND" (its profile as
 // today's failure line names it); the marker's words in the label colour,
-// the profile and the command in the value colour.
+// the profile and the command in the value colour, each by termtext.Visible, so
+// the marker is one line.
 func (r *recordRenderer) markerLine(key blockKey) string {
 	label := func(text string) string { return display.ANSIStyle(text, r.lineStyle.Label, r.colorEnabled, false) }
-	value := func(text string) string { return display.ANSIStyle(text, r.lineStyle.Value, r.colorEnabled, false) }
+	value := func(text string) string {
+		return display.ANSIStyle(termtext.Visible(text), r.lineStyle.Value, r.colorEnabled, false)
+	}
 	switch {
 	case key.setup:
 		return label("! session_init=") + value(key.profile) + label(": ") + value(key.command)

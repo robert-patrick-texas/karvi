@@ -55,6 +55,13 @@ func (f *SecretFilter) Write(p []byte) (int, error) {
 	return len(p), nil
 }
 
+// Clean is text with each secret written Removed, for a line of karvi's own
+// beside the stream: it is whole, so nothing waits.
+func (f *SecretFilter) Clean(text []byte) []byte {
+	out, _ := f.scan(text, true)
+	return out
+}
+
 // Flush writes what was held back: at the end of the session no more of a
 // secret can follow it.
 func (f *SecretFilter) Flush() error {

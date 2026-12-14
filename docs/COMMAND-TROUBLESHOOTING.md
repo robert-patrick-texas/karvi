@@ -59,12 +59,13 @@ credentials solely on this message.
 
 ## Prompt/command missing from a device error
 
-karvi renders the effective prompt and exact sent command when `--echo` is
-enabled, even for a device-reported command error. Give `--echo` before the
-device command text: options end where the text begins, so every later word, a
-karvi option name such as `--echo` or `--border` among them, is sent to the
-device as part of the command. `--` is needed only before text whose first word
-begins with a dash.
+karvi shows the effective prompt and the command when `--echo` is enabled, even
+for a device-reported command error. A character of the command that does not
+show as itself is shown as text (`\x1b`, `\u200b`), a line break as `\n`. Give
+`--echo` before the device command text: options end where the text begins, so
+every later word, a karvi option name such as `--echo` or `--border` among them,
+is sent to the device as part of the command. `--` is needed only before text
+whose first word begins with a dash.
 
 ## Prompt timeout
 

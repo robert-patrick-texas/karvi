@@ -3588,8 +3588,9 @@ group's line (another record's).
 succeeded groups first.** A block's first line is the collection file's marker,
 `! COMMAND`, a root command's `! --sudo COMMAND`, a failed session-init
 command's `! session_init=PROFILE: COMMAND`, its words in the label colour and
-the profile and the command in the value colour. Each group follows under its
-header, the template `display.gather.header` (default `! <targets> (<count>)`,
+the profile and the command in the value colour, each by `termtext.Visible`.
+Each group follows under its header, the template `display.gather.header`
+(default `! <targets> (<count>)`,
 `<targets>` the group's devices folded into one `--tl` value, `<count>` how
 many), styled by role as `display.run.header` is, the names in the target
 colour, one line however long (the fold, below); an empty template leaves the
@@ -4112,18 +4113,21 @@ footer goes through it; the site's own text, in a template or in the timestamp's
 pattern, stays as it is written. So a device has one name in every display: its
 header, the `--gather` header, the name before each line under `--prefix`,
 karvi's lines about a failure or a command not sent, a host-key line, the
-password question, `watch` and `job list`. What karvi sends, a device's output,
-the lines that repeat a command (`--echo`, the first line of a `--gather` block,
-`--live` on an exec channel), the records, the job's files and the JSON forms
-keep the text as it is. *Why:* with a U+202E in it, a command of a `--cf` file
-read as a comment in the dry run; a command pasted from a web page can hold a
-U+200B or a U+00A0, which a device can refuse and the dry run did not show; a
-second device named `rtr1` with a U+200B in it looked like `rtr1`. *Cost:* the
-U+00A0 of a French text, the U+200D in an emoji of two parts and the U+200C of a
-Persian word show as text too; a `--gather` header with such a name, copied,
-does not select that device. *Not taken:* the characters that set the direction
-alone, which leaves a pasted U+200B hidden; a refusal of a name that holds such
-a character, which would refuse a Persian name.
+password question, `watch` and `job list`. The lines that repeat a command go
+through it whole: the `--echo` line, the first line of a `--gather` block, and
+the one that `--live` writes for an exec channel. Each is one line; a line break
+in the command shows as `\n`. `--live` removes the secrets from its line first,
+by their exact bytes. What karvi sends, a device's output, the records, the
+job's files and the JSON forms keep the text as it is. *Why:* with a U+202E in
+it, a command of a `--cf` file read as a comment in the dry run; a command
+pasted from a web page can hold a U+200B or a U+00A0, which a device can refuse
+and the dry run did not show; a second device named `rtr1` with a U+200B in it
+looked like `rtr1`. *Cost:* the U+00A0 of a French text, the U+200D in an emoji
+of two parts and the U+200C of a Persian word show as text too; a `--gather`
+header with such a name, copied, does not select that device; a server's command
+of several lines is one long line under `--echo`. *Not taken:* the characters
+that set the direction alone, which leaves a pasted U+200B hidden; a refusal of
+a name that holds such a character, which would refuse a Persian name.
 
 **What another member wrote reaches the terminal as text.** `watch` reads a
 `*.json` entry of the scoreboards only when it is a regular file, through one

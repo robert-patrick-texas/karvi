@@ -37,6 +37,12 @@ they were published in.
   the user and the paths. Now each shows it as text. The cost: a `--gather`
   header with such a name, or a footer's path with such a character, can no
   longer be copied and used.
+- **`--echo`, `--gather` and `--live` no longer send a command's control
+  characters to the terminal.** The `--echo` line, the first line of a
+  `--gather` block and the line that `--live` writes for a Linux server repeated
+  the command as it was, so an escape in it could clear the screen. Now such a
+  character shows as text (`\x1b`, `\u200b`), and so does a line break (`\n`): a
+  command of several lines is one line there.
 
 ### Breaking changes
 

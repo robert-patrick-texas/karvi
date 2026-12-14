@@ -425,7 +425,9 @@ func (r *recordRenderer) OnRecordFrom(rec records.CommandRecord, src output.Sour
 			}
 			prompt = promptTarget + "#"
 		}
-		data = appendLines(data, r.linePrefix(target), prompt+rec.Command)
+		// Both can hold a character that does not show as itself, a line
+		// break among them: the echo is one line.
+		data = appendLine(append(data, r.linePrefix(target)...), termtext.Visible(prompt+rec.Command))
 	}
 	if r.writeAnswerLocked(rec, src, data, nil, r.linePrefix(target)) != nil {
 		return
@@ -472,11 +474,8 @@ func (r *recordRenderer) writeAnswerLocked(rec records.CommandRecord, src output
 		// the output would, as its own line, whatever --debug says about
 		// the other record notices. The record's output_bytes and digest
 		// still describe the output, which commands.jsonl holds when kept.
-		if prefix != nil {
-			r.write(appendLines(nil, prefix, "karvi: "+omitted.Message))
-		} else {
-			r.writeString("karvi: " + omitted.Message + "\n")
-		}
+		r.write(prefix)
+		r.writeString("karvi: " + omitted.Message + "\n")
 		last, wrote = '\n', true
 	} else {
 		// An exec record's stderr follows its stdout, each ending its last

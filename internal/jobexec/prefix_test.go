@@ -137,7 +137,7 @@ func TestLineModeKeys(t *testing.T) {
 // failure's; a message of several lines each line prefixed. --quiet keeps
 // every one of these and drops the footer.
 func TestLineModeLines(t *testing.T) {
-	// A line break in a command is Enter to the device: the echo has two lines.
+	// A line break in a command is shown as text: the echo is one line.
 	echoed := shellAnswer("r1", 1, 1, 3, "show clock\nshow version", "success", "a\n\nb")
 	echoed.PromptBefore, echoed.PromptSource = "r1#", "observed"
 	omitted := shellAnswer("r1", 1, 2, 3, "show big", "success", "")
@@ -155,7 +155,7 @@ func TestLineModeLines(t *testing.T) {
 		shellAnswer("edge2", 3, 1, 1, "show version", "not_attempted_session_init_failure", ""),
 	}
 	// The empty line is "r1: ", its space kept.
-	body := "r1: r1#show clock\nr1: show version\nr1: a\nr1: \nr1: b\n" + `r1: r1#show big
+	body := "r1: r1#show clock\\nshow version\nr1: a\nr1: \nr1: b\n" + `r1: r1#show big
 r1: karvi: output of 73000 bytes left out of the follow stream
 r1: r1#show bogus
 r1: % Invalid input

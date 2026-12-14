@@ -267,12 +267,13 @@ more.
 ## Echo
 
 `display.command.echo`, `display.run.echo`, and `--echo` show the effective
-prompt plus exact command before text output. This includes device-reported
-command errors. Structured records distinguish observed and inferred prompts.
-The gathered display shows no echo line: `--echo` beside `--gather` is refused
-(`gather_option_conflict`), and the echo keys, or `--echo` beside a gather key
-set true, show none. In line mode the echo line begins `NAME: ` as every line
-does.
+prompt and the command, on one line, before text output. A character that does
+not show as itself is shown as text, a line break as `\n`. The line comes for a
+device-reported command error too. Structured records distinguish observed and
+inferred prompts. The gathered display shows no echo line: `--echo` beside
+`--gather` is refused (`gather_option_conflict`), and the echo keys, or `--echo`
+beside a gather key set true, show none. In line mode the echo line begins
+`NAME: ` as every line does.
 
 ## Output formats
 

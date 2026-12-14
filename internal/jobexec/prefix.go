@@ -39,20 +39,6 @@ func (r *recordRenderer) linePrefix(name string) []byte {
 		display.ANSIStyle(": ", r.lineStyle.Label, r.colorEnabled, false))
 }
 
-// appendLines appends text, one of karvi's uncoloured lines about a record:
-// without a prefix as one line, with one each of its lines after the prefix.
-func appendLines(dst, prefix []byte, text string) []byte {
-	if prefix == nil {
-		return appendLine(dst, text)
-	}
-	for _, line := range strings.Split(strings.TrimSuffix(text, "\n"), "\n") {
-		dst = append(dst, prefix...)
-		dst = append(dst, line...)
-		dst = append(dst, '\n')
-	}
-	return dst
-}
-
 // appendFailureLine appends a failure line in the error colour, each of its
 // lines after the prefix when there is one. Its message can be a device's own
 // text, so display.ANSILines says what is a line and shows its control

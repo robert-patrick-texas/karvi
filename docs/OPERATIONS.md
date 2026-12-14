@@ -1763,13 +1763,13 @@ karvi: status=connection_error error=native_session_open_failed: dial tcp 127.0.
 ```
 
 - **A block per command.** Each requested command is a block headed by its
-  marker as a collection file writes it (`! show version`, a root command
-  `! --sudo COMMAND`; [`docs/COLLECTION.md`](COLLECTION.md)), the blocks in
-  the order the commands first appear in the plan. A command is one across
-  the devices by its text, its privilege, and its occurrence in the device's
-  list, so per-device lists (`--cf DIR`) meet in one block where one device
-  sends `show version` first and another second, and a list's two `show
-  clock` are two blocks.
+  marker as a collection file writes it, but a character that does not show as
+  itself is shown as text (`! show version`, a root command `! --sudo COMMAND`;
+  [`docs/COLLECTION.md`](COLLECTION.md)), the blocks in the order the commands
+  first appear in the plan. A command is one across the devices by its text, its
+  privilege, and its occurrence in the device's list, so per-device lists (`--cf
+  DIR`) meet in one block where one device sends `show version` first and
+  another second, and a list's two `show clock` are two blocks.
 - **A group per answer.** In a block the devices whose records have the same
   status, error code, and output (on the exec channel the same exit status,
   signal, and stderr too) are one group under one header,

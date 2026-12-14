@@ -40,6 +40,8 @@ func (l *liveRecorder) Write(p []byte) {
 	l.data.Write(p)
 }
 
+func (l *liveRecorder) Command(line string) { l.Write([]byte(line + "\n")) }
+
 func (l *liveRecorder) Secret(v []byte) {
 	l.mu.Lock()
 	defer l.mu.Unlock()

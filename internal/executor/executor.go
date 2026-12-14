@@ -138,10 +138,12 @@ type Options struct {
 	Live func(records.CommandRecord) LiveView
 }
 
-// LiveView is one device's live view: the transport's platform.Live, and
-// End once the session has closed.
+// LiveView is one device's live view: the transport's platform.Live, Command
+// for a command that its channel does not echo, the prompt before it, and End
+// once the session has closed.
 type LiveView interface {
 	platform.Live
+	Command(line string)
 	End()
 }
 
@@ -629,7 +631,7 @@ func (e *DeviceExecutor) Execute(ctx context.Context, task dispatch.Task, dc dis
 		if live != nil && t.Channel == platform.ChannelExec {
 			// An exec channel echoes nothing: the command is shown at the
 			// prompt --echo shows it at.
-			live.Write([]byte(records.ExecPrompt(d.CanonicalName, st.sudo) + st.command + "\n"))
+			live.Command(records.ExecPrompt(d.CanonicalName, st.sudo) + st.command)
 		}
 		execCtx, cancelExec := ctx, context.CancelFunc(func() {})
 		if !deviceDeadline.IsZero() {

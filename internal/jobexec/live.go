@@ -4,6 +4,7 @@ import (
 	"io"
 
 	"github.com/robert-patrick-texas/karvi/internal/executor"
+	"github.com/robert-patrick-texas/karvi/internal/termtext"
 	"github.com/robert-patrick-texas/karvi/platform"
 	"github.com/robert-patrick-texas/karvi/records"
 )
@@ -63,6 +64,18 @@ func (d *liveDevice) Secret(value []byte) {
 	d.r.mu.Lock()
 	defer d.r.mu.Unlock()
 	d.filter.Add(value)
+}
+
+// Command writes a command as the --echo line shows it (termtext.Visible). The
+// secrets are removed first: the filter knows their exact bytes.
+func (d *liveDevice) Command(line string) {
+	d.r.mu.Lock()
+	defer d.r.mu.Unlock()
+	if d.ended || d.r.err != nil {
+		return
+	}
+	d.flushLocked()
+	d.r.writeString(termtext.Visible(string(d.filter.Clean([]byte(line)))) + "\n")
 }
 
 // End writes what the filters held back and forgets the secrets.
