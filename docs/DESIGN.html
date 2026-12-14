@@ -74,8 +74,8 @@
 <li><a href="BUILD-QUALIFICATION.html">Build qualification</a></li>
 <li><a href="CISCO-IOSXE-QUALIFICATION.html">Cisco IOS XE qualification</a></li>
 <li><a href="DEVICE-QUALIFICATION-RUNBOOK.html">Device qualification runbook</a></li>
-<li><a href="../release/BUILD-RESULT.html">karvi v0.46.3 build and qualification result</a></li>
-<li><a href="../release/DOWNLOADS.html">karvi v0.46.3 artifact index</a></li>
+<li><a href="../release/BUILD-RESULT.html">karvi v0.46.4 build and qualification result</a></li>
+<li><a href="../release/DOWNLOADS.html">karvi v0.46.4 artifact index</a></li>
 </ul>
 <p class="group">The project</p>
 <ul>
@@ -151,8 +151,8 @@
 <li><a href="BUILD-QUALIFICATION.html">Build qualification</a></li>
 <li><a href="CISCO-IOSXE-QUALIFICATION.html">Cisco IOS XE qualification</a></li>
 <li><a href="DEVICE-QUALIFICATION-RUNBOOK.html">Device qualification runbook</a></li>
-<li><a href="../release/BUILD-RESULT.html">karvi v0.46.3 build and qualification result</a></li>
-<li><a href="../release/DOWNLOADS.html">karvi v0.46.3 artifact index</a></li>
+<li><a href="../release/BUILD-RESULT.html">karvi v0.46.4 build and qualification result</a></li>
+<li><a href="../release/DOWNLOADS.html">karvi v0.46.4 artifact index</a></li>
 </ul>
 <p class="group">The project</p>
 <ul>
@@ -3491,8 +3491,8 @@ groups apart by the border alone. In a block the succeeded groups come first,
 the largest first, then the others, the largest first, a tie by the first name
 in natural order. A succeeded group shows its first device's answer (stdout
 then stderr on the exec channel, under <code>output.ansi</code> as the text display's); a
-group that failed shows its answer first when it has one, then one line in the
-error colour, the text display's failure line without what the header and the
+group that failed shows its answer first when it has one, then, in the error
+colour, the text display's failure line without what the header and the
 marker name (<code>target=</code>, and for a session-init command
 <code>session_init=PROFILE command=i/n</code>), <code>karvi: status=S error=CODE</code>, with
 <code>: MESSAGE</code> when the group is one device (for several the messages stay in
@@ -3890,14 +3890,26 @@ Until the invocation's one read they take the built-in settings under the
 command line's own display options, so <code>karvi --nocolor run --bogus</code> and a
 configuration that does not load are plain. Each of these lines, and each
 warning, shows a control character as <code>karvi-audit</code>'s table does (<code>\x1b</code>, <code>\a</code>),
-so the terminal acts on none. <em>Why:</em> a configuration warning and a device's
-failure were coloured while a refusal at planning, the line an operator most
-needs to see, was in none; a name in a target file, or a file's name under
-<code>--tfr</code>, can be another person's. <em>Not taken:</em> the credential helper's refusals
+so the terminal acts on none. Two spaces begin each line that karvi stacks under
+the first; a line break without them is in a value, and shows as <code>\n</code>. The first
+line is the heading over the values below it. Where the lines are of one kind
+(OpenSSH's own for a failed login, the <code>--cf</code> folders of a
+<code>commands_file_missing</code> that names more than one), all of them stand below the
+line of the code. A device's failure line follows these rules too, in every text
+display, but each line break in its message starts a line. When OpenSSH's text
+has more than one line, a device's banner first, all of them stand below the
+code. The job's files keep the message as it came. <em>Why:</em> a configuration
+warning and a device's failure were coloured while a refusal at planning, the
+line an operator most needs to see, was in none; a name in a target file, or a
+file's name under <code>--tfr</code>, can be another person's; a banner's line at the
+margin reads as karvi's own. <em>Not taken:</em> the credential helper's refusals
 coloured alone; a role of its own for refusals (the error role means failed);
 refusals left plain; the configuration's display keys read for a refusal of the
 command line (a second read); each refusal left to clean the names it shows (the
-next one forgets).</p>
+next one forgets); an error that marks its own line breaks (the mark is lost
+where the error becomes text, in the daemon's answer and the records); a
+device's message given its form where the error is made (the records would
+change).</p>
 <p><strong>A file is written plain, and <code>--nocolor</code> turns colour off for one
 invocation.</strong> <code>display.ColorEnabled(mode, theme, to)</code> decides every line karvi
 colours by where it goes (<code>display.Destination</code>: a terminal, a regular file, or
@@ -4813,7 +4825,7 @@ requirement identifiers, decision numbers, and worked sessions behind these
 entries are in the operator's private archive; a reader who needs a rule's
 evidence finds it in the code and its tests, which are the reference.</p>
 
-<footer>Generated from <code>docs/DESIGN.md</code> at <code>karvi-v0.46.3</code>.</footer>
+<footer>Generated from <code>docs/DESIGN.md</code> at <code>karvi-v0.46.4</code>.</footer>
 </main>
 </body>
 </html>
