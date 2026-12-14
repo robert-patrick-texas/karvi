@@ -15,9 +15,11 @@ block headed Unreleased takes its table, and "None." under an empty heading,
 when the release is made. The blocks before the first table keep the form
 they were published in.
 
-## Unreleased
+## 0.46.2 - 2026-12-14
 
 ### New features
+
+None.
 
 ### Bugs fixed
 
@@ -29,6 +31,15 @@ they were published in.
   text: `\x1b`, `\a`.
 
 ### Breaking changes
+
+None.
+
+|                      | 0.46.1  | 0.46.2  |
+| -------------------- | ------- | ------- |
+| Lines of Code: Go    | 166,899 | 166,962 |
+| Lines of Code: Other | 11,444  | 11,444  |
+
+Every other value is 0.46.1's.
 
 ## 0.46.1 - 2026-12-13
 
