@@ -15,6 +15,21 @@ block headed Unreleased takes its table, and "None." under an empty heading,
 when the release is made. The blocks before the first table keep the form
 they were published in.
 
+## Unreleased
+
+### New features
+
+### Bugs fixed
+
+- **A refusal or a warning no longer sends a control character to the
+  terminal.** Some showed a name, a path or an option as it was typed or read,
+  `target_not_in_inventory` (`--i`) among them. A name in another person's
+  target file could then set the terminal's title or clear its screen. Now each
+  refusal and warning of `karvi` and `karvi-audit` shows such a character as
+  text: `\x1b`, `\a`.
+
+### Breaking changes
+
 ## 0.46.1 - 2026-12-13
 
 ### New features

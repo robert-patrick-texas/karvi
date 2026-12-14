@@ -241,7 +241,7 @@ func Colours(f *os.File, nocolor bool) bool {
 // role's colour when colour is on.
 func Message(w io.Writer, colour bool, role, text string) {
 	line := Spec.Program + ": " + text
-	fmt.Fprintln(w, display.ANSIStyle(line, display.RoleColor(theme, role, "default"), colour, display.RoleBold(role)))
+	fmt.Fprintln(w, display.ANSILines(line, display.RoleColor(theme, role, "default"), colour, display.RoleBold(role)))
 }
 
 func plural(n int, one, many string) string {

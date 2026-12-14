@@ -396,3 +396,24 @@ func TestDestinationOf(t *testing.T) {
 		t.Errorf("terminal %d, file %d, other %d", DestinationOf(true, false), DestinationOf(false, true), DestinationOf(false, false))
 	}
 }
+
+// TestANSILinesShowsControlCharacters: a message's text may hold a name or a
+// path that another person wrote. Each line shows a control character as a
+// quoted string does (termtext.Visible), so that the terminal acts on none;
+// the only escapes are the line's own colour, and the line breaks stay.
+func TestANSILinesShowsControlCharacters(t *testing.T) {
+	const (
+		text = "not found\n  x\x1b]0;TITLE\x07\n  a\rb\tc\x7f\u009b0m\xff\n  é İ 日本 100%"
+		want = "not found\n  x\\x1b]0;TITLE\\a\n  a\\rb\\tc\\x7f\\u009b0m\\xff\n  é İ 日本 100%"
+	)
+	if got := ANSILines(text, "red", false, true); got != want {
+		t.Errorf("no colour:\n%q, want\n%q", got, want)
+	}
+	lines := strings.Split(want, "\n")
+	for i, l := range lines {
+		lines[i] = "\x1b[1;31m" + l + "\x1b[0m"
+	}
+	if got := ANSILines(text, "red", true, true); got != strings.Join(lines, "\n") {
+		t.Errorf("colour:\n%q, want\n%q", got, strings.Join(lines, "\n"))
+	}
+}

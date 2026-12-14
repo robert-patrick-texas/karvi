@@ -385,12 +385,11 @@ func (g globalOptions) usageError(w io.Writer, code, format string, args ...any)
 	return g.reportError(w, code, errorcodes.Errorf(code, format, args...))
 }
 
-// dropped prints a line a stream drops and goes on from, its words
-// unchanged, the whole line in the warning colour and bold as a warning
-// line is (jobexec.WarningText).
+// dropped prints a line a stream drops and goes on from, the whole line in
+// the warning colour and bold as a warning line is (jobexec.WarningText).
 func (g globalOptions) dropped(w io.Writer, format string, args ...any) {
 	style := g.style(w)
-	fmt.Fprintln(w, display.ANSIStyle(fmt.Sprintf(format, args...), style.Warning, style.Enabled, display.RoleBold("warning")))
+	fmt.Fprintln(w, display.ANSILines(fmt.Sprintf(format, args...), style.Warning, style.Enabled, display.RoleBold("warning")))
 }
 
 // refusalLine is a refusal, its code and message, the whole line in the

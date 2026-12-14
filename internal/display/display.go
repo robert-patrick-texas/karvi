@@ -13,6 +13,7 @@ import (
 	"unicode/utf8"
 
 	"github.com/robert-patrick-texas/karvi/internal/errorcodes"
+	"github.com/robert-patrick-texas/karvi/internal/termtext"
 )
 
 const (
@@ -1018,12 +1019,15 @@ func ANSIStyle(text, color string, enabled, bold bool) string {
 	return prefix + text + "\x1b[0m"
 }
 
-// ANSILines is ANSIStyle for a text whose values are stacked below its first
-// line: each line is opened and closed on itself (EXAMPLES chapter 57, issue 5).
+// ANSILines is ANSIStyle for a refusal or a warning, whose values are stacked
+// below its first line: each line is opened and closed on itself (EXAMPLES
+// chapter 57, issue 5). A value may be a name or a path that another person
+// wrote, so each line shows its control characters (termtext.Visible) and the
+// terminal acts on none.
 func ANSILines(text, color string, enabled, bold bool) string {
 	lines := strings.Split(text, "\n")
 	for i, line := range lines {
-		lines[i] = ANSIStyle(line, color, enabled, bold)
+		lines[i] = ANSIStyle(termtext.Visible(line), color, enabled, bold)
 	}
 	return strings.Join(lines, "\n")
 }

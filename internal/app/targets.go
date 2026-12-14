@@ -219,8 +219,7 @@ func assemble(configured []inventory.Device, inputs []records.TargetInput, exclu
 			return err
 		}
 		if !strings.EqualFold(d.Name, typed) {
-			// The dotted capital I, U+0130, is an ASCII i in lower case. After
-			// Validate, which refuses a control character: this shows the name.
+			// The dotted capital I, U+0130, is an ASCII i in lower case.
 			return errorcodes.Errorf("device_name_letter_unsupported", "the target's lower case is another name\n  %s\n  %s", typed, d.Name)
 		}
 		add(d)

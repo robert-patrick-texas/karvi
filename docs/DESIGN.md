@@ -4007,12 +4007,16 @@ role's colour, by the methods every refusal goes through (`reportError`,
 `usageError`, `printResultError`, `refuse`, `dropped`) under the display's rule.
 Until the invocation's one read they take the built-in settings under the
 command line's own display options, so `karvi --nocolor run --bogus` and a
-configuration that does not load are plain. *Why:* a configuration warning and
-a device's failure were coloured while a refusal at planning, the line an
-operator most needs to see, was in none. *Not taken:* the credential helper's
-refusals coloured alone; a role of its own for refusals (the error role means
-failed); refusals left plain; the configuration's display keys read for a
-refusal of the command line (a second read).
+configuration that does not load are plain. Each of these lines, and each
+warning, shows a control character as `karvi-audit`'s table does (`\x1b`, `\a`),
+so the terminal acts on none. *Why:* a configuration warning and a device's
+failure were coloured while a refusal at planning, the line an operator most
+needs to see, was in none; a name in a target file, or a file's name under
+`--tfr`, can be another person's. *Not taken:* the credential helper's refusals
+coloured alone; a role of its own for refusals (the error role means failed);
+refusals left plain; the configuration's display keys read for a refusal of the
+command line (a second read); each refusal left to clean the names it shows (the
+next one forgets).
 
 **A file is written plain, and `--nocolor` turns colour off for one
 invocation.** `display.ColorEnabled(mode, theme, to)` decides every line karvi

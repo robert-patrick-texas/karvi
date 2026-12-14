@@ -3,6 +3,7 @@ package cli
 import (
 	"bytes"
 	"os"
+	"path/filepath"
 	"strconv"
 	"strings"
 	"testing"
@@ -292,5 +293,42 @@ func TestStackedRefusalColoured(t *testing.T) {
 				t.Fatalf("exit=%d stderr=%q, want %q", got, stderr, want)
 			}
 		})
+	}
+}
+
+// TestRefusalShowsControlCharacters: a name or a path in a refusal acts on no
+// terminal. A target file's name, under --i and in a range, and a target
+// folder's file can be another person's. A stream's dropped line is the same.
+func TestRefusalShowsControlCharacters(t *testing.T) {
+	base, _, _ := daemonTestRuntime(t)
+	const name, shown = "x\x1b]0;TITLE\x07", `x\x1b]0;TITLE\a`
+	list := func(file, line string) string {
+		path := filepath.Join(base, file)
+		if err := os.WriteFile(path, []byte(line+"\n"), 0o600); err != nil {
+			t.Fatal(err)
+		}
+		return path
+	}
+	run := func(args ...string) []string {
+		return append(append(append([]string{}, dryRunSets(t, base)...), "run", "--dry-run", "--no-daemon"), append(args, "show version")...)
+	}
+	for _, tc := range []struct {
+		name, code, want string
+		args             []string
+	}{
+		{"a target file under --i", "target_not_in_inventory", "\n  " + shown + "\n", run("--i", "--tf", list("names.txt", name))},
+		{"a range in a target file", "target_created_names_exceeded", shown + "[1-9999999] creates too many names", run("--tf", list("range.txt", name+"[1-9999999]"))},
+		{"a path", "target_source_missing", shown + " does not exist", run("--tf", filepath.Join(base, name))},
+		{"an unknown option", "cli_option_unknown", "unknown option --" + shown, run("--" + name)},
+	} {
+		_, stderr := mainTo(t, toPipe, tc.args, "")
+		if !strings.HasPrefix(stderr, tc.code) || !strings.Contains(stderr, tc.want) || strings.ContainsAny(stderr, "\x1b\x07") {
+			t.Errorf("%s: stderr=%q, want %s and %q", tc.name, stderr, tc.code, tc.want)
+		}
+	}
+	var stderr bytes.Buffer
+	globalOptions{}.dropped(&stderr, "stream line %d dropped: %s", 1, name+"\n  two")
+	if got, want := stderr.String(), "stream line 1 dropped: "+shown+"\n  two\n"; got != want {
+		t.Errorf("a dropped line: %q, want %q", got, want)
 	}
 }

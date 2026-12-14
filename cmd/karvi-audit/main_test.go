@@ -44,6 +44,8 @@ func TestUsage(t *testing.T) {
 		"extra":     "karvi-audit: no positional argument is taken\n",
 		"-n x":      "karvi-audit: invalid value \"x\" for flag -n: parse error\n",
 		"--lines=x": "karvi-audit: invalid value \"x\" for flag -lines: parse error\n",
+		// A control character is shown, and the terminal acts on none.
+		"--x\x1b]0;T\a": `karvi-audit: flag provided but not defined: -x\x1b]0;T\a` + "\n",
 	} {
 		code, out, errs := run1(t, strings.Fields(args)...)
 		if code != 2 || out != "" || !strings.HasPrefix(errs, msg+"karvi-audit - show") {
