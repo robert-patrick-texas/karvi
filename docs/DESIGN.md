@@ -2186,17 +2186,23 @@ names every `--cf` by its base name in the order given (`commands_files`, `-`
 for standard input), and so does the scoreboard (`commands.files`), whose one
 reader, the watch screen, joins them: `run: 3 statements from one.txt, two.txt`.
 A command file's lines are statements, never karvi options; a trailing `\r` is
-the one escape read in them. Device text stays refused beside `--cmd` or `--cf`:
-its words may sit anywhere on the line and have no place in an order. *Why:* a
-job is its arguments in the order given, so an operator stacks actions on one
-line: a timestamp, each device's own lines, a save (`--cmd "show clock" --cf
-DIR1 --cf DIR2 --cmd "write mem"`); a name per file keeps the job told apart on
-the watch screen. *Not taken:* the `--cmd` values first wherever `--cf` stands,
-and one `--cf`, the tree's rule before, which no operator document stated; a
-declaration after a `--cf` on the nearest `--cmd` however far back (defined, but
-not what the line shows); the first file's name alone, or none, on the watch
-screen ([`docs/EXAMPLES.md`, chapter
-79](EXAMPLES.md#79-a-command-file-per-target-2026-10-25)).
+the one escape read in them. A real control character in a command, typed or in
+a file, is sent as it is: Ctrl-C, ESC, a tab, an arrow key, Ctrl-A, Ctrl-E. A
+carriage return or a line break in a command is Enter to the device, which then
+runs two commands under the one record. The dry run shows each as text (`\x03`,
+`\r`). Device text stays refused beside `--cmd` or `--cf`: its words may sit
+anywhere on the line and have no place in an order. *Why:* a job is its
+arguments in the order given, so an operator stacks actions on one line: a
+timestamp, each device's own lines, a save (`--cmd "show clock" --cf DIR1 --cf
+DIR2 --cmd "write mem"`); a name per file keeps the job told apart on the watch
+screen. *Not taken:* the `--cmd` values first wherever `--cf` stands, and one
+`--cf`, the tree's rule before, which no operator document stated; a declaration
+after a `--cf` on the nearest `--cmd` however far back (defined, but not what
+the line shows); the first file's name alone, or none, on the watch screen
+([`docs/EXAMPLES.md`, chapter
+79](EXAMPLES.md#79-a-command-file-per-target-2026-10-25)); a refusal of control
+characters (an operator needs them at some prompts, and a server's shell takes a
+line break).
 
 **A job may send each target its own command list: `--cf DIR`.** `--cf` names a
 file or a folder. A folder sends each selected target the file `DIR/NAME`, NAME

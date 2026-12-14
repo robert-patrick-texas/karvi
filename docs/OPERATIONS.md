@@ -2126,7 +2126,11 @@ folder.
   `--cf` folder (with or without `--fs`), or whose collection file for a
   selected device is a `--cf` file of the run, links followed, is
   `commands_file_in_collection` (exit 4).
-- **`--dry-run`** shows each device's list on its `commands:` line.
+- **`--dry-run`** shows each device's list on its `commands:` line, each
+  command with the `\r` it ends in. A control character in a command is shown
+  as text (`\r`, `\x1b`), so a carriage return in a file cannot write over the
+  command before it. Under `--literal` a `\r` or a `--sleep` shown is the
+  command's own text. `--format json` gives the exact text.
 - **The job folder** keeps each device's list as `commands/NAME`, its `\r`
   returns and its sleeps written back, so `karvi run --tf J/failed-devices.txt --cf
   J/commands` reruns the failures, each with its own list.

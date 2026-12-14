@@ -27,6 +27,13 @@ they were published in.
   its screen. A name with a line break made a second line, such as a false
   `removed kind=activity path=...`. Now each item is one line, with `\x1b` and
   `\n` in the name. `--format jsonl` is as it was.
+- **The dry run shows every command that a `--cf` folder would send.**
+  `--dry-run` left out the `\r` at a command's end, which presses Enter once
+  more: `reload\r` was shown as `reload`. A real carriage return inside a line
+  went to the terminal, which then wrote the rest of the line over the command
+  before it, so a file could hide a command. Now the `\r` endings are shown, and
+  a control character in any value of the dry run's text is shown as text, in a
+  platform's crun list too. What is sent does not change.
 
 ### Breaking changes
 

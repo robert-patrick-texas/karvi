@@ -20,6 +20,7 @@ import (
 	"github.com/robert-patrick-texas/karvi/internal/ipc"
 	"github.com/robert-patrick-texas/karvi/internal/jobexec"
 	"github.com/robert-patrick-texas/karvi/internal/osutil"
+	"github.com/robert-patrick-texas/karvi/internal/termtext"
 	"github.com/robert-patrick-texas/karvi/records"
 )
 
@@ -286,7 +287,10 @@ func effectivePort(t executionplan.ExecutionTarget) uint16 {
 // renderInspection writes the report in the run's --format: json
 // indented, jsonl on one line, text in the inspection report's shape, its
 // dispatch line dispatchLine, the dispatch as the job would run it
-// (dispatch.Plan.Describe), which the plan's settings alone cannot say.
+// (dispatch.Plan.Describe), which the plan's settings alone cannot say. The
+// operator reads the text to check what another person wrote, so each line
+// shows its values' control characters (termtext.Visible): no value acts on
+// the terminal or makes a line of its own.
 func renderInspection(out io.Writer, format string, r records.PlanReport, socket, dispatchLine, fileMode string) error {
 	switch format {
 	case "json":
@@ -305,85 +309,90 @@ func renderInspection(out io.Writer, format string, r records.PlanReport, socket
 		return err
 	}
 	var b strings.Builder
-	fmt.Fprintf(&b, "dry-run %s\n", r.ActivityID)
-	fmt.Fprintf(&b, "outcome: %s\n", r.Outcome)
-	fmt.Fprintf(&b, "job_submitted: %t\ntarget_data_submitted: %t\ndevice_contacted: %t\n", r.JobSubmitted, r.TargetDataSubmitted, r.DeviceContacted)
+	line := func(format string, args ...any) {
+		b.WriteString(termtext.Visible(fmt.Sprintf(format, args...)) + "\n")
+	}
+	line("dry-run %s", r.ActivityID)
+	line("outcome: %s", r.Outcome)
+	line("job_submitted: %t", r.JobSubmitted)
+	line("target_data_submitted: %t", r.TargetDataSubmitted)
+	line("device_contacted: %t", r.DeviceContacted)
 	if len(r.Daemons) == 0 {
-		b.WriteString("daemon: not used (--no-daemon)\n")
+		line("daemon: not used (--no-daemon)")
 	}
 	for _, d := range r.Daemons {
+		at := ""
+		if socket != "" {
+			at = " socket=" + socket
+		}
 		switch d.Status {
 		case executionplan.DaemonAbsent:
-			fmt.Fprintf(&b, "daemon %s: absent (no daemon answers; a live run would launch one)", d.ExecutionEndpoint)
+			line("daemon %s: absent (no daemon answers; a live run would launch one)%s", d.ExecutionEndpoint, at)
 		default:
-			fmt.Fprintf(&b, "daemon %s: %s pid=%d version=%s build=%s ipc_schema=%d", d.ExecutionEndpoint, d.Status, d.PID, d.Version, displayNone(d.Build), d.IPCSchemaVersion)
+			line("daemon %s: %s pid=%d version=%s build=%s ipc_schema=%d%s", d.ExecutionEndpoint, d.Status, d.PID, d.Version, displayNone(d.Build), d.IPCSchemaVersion, at)
 		}
-		if socket != "" {
-			fmt.Fprintf(&b, " socket=%s", socket)
-		}
-		b.WriteString("\n")
 	}
 	for _, f := range r.Findings {
-		fmt.Fprintf(&b, "finding: %s %s %s\n", f.Severity, f.Code, f.Message)
+		line("finding: %s %s %s", f.Severity, f.Code, f.Message)
 	}
-	fmt.Fprintf(&b, "commands: %d\n", r.Counts.Commands)
+	line("commands: %d", r.Counts.Commands)
 	if sleeps := describeSleeps(r.Plan.SleepsNS); sleeps != "" {
-		fmt.Fprintf(&b, "sleeps: %s\n", sleeps)
+		line("sleeps: %s", sleeps)
 	}
 	if root := describeSudo(r.Plan.Sudo); root != "" {
-		fmt.Fprintf(&b, "sudo: commands %s\n", root)
+		line("sudo: commands %s", root)
 	}
-	fmt.Fprintf(&b, "dispatch: %s order=%s\n", dispatchLine, r.Plan.Dispatch.DispatchOrder)
+	line("dispatch: %s order=%s", dispatchLine, r.Plan.Dispatch.DispatchOrder)
 	if c := r.Plan.Output.Collection; c != nil {
 		suffix := ""
 		if c.Suffix != "" {
 			suffix = ", suffix " + c.Suffix
 		}
-		fmt.Fprintf(&b, "collection: %s (file mode %s%s)\n", c.Directory, fileMode, suffix)
+		line("collection: %s (file mode %s%s)", c.Directory, fileMode, suffix)
 	}
-	fmt.Fprintf(&b, "targets: %d (client %d, daemon %d)\n", r.Counts.Targets, r.Counts.ByAuthority[string(executionplan.AddressByClient)], r.Counts.ByAuthority[string(executionplan.AddressByDaemon)])
+	line("targets: %d (client %d, daemon %d)", r.Counts.Targets, r.Counts.ByAuthority[string(executionplan.AddressByClient)], r.Counts.ByAuthority[string(executionplan.AddressByDaemon)])
 	for i, t := range r.Targets {
 		pt := r.Plan.Targets[i]
-		fmt.Fprintf(&b, "- %s: %s\n", t.TargetID, t.Readiness)
+		line("- %s: %s", t.TargetID, t.Readiness)
 		if t.Address.ResolutionActor == records.Deferred {
-			fmt.Fprintf(&b, "  address: %s query=%s selected=<%s>\n", t.Address.Authority, pt.AddressPlan.QueryName, records.Deferred)
+			line("  address: %s query=%s selected=<%s>", t.Address.Authority, pt.AddressPlan.QueryName, records.Deferred)
 		} else {
-			fmt.Fprintf(&b, "  address: %s %s (candidates %s)\n", t.Address.Authority, t.Address.Selected, joinAddrs(t.Address.ClientCandidates))
+			line("  address: %s %s (candidates %s)", t.Address.Authority, t.Address.Selected, joinAddrs(t.Address.ClientCandidates))
 		}
 		if t.CredentialBinding.Status == records.BindingBound {
-			fmt.Fprintf(&b, "  credential: bound %s (policy=%s backend=%s user=%s; value not displayed)\n", t.CredentialBinding.CredentialID, t.CredentialBinding.Policy, t.CredentialBinding.Backend, t.CredentialBinding.DeviceUsername)
+			line("  credential: bound %s (policy=%s backend=%s user=%s; value not displayed)", t.CredentialBinding.CredentialID, t.CredentialBinding.Policy, t.CredentialBinding.Backend, t.CredentialBinding.DeviceUsername)
 			// Each key offered, in order, with its fingerprint as read now;
 			// a key whose file shows none, by its path alone.
 			for _, k := range t.CredentialBinding.Keys {
-				line := k.Path
+				key := k.Path
 				if k.Fingerprint != "" {
-					line += " " + k.Fingerprint
+					key += " " + k.Fingerprint
 				}
-				fmt.Fprintf(&b, "  key: %s\n", line)
+				line("  key: %s", key)
 			}
 			if src := t.CredentialBinding.Sudo; src != "" {
-				fmt.Fprintf(&b, "  sudo: %s\n", describeSudoSource(src, t.CredentialBinding.Backend))
+				line("  sudo: %s", describeSudoSource(src, t.CredentialBinding.Backend))
 			}
 		} else {
-			fmt.Fprintf(&b, "  credential: <%s>\n", t.CredentialBinding.Status)
+			line("  credential: <%s>", t.CredentialBinding.Status)
 		}
 		// The platform is the plan's: the row's, the default, or --platform's,
 		// so an override is seen before anything is sent; the channel is the
 		// one the platform resolved to.
-		fmt.Fprintf(&b, "  intended: ping=%s transport=%s port=%d platform=%s channel=%s\n", describeIntendedPing(t.IntendedPing), t.IntendedTransport.Transport, t.IntendedTransport.Port, pt.Device.Platform, pt.Channel)
+		line("  intended: ping=%s transport=%s port=%d platform=%s channel=%s", describeIntendedPing(t.IntendedPing), t.IntendedTransport.Transport, t.IntendedTransport.Port, pt.Device.Platform, pt.Channel)
 		// A device that runs a list of its own, its file in a --cf folder,
 		// or its platform's under a crun: shown per device, since the
 		// lists differ.
 		if list, ok := r.Plan.TargetCommands[pt.TargetID]; ok {
-			fmt.Fprintf(&b, "  commands: %s\n", joinCommands(list))
+			line("  commands: %s", joinCommands(list))
 		} else if list, ok := r.Plan.PlatformCommands[pt.Device.Platform]; ok {
-			fmt.Fprintf(&b, "  commands: %s\n", joinCommands(list))
+			line("  commands: %s", joinCommands(list))
 		}
 		for _, f := range t.Findings {
-			fmt.Fprintf(&b, "  finding: %s %s %s\n", f.Severity, f.Code, f.Message)
+			line("  finding: %s %s %s", f.Severity, f.Code, f.Message)
 		}
 	}
-	fmt.Fprintf(&b, "next: %s (the same scope without --dry-run, or with --exercise)\n", r.NextOperation)
+	line("next: %s (the same scope without --dry-run, or with --exercise)", r.NextOperation)
 	_, err := io.WriteString(out, b.String())
 	return err
 }
@@ -458,15 +467,14 @@ func describeSudoSource(source, backend string) string {
 	return fmt.Sprintf("password from %s (value not displayed)", source)
 }
 
-// joinCommands is a device's own list as the report shows it: its commands
-// in order, each --sleep in its place and each root command as its --sudo.
+// joinCommands is a device's own list as the report shows it, on one line: the
+// statements of its commands file (commandfile.Text), each --sleep in its
+// place, each root command as its --sudo, each command with its \r endings.
 func joinCommands(list executionplan.CommandList) string {
-	parts := make([]string, 0, len(list.Commands))
+	shown := make([]string, len(list.Commands))
 	for i, c := range list.Commands {
-		if i < len(list.SleepsNS) && list.SleepsNS[i] > 0 {
-			parts = append(parts, "--sleep "+time.Duration(list.SleepsNS[i]).String())
-		}
-		parts = append(parts, commandfile.Statement(c, i < len(list.Sudo) && list.Sudo[i]))
+		shown[i] = termtext.Visible(c) // a line break in a command is no new statement
 	}
-	return strings.Join(parts, "; ")
+	text := commandfile.Text(shown, list.BlindReturns, list.SleepsNS, list.Sudo)
+	return strings.ReplaceAll(strings.TrimSuffix(string(text), "\n"), "\n", "; ")
 }

@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"slices"
 	"strconv"
 	"strings"
 	"testing"
@@ -356,5 +357,46 @@ func TestRunDryRunAbortsNameTheStage(t *testing.T) {
 	inv := mustParse(t, "run", "--dry-run", "--target", "r1", "show", "clock")
 	if !inv.Flag(optDryRun) || len(inv.Pending) != 0 {
 		t.Fatalf("--dry-run must be built: pending=%v", inv.Pending)
+	}
+}
+
+// TestCommandKeepsItsControlCharacters: a control character in a command, from
+// the command line or a commands file, is in the plan as it was written, and so
+// is sent: an operator needs some of them. Only a trailing \r escape is read.
+func TestCommandKeepsItsControlCharacters(t *testing.T) {
+	base, _, _ := daemonTestRuntime(t)
+	t.Setenv("NETUSER", "jsmith")
+	t.Setenv("NETPASS", "not-a-real-secret")
+	commands := []string{"a\rb", "a\x03", "a\x1bb", "a\tb", "a\x1b[A", "a\x1b[B", "a\x1b[C", "a\x1b[D", "a\x01", "a\x05"}
+	file := filepath.Join(base, "keys.txt")
+	if err := os.WriteFile(file, []byte(strings.Join(commands, "\n")+"\nreload\\r\n"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	want := append(append([]string{}, commands...), "reload")
+	args := []string{"--cmd", "a\nb"}
+	for _, c := range commands {
+		args = append(args, "--cmd", c)
+	}
+	for _, tc := range []struct {
+		name string
+		args []string
+		want []string
+	}{
+		{"--cf", []string{"--cf", file}, want},
+		{"--cmd", append(args, "--cmd", `reload\r`), append([]string{"a\nb"}, want...)},
+	} {
+		var stdout, stderr strings.Builder
+		run := append(append(dryRunSets(t, base), "run", "--dry-run", "--no-daemon", "--format", "json", "-t", "127.0.0.1"), tc.args...)
+		if got := Main(run, strings.NewReader(""), &stdout, &stderr); got != 0 {
+			t.Fatalf("%s: exit %d: %s", tc.name, got, stderr.String())
+		}
+		var report records.PlanReport
+		if err := json.Unmarshal([]byte(stdout.String()), &report); err != nil {
+			t.Fatalf("%s: %v", tc.name, err)
+		}
+		returns := report.Plan.BlindReturns
+		if !slices.Equal(report.Plan.Commands, tc.want) || len(returns) != len(tc.want) || returns[len(returns)-1] != 1 {
+			t.Errorf("%s: commands %q, returns %v; want %q, the last with 1", tc.name, report.Plan.Commands, returns, tc.want)
+		}
 	}
 }
