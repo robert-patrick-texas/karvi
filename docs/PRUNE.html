@@ -66,8 +66,8 @@
 <li><a href="BUILD-QUALIFICATION.html">Build qualification</a></li>
 <li><a href="CISCO-IOSXE-QUALIFICATION.html">Cisco IOS XE qualification</a></li>
 <li><a href="DEVICE-QUALIFICATION-RUNBOOK.html">Device qualification runbook</a></li>
-<li><a href="../release/BUILD-RESULT.html">karvi v0.46.4 build and qualification result</a></li>
-<li><a href="../release/DOWNLOADS.html">karvi v0.46.4 artifact index</a></li>
+<li><a href="../release/BUILD-RESULT.html">karvi v0.46.5 build and qualification result</a></li>
+<li><a href="../release/DOWNLOADS.html">karvi v0.46.5 artifact index</a></li>
 </ul>
 <p class="group">The project</p>
 <ul>
@@ -135,8 +135,8 @@
 <li><a href="BUILD-QUALIFICATION.html">Build qualification</a></li>
 <li><a href="CISCO-IOSXE-QUALIFICATION.html">Cisco IOS XE qualification</a></li>
 <li><a href="DEVICE-QUALIFICATION-RUNBOOK.html">Device qualification runbook</a></li>
-<li><a href="../release/BUILD-RESULT.html">karvi v0.46.4 build and qualification result</a></li>
-<li><a href="../release/DOWNLOADS.html">karvi v0.46.4 artifact index</a></li>
+<li><a href="../release/BUILD-RESULT.html">karvi v0.46.5 build and qualification result</a></li>
+<li><a href="../release/DOWNLOADS.html">karvi v0.46.5 artifact index</a></li>
 </ul>
 <p class="group">The project</p>
 <ul>
@@ -363,8 +363,9 @@ live), <code>not-owned</code>, <code>not-a-day-folder</code>, <code>symlink</cod
 <code>unreadable</code>; and every place looked at has a <code>walk</code> line. A <code>skipped</code>
 line, with or without <code>--verbose</code>, names a shared tree passed by or a
 folder that cannot be read, with the error.</p>
-<p>A control character in a name is shown as text, such as <code>\x1b</code> or <code>\n</code>, so an
-item is always one line. <code>--format jsonl</code> gives the exact name when it is UTF-8.</p>
+<p>A character in a name that does not show as itself is shown as text, such as
+<code>\x1b</code>, <code>\n</code> or <code>\u200b</code>, so an item is always one line. <code>--format jsonl</code> gives
+the exact name when it is UTF-8.</p>
 <p>The summary: <code>examined</code> records read, <code>removed</code> items removed (or that
 would be), <code>skipped</code> entries passed by (a name that is not a day folder,
 a live record, a folder that cannot be read), <code>not_owned</code> items another
@@ -506,7 +507,7 @@ storage&quot;</a>: the helper's place beside the
 daemon.</li>
 </ul>
 
-<footer>Generated from <code>docs/PRUNE.md</code> at <code>karvi-v0.46.4</code>.</footer>
+<footer>Generated from <code>docs/PRUNE.md</code> at <code>karvi-v0.46.5</code>.</footer>
 </main>
 </body>
 </html>

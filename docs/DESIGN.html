@@ -74,8 +74,8 @@
 <li><a href="BUILD-QUALIFICATION.html">Build qualification</a></li>
 <li><a href="CISCO-IOSXE-QUALIFICATION.html">Cisco IOS XE qualification</a></li>
 <li><a href="DEVICE-QUALIFICATION-RUNBOOK.html">Device qualification runbook</a></li>
-<li><a href="../release/BUILD-RESULT.html">karvi v0.46.4 build and qualification result</a></li>
-<li><a href="../release/DOWNLOADS.html">karvi v0.46.4 artifact index</a></li>
+<li><a href="../release/BUILD-RESULT.html">karvi v0.46.5 build and qualification result</a></li>
+<li><a href="../release/DOWNLOADS.html">karvi v0.46.5 artifact index</a></li>
 </ul>
 <p class="group">The project</p>
 <ul>
@@ -151,8 +151,8 @@
 <li><a href="BUILD-QUALIFICATION.html">Build qualification</a></li>
 <li><a href="CISCO-IOSXE-QUALIFICATION.html">Cisco IOS XE qualification</a></li>
 <li><a href="DEVICE-QUALIFICATION-RUNBOOK.html">Device qualification runbook</a></li>
-<li><a href="../release/BUILD-RESULT.html">karvi v0.46.4 build and qualification result</a></li>
-<li><a href="../release/DOWNLOADS.html">karvi v0.46.4 artifact index</a></li>
+<li><a href="../release/BUILD-RESULT.html">karvi v0.46.5 build and qualification result</a></li>
+<li><a href="../release/DOWNLOADS.html">karvi v0.46.5 artifact index</a></li>
 </ul>
 <p class="group">The project</p>
 <ul>
@@ -2190,18 +2190,19 @@ the one escape read in them. A real control character in a command, typed or in
 a file, is sent as it is: Ctrl-C, ESC, a tab, an arrow key, Ctrl-A, Ctrl-E. A
 carriage return or a line break in a command is Enter to the device, which then
 runs two commands under the one record. The dry run shows each as text (<code>\x03</code>,
-<code>\r</code>). Device text stays refused beside <code>--cmd</code> or <code>--cf</code>: its words may sit
-anywhere on the line and have no place in an order. <em>Why:</em> a job is its
-arguments in the order given, so an operator stacks actions on one line: a
-timestamp, each device's own lines, a save (<code>--cmd &quot;show clock&quot; --cf DIR1 --cf DIR2 --cmd &quot;write mem&quot;</code>); a name per file keeps the job told apart on the watch
-screen. <em>Not taken:</em> the <code>--cmd</code> values first wherever <code>--cf</code> stands, and one
-<code>--cf</code>, the tree's rule before, which no operator document stated; a declaration
-after a <code>--cf</code> on the nearest <code>--cmd</code> however far back (defined, but not what
-the line shows); the first file's name alone, or none, on the watch screen
-(<a href="EXAMPLES.html#79-a-command-file-per-target-2026-10-25"><code>docs/EXAMPLES.md</code>, chapter
-79</a>); a refusal of control
-characters (an operator needs them at some prompts, and a server's shell takes a
-line break).</p>
+<code>\r</code>), and each other character that does not show as itself (<code>\u200b</code>). Device
+text stays refused beside <code>--cmd</code> or <code>--cf</code>: its words may sit anywhere on the
+line and have no place in an order. <em>Why:</em> a job is its arguments in the order
+given, so an operator stacks actions on one line: a timestamp, each device's own
+lines, a save (<code>--cmd &quot;show clock&quot; --cf DIR1 --cf DIR2 --cmd &quot;write mem&quot;</code>); a
+name per file keeps the job told apart on the watch screen. <em>Not taken:</em> the
+<code>--cmd</code> values first wherever <code>--cf</code> stands, and one <code>--cf</code>, the tree's rule
+before, which no operator document stated; a declaration after a <code>--cf</code> on the
+nearest <code>--cmd</code> however far back (defined, but not what the line shows); the
+first file's name alone, or none, on the watch screen (<a href="EXAMPLES.html#79-a-command-file-per-target-2026-10-25"><code>docs/EXAMPLES.md</code>,
+chapter 79</a>); a refusal of
+control characters (an operator needs them at some prompts, and a server's shell
+takes a line break).</p>
 <p><strong>A job may send each target its own command list: <code>--cf DIR</code>.</strong> <code>--cf</code> names a
 file or a folder. A folder sends each selected target the file <code>DIR/NAME</code>, NAME
 its collection file's (<code>core-nyc-01</code>, lowercase; the whole name under
@@ -3482,8 +3483,9 @@ group's line (another record's).</p>
 succeeded groups first.</strong> A block's first line is the collection file's marker,
 <code>! COMMAND</code>, a root command's <code>! --sudo COMMAND</code>, a failed session-init
 command's <code>! session_init=PROFILE: COMMAND</code>, its words in the label colour and
-the profile and the command in the value colour. Each group follows under its
-header, the template <code>display.gather.header</code> (default <code>! &lt;targets&gt; (&lt;count&gt;)</code>,
+the profile and the command in the value colour, each by <code>termtext.Visible</code>.
+Each group follows under its header, the template <code>display.gather.header</code>
+(default <code>! &lt;targets&gt; (&lt;count&gt;)</code>,
 <code>&lt;targets&gt;</code> the group's devices folded into one <code>--tl</code> value, <code>&lt;count&gt;</code> how
 many), styled by role as <code>display.run.header</code> is, the names in the target
 colour, one line however long (the fold, below); an empty template leaves the
@@ -3738,7 +3740,7 @@ is the start of another first, names alike but for case as written
 (<code>192.0.2.[1-3,10]</code>, <code>2001:db8::[1-2]</code>). A name may hold the grammar's
 characters, so a backslash goes before each of <code>\ * ? [ ] , ^ $</code>
 and white space, before a <code>!</code> that begins an item, and before an item that is
-<code>-</code>: an ordinary name is unchanged, and every header reads back as exactly its
+<code>-</code>: an ordinary name is unchanged, and every value reads back as exactly its
 devices (the round trip, every fold expanding back to its names,
 <code>TestCondenseReadsBackAsOneTl</code>). The header is never cut: one line however
 long, the terminal wrapping it, rendered once per group with no layout at the
@@ -3889,11 +3891,11 @@ role's colour, by the methods every refusal goes through (<code>reportError</cod
 Until the invocation's one read they take the built-in settings under the
 command line's own display options, so <code>karvi --nocolor run --bogus</code> and a
 configuration that does not load are plain. Each of these lines, and each
-warning, shows a control character as <code>karvi-audit</code>'s table does (<code>\x1b</code>, <code>\a</code>),
-so the terminal acts on none. Two spaces begin each line that karvi stacks under
-the first; a line break without them is in a value, and shows as <code>\n</code>. The first
-line is the heading over the values below it. Where the lines are of one kind
-(OpenSSH's own for a failed login, the <code>--cf</code> folders of a
+warning, shows as text each character that does not show as itself (<code>\x1b</code>,
+<code>\u200b</code>), so the terminal acts on none. Two spaces begin each line that karvi
+stacks under the first; a line break without them is in a value, and shows as
+<code>\n</code>. The first line is the heading over the values below it. Where the lines
+are of one kind (OpenSSH's own for a failed login, the <code>--cf</code> folders of a
 <code>commands_file_missing</code> that names more than one), all of them stand below the
 line of the code. A device's failure line follows these rules too, in every text
 display, but each line break in its message starts a line. When OpenSSH's text
@@ -3971,18 +3973,41 @@ the mode, each target's state, the invocation's inputs, the command count and
 file name, the collection's counts, the metrics, and whether the daemon ran it.
 <em>Why:</em> the directory is readable by the whole group while a job's folder is its
 operator's; the statements are read in the folder.</p>
+<p><strong>A character that does not show as itself is shown as text.</strong> The rule is Go's
+<code>strconv.IsPrint</code>, in one function, <code>termtext.Visible</code>: a control character
+(<code>\x1b</code>, <code>\n</code>), one that sets the direction of the text (<code>\u202e</code>), one that
+shows nothing (<code>\u200b</code>) and a space that is not the plain one (<code>\u00a0</code>) are
+written as Go writes them in a quoted string. Every value of a header or a
+footer goes through it; the site's own text, in a template or in the timestamp's
+pattern, stays as it is written. So a device has one name in every display: its
+header, the <code>--gather</code> header, the name before each line under <code>--prefix</code>,
+karvi's lines about a failure or a command not sent, a host-key line, the
+password question, <code>watch</code> and <code>job list</code>. The lines that repeat a command go
+through it whole: the <code>--echo</code> line, the first line of a <code>--gather</code> block, and
+the one that <code>--live</code> writes for an exec channel. Each is one line; a line break
+in the command shows as <code>\n</code>. <code>--live</code> removes the secrets from its line first,
+by their exact bytes. What karvi sends, a device's output, the records, the
+job's files and the JSON forms keep the text as it is. <em>Why:</em> with a U+202E in
+it, a command of a <code>--cf</code> file read as a comment in the dry run; a command
+pasted from a web page can hold a U+200B or a U+00A0, which a device can refuse
+and the dry run did not show; a second device named <code>rtr1</code> with a U+200B in it
+looked like <code>rtr1</code>. <em>Cost:</em> the U+00A0 of a French text, the U+200D in an emoji
+of two parts and the U+200C of a Persian word show as text too; a <code>--gather</code>
+header with such a name, copied, does not select that device; a server's command
+of several lines is one long line under <code>--echo</code>. <em>Not taken:</em> the characters
+that set the direction alone, which leaves a pasted U+200B hidden; a refusal of
+a name that holds such a character, which would refuse a Persian name.</p>
 <p><strong>What another member wrote reaches the terminal as text.</strong> <code>watch</code> reads a
 <code>*.json</code> entry of the scoreboards only when it is a regular file, through one
 descriptor that follows no link and waits on no FIFO, and at most 64 MiB of it,
 a larger file being a <code>?</code> row; a link, a FIFO, or a folder is passed by. Every
 string from a snapshot or a file's name, on the screen, in the pane, and in
-<code>--format table</code>, and every cell of <code>job list</code>, is shown with its control
-characters as Go writes them in a quoted string (<code>\x1b</code>, <code>\u009b</code>), as
-<code>karvi-audit</code> shows its cells. <em>Why:</em> the scoreboards and a shared jobs tree are
-the group's, so one member's file reaches every colleague's screen: a FIFO
-would hang it, a link to <code>/dev/zero</code> or a sparse file would grow it without
-bound, and an escape in a target's name would rewrite the terminal or set its
-clipboard.</p>
+<code>--format table</code>, and every cell of <code>job list</code>, is shown by the rule above
+(<code>\x1b</code>, <code>\u009b</code>), as <code>karvi-audit</code> shows its cells. <em>Why:</em> the scoreboards and
+a shared jobs tree are the group's, so one member's file reaches every
+colleague's screen: a FIFO would hang it, a link to <code>/dev/zero</code> or a sparse file
+would grow it without bound, and an escape in a target's name would rewrite the
+terminal or set its clipboard.</p>
 <p><strong>Running rows above a rule, finished below it newest first, two lines that
 never leave.</strong> Nine columns; running rows pinned between the heading's line and
 the rule; only the finished rows scroll; a stale running row is flagged and
@@ -4026,20 +4051,20 @@ all; to a pipe or a file nothing cuts it. OPERATOR and DEVICE, heading and
 cells, are centred while the width holds the column whole, an odd cell to the
 right, and at the column's left when the width cuts into it, so DEVICE is whole
 from 99 columns. OPERATOR is <code>OPERATOR/LOGINUSER</code> when the event names a login
-user, <code>/LOGINUSER</code> kept whole and the operator's part cut first. Every cell's
-control characters, C1 among them, are written as Go writes them in a quoted
-string (<code>\t</code>, <code>\n</code>, <code>\x1b</code>, <code>\u009b</code>). <em>Why:</em> the job ID holds the job's start
-to the second; one rule for every mode, a table read whole or followed, its
-first line at once and its memory flat, which widths measured over the rows
-cannot give (thirty days' 359,728 rows held before the first line); OUTCOME at
-16 tells the two <code>not_attempted_*</code> words apart; DEVICE at 30 shows the extended
-hostnames of switches, routers, and servers whole; on a jump box where operators
-<code>sudo</code> to a shared account the person is the part a review looks for; a newline
-in a statement would start a row with no columns, and any local user can write
-an entry the trail's terms match, so an escape in any field would act on the
-auditor's terminal. <em>Not taken:</em> TIME (19 cells); widths measured over every
-row, as <code>job list</code>'s; a longer cell whole, pushing the rest of its row; two
-cells between columns; OUTCOME at 10; DEVICE at 20, which cut them;
+user, <code>/LOGINUSER</code> kept whole and the operator's part cut first. In every cell,
+each character that does not show as itself is written as Go writes it in a
+quoted string (<code>\t</code>, <code>\n</code>, <code>\x1b</code>, <code>\u009b</code>, <code>\u200b</code>). <em>Why:</em> the job ID holds
+the job's start to the second; one rule for every mode, a table read whole or
+followed, its first line at once and its memory flat, which widths measured over
+the rows cannot give (thirty days' 359,728 rows held before the first line);
+OUTCOME at 16 tells the two <code>not_attempted_*</code> words apart; DEVICE at 30 shows
+the extended hostnames of switches, routers, and servers whole; on a jump box
+where operators <code>sudo</code> to a shared account the person is the part a review looks
+for; a newline in a statement would start a row with no columns, and any local
+user can write an entry the trail's terms match, so an escape in any field would
+act on the auditor's terminal. <em>Not taken:</em> TIME (19 cells); widths measured
+over every row, as <code>job list</code>'s; a longer cell whole, pushing the rest of its
+row; two cells between columns; OUTCOME at 10; DEVICE at 20, which cut them;
 <code>OPERATOR(LOGINUSER)</code>; the pair cut at its end; the control characters removed.</p>
 <p><strong><code>karvi-audit</code>'s colours go to a terminal and through a pipe, never into a
 file.</strong> The headings in the label role, OPERATOR in the accent role, DEVICE in
@@ -4825,7 +4850,7 @@ requirement identifiers, decision numbers, and worked sessions behind these
 entries are in the operator's private archive; a reader who needs a rule's
 evidence finds it in the code and its tests, which are the reference.</p>
 
-<footer>Generated from <code>docs/DESIGN.md</code> at <code>karvi-v0.46.4</code>.</footer>
+<footer>Generated from <code>docs/DESIGN.md</code> at <code>karvi-v0.46.5</code>.</footer>
 </main>
 </body>
 </html>
