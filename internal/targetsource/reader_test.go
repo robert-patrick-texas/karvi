@@ -184,3 +184,32 @@ func TestReadErrorCodes(t *testing.T) {
 		t.Fatalf("permission inside a folder is always an error: %v", err)
 	}
 }
+
+// TestReadShowsAFilesNameAsText: a file's name in a folder can be another
+// person's. Each failure names it with its control characters as text, the
+// operating system's error too, so it makes no line of the refusal.
+func TestReadShowsAFilesNameAsText(t *testing.T) {
+	const name, shown = "a\n  finding: none\x1b[2J", `a\n  finding: none\x1b[2J`
+	for _, tc := range []struct {
+		code string
+		make func(path string) error
+	}{
+		{"target_source_missing", func(p string) error { return os.Symlink("nowhere", p) }},
+		{"target_source_permission_denied", func(p string) error { return os.WriteFile(p, nil, 0) }},
+		{"target_source_special_file", func(p string) error { return syscall.Mkfifo(p, 0o600) }},
+		{"target_source_depth_exceeded", func(p string) error { return os.Mkdir(p, 0o700) }},
+		{"target_source_unreadable", func(p string) error { return os.Symlink(filepath.Base(p), p) }},
+	} {
+		if tc.code == "target_source_permission_denied" && os.Geteuid() == 0 {
+			continue // root reads everything
+		}
+		dir := t.TempDir()
+		if err := tc.make(filepath.Join(dir, name)); err != nil {
+			t.Fatal(err)
+		}
+		_, err := Read(dir, Options{Recursive: true})
+		if errorcodes.Of(err) != tc.code || !strings.Contains(err.Error(), filepath.Join(dir, shown)) || strings.ContainsAny(err.Error(), "\n\x1b") {
+			t.Errorf("%s: %q", tc.code, err)
+		}
+	}
+}

@@ -393,7 +393,7 @@ func rewrite(f *os.File, file string, read os.FileInfo, previous, content []byte
 		// The rename may not last a crash: put the previous file back, so
 		// that the store is as it was, as the error says.
 		if undo := renameFile(file+".old", file); undo != nil {
-			err = errors.Join(err, undo)
+			err = fmt.Errorf("%w; %w", err, undo)
 		}
 		return false, &Error{Code: "host_key_enrollment_sync_failed", Path: file, Err: err}
 	}

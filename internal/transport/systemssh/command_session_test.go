@@ -412,3 +412,41 @@ func TestABannerDoesNotDecideALoginsFailure(t *testing.T) {
 		})
 	}
 }
+
+// TestLoginFailureStacksOpenSSHsLines: a login that fails says what OpenSSH
+// said, each line after the first with two spaces before it: the form of a
+// refusal's stacked values (display.ANSILines).
+func TestLoginFailureStacksOpenSSHsLines(t *testing.T) {
+	home := t.TempDir()
+	bin := filepath.Join(home, "fake-ssh")
+	script := `#!/bin/sh
+case "$1" in -Q|-G) exit 0 ;; esac
+printf 'No ED25519 host key is known for switch01 and you have requested strict checking.\r\nHost key verification failed.\r\n' >&2
+exit 255
+`
+	if err := os.WriteFile(bin, []byte(script), 0o700); err != nil {
+		t.Fatal(err)
+	}
+	cfg, err := configload.Load(configload.Options{HomeDir: home, SkipAuto: true, Environment: []string{}, Sets: []string{"ssh.include-user-config=false", "audit.journald-required=false"}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	factory := Factory{Binary: bin, Config: cfg, Home: home, BaseDir: filepath.Join(home, "karvi"), ScratchDir: testdir.Short(t), ControlRoot: filepath.Join(home, "control"), AskpassPath: "/bin/true"}
+	opened, err := factory.Open(context.Background(), platform.OpenRequest{
+		Address: "192.0.2.10", Port: 22, Username: "operator",
+		Definition: platform.Definition{Name: "cisco_ios"},
+		Metadata:   map[string]string{"canonical_name": "switch01"},
+		Password:   func(fn func([]byte) error) error { return fn([]byte("test-only")) },
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	d := opened.(*Driver)
+	defer d.Close()
+	var stdout, stderr strings.Builder
+	err = d.Interactive(context.Background(), strings.NewReader(""), &stdout, &stderr)
+	const want = "host_key_not_enrolled: No ED25519 host key is known for switch01 and you have requested strict checking.\n  Host key verification failed."
+	if err == nil || err.Error() != want {
+		t.Fatalf("the failure is %q, want %q", err, want)
+	}
+}

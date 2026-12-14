@@ -758,6 +758,19 @@ func TestApplyFailedWriteLeavesTheStore(t *testing.T) {
 	inode = inodeOf(t, file)
 	run(file, "host_key_enrollment_sync_failed")
 	assertUntouched(t, file, before, inode)
+
+	// Nor can the previous file be put back: both errors, on one line.
+	renameFile = func(oldpath, newpath string) error {
+		if strings.HasSuffix(oldpath, ".old") {
+			return syscall.EROFS
+		}
+		return os.Rename(oldpath, newpath)
+	}
+	file = store(t, before)
+	_, err := Apply(Policy{KnownHostsFile: file}, updates)
+	if codeOf(err) != "host_key_enrollment_sync_failed" || !strings.HasSuffix(err.Error(), ": "+syscall.EIO.Error()+"; "+syscall.EROFS.Error()) || !errors.Is(err, syscall.EIO) || !errors.Is(err, syscall.EROFS) {
+		t.Fatalf("a failed undo: %q", err)
+	}
 }
 
 // TestApplyOpensAgainAfterARename: Apply that waits on the lock while

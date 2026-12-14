@@ -82,7 +82,7 @@ func targetCommandLists(cfg configload.Snapshot, targets []executionplan.Executi
 // missingFiles is the refusal of the targets a folder holds no file for:
 // each folder in order with its devices stacked, each device with the
 // file it lacks, resolver.ListedFailures devices in all and then the count
-// left.
+// left. A second folder's line is stacked as a device's is (display.ANSILines).
 func missingFiles(folders []string, devices map[string][]string) error {
 	var b strings.Builder
 	listed, total := 0, 0
@@ -94,7 +94,7 @@ func missingFiles(folders []string, devices map[string][]string) error {
 			break
 		}
 		if i > 0 {
-			b.WriteString("\n")
+			b.WriteString("\n  ")
 		}
 		n := len(devices[folder])
 		noun := "devices"

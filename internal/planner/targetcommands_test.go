@@ -52,6 +52,15 @@ func TestTargetCommandLists(t *testing.T) {
 	if _, err = targetCommandLists(cfg, many[:1], true, []string{"lists"}, build); err == nil || err.Error() != "commands_file_missing: lists has no file for 1 device\n  edge-01.example.net (edge-01)" {
 		t.Fatalf("one missing: %v", err)
 	}
+	// Two folders, each without one device's file: every line after the first
+	// begins with two spaces, as a refusal's stacked lines do (display.ANSILines).
+	lacking := map[string]string{"edge-01": "west", "edge-02": "east"}
+	partial := func(name string) (executionplan.CommandList, error) {
+		return executionplan.CommandList{}, &MissingCommandsFile{Folder: lacking[name], Name: name}
+	}
+	if _, err = targetCommandLists(cfg, many[:2], true, []string{"east", "west"}, partial); err == nil || err.Error() != "commands_file_missing: west has no file for 1 device\n  edge-01.example.net (edge-01)\n  east has no file for 1 device\n  edge-02.example.net (edge-02)" {
+		t.Fatalf("two folders: %v", err)
+	}
 	// Two targets with one name: refused before any list is built.
 	asked = nil
 	pair := []executionplan.ExecutionTarget{target("a", "core-nyc-01.example.net"), target("c", "Core-NYC-01.example.org")}

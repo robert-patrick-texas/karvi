@@ -15,6 +15,7 @@ import (
 	"strings"
 
 	"github.com/robert-patrick-texas/karvi/internal/errorcodes"
+	"github.com/robert-patrick-texas/karvi/internal/termtext"
 )
 
 // Options selects a plain (--tf) or recursive (--tfr) read.
@@ -142,7 +143,7 @@ func (r *reader) dir(dir string, depth int) ([]string, error) {
 				continue
 			}
 			if depth+1 > r.opts.MaxDepth {
-				return nil, errorcodes.Errorf("target_source_depth_exceeded", "target folder %s is deeper than targets.recursion-max-depth %d", full, r.opts.MaxDepth)
+				return nil, errorcodes.Errorf("target_source_depth_exceeded", "target folder %s is deeper than targets.recursion-max-depth %d", termtext.Visible(full), r.opts.MaxDepth)
 			}
 			if _, err := r.dir(full, depth+1); err != nil {
 				return nil, err
@@ -176,11 +177,18 @@ func special(path string, mode fs.FileMode) error {
 	case mode&fs.ModeDevice != 0:
 		kind = "device file"
 	}
-	return errorcodes.Errorf("target_source_special_file", "target source %s is a %s; only regular files and folders are read", path, kind)
+	return errorcodes.Errorf("target_source_special_file", "target source %s is a %s; only regular files and folders are read", termtext.Visible(path), kind)
 }
 
-// coded maps an operating-system failure to its target_source code.
+// coded maps an operating-system failure to its target_source code. A file's
+// name in a folder can be another person's, so the message shows its control
+// characters as text, in err's own path too.
 func coded(path string, err error) error {
+	path = termtext.Visible(path)
+	var at *fs.PathError
+	if errors.As(err, &at) {
+		err = &fs.PathError{Op: at.Op, Path: termtext.Visible(at.Path), Err: at.Err}
+	}
 	switch {
 	case errors.Is(err, fs.ErrNotExist):
 		return errorcodes.Errorf("target_source_missing", "target source %s does not exist: %w", path, err)

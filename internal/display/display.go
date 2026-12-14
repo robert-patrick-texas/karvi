@@ -1020,13 +1020,17 @@ func ANSIStyle(text, color string, enabled, bold bool) string {
 }
 
 // ANSILines is ANSIStyle for a refusal or a warning, whose values are stacked
-// below its first line: each line is opened and closed on itself (EXAMPLES
-// chapter 57, issue 5). A value may be a name or a path that another person
-// wrote, so each line shows its control characters (termtext.Visible) and the
-// terminal acts on none.
+// below its first line, two spaces before each: each line is opened and closed
+// on itself (EXAMPLES chapter 57, issue 5). A value may be a name or a path
+// that another person wrote, so each line shows its control characters
+// (termtext.Visible) and the terminal acts on none. A line break with no two
+// spaces after it is in a value, and is shown so too: it makes no line.
 func ANSILines(text, color string, enabled, bold bool) string {
-	lines := strings.Split(text, "\n")
+	lines := strings.Split(text, "\n  ")
 	for i, line := range lines {
+		if i > 0 {
+			line = "  " + line
+		}
 		lines[i] = ANSIStyle(termtext.Visible(line), color, enabled, bold)
 	}
 	return strings.Join(lines, "\n")

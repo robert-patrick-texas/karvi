@@ -417,3 +417,30 @@ func TestANSILinesShowsControlCharacters(t *testing.T) {
 		t.Errorf("colour:\n%q, want\n%q", got, strings.Join(lines, "\n"))
 	}
 }
+
+// TestANSILinesKeepsStackedBreaksAlone: a line break with two spaces after it
+// is karvi's, and stacks a value on a line of its own. Any other is in a value,
+// and shows as text: a name or a path makes no line that karvi did not write.
+func TestANSILinesKeepsStackedBreaksAlone(t *testing.T) {
+	for _, tc := range []struct {
+		text string
+		want []string
+	}{
+		{"not found: a\n- r9: ready\n b", []string{`not found: a\n- r9: ready\n b`}},
+		{"not found\n  a\n- r9: ready\n  b", []string{"not found", `  a\n- r9: ready`, "  b"}},
+		{"\na, \n\n  b, c\n", []string{`\na, \n`, `  b, c\n`}},
+		{"daemon\n  was  a\n  now  b", []string{"daemon", "  was  a", "  now  b"}},
+		{"", []string{""}},
+	} {
+		if got := ANSILines(tc.text, "red", false, true); got != strings.Join(tc.want, "\n") {
+			t.Errorf("%q: %q, want the lines %q", tc.text, got, tc.want)
+		}
+		coloured := make([]string, len(tc.want))
+		for i, l := range tc.want {
+			coloured[i] = ANSIStyle(l, "red", true, true)
+		}
+		if got := ANSILines(tc.text, "red", true, true); got != strings.Join(coloured, "\n") {
+			t.Errorf("%q in colour: %q, want %q", tc.text, got, coloured)
+		}
+	}
+}
