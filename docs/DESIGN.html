@@ -74,8 +74,8 @@
 <li><a href="BUILD-QUALIFICATION.html">Build qualification</a></li>
 <li><a href="CISCO-IOSXE-QUALIFICATION.html">Cisco IOS XE qualification</a></li>
 <li><a href="DEVICE-QUALIFICATION-RUNBOOK.html">Device qualification runbook</a></li>
-<li><a href="../release/BUILD-RESULT.html">karvi v0.46.1 build and qualification result</a></li>
-<li><a href="../release/DOWNLOADS.html">karvi v0.46.1 artifact index</a></li>
+<li><a href="../release/BUILD-RESULT.html">karvi v0.46.2 build and qualification result</a></li>
+<li><a href="../release/DOWNLOADS.html">karvi v0.46.2 artifact index</a></li>
 </ul>
 <p class="group">The project</p>
 <ul>
@@ -151,8 +151,8 @@
 <li><a href="BUILD-QUALIFICATION.html">Build qualification</a></li>
 <li><a href="CISCO-IOSXE-QUALIFICATION.html">Cisco IOS XE qualification</a></li>
 <li><a href="DEVICE-QUALIFICATION-RUNBOOK.html">Device qualification runbook</a></li>
-<li><a href="../release/BUILD-RESULT.html">karvi v0.46.1 build and qualification result</a></li>
-<li><a href="../release/DOWNLOADS.html">karvi v0.46.1 artifact index</a></li>
+<li><a href="../release/BUILD-RESULT.html">karvi v0.46.2 build and qualification result</a></li>
+<li><a href="../release/DOWNLOADS.html">karvi v0.46.2 artifact index</a></li>
 </ul>
 <p class="group">The project</p>
 <ul>
@@ -3882,12 +3882,16 @@ role's colour, by the methods every refusal goes through (<code>reportError</cod
 <code>usageError</code>, <code>printResultError</code>, <code>refuse</code>, <code>dropped</code>) under the display's rule.
 Until the invocation's one read they take the built-in settings under the
 command line's own display options, so <code>karvi --nocolor run --bogus</code> and a
-configuration that does not load are plain. <em>Why:</em> a configuration warning and
-a device's failure were coloured while a refusal at planning, the line an
-operator most needs to see, was in none. <em>Not taken:</em> the credential helper's
-refusals coloured alone; a role of its own for refusals (the error role means
-failed); refusals left plain; the configuration's display keys read for a
-refusal of the command line (a second read).</p>
+configuration that does not load are plain. Each of these lines, and each
+warning, shows a control character as <code>karvi-audit</code>'s table does (<code>\x1b</code>, <code>\a</code>),
+so the terminal acts on none. <em>Why:</em> a configuration warning and a device's
+failure were coloured while a refusal at planning, the line an operator most
+needs to see, was in none; a name in a target file, or a file's name under
+<code>--tfr</code>, can be another person's. <em>Not taken:</em> the credential helper's refusals
+coloured alone; a role of its own for refusals (the error role means failed);
+refusals left plain; the configuration's display keys read for a refusal of the
+command line (a second read); each refusal left to clean the names it shows (the
+next one forgets).</p>
 <p><strong>A file is written plain, and <code>--nocolor</code> turns colour off for one
 invocation.</strong> <code>display.ColorEnabled(mode, theme, to)</code> decides every line karvi
 colours by where it goes (<code>display.Destination</code>: a terminal, a regular file, or
@@ -4803,7 +4807,7 @@ requirement identifiers, decision numbers, and worked sessions behind these
 entries are in the operator's private archive; a reader who needs a rule's
 evidence finds it in the code and its tests, which are the reference.</p>
 
-<footer>Generated from <code>docs/DESIGN.md</code> at <code>karvi-v0.46.1</code>.</footer>
+<footer>Generated from <code>docs/DESIGN.md</code> at <code>karvi-v0.46.2</code>.</footer>
 </main>
 </body>
 </html>
