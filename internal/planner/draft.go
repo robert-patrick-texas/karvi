@@ -62,7 +62,8 @@ type DraftOptions struct {
 	Collection       string
 	// Literal, with PlatformCommands, sends each crun-commands entry as
 	// written (--literal), where an entry is otherwise read as a --cf
-	// file's line is: a --sleep or --sudo line the statement.
+	// file's line is: a --sleep or --sudo line the statement, a \r at its
+	// end one more Enter.
 	Literal bool
 	// Suffix is --fs, carried in the collection sub-block and appended to
 	// each device's collection file name.
@@ -439,17 +440,17 @@ func outputSettings(cfg configload.Snapshot, operator credentials.Operator, opts
 	}, nil
 }
 
-// platformCommandLists is the plan's list per platform for a crun that
-// names no command: each distinct target platform's
-// crun-commands from its definition (the built-in's, or a table's
-// replacing it), each entry read as a --cf file's line is (a --sleep or
-// --sudo line the statement, any other entry device text; literal sends
-// every entry as written; EXAMPLES chapter 96), with no other
-// declarations: a trailing \r is the entry's text. A platform without a
-// list refuses the draft before any device is contacted, naming the
-// platform and its first device; so does an entry refused as a file line
-// is, naming the platform and the entry, a sleep with no entry after it,
-// and a sleep total above a set execution.device-timeout.
+// platformCommandLists is the plan's list per platform for a crun that names
+// no command: each distinct target platform's crun-commands from its
+// definition (the built-in's, or a table's replacing it), each entry read as
+// a --cf file's line is (a --sleep or --sudo line the statement, any other
+// entry device text, and a \r sequence at its end one more Enter, a blind
+// return; literal sends every entry as written; EXAMPLES chapter 96), with
+// no other declarations. A platform without a list refuses the draft before
+// any device is contacted, naming the platform and its first device; so does
+// an entry refused as a file line is, naming the platform and the entry, a
+// sleep with no entry after it, and a sleep total above a set
+// execution.device-timeout.
 func platformCommandLists(cfg configload.Snapshot, targets []executionplan.ExecutionTarget, literal bool) (map[string]executionplan.CommandList, error) {
 	tables := cfg.NamedTables("platform")
 	lists := map[string]executionplan.CommandList{}
@@ -473,6 +474,15 @@ func platformCommandLists(cfg configload.Snapshot, targets []executionplan.Execu
 		}
 		list := executionplan.NewCommandList(read.Commands)
 		list.SleepsNS, list.Sudo = read.SleepsNS(), read.Sudo()
+		if !literal {
+			returns, blind, err := commandfile.CutReturns(list.Commands, executionplan.BlindReturnsMax)
+			if err != nil {
+				return nil, errorcodes.Errorf(errorcodes.Of(err), "platform %s crun-commands: %s", name, errorcodes.Text(err))
+			}
+			if slices.Contains(blind, true) {
+				list.BlindReturns, list.Blind = returns, blind
+			}
+		}
 		if err := checkCommandBounds(cfg, nil, nil, list.SleepsNS); err != nil {
 			return nil, errorcodes.Errorf(errorcodes.Of(err), "platform %s crun-commands: %s", name, errorcodes.Text(err))
 		}

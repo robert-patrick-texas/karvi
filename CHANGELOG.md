@@ -34,6 +34,12 @@ they were published in.
   before it, so a file could hide a command. Now the `\r` endings are shown, and
   a control character in any value of the dry run's text is shown as text, in a
   platform's crun list too. What is sent does not change.
+- **A `\r` at the end of a `crun-commands` entry is one more Enter,** as at the
+  end of a commands file's line. It was sent as the two characters, so a device
+  rejected `'copy running-config startup-config\r'`, while a rerun from the
+  job's own `commands.PLATFORM.txt` worked. For a platform on an exec channel
+  (`linux`) such an entry is now refused at planning, as such a line is
+  (`channel_exec_declaration_refused`). `--literal` sends an entry as written.
 
 ### Breaking changes
 

@@ -59,8 +59,13 @@ karvi crun --all --dry-run                         # each device's list, no devi
   no list is refused at planning. The list's entries are read as a commands
   file's lines: an entry `--sleep DURATION` or `--sudo TEXT` is the statement,
   one malformed refused at planning naming the platform and the entry
-  (`commands_file_sleep_invalid`, `commands_file_sudo_invalid`), and
-  `--literal` sends every entry as written. The job folder holds `commands.PLATFORM.txt`
+  (`commands_file_sleep_invalid`, `commands_file_sudo_invalid`), a `\r` at an
+  entry's end is one more Enter, and `--literal` sends every entry as written.
+  Put an entry with a `\r` in single quotes,
+  `'copy running-config startup-config\r'`, or write `\\r` in double quotes. A
+  single `\r` in double quotes is a real carriage return: the command then waits
+  for its prompt until it times out, and the dry run shows the same `\r`. The job
+  folder holds `commands.PLATFORM.txt`
   per list sent, and `commands/NAME` per device beside a `--cf` folder.
 - **The collection never writes over its own lists.** A `--cf` folder that is
   the collection directory, with or without `--fs`, or a `--cf` file that is a

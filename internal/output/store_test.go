@@ -438,10 +438,10 @@ func TestWriteCommands(t *testing.T) {
 		t.Fatalf("one list: %q", got)
 	}
 	platforms := create("platforms", FileSet{})
-	if err := platforms.WriteCommands(&executionplan.ExecutionPlan{PlatformCommands: map[string]executionplan.CommandList{"cisco_ios": executionplan.NewCommandList([]string{"show running-config", "show version"}), "juniper_junos": executionplan.NewCommandList([]string{"show configuration"})}}); err != nil {
+	if err := platforms.WriteCommands(&executionplan.ExecutionPlan{PlatformCommands: map[string]executionplan.CommandList{"cisco_ios": {Commands: []string{"show running-config", "copy running-config startup-config"}, BlindReturns: []int{0, 1}}, "juniper_junos": executionplan.NewCommandList([]string{"show configuration"})}}); err != nil {
 		t.Fatal(err)
 	}
-	if got := read(filepath.Join(dir, "platforms", "commands.cisco_ios.txt")); got != "show running-config\nshow version\n" {
+	if got := read(filepath.Join(dir, "platforms", "commands.cisco_ios.txt")); got != "show running-config\ncopy running-config startup-config\\r\n" {
 		t.Fatalf("cisco_ios: %q", got)
 	}
 	if got := read(filepath.Join(dir, "platforms", "commands.juniper_junos.txt")); got != "show configuration\n" {

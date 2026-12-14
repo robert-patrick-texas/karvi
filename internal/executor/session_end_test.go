@@ -267,6 +267,21 @@ func TestBlindSendConfirmsAndGoesOn(t *testing.T) {
 	}
 }
 
+// TestPlatformListSendsItsReturns: a platform's list, a crun's with no
+// command, carries its own blind returns: the [confirm] takes one, as it does
+// from the plan's list.
+func TestPlatformListSendsItsReturns(t *testing.T) {
+	h := newSessionHarness(t, []string{"show version"}, true, `execution.blind-wait="2s"`)
+	h.exec.opts.PlatformCommands = map[string]executionplan.CommandList{"cisco_ios": {Commands: []string{"clear counters", "show clock"}, BlindReturns: []int{1, 0}, Blind: []bool{true, false}}}
+	res, recs := h.run(context.Background())
+	if !res.Success || len(recs) != 2 || recs[0].Status != "success" || recs[1].Status != "success" {
+		t.Fatalf("records: %s", describe(recs))
+	}
+	if got := h.deviceSaw(); got != "clear counters|<R>|show clock" {
+		t.Fatalf("device saw %q", got)
+	}
+}
+
 // TestBlindSendWithoutAPromptEndsTheDevice: the blind wait passes
 // with nothing more from the device: the record succeeds with the notice
 // and all bytes read, the session is closed, the command after it is

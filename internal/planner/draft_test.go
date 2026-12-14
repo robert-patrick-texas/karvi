@@ -469,17 +469,17 @@ func TestDraftReadsCrunCommandsAsFileLines(t *testing.T) {
 	}
 	opts := draftOptions(nil)
 	opts.PlatformCommands, opts.Collection, opts.Transport = true, "crun", "native"
-	entries := `["uptime", "--sleep 5s", "--sudo iptables-save", "--sudo=id -u", "--sudoers", "show\\r"]`
+	entries := `["uptime", "--sleep 5s", "--sudo iptables-save", "--sudo=id -u", "--sudoers", "show"]`
 	draft, err := Draft(context.Background(), cfg(entries), operator, set(), opts, plantest.DraftedAt)
 	if err != nil {
 		t.Fatal(err)
 	}
 	list := draft.PlatformCommands["srv"]
-	if want := []string{"uptime", "iptables-save", "id -u", "--sudoers", `show\r`}; !reflect.DeepEqual(list.Commands, want) {
+	if want := []string{"uptime", "iptables-save", "id -u", "--sudoers", "show"}; !reflect.DeepEqual(list.Commands, want) {
 		t.Fatalf("commands %q, want %q", list.Commands, want)
 	}
-	if !reflect.DeepEqual(list.SleepsNS, []int64{0, int64(5 * time.Second), 0, 0, 0}) || !reflect.DeepEqual(list.Sudo, []bool{false, true, true, false, false}) || len(list.BlindReturns) != 0 {
-		t.Fatalf("sleeps %v sudo %v returns %v", list.SleepsNS, list.Sudo, list.BlindReturns)
+	if !reflect.DeepEqual(list.SleepsNS, []int64{0, int64(5 * time.Second), 0, 0, 0}) || !reflect.DeepEqual(list.Sudo, []bool{false, true, true, false, false}) || len(list.BlindReturns) != 0 || len(list.Blind) != 0 {
+		t.Fatalf("sleeps %v sudo %v returns %v blind %v", list.SleepsNS, list.Sudo, list.BlindReturns, list.Blind)
 	}
 	literal := opts
 	literal.Literal = true
@@ -498,11 +498,45 @@ func TestDraftReadsCrunCommandsAsFileLines(t *testing.T) {
 		{`["uptime", "--sleep 5s"]`, nil, "sleep_without_command", "platform srv crun-commands: a --sleep of 5s comes after the last entry"},
 		{`["--sleep 5s", "uptime"]`, []string{`execution.device-timeout="3s"`}, "sleep_over_device_timeout", "platform srv crun-commands: the --sleep total 5s is above execution.device-timeout 3s"},
 		{`["--sudo iptables-save"]`, []string{`platform.srv.channel="shell"`}, "channel_shell_sudo_refused", ": command 1 is a --sudo command"},
+		{`["uptime", 'reload\r']`, nil, "channel_exec_declaration_refused", ": command 2 carries "},
+		{`["uptime", 'reload` + strings.Repeat(`\r`, 21) + `']`, []string{`platform.srv.channel="shell"`}, "blind_return_out_of_range", `platform srv crun-commands: command 2 ends in 21 \r sequences; at most 20 blind returns`},
 	} {
 		_, err := Draft(context.Background(), cfg(tc.entries, tc.more...), operator, set(), opts, plantest.DraftedAt)
 		if errorcodes.Of(err) != tc.code || !strings.Contains(err.Error(), tc.text) {
 			t.Errorf("%s: %v, want %s containing %q", tc.entries, err, tc.code, tc.text)
 		}
+	}
+}
+
+// TestDraftReadsCrunCommandsReturns: a \r sequence at the end of a
+// crun-commands entry is one more Enter, as at a commands file's line's end: a
+// blind return and its flag; --literal sends the entry as written.
+func TestDraftReadsCrunCommandsReturns(t *testing.T) {
+	set := k03Set(t)
+	for i := range set.Devices {
+		set.Devices[i].Platform = "rtr"
+	}
+	cfg := testConfig(t, `platform.rtr.driver="cisco_ios"`, `platform.rtr.crun-commands=['copy a b\r', "show clock", 'reload\r\r', '\r', 'show \r x']`)
+	opts := draftOptions(nil)
+	opts.PlatformCommands, opts.Collection, opts.Transport = true, "crun", "native"
+	draft, err := Draft(context.Background(), cfg, operator, set, opts, plantest.DraftedAt)
+	if err != nil {
+		t.Fatal(err)
+	}
+	list := draft.PlatformCommands["rtr"]
+	if want := []string{"copy a b", "show clock", "reload", "", `show \r x`}; !reflect.DeepEqual(list.Commands, want) {
+		t.Errorf("commands %q, want %q", list.Commands, want)
+	}
+	if !reflect.DeepEqual(list.BlindReturns, []int{1, 0, 2, 1, 0}) || !reflect.DeepEqual(list.Blind, []bool{true, false, true, true, false}) {
+		t.Errorf("returns %v, blind %v", list.BlindReturns, list.Blind)
+	}
+	opts.Literal = true
+	draft, err = Draft(context.Background(), cfg, operator, set, opts, plantest.DraftedAt)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if list := draft.PlatformCommands["rtr"]; list.Commands[0] != `copy a b\r` || len(list.BlindReturns) != 0 || len(list.Blind) != 0 {
+		t.Errorf("literal: %+v", list)
 	}
 }
 

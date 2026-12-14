@@ -1,6 +1,7 @@
 package commandfile
 
 import (
+	"slices"
 	"strings"
 	"testing"
 	"time"
@@ -10,7 +11,7 @@ import (
 // reads a file without --literal (List.Line): each --sleep line added to
 // the sleep before the next command, a --sudo line a root command, each
 // other line a command, and then each command's trailing \r sequences
-// counted off, as the command line's declarations do.
+// counted off (CutReturns).
 func read(t *testing.T, text string) (commands []string, returns []int, sleeps []int64, sudo []bool) {
 	t.Helper()
 	var l List
@@ -19,14 +20,11 @@ func read(t *testing.T, text string) (commands []string, returns []int, sleeps [
 			t.Fatalf("line %q: %v", line, err)
 		}
 	}
-	for _, c := range l.Commands {
-		n := 0
-		for strings.HasSuffix(c, `\r`) {
-			c, n = strings.TrimSuffix(c, `\r`), n+1
-		}
-		commands, returns = append(commands, c), append(returns, n)
+	returns, _, err := CutReturns(l.Commands, 20)
+	if err != nil {
+		t.Fatal(err)
 	}
-	return commands, returns, l.sleeps, l.sudo
+	return l.Commands, returns, l.sleeps, l.sudo
 }
 
 // TestTextReadsBackToTheList: a list written as a file reads back to the
@@ -66,6 +64,19 @@ func TestTextReadsBackToTheList(t *testing.T) {
 	want := "clear counters\\r\n--sleep 2s\nshow clock\n--sleep 1m30s\n--sudo show version\n--sleep 12h0m0s\n--sleep 1h0m0s\nshow users\\r\\r\n"
 	if !strings.HasPrefix(text, want) {
 		t.Fatalf("file begins\n%s\nwant\n%s", text, want)
+	}
+}
+
+// TestCutReturns: the \r sequences at a command's end alone are counted off,
+// up to the limit; a real carriage return is the command's own text.
+func TestCutReturns(t *testing.T) {
+	commands := []string{`reload\r`, "show clock", `copy a b\r\r`, `\r`, `show \r x`, "a\r"}
+	returns, blind, err := CutReturns(commands, 2)
+	if want := []string{"reload", "show clock", "copy a b", "", `show \r x`, "a\r"}; err != nil || !slices.Equal(commands, want) || !slices.Equal(returns, []int{1, 0, 2, 1, 0, 0}) || !slices.Equal(blind, []bool{true, false, true, true, false, false}) {
+		t.Errorf("%v: commands %q, returns %v, blind %v; want %q", err, commands, returns, blind, want)
+	}
+	if _, _, err := CutReturns([]string{"a", `b\r\r\r`}, 2); err == nil || err.Error() != `blind_return_out_of_range: command 2 ends in 3 \r sequences; at most 2 blind returns` {
+		t.Errorf("over the limit: %v", err)
 	}
 }
 

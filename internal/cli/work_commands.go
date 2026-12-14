@@ -725,9 +725,6 @@ func commandsFileNames(inv *Invocation) []string {
 	return names
 }
 
-// blindEscape is the only escape karvi interprets in device text.
-const blindEscape = `\r`
-
 // declarationLists applies the escape rule and the declarations to the
 // command list and returns each command's blind returns, its tolerance flag,
 // its expectations, its timeout, and its byte limit, each empty when no
@@ -762,16 +759,9 @@ func declarationLists(commands []string, decls []Declaration, literal bool) (dec
 	}
 	escaped := make([]bool, len(commands)) // the command ended in \r sequences
 	if !literal {
-		for i, c := range commands {
-			n := 0
-			for strings.HasSuffix(c, blindEscape) {
-				c = strings.TrimSuffix(c, blindEscape)
-				n++
-			}
-			if n > executionplan.BlindReturnsMax {
-				return declarations{}, errorcodes.Errorf("blind_return_out_of_range", "command %d ends in %d %s sequences; at most %d blind returns", i+1, n, blindEscape, executionplan.BlindReturnsMax)
-			}
-			commands[i], counts[i], escaped[i] = c, n, n > 0
+		var err error
+		if counts, escaped, err = commandfile.CutReturns(commands, executionplan.BlindReturnsMax); err != nil {
+			return declarations{}, err
 		}
 	}
 	timeouts := make([]int64, len(commands)) // nanoseconds; 0 the job's
@@ -789,7 +779,7 @@ func declarationLists(commands []string, decls []Declaration, literal bool) (dec
 			n, _ := strconv.Atoi(d.Value) // the parser checked the integer
 			switch {
 			case escaped[i]:
-				return declarations{}, errorcodes.Errorf("blind_return_conflict", "command %d ends in %s sequences and is given --blind-return; write one or the other", i+1, blindEscape)
+				return declarations{}, errorcodes.Errorf("blind_return_conflict", "command %d ends in %s sequences and is given --blind-return; write one or the other", i+1, commandfile.Escape)
 			case optioned[i]:
 				return declarations{}, errorcodes.Errorf("blind_return_conflict", "command %d is given --blind-return more than once", i+1)
 			case n < 0 || n > executionplan.BlindReturnsMax:
@@ -827,7 +817,7 @@ func declarationLists(commands []string, decls []Declaration, literal bool) (dec
 		}
 		flags[i] = flags[i] || counts[i] > 0
 		if flags[i] && timeouts[i] != 0 {
-			return declarations{}, errorcodes.Errorf("timeout_with_blind", "command %d is blind (--blind, --blind-return, or a trailing %s) and is given --timeout; a blind command waits for execution.blind-wait (--blind-wait), not a timeout", i+1, blindEscape)
+			return declarations{}, errorcodes.Errorf("timeout_with_blind", "command %d is blind (--blind, --blind-return, or a trailing %s) and is given --timeout; a blind command waits for execution.blind-wait (--blind-wait), not a timeout", i+1, commandfile.Escape)
 		}
 		blindUsed = blindUsed || flags[i]
 		expectUsed = expectUsed || len(expect[i]) > 0

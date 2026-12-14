@@ -55,9 +55,9 @@ type Definition struct {
 	// CrunCommands is the platform's collection list: what a crun that
 	// names no command on its command line sends to a device of this
 	// platform, each entry read as a --cf file's line is (a --sleep or
-	// --sudo entry the statement). The configuration first, then the
-	// version; a site's [platform.NAME] crun-commands replaces the list
-	// whole. A platform without one (generic, linux) is refused at
+	// --sudo entry the statement, a \r at its end one more Enter). The
+	// configuration first, then the version; a site's [platform.NAME]
+	// crun-commands replaces the list whole. A platform without one (generic, linux) is refused at
 	// planning by a crun that relies on it.
 	CrunCommands []string `json:"crun_commands,omitempty"`
 	// CrunFilters is the platform's drop list for the collection file:

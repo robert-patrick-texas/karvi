@@ -159,6 +159,28 @@ func (l *List) Sudo() []bool {
 	return []bool{}
 }
 
+// Escape is the one escape read in device text, and at a command's end alone:
+// each \r sequence there is one more Enter after the command.
+const Escape = `\r`
+
+// CutReturns takes the trailing \r sequences off each command, in place, and
+// returns each one's count, its blind returns, and whether it had any, which
+// makes it blind. More than limit on a command is blind_return_out_of_range.
+func CutReturns(commands []string, limit int) (counts []int, blind []bool, err error) {
+	counts, blind = make([]int, len(commands)), make([]bool, len(commands))
+	for i, c := range commands {
+		for strings.HasSuffix(c, Escape) {
+			c = strings.TrimSuffix(c, Escape)
+			counts[i]++
+		}
+		if counts[i] > limit {
+			return nil, nil, errorcodes.Errorf("blind_return_out_of_range", "command %d ends in %d %s sequences; at most %d blind returns", i+1, counts[i], Escape, limit)
+		}
+		commands[i], blind[i] = c, counts[i] > 0
+	}
+	return counts, blind, nil
+}
+
 // Text is a command list written as a commands file, one statement per
 // line: the sleep before a command as --sleep lines (sleepLines), then the
 // command, a root command as --sudo TEXT, its blind returns written back as
@@ -179,7 +201,7 @@ func Text(commands []string, returns []int, sleeps []int64, sudo []bool) []byte 
 		}
 		b.WriteString(Statement(c, i < len(sudo) && sudo[i]))
 		if i < len(returns) {
-			b.WriteString(strings.Repeat(`\r`, returns[i]))
+			b.WriteString(strings.Repeat(Escape, returns[i]))
 		}
 		b.WriteByte('\n')
 	}

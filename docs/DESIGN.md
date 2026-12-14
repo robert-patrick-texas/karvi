@@ -3393,17 +3393,17 @@ nothing changes; there is no built-in `crun-filters`. Under exec a block is the
 text in the block and the file is replaced, as a rejected statement's is, the
 exit status staying in the record. A command that needs root is a list entry
 `--sudo TEXT`, its block's marker `! --sudo TEXT`: the entries are read as a
-commands file's lines, `--sleep` and `--sudo` the statements (`--literal`
-sends every entry as written), a malformed one refused naming the platform and
-the entry. Distribution-specific state (the package list, the
-firewall rules) is a site's alias list. *Why:* with no list, `crun --all` over
-a fleet with servers refused every server at planning; two collections of the
-list seconds apart were identical, and the hostname (`uname -n`), the IPv6 and
-local routing tables (`table all`), and the enabled units are what an operator
-diffs; one list must serve every distribution, and a server without systemd
-answers `systemctl` with an error block, as a model that lacks a command does.
-*Not taken:* no built-in list; root-only commands in it; package lists;
-`/etc/hosts` and `/etc/resolv.conf`; the exit status in the file.
+commands file's lines, `--sleep` and `--sudo` the statements and a trailing `\r`
+one more Enter (`--literal` sends every entry as written), a malformed one
+refused naming the platform and the entry. Distribution-specific state (the
+package list, the firewall rules) is a site's alias list. *Why:* with no list,
+`crun --all` over a fleet with servers refused every server at planning; two
+collections of the list seconds apart were identical, and the hostname
+(`uname -n`), the IPv6 and local routing tables (`table all`), and the enabled
+units are what an operator diffs; one list must serve every distribution, and a
+server without systemd answers `systemctl` with an error block, as a model that
+lacks a command does. *Not taken:* no built-in list; root-only commands in it;
+package lists; `/etc/hosts` and `/etc/resolv.conf`; the exit status in the file.
 
 **Replacement needs the directory's write bit only; the directory is checked
 once.** An operator replaces a file another wrote whatever its mode, because
