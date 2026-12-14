@@ -1,7 +1,7 @@
 {
   "application": "karvi",
-  "version": "0.46.1",
-  "release_date": "2026-12-13",
+  "version": "0.46.2",
+  "release_date": "2026-12-14",
   "release_type": "engineering-candidate-release",
   "design": "docs/DESIGN.md",
   "roadmap": "ROADMAP.md",
@@ -19,8 +19,8 @@
   "build": {
     "go_version": "go1.27.5",
     "official_go_floor": "1.27.0",
-    "source_identity": "source-release-v0.46.1",
-    "build": "_OlVJS6_hK-fXuBJ2dCo",
+    "source_identity": "source-release-v0.46.2",
+    "build": "CEbcXnhvJxEWjXjGume5",
     "cgo_enabled": false,
     "trimpath": true,
     "buildvcs": false,
@@ -28,14 +28,14 @@
   },
   "source_statistics": {
     "go_files_outside_vendor": 678,
-    "go_lines_outside_vendor": 166899,
-    "named_top_level_tests": 1900,
+    "go_lines_outside_vendor": 166962,
+    "named_top_level_tests": 1902,
     "packages": 101
   },
   "binaries": {
     "karvi-linux-amd64": {
       "bytes": 13852832,
-      "sha256": "1234d4b30f4aed374ce578f3fdc370f6a9cb05ddfc3c6f54d3da3200e19fe04d",
+      "sha256": "f600461abdf4830819bd84f8e0c68b218d1f56bb29560132833ed70f3887ba99",
       "reported_ssh_transports": [
         {
           "id": "native",
@@ -52,15 +52,15 @@
     },
     "karvi-askpass-linux-amd64": {
       "bytes": 3944608,
-      "sha256": "21be107e2004523794dd57f1f21b1b632519c5041355d3a72db8ebb2dafe457b"
+      "sha256": "e29d7792b13a060b6a6f4f4ac9b9a8a6ba73df3246444f1c01ef22e0ec5c2c13"
     },
     "karvi-prune-linux-amd64": {
       "bytes": 3838112,
-      "sha256": "8d33c0f42bfbf69858052d892634a5ecf1b0a0b6680015603e95778a8a60478d"
+      "sha256": "e3b4966e445caa7e2d0c8718948df2fba71e3075fa909eeb16a0ac408ceaa818"
     },
     "karvi-audit-linux-amd64": {
       "bytes": 3997856,
-      "sha256": "81e97f7d7f630be5961fae7def5283a387efdaf99cb74a49a76132c5d66e6340"
+      "sha256": "f134010407151b52d3e41926144df1d7850ccd1efc15e5e0e5439c7d303d010c"
     },
     "secret-scan": {
       "bytes": 3683530,
@@ -68,7 +68,7 @@
     }
   },
   "source_changes": {
-    "changelog": "CHANGELOG.md 0.46.1 - 2026-12-13"
+    "changelog": "CHANGELOG.md 0.46.2 - 2026-12-14"
   },
   "daemon_upgrade_recovery": {
     "job_submission_schema": "exact-current-only (the client's IPC schema and build)",
@@ -102,7 +102,7 @@
     "restart_grace_option": "--grace",
     "restart_after_option": "--after=DURATION",
     "forced_stop_accounting": "every unfinished unit incomplete_shutdown, exit 106",
-    "actual_lifecycle_replay": "passed against the released v0.45.0 executable, of the newest release whose daemon IPC schema (12) differs from this client's (13): daemon status named both schemas, a run's exercise drained the idle older daemon and started its own, and daemon stop, restart, and stop under --force, --grace, and --after each ended the older daemon (evidence/*-lifecycle.log); the compatibility example ran before the number was committed: beside the released v0.46.0 daemon, at this client's schema and of another build, the client's daemon status stacked the two builds (compatible: false), its run's exercise drained the idle daemon and started its own (exit 0, no device contacted), and with the older daemon holding a job on the fake device the client's run was refused daemon_draining (exit 112), the daemon exiting after the job (evidence/ipc-schema-compat.log)"
+    "actual_lifecycle_replay": "passed against the released v0.45.0 executable, of the newest release whose daemon IPC schema (12) differs from this client's (13): daemon status named both schemas, a run's exercise drained the idle older daemon and started its own, and daemon stop, restart, and stop under --force, --grace, and --after each ended the older daemon (evidence/*-lifecycle.log); the compatibility example ran before the number was committed: beside the released v0.46.1 daemon, at this client's schema and of another build, the client's daemon status stacked the two builds (compatible: false), its run's exercise drained the idle daemon and started its own (exit 0, no device contacted), and with the older daemon holding a job on the fake device the client's run was refused daemon_draining (exit 112), the daemon exiting after the job (evidence/ipc-schema-compat.log)"
   },
   "configuration_migration": {
     "from_schema": 6,
@@ -132,8 +132,8 @@
     "debian_package": "passed (the tree's package in the release verifier's run, checked by scripts/check-deb.sh with lintian and tested as root in an Ubuntu 26.04 container under Docker by scripts/sysutil-smoke-test.sh, and the published package built twice from the verified bundle to the same bytes and checked by scripts/check-deb.sh)"
   },
   "previous_release": {
-    "version": "0.46.0",
-    "git_tag": "karvi-v0.46.0"
+    "version": "0.46.1",
+    "git_tag": "karvi-v0.46.1"
   },
   "vendored_modules": [
     "github.com/yuin/goldmark/v2 v2.1.17",
