@@ -3,8 +3,10 @@ package prune
 import (
 	"bytes"
 	"encoding/json"
+	"errors"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"syscall"
 	"testing"
@@ -573,6 +575,70 @@ func TestReportJSONL(t *testing.T) {
 	report(&buf, Options{Format: FormatJSONL}, "skipped", f("kind", "tree"), f("path", "/x"), f("error", os.ErrPermission))
 	if !strings.Contains(buf.String(), `"error":"permission denied"`) {
 		t.Fatalf("the error field: %q", buf.String())
+	}
+}
+
+// TestReportShowsControlCharacters: a shared tree holds other members' files,
+// and root reads the report of them. A name with an escape or a line break is
+// one line of the text form, its control characters shown; the jsonl form
+// gives the name as it is; and the run removes what the name names.
+func TestReportShowsControlCharacters(t *testing.T) {
+	base := t.TempDir()
+	score := filepath.Join(base, "score")
+	old := time.Date(2026, 8, 17, 15, 38, 59, 0, time.UTC)
+	const (
+		name  = "x\x1b]0;TITLE\a\u009b0m\nremoved kind=day path=."
+		shown = `x\x1b]0;TITLE\a\u009b0m\nremoved kind=day path=.`
+	)
+	day := filepath.Join(base, "jobs", "260817")
+	orphan := filepath.Join(day, name)
+	if err := os.MkdirAll(orphan, 0o750); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.Chtimes(orphan, old, old); err != nil {
+		t.Fatal(err)
+	}
+	snap := writeScoreboard(t, score, name, "running", old)
+	opts := Options{PrivateRoots: []string{base}, ScoreboardRoot: score, Format: FormatJSONL}
+
+	lines, _ := run(t, opts)
+	paths := map[any]bool{}
+	for _, l := range lines {
+		var doc map[string]any
+		if err := json.Unmarshal([]byte(l), &doc); err != nil {
+			t.Fatalf("not a JSON document: %q: %v", l, err)
+		}
+		paths[doc["path"]] = true
+	}
+	if !paths[orphan] || !paths[snap] {
+		t.Errorf("jsonl: %q, want the paths %q and %q", lines, orphan, snap)
+	}
+
+	opts.Format = FormatText
+	lines, _ = runAs(t, opts, os.Getuid(), false)
+	for _, want := range []string{
+		"removed kind=orphan path=" + filepath.Join(day, shown) + " age=40d bytes=",
+		"removed kind=stale-scoreboard path=" + filepath.Join(score, shown) + ".json age=40d bytes=",
+	} {
+		if n := slices.IndexFunc(lines, func(l string) bool { return strings.HasPrefix(l, want) }); n < 0 {
+			t.Errorf("no line %q in:\n%q", want, lines)
+		}
+	}
+	for _, l := range lines {
+		if strings.HasPrefix(l, "removed kind=day path=.") || strings.ContainsAny(l, "\x1b\a\u009b") {
+			t.Errorf("a line the name made, or a raw character: %q", l)
+		}
+	}
+	for _, p := range []string{orphan, snap} {
+		if _, err := os.Lstat(p); !os.IsNotExist(err) {
+			t.Errorf("%q is still there: %v", p, err)
+		}
+	}
+	// A transcript's name and an error's text are written the same way.
+	var buf bytes.Buffer
+	report(&buf, opts, "failed", f("transcript", "a\x1bb\nc"), f("error", errors.New("d\x1be\nf")))
+	if got, want := buf.String(), `failed transcript=a\x1bb\nc error=d\x1be\nf`+"\n"; got != want {
+		t.Errorf("%q, want %q", got, want)
 	}
 }
 

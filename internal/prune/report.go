@@ -5,6 +5,8 @@ import (
 	"fmt"
 	"io"
 	"time"
+
+	"github.com/robert-patrick-texas/karvi/internal/termtext"
 )
 
 // The report: one line per item on
@@ -32,7 +34,9 @@ type field struct {
 func f(key string, value any) field { return field{key, value} }
 
 // report writes one line of the run: the event word (removed, would-remove,
-// failed, kept, skipped, walk) and its fields in order.
+// failed, kept, skipped, walk) and its fields in order. A path can be another
+// member's file name, so the text form shows its control characters, a line
+// break among them (termtext.Visible): an item is one line.
 func report(out io.Writer, opts Options, event string, fields ...field) {
 	if opts.Format == FormatJSONL {
 		doc := map[string]any{"event": event}
@@ -56,7 +60,7 @@ func report(out io.Writer, opts Options, event string, fields ...field) {
 		if d, ok := value.(time.Duration); ok {
 			value = ageString(d)
 		}
-		fmt.Fprintf(out, " %s=%v", fl.key, value)
+		fmt.Fprintf(out, " %s=%s", fl.key, termtext.Visible(fmt.Sprint(value)))
 	}
 	fmt.Fprintln(out)
 }

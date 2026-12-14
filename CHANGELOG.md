@@ -15,6 +15,21 @@ block headed Unreleased takes its table, and "None." under an empty heading,
 when the release is made. The blocks before the first table keep the form
 they were published in.
 
+## Unreleased
+
+### New features
+
+### Bugs fixed
+
+- **`karvi-prune`'s report shows a control character in a file's name as
+  text.** A shared tree holds other members' files, and root may run the helper
+  over it. A name with an escape in it could set the terminal's title or clear
+  its screen. A name with a line break made a second line, such as a false
+  `removed kind=activity path=...`. Now each item is one line, with `\x1b` and
+  `\n` in the name. `--format jsonl` is as it was.
+
+### Breaking changes
+
 ## 0.46.2 - 2026-12-14
 
 ### New features
