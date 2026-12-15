@@ -204,9 +204,9 @@ func (r Report) Incompatible() bool {
 }
 
 // storeState is the device's key state (changed, revoked, prohibited, or
-// new), or incompatible for a failed negotiation, when each transport that
-// matches it by the lists has its host keys refused by the store, so no
-// run reaches it; "" otherwise.
+// new), or incompatible for a refusal on methods (refusedState), when each
+// transport that matches it by the lists has its host keys refused by the
+// store, so no run reaches it; "" otherwise.
 func (r Report) storeState() string {
 	if r.Failed != "" || r.StoreFailed != "" || r.Incompatible() || slices.ContainsFunc(r.Transports, func(t Transport) bool { return r.Matches(t) && t.Refused == "" }) {
 		return ""

@@ -9,6 +9,7 @@ import (
 	"github.com/robert-patrick-texas/karvi/internal/errorcodes"
 	"github.com/robert-patrick-texas/karvi/internal/fakedevice"
 	"github.com/robert-patrick-texas/karvi/internal/hostkey"
+	"github.com/robert-patrick-texas/karvi/internal/sshalgorithms"
 	"github.com/robert-patrick-texas/karvi/platform"
 )
 
@@ -153,5 +154,31 @@ func TestDialStoredTypeProhibited(t *testing.T) {
 			t.Fatalf("%s, insecure: %v", c.name, err)
 		}
 		s.(*connection).Abort()
+	}
+}
+
+// TestDialNoAlgorithmForTheStoredType: an RSA key stored, its SHA-2
+// methods prohibited, and a list without ssh-rsa: native has no host-key
+// algorithm to offer for the stored type. It fails before any connection
+// with ssh_algorithms_unavailable, never host_key_changed: no key was
+// seen. The store is unchanged.
+func TestDialNoAlgorithmForTheStoredType(t *testing.T) {
+	srv := startFake(t, fakedevice.Options{ExtraHostKeys: []string{"rsa"}})
+	content := entry(srv, srv.HostKeys()[1])
+	for _, mode := range []hostkey.Mode{hostkey.AcceptNew, hostkey.Secure} {
+		file := trustStore(t, content)
+		req := dialRequest(srv, mode, file)
+		req.Algorithms = sshalgorithms.Apply(sshalgorithms.Ranked(), map[string]any{"host-key": []any{"ssh-ed25519"}})
+		req.Prohibit = []string{"rsa-sha2-256", "rsa-sha2-512"}
+		_, err := Dial(context.Background(), req)
+		if errorcodes.Of(err) != "ssh_algorithms_unavailable" || !strings.Contains(err.Error(), "no host-key algorithm to offer for stored key type ssh-rsa; use karvi ssh check --enroll") {
+			t.Fatalf("%s: %v", mode, err)
+		}
+		if after, _ := os.ReadFile(file); string(after) != content {
+			t.Fatalf("%s: store changed: %q", mode, after)
+		}
+	}
+	if srv.Connections() != 0 {
+		t.Fatalf("connections=%d, want none", srv.Connections())
 	}
 }

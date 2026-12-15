@@ -2002,7 +2002,9 @@ the ECDSA curves, RSA with SHA-2, `ssh-rsa` last). A transport reads a stored
 key type when it implements an algorithm that verifies it: `native` by
 x/crypto's lists, `system` by `ssh -Q`. When the store holds a type the
 transport reads, the offer keeps only those types, and any other key is
-`host_key_changed`. When it holds none, the device is new to that transport:
+`host_key_changed`. An offer with no algorithm for those types fails before
+connecting (`ssh_algorithms_unavailable`): no key was seen, so none changed.
+When the store holds none, the device is new to that transport:
 `accept-new` learns the key it presents, and the notice `host_key_enrolled`
 names the stored type the transport cannot read; `secure` refuses it
 (`host_key_not_enrolled`). A store with no type the transport reads and a

@@ -466,20 +466,22 @@ func TestIncompatibleIsTheLists(t *testing.T) {
 // TestStateFromTheRefusal: never ok in red (Reviewer 1, finding 1). Where
 // no key state applies but the store refuses a transport, the state is the
 // refusal's: host_key_changed changed, host_key_not_enrolled new,
-// ssh_algorithm_negotiation_failed incompatible, its reason first;
+// ssh_algorithm_negotiation_failed and ssh_algorithms_unavailable
+// incompatible, the reason first;
 // host_key_type_prohibited is prohibited by its own rule. The detail
 // stays ok's, the line red, and where every transport that matches is
-// refused the first line shows it too. A changed key comes before the
-// failed negotiation: a key that did change shows changed.
+// refused the first line shows it too. A changed key comes before a
+// refusal on methods: a key that did change shows changed, and the exit is
+// that of the code a run fails with.
 func TestStateFromTheRefusal(t *testing.T) {
-	for code, state := range map[string]string{"host_key_changed": "changed", "host_key_not_enrolled": "new", "ssh_algorithm_negotiation_failed": "incompatible", "host_key_type_prohibited": "prohibited"} {
+	for code, state := range map[string]string{"host_key_changed": "changed", "host_key_not_enrolled": "new", "ssh_algorithm_negotiation_failed": "incompatible", "ssh_algorithms_unavailable": "incompatible", "host_key_type_prohibited": "prohibited"} {
 		// The site prohibits ssh-rsa, the store holds an RSA key the scan
 		// could not read, and the device presents a new ed25519 key.
 		r := refused(reached("router1", row("ssh-ed25519", fpEd, hostkey.KeyNew)), code)
 		r.Stored, r.Unread = true, []native.Unread{{Type: "ssh-rsa", Why: native.UnreadProhibited}}
 		want := "ssh-ed25519 new; ssh-rsa not read"
 		if state == "incompatible" {
-			want = "host key: ssh_algorithm_negotiation_failed; " + want
+			want = "host key: " + code + "; " + want
 		}
 		if got, detail := r.scopeState(); got != state || detail != want {
 			t.Errorf("%s: %q %q", code, got, detail)
@@ -491,9 +493,11 @@ func TestStateFromTheRefusal(t *testing.T) {
 			t.Errorf("%s: head %q", code, head)
 		}
 	}
-	r := refused(reached("router1", row("ssh-ed25519", fpEd, hostkey.KeyNew), row("ssh-rsa", fpRSA, hostkey.KeyChanged)), "ssh_algorithm_negotiation_failed")
-	if state, detail := r.scopeState(); state != "changed" || detail != "ssh-ed25519 new; ssh-rsa changed" {
-		t.Errorf("a changed key and a failed negotiation: %q %q", state, detail)
+	for code, exit := range map[string]int{"ssh_algorithm_negotiation_failed": 110, "ssh_algorithms_unavailable": 2} {
+		r := refused(reached("router1", row("ssh-ed25519", fpEd, hostkey.KeyNew), row("ssh-rsa", fpRSA, hostkey.KeyChanged)), code)
+		if state, detail := r.scopeState(); state != "changed" || detail != "ssh-ed25519 new; ssh-rsa changed" || r.Exit() != exit {
+			t.Errorf("a changed key and %s: %q %q, exit %d", code, state, detail, r.Exit())
+		}
 	}
 }
 

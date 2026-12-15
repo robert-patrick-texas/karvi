@@ -184,7 +184,10 @@ func TestExit(t *testing.T) {
 			r.StoreFailed, r.StoreCode = "host_key_directory_permission: ...", "host_key_directory_permission"
 		}), 109},
 		"not enrolled": {with(func(r *Report) { r.Transports[1].Refused = "host_key_not_enrolled" }), 109},
-		"revoked":      {with(revoked), 109},
+		"no algorithm for the stored type": {with(func(r *Report) {
+			r.Transports[0].Refused, r.Transports[1].Refused = "ssh_algorithms_unavailable", "ssh_algorithms_unavailable"
+		}), 2},
+		"revoked": {with(revoked), 109},
 		// The first red decides: a kind's row comes before the host keys.
 		"kind, then revoked": {with(func(r *Report) { oneKind(r); revoked(r) }), 110},
 		"incompatible":       {cases()["incompatible"], 110},
@@ -195,7 +198,7 @@ func TestExit(t *testing.T) {
 		}
 	}
 	// Each code the report can end on has its exit in the registry.
-	for _, code := range []string{"connection_open_failed", "ssh_algorithm_negotiation_failed", "host_key_changed", "host_key_not_enrolled", "host_key_type_prohibited", "host_key_trust_store_unavailable", "host_key_trust_store_permission", "host_key_trust_store_invalid", "host_key_trust_store_owner", "host_key_directory_permission", "host_key_directory_not_real", "host_key_directory_owner", "host_key_trust_store_entry_invalid", "host_key_revoked"} {
+	for _, code := range []string{"connection_open_failed", "ssh_algorithm_negotiation_failed", "ssh_algorithms_unavailable", "host_key_changed", "host_key_not_enrolled", "host_key_type_prohibited", "host_key_trust_store_unavailable", "host_key_trust_store_permission", "host_key_trust_store_invalid", "host_key_trust_store_owner", "host_key_directory_permission", "host_key_directory_not_real", "host_key_directory_owner", "host_key_trust_store_entry_invalid", "host_key_revoked"} {
 		if e, ok := errorcodes.Lookup(code); !ok || e.Exit == 0 {
 			t.Errorf("%s: %+v %t", code, e, ok)
 		}

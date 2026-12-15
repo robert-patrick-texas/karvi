@@ -66,7 +66,7 @@ func TestHostKeyAlgorithmsStrongestFirstAndFiltered(t *testing.T) {
 	if got, err := missing.HostKeyAlgorithms(whole, names); err != nil || !reflect.DeepEqual(got, whole) {
 		t.Fatalf("missing store: %q %v", got, err)
 	}
-	if got, err := (Policy{Mode: AcceptNew, KnownHostsFile: store(t, "router1 ssh-rsa "+fakeKey(2)+"\n")}).HostKeyAlgorithms([]string{"ssh-ed25519"}, names); err == nil || err.(*Error).Code != "host_key_changed" {
+	if got, err := (Policy{Mode: AcceptNew, KnownHostsFile: store(t, "router1 ssh-rsa "+fakeKey(2)+"\n")}).HostKeyAlgorithms([]string{"ssh-ed25519"}, names); err == nil || err.(*Error).Code != "ssh_algorithms_unavailable" {
 		t.Fatalf("a list without the enrolled type: %q %v", got, err)
 	}
 }

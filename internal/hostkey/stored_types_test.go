@@ -110,8 +110,8 @@ func TestStoredTypesSplitByTransport(t *testing.T) {
 // a device is filtered to the stored types it reads; with none read and
 // none prohibited, the device is new to it and the whole list is offered.
 // With none read and one prohibited, host_key_type_prohibited before any
-// connection, on both transports. A read type the list leaves out for
-// another reason stays host_key_changed.
+// connection, on both transports. With no algorithm in the list for a
+// read type, ssh_algorithms_unavailable: no key was seen, so none changed.
 func TestHostKeyAlgorithmsPerTransport(t *testing.T) {
 	native := []string{"ssh-mldsa-65", "ssh-ed25519", "ecdsa-sha2-nistp256", "rsa-sha2-512", "rsa-sha2-256", "ssh-rsa"}
 	system := []string{"ssh-ed25519", "ecdsa-sha2-nistp256", "rsa-sha2-512", "rsa-sha2-256"}
@@ -142,7 +142,9 @@ func TestHostKeyAlgorithmsPerTransport(t *testing.T) {
 		{"DSA alone, native", AcceptNew, xcryptoLike, nil, dss, native, nil, "host_key_type_prohibited", "stored key type ssh-dss prohibited"},
 		{"RSA prohibited by the site", AcceptNew, opensshLike, rsaNames, rsa, []string{"ssh-ed25519"}, nil, "host_key_type_prohibited", "stored key type ssh-rsa prohibited; use karvi ssh check --replace"},
 		{"RSA prohibited, ML-DSA unread", Secure, opensshLike, rsaNames, mldsa + rsa, []string{"ssh-ed25519"}, nil, "host_key_type_prohibited", "stored key type ssh-rsa prohibited"},
-		{"RSA read, left out of the list", AcceptNew, opensshLike, []string{"rsa-sha2-256", "rsa-sha2-512"}, rsa, []string{"ssh-ed25519"}, nil, "host_key_changed", "the store holds only key types the host-key algorithm list does not offer (ssh-rsa)"},
+		{"RSA read, left out of the list", AcceptNew, opensshLike, []string{"rsa-sha2-256", "rsa-sha2-512"}, rsa, []string{"ssh-ed25519"}, nil, "ssh_algorithms_unavailable", ": no host-key algorithm to offer for stored key type ssh-rsa; use karvi ssh check --enroll"},
+		{"RSA and Ed25519 read, left out of the list", Secure, opensshLike, []string{"rsa-sha2-256", "rsa-sha2-512"}, rsa + ed25519, []string{"ecdsa-sha2-nistp256"}, nil, "ssh_algorithms_unavailable", ": no host-key algorithm to offer for stored key types ssh-rsa, ssh-ed25519; use karvi ssh check --enroll"},
+		{"RSA and Ed25519 read, RSA left out of the list", AcceptNew, opensshLike, []string{"rsa-sha2-256", "rsa-sha2-512"}, rsa + ed25519, []string{"ssh-ed25519"}, []string{"ssh-ed25519"}, "", ""},
 		{"RSA and Ed25519, RSA prohibited", AcceptNew, opensshLike, rsaNames, rsa + ed25519, []string{"ssh-ed25519"}, []string{"ssh-ed25519"}, "", ""},
 		{"insecure", Insecure, opensshLike, rsaNames, rsa, []string{"ssh-ed25519"}, []string{"ssh-ed25519"}, "", ""},
 	} {

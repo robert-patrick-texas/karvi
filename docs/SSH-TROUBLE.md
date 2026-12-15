@@ -218,7 +218,8 @@ The exit:
 
 - **One device:** 0 when nothing is red. Else the first red's exit, as
   `command` exits for the same failure: 110 (device not read, or no method in
-  common), 109 (host key). With `--enroll` or `--replace`, also 110 for a key
+  common), 109 (host key), 2 (`ssh_algorithms_unavailable`: no method to offer
+  for any stored key type). With `--enroll` or `--replace`, also 110 for a key
   type not read, and 5 for `host_key_identity_invalid`.
 - **More than one device:** 0, or 101 when a line is red.
 - **An audit event not written:** 111.

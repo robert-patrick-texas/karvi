@@ -781,6 +781,7 @@ Host key rows: the code a run would fail with (insecure accepts a changed key):
   ssh_algorithm_negotiation_failed
                                  The device offers a stored type, by a method
                                  the transport does not offer
+  ssh_algorithms_unavailable     No method to offer for any stored type
 
 Device lines, more than one device (name, state, why; first that applies):
   TYPE not read: a type karvi could not read. A count line counts each state.
@@ -791,7 +792,8 @@ Device lines, more than one device (name, state, why; first that applies):
   prohibited                     host_key_type_prohibited on a row
   new                            No stored key, or host_key_not_enrolled
   changed                        A key changed, a type gone, or host_key_changed
-  incompatible                   ssh_algorithm_negotiation_failed on a row
+  incompatible                   ssh_algorithm_negotiation_failed or
+                                 ssh_algorithms_unavailable on a row
   ok                             None of these; TYPE new: type not stored
 
 Store changes (--enroll or --replace):
@@ -812,11 +814,12 @@ Colours and exits:
   Red marks a failure: failed, incompatible, none in common, a row's code,
   revoked, prohibited, refused, store unchanged. Orange marks a warning:
   changed where not red, weak, a problem, a type not read, a key skipped.
-  One device exits as command does for its first red (110, 109, 5), else 0.
+  One device exits as command does for its first red (110, 109, 5, 2), else 0.
   More devices exit 101 when any line is red, else 0.
   110                            Connection, no method in common, key not read
   109                            A host key or the store
   5                              A misread name (--enroll, --replace)
+  2                              No method to offer for any stored type
   111                            Any count: audit event not written; change kept
   before any read                As command exits for the same code
 

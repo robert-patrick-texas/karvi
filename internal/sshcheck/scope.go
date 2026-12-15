@@ -228,12 +228,14 @@ func (r Report) keyState() (string, []string) {
 // device no row gives a state. host_key_revoked and
 // host_key_type_prohibited never reach it: a revoked row, and the
 // prohibited state, come first. A failed negotiation (a narrowed list
-// that leaves out the method of a stored type the device offers) fails on
-// methods, not keys: incompatible.
+// that leaves out the method of a stored type the device offers), and a
+// list with no method for any stored type, fail on methods, not keys:
+// incompatible.
 var refusedState = map[string]string{
 	"host_key_changed":                 stateChanged,
 	"host_key_not_enrolled":            stateNew,
 	"ssh_algorithm_negotiation_failed": incompatible,
+	"ssh_algorithms_unavailable":       incompatible,
 }
 
 // incompatibleDetail is why no transport matches the device: the first kind no

@@ -118,6 +118,9 @@ prohibited type stored
 \fBssh_algorithm_negotiation_failed\fR
 The device offers a stored type, by a method
 the transport does not offer
+.TP
+\fBssh_algorithms_unavailable\fR
+No method to offer for any stored type
 .SS "Device lines, more than one device (name, state, why; first that applies)"
 .PP
 TYPE not read: a type karvi could not read. A count line counts each state.
@@ -142,7 +145,8 @@ No stored key, or host_key_not_enrolled
 A key changed, a type gone, or host_key_changed
 .TP
 \fBincompatible\fR
-ssh_algorithm_negotiation_failed on a row
+ssh_algorithm_negotiation_failed or
+ssh_algorithms_unavailable on a row
 .TP
 \fBok\fR
 None of these; TYPE new: type not stored
@@ -173,7 +177,7 @@ Not read in full, such as no host key offered
 Red marks a failure: failed, incompatible, none in common, a row's code,
 revoked, prohibited, refused, store unchanged. Orange marks a warning:
 changed where not red, weak, a problem, a type not read, a key skipped.
-One device exits as command does for its first red (110, 109, 5), else 0.
+One device exits as command does for its first red (110, 109, 5, 2), else 0.
 More devices exit 101 when any line is red, else 0.
 .TP
 \fI110\fR
@@ -184,6 +188,9 @@ A host key or the store
 .TP
 \fI5\fR
 A misread name (\-\-enroll, \-\-replace)
+.TP
+\fI2\fR
+No method to offer for any stored type
 .TP
 \fI111\fR
 Any count: audit event not written; change kept

@@ -246,3 +246,56 @@ func TestSSHCheckReplaceAgainstTheFakeDevice(t *testing.T) {
 		t.Errorf("%d sessions opened", n)
 	}
 }
+
+// TestNoAlgorithmForTheStoredTypeAgainstTheFakeDevice: the store holds
+// router1's RSA key, the site prohibits RSA's SHA-2 methods, and its list
+// leaves ssh-rsa out, so neither transport has a host-key algorithm to
+// offer for the stored type. The device and its keys are unchanged. ssh
+// check says incompatible beside the stored key's ok, exit 2 (a
+// configuration error's). A run under ssh.halt-run-on-host-key-mismatch
+// fails router1 with ssh_algorithms_unavailable and goes on to router2:
+// no key changed.
+func TestNoAlgorithmForTheStoredTypeAgainstTheFakeDevice(t *testing.T) {
+	openssh, err := exec.LookPath("ssh")
+	if err != nil {
+		t.Skip("no OpenSSH on PATH")
+	}
+	dev := startFake(t, fakedevice.Options{Username: "u", Password: "p", StartPrivileged: true, ExtraHostKeys: []string{"rsa"}})
+	base, _, _ := daemonTestRuntime(t)
+	t.Setenv("NETUSER", "u")
+	t.Setenv("NETPASS", "p")
+	inv, store := filepath.Join(base, "inv.csv"), filepath.Join(base, "trust", "known_hosts")
+	sets := append(dryRunSets(t, base),
+		"--set", fmt.Sprintf("ssh.transports.system=%q", openssh),
+		"--set", `ssh-algorithms.host-key=["ssh-ed25519"]`,
+		"--set", `ssh-algorithms.prohibit=["rsa-sha2-256","rsa-sha2-512"]`,
+		"--set", "ssh.halt-run-on-host-key-mismatch=true")
+	rsa := dev.HostKeys()[1]
+	for path, content := range map[string]string{
+		inv:   fmt.Sprintf("name,management_address,platform,port\nrouter1,127.0.0.1,cisco_ios,%d\nrouter2,127.0.0.1,cisco_ios,%d\n", dev.Port(), dev.Port()),
+		store: fmt.Sprintf("[router1]:%d %s\n", dev.Port(), rsa),
+	} {
+		if err := os.WriteFile(path, []byte(content), 0o600); err != nil {
+			t.Fatal(err)
+		}
+	}
+
+	code, out, errText := runMain(append(sets, "ssh", "check", "--inventory="+inv, "router1")...)
+	first, _, _ := strings.Cut(out, "\n")
+	if code != 2 || errText != "" || !strings.HasPrefix(first, fmt.Sprintf("[router1]:%d  127.0.0.1:%d  ", dev.Port(), dev.Port())) || !strings.HasSuffix(first, "  incompatible") {
+		t.Fatalf("ssh check: exit %d %q\n%s", code, errText, out)
+	}
+	for _, want := range []string{
+		"\n  native   ssh_algorithms_unavailable\n  system   ssh_algorithms_unavailable\n",
+		"\n  ssh-rsa      " + fingerprint(t, rsa) + "  ok\n",
+	} {
+		if !strings.Contains(out, want) {
+			t.Errorf("no %q in\n%s", want, out)
+		}
+	}
+
+	code, out, errText = runMain(append(sets, "run", "--no-daemon", "--transport", "native", "--dispatch", "serial", "--inventory="+inv, "--target", "router1", "--target", "router2", "--cmd", "show clock")...)
+	if code != 101 || strings.Count(out, "ssh_algorithms_unavailable") != 1 || strings.Contains(out, "halt") || strings.Contains(out, "host_key_changed") || dev.Sessions() != 1 {
+		t.Fatalf("run: exit %d, %d sessions, %q\n%s", code, dev.Sessions(), errText, out)
+	}
+}

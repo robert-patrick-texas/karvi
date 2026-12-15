@@ -198,6 +198,31 @@ func TestOpenSSHStoredTypeProhibited(t *testing.T) {
 	}
 }
 
+// TestOpenSSHNoAlgorithmForTheStoredType: an RSA key stored, its SHA-2
+// methods prohibited, and a list without ssh-rsa: system has no host-key
+// algorithm to offer for the stored type. It fails before OpenSSH starts
+// with ssh_algorithms_unavailable, never host_key_changed: no key was
+// seen. The store is unchanged.
+func TestOpenSSHNoAlgorithmForTheStoredType(t *testing.T) {
+	lab := newStoredTypesLab(t)
+	srv := lab.device(fakedevice.Options{StartPrivileged: true, ExtraHostKeys: []string{"rsa"}})
+	content := fmt.Sprintf("[fake]:%d %s\n", srv.Port(), srv.HostKeys()[1])
+	for _, policy := range []string{"accept-new", "secure"} {
+		file := lab.store(content)
+		var said []platform.HostKeyNotice
+		_, err := lab.open(srv, "cisco_ios", platform.ChannelShell, policy, file, &said, `ssh-algorithms.host-key=["ssh-ed25519"]`, `ssh-algorithms.prohibit=["rsa-sha2-256","rsa-sha2-512"]`)
+		if errorcodes.Of(err) != "ssh_algorithms_unavailable" || !strings.Contains(err.Error(), "no host-key algorithm to offer for stored key type ssh-rsa; use karvi ssh check --enroll") {
+			t.Fatalf("%s: %v", policy, err)
+		}
+		if after, _ := os.ReadFile(file); string(after) != content {
+			t.Fatalf("%s: store changed: %q", policy, after)
+		}
+	}
+	if srv.Connections() != 0 {
+		t.Fatalf("connections=%d, want none", srv.Connections())
+	}
+}
+
 // TestOpenSSHNoHostKeyMethodInCommon: a device new to system that offers
 // only a host-key method OpenSSH lacks is a failed negotiation, not a
 // changed key.

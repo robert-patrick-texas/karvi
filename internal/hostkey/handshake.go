@@ -114,8 +114,9 @@ func storedTypesPhrase(types []string) string {
 // insecure, or for a device new to the transport (StoredTypes), the whole
 // list; otherwise the list filtered to the stored types it reads, so a
 // match is decided on a key the store knows. A store of prohibited types
-// is host_key_type_prohibited, and one whose read types the list leaves
-// out host_key_changed, each before any connection.
+// is host_key_type_prohibited, and a list with no algorithm for any read
+// type ssh_algorithms_unavailable, each before any connection: no key was
+// seen, so none changed.
 func (p Policy) HostKeyAlgorithms(list []string, identity string) ([]string, error) {
 	all := append([]string(nil), list...)
 	if p.Mode == Insecure || identity == "" {
@@ -135,7 +136,7 @@ func (p Policy) HostKeyAlgorithms(list []string, identity string) ([]string, err
 		}
 	}
 	if len(out) == 0 {
-		return nil, &Error{Code: "host_key_changed", Host: identity, Path: p.KnownHostsFile, Err: fmt.Errorf("the store holds only key types the host-key algorithm list does not offer (%s)", strings.Join(types, ", "))}
+		return nil, &Error{Code: "ssh_algorithms_unavailable", Host: identity, Path: p.KnownHostsFile, Err: fmt.Errorf("no host-key algorithm to offer for %s; use karvi ssh check --enroll", storedTypesPhrase(types))}
 	}
 	return out, nil
 }

@@ -21,6 +21,18 @@ they were published in.
 
 ### Bugs fixed
 
+- **A setting that leaves no algorithm for a stored key is no key change.**
+  When a site's settings left a transport no host-key algorithm for any key
+  type stored for a device, the device failed with `host_key_changed`, though
+  karvi had made no connection and seen no key. `ssh check` said `changed`
+  beside `ssh-rsa ... ok`, and a run under
+  `ssh.halt-run-on-host-key-mismatch` stopped. Now the device fails with
+  `ssh_algorithms_unavailable: ... no host-key algorithm to offer for stored
+  key type ssh-rsa; use karvi ssh check --enroll`, `ssh check` says
+  `incompatible`, and the run goes on. `command`, `login` and `ssh check` of
+  one device then exit 2, not 109. A device that shows a changed key still
+  fails with `host_key_changed`, and `ssh check` still says `changed` for one
+  it reads.
 - **A daemon's refusal shows its code once.** A name that the daemon could not
   resolve, and a credential frame that it refused, showed the code twice:
   `credential_frame_malformed: daemon validation: 1 finding(s): bad magic
