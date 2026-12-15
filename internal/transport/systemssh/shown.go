@@ -14,15 +14,26 @@ import (
 	"github.com/robert-patrick-texas/karvi/internal/sshalgorithms"
 )
 
-// Offered is what the OpenSSH at binary implements and offers for lists,
-// asked as a session asks it (methods): implemented holds ssh -Q's
-// answers, a kind it did not answer left out; offered is a session's list
-// offer (listOffer), before the trust store filters the host-key list,
-// which needs a device. failed holds each query that failed; err is the
-// offer's, a list left empty.
+// Ask is what the OpenSSH at binary implements and its own defaults, asked
+// as a session asks it (methods); failed holds each query that failed. A
+// failed query is not kept, so a caller with many devices asks once and
+// passes m on: one that hangs takes its whole timeout each time.
+func Ask(cfg configload.Snapshot, binary string) (m sshalgorithms.Methods, failed []error) {
+	return methods(cfg, binary, nil)
+}
+
+// Offer is what a session offers for lists with the OpenSSH of methods m
+// (listOffer), before the trust store filters the host-key list, which
+// needs a device; its error is a list left empty.
+func Offer(cfg configload.Snapshot, m sshalgorithms.Methods, lists sshalgorithms.Lists) (sshalgorithms.Lists, error) {
+	return Factory{Config: cfg, Algorithms: lists}.listOffer(m)
+}
+
+// Offered is Ask, then Offer for lists: implemented holds ssh -Q's answers,
+// a kind it did not answer left out.
 func Offered(cfg configload.Snapshot, binary string, lists sshalgorithms.Lists) (implemented, offered sshalgorithms.Lists, failed []error, err error) {
-	m, failed := methods(cfg, binary, nil)
-	offered, err = Factory{Config: cfg, Algorithms: lists}.listOffer(m)
+	m, failed := Ask(cfg, binary)
+	offered, err = Offer(cfg, m, lists)
 	return m.Implemented, offered, failed, err
 }
 

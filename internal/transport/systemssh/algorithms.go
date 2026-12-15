@@ -3,7 +3,6 @@ package systemssh
 import (
 	"regexp"
 	"strings"
-	"sync"
 
 	"github.com/robert-patrick-texas/karvi/internal/configload"
 	"github.com/robert-patrick-texas/karvi/internal/errorcodes"
@@ -46,20 +45,13 @@ func implementsBy(m sshalgorithms.Methods) func(sshalgorithms.Kind, string) bool
 }
 
 // HostKeyPolicy is policy as system reads a device's stored keys: through
-// the host-key algorithms the OpenSSH at binary implements (implementsBy:
-// every one when ssh -Q does not answer), with ssh-algorithms.prohibit beside
-// karvi's own prohibitions. Open and the exercise both use it. OpenSSH is
-// asked only when a stored key needs it.
-func HostKeyPolicy(policy hostkey.Policy, cfg configload.Snapshot, binary string) hostkey.Policy {
-	var once sync.Once
-	var implements func(sshalgorithms.Kind, string) bool
-	policy.Implements = func(algorithm string) bool {
-		once.Do(func() {
-			m, _ := methods(cfg, binary, nil)
-			implements = implementsBy(m)
-		})
-		return implements(sshalgorithms.HostKey, algorithm)
-	}
+// the host-key algorithms the OpenSSH of methods m implements (implementsBy:
+// every one when ssh -Q did not answer), with ssh-algorithms.prohibit beside
+// karvi's own prohibitions. Open and the exercise both use it, with the
+// answers their offer is made from.
+func HostKeyPolicy(policy hostkey.Policy, cfg configload.Snapshot, m sshalgorithms.Methods) hostkey.Policy {
+	implements := implementsBy(m)
+	policy.Implements = func(algorithm string) bool { return implements(sshalgorithms.HostKey, algorithm) }
 	policy.Prohibit = cfg.SSHAlgorithmsProhibit()
 	return policy
 }

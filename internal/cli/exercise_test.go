@@ -154,18 +154,24 @@ func TestRunExerciseWithAStoredKeyOnlyAsksOpenSSH(t *testing.T) {
 }
 
 // onlyAsksOpenSSH: an exercise over the system transport asked the binary
-// what it implements and offers (ssh -Q, ssh -G) and ran it for nothing
-// else: no session, no device contact, no askpass helper.
+// what it implements and offers (ssh -Q, ssh -G), each question once for
+// the job's devices though the fixture's ssh fails it, and ran it for
+// nothing else: no session, no device contact, no askpass helper.
 func onlyAsksOpenSSH(t *testing.T, base string) {
 	t.Helper()
 	log, err := os.ReadFile(filepath.Join(base, "fake-ssh.log"))
 	if err != nil {
 		t.Fatalf("the binary was not asked: %v", err)
 	}
+	asked := map[string]bool{}
 	for _, line := range strings.Split(strings.TrimSpace(string(log)), "\n") {
 		if !strings.HasPrefix(line, "-Q ") && !strings.HasPrefix(line, "-G ") {
 			t.Errorf("the binary ran for more than a query: %q", line)
 		}
+		if asked[line] {
+			t.Errorf("the binary was asked twice: %q", line)
+		}
+		asked[line] = true
 	}
 	if _, err := os.Stat(filepath.Join(base, "karvi-askpass.log")); err == nil {
 		t.Error("karvi-askpass.log: invoked during an exercise")

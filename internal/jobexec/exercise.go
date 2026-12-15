@@ -82,6 +82,8 @@ func runExercise(ctx context.Context, req Request, st exerciseState) ActivityRes
 	hk := exerciseHostKey(cfg, req.Operator.Home, st.base)
 	// The askpass helper once per job, located and never run.
 	askpass, askpassErr := systemssh.FindAskpass("")
+	// What each OpenSSH answers, once per job.
+	openssh := askEachOnce(cfg)
 	// The ICMP gate's capability once per job when the gate is enabled:
 	// detected, never probed. Unavailable is an error on every target, so
 	// the exercise
@@ -96,7 +98,7 @@ func runExercise(ctx context.Context, req Request, st exerciseState) ActivityRes
 	caps := map[string]int{}
 	byReadiness, byAuthority := map[string]int{}, map[string]int{}
 	for _, t := range plan.Targets {
-		tr := exerciseTarget(req, t, hk, askpass, askpassErr, ping)
+		tr := exerciseTarget(req, t, hk, openssh, askpass, askpassErr, ping)
 		def, known := executor.Definition(cfg, t.Device.Platform)
 		if !known {
 			// The executor would refuse this target before any connection:
@@ -332,8 +334,24 @@ func exerciseHostKey(cfg interface {
 	return hostKeyState{policy: p, err: err}
 }
 
-// exerciseTarget runs the per-target checks.
-func exerciseTarget(req Request, t executionplan.ExecutionTarget, hk hostKeyState, askpass string, askpassErr error, ping *icmpgate.Capability) records.TargetReport {
+// askEachOnce is systemssh.Ask with each binary's answers kept for the job: a
+// query that fails would else be asked again for every device, and one that
+// hangs takes its whole timeout each time.
+func askEachOnce(cfg configload.Snapshot) func(binary string) sshalgorithms.Methods {
+	answers := map[string]sshalgorithms.Methods{}
+	return func(binary string) sshalgorithms.Methods {
+		m, asked := answers[binary]
+		if !asked {
+			m, _ = systemssh.Ask(cfg, binary)
+			answers[binary] = m
+		}
+		return m
+	}
+}
+
+// exerciseTarget runs the per-target checks. openssh answers for each
+// OpenSSH (askEachOnce).
+func exerciseTarget(req Request, t executionplan.ExecutionTarget, hk hostKeyState, openssh func(binary string) sshalgorithms.Methods, askpass string, askpassErr error, ping *icmpgate.Capability) records.TargetReport {
 	cfg := req.Config
 	tr := records.TargetReport{
 		TargetID: t.TargetID, Findings: []executionplan.Finding{},
@@ -379,7 +397,7 @@ func exerciseTarget(req Request, t executionplan.ExecutionTarget, hk hostKeyStat
 	var offered sshalgorithms.Lists
 	var offerErr error
 	if err == nil && sel.Kind != transportselect.KindTelnet {
-		offered, offerErr = exerciseOffer(cfg, t, sel)
+		offered, offerErr = exerciseOffer(cfg, t, sel, openssh)
 	}
 	details := map[string]string{"kind": sel.Kind}
 	if sel.Binary != "" {
@@ -417,7 +435,7 @@ func exerciseTarget(req Request, t executionplan.ExecutionTarget, hk hostKeyStat
 			var policy hostkey.Policy
 			var nameErr error
 			if sel.Kind == transportselect.KindSystem {
-				policy = systemssh.HostKeyPolicy(hk.policy, cfg, sel.Binary)
+				policy = systemssh.HostKeyPolicy(hk.policy, cfg, openssh(sel.Binary))
 				nameErr = systemssh.CheckName(policy, identity)
 			} else {
 				policy = native.HostKeyPolicy(hk.policy, cfg.SSHAlgorithmsProhibit())
@@ -457,16 +475,15 @@ func exerciseTarget(req Request, t executionplan.ExecutionTarget, hk hostKeyStat
 }
 
 // exerciseOffer is what a run's session would offer t over sel, an SSH kind:
-// the executor's choice of t's lists, as the transport offers them. For
-// system it may run ssh -Q and ssh -G.
-func exerciseOffer(cfg configload.Snapshot, t executionplan.ExecutionTarget, sel transportselect.Selection) (sshalgorithms.Lists, error) {
+// the executor's choice of t's lists, as the transport offers them; openssh
+// answers for system's binary.
+func exerciseOffer(cfg configload.Snapshot, t executionplan.ExecutionTarget, sel transportselect.Selection, openssh func(binary string) sshalgorithms.Methods) (sshalgorithms.Lists, error) {
 	chosen, err := executor.SSHAlgorithms(cfg, t.Device, t.AddressPlan.Selected)
 	if err != nil {
 		return nil, err
 	}
 	if sel.Kind == transportselect.KindSystem {
-		_, offered, _, err := systemssh.Offered(cfg, sel.Binary, chosen.Lists)
-		return offered, err
+		return systemssh.Offer(cfg, openssh(sel.Binary), chosen.Lists)
 	}
 	return native.Offered(chosen.Lists, cfg.SSHAlgorithmsProhibit())
 }

@@ -2519,7 +2519,8 @@ exit 0 or the first error finding's exit. The algorithm check makes the offer
 that the device's transport would make, by the run's own functions, and the
 host-key check reads the stored keys as that transport would, against that
 offer. For `system` the exercise may run `ssh -Q` and `ssh -G` on this host,
-never reaching the device. *Why:* the proof of "no device contact" is
+never reaching the device: once for the job and each OpenSSH, whatever it
+answers, since one that hangs takes about 3 seconds each time. *Why:* the proof of "no device contact" is
 structural; the exercise predicts the live refusal exactly.
 
 **`commit_job` answers at acceptance; the job runs on its own goroutine.**

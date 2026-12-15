@@ -129,14 +129,14 @@ func Read(ctx context.Context, t Target, o Options) Reading {
 		systemT.Problem = sshmethods.Unusable(err)
 	} else {
 		binary = selection.Binary
-		_, offered, failed, err := systemssh.Offered(o.Config, binary, t.Lists)
+		m, failed := systemssh.Ask(o.Config, binary)
 		for _, f := range failed {
 			debug(fmt.Sprintf("ssh check target=%q system query failed error=%q", t.Name, f.Error()))
 		}
-		if err != nil {
+		if offered, err := systemssh.Offer(o.Config, m, t.Lists); err != nil {
 			systemT.Problem = sshmethods.FirstWords("system", err)
 		} else {
-			systemT.Offered, systemP = offered, systemssh.HostKeyPolicy(o.Policy, o.Config, binary)
+			systemT.Offered, systemP = offered, systemssh.HostKeyPolicy(o.Policy, o.Config, m)
 		}
 	}
 	r.Transports, g.policies = []Transport{nativeT, systemT}, []hostkey.Policy{nativeP, systemP}

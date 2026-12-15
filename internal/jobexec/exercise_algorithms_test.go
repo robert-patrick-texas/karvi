@@ -64,6 +64,7 @@ func TestExerciseRefusesTheAlgorithmsARunRefuses(t *testing.T) {
 		{"the same, secure", "secure", rsa, noRSA, "host_key " + unavailable, "host_key " + unavailable},
 		{"the same, insecure", "insecure", rsa, noRSA, "", ""},
 		{"the same, a new device", "accept-new", "", noRSA, "", ""},
+		{"an algorithm for the stored type in the transport's defaults alone", "accept-new", ed, []string{"ssh-algorithms.host-key=" + quoted("rsa-sha2-512")}, "", ""},
 		{"two stored types, an algorithm for one", "accept-new", rsa + ed, noRSA, "", ""},
 		{"the device's own profile has the stored type's", "accept-new", rsa, append(append([]string{legacy}, rule("0", "legacy", `name="rtr1"`)...), noRSA...), "", ""},
 		{"another device's profile has it", "accept-new", rsa, append(append([]string{legacy}, rule("0", "legacy", `name="rtr2"`)...), noRSA...), "host_key " + unavailable, "host_key " + unavailable},
@@ -90,7 +91,7 @@ func TestExerciseRefusesTheAlgorithmsARunRefuses(t *testing.T) {
 				target.AddressPlan.Selected = netip.MustParseAddr("127.0.0.1")
 
 				judge := func(askpassErr error) (refusal, text, available string) {
-					tr := exerciseTarget(Request{Config: cfg, Grants: credentialpackage.CredentialPackage{}}, target, exerciseHostKey(cfg, home, home), "/bin/true", askpassErr, nil)
+					tr := exerciseTarget(Request{Config: cfg, Grants: credentialpackage.CredentialPackage{}}, target, exerciseHostKey(cfg, home, home), askEachOnce(cfg), "/bin/true", askpassErr, nil)
 					for _, f := range tr.Findings {
 						if f.Severity == executionplan.SeverityError && f.Stage != "credential_package" {
 							refusal, text = strings.TrimSpace(refusal+" "+f.Stage+" "+f.Code), f.Message
@@ -123,6 +124,51 @@ func TestExerciseRefusesTheAlgorithmsARunRefuses(t *testing.T) {
 					t.Errorf("a run gives %v, the exercise %q", run, text)
 				}
 			})
+		}
+	}
+}
+
+// TestExerciseAsksEachOpenSSHOnce: the devices of a job share each binary's
+// answers, the failed ones too, for their offers and their stored keys, and
+// no binary gets another's. The next job asks again for a failed one.
+func TestExerciseAsksEachOpenSSHOnce(t *testing.T) {
+	home := t.TempDir()
+	if err := os.Chmod(home, 0o700); err != nil { // the trust store's folder
+		t.Fatal(err)
+	}
+	one, two, store := filepath.Join(home, "one"), filepath.Join(home, "two"), filepath.Join(home, "known_hosts")
+	for _, bin := range []string{one, two} {
+		if err := os.WriteFile(bin, []byte("#!/bin/sh\necho \"$*\" >>\"$0.log\"\nexit 1\n"), 0o700); err != nil {
+			t.Fatal(err)
+		}
+	}
+	cfg := hostKeyConfig(t, home, store, one, "accept-new", `ssh.transports.two="exec:`+two+`"`)
+	var lines string
+	for n := range 4 { // rtr4 and rtr5 are new devices
+		lines += fmt.Sprintf("rtr%d ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8g\n", n)
+	}
+	if err := os.WriteFile(store, []byte(lines), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	for job := 1; job <= 2; job++ {
+		openssh := askEachOnce(cfg)
+		for n := range 6 {
+			slot := []string{"system", "two"}[n%2]
+			target := executionplan.ExecutionTarget{TargetID: "t1", Device: executionplan.DeviceProjection{CanonicalName: fmt.Sprintf("rtr%d", n), Transport: "system", TransportSelector: slot}}
+			target.AddressPlan.Selected = netip.MustParseAddr("192.0.2.1")
+			tr := exerciseTarget(Request{Config: cfg, Grants: credentialpackage.CredentialPackage{}}, target, exerciseHostKey(cfg, home, home), openssh, "/bin/true", nil, nil)
+			if last := tr.Findings[len(tr.Findings)-1]; last.Code != "host_key_enrollment" || last.Details["enrolled"] != fmt.Sprint(n < 4) {
+				t.Fatalf("rtr%d: %+v", n, last)
+			}
+		}
+		for _, bin := range []string{one, two} {
+			log, err := os.ReadFile(bin + ".log")
+			if err != nil {
+				t.Fatal(err)
+			}
+			if asked := strings.Count(string(log), "\n"); asked != 5*job || strings.Count(string(log), "-Q mac\n") != job {
+				t.Errorf("after job %d %s was asked %d times, want each of 5 questions once for a job:\n%s", job, bin, asked, log)
+			}
 		}
 	}
 }

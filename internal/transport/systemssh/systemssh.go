@@ -116,7 +116,7 @@ func (f Factory) Open(ctx context.Context, req platform.OpenRequest) (platform.D
 	f.Binary = binary
 	f.identities, f.passwordless = req.Keys, len(req.Keys) > 0 && req.Password == nil
 	asked, _ := methods(f.Config, binary, f.Debug)
-	f.hostKey = HostKeyPolicy(f.hostKey, f.Config, binary)
+	f.hostKey = HostKeyPolicy(f.hostKey, f.Config, asked)
 	if f.offered, err = f.offeredAlgorithms(asked); err != nil {
 		return nil, err
 	}

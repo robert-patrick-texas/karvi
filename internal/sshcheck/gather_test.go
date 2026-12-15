@@ -102,6 +102,31 @@ func deviceOffer() Offer {
 	return Offer{Version: "OpenSSH_10.2p1", Lists: lists(list("curve25519-sha256"), list("ssh-ed25519 rsa-sha2-512"), list("aes256-gcm@openssh.com"), list("hmac-sha2-512"))}
 }
 
+// TestGatherAsksOpenSSHOnce: a check asks the OpenSSH on this host once for
+// its offer and the device's stored keys together, though each question
+// fails. LoginOffer, a stand-in here, asks for itself.
+func TestGatherAsksOpenSSHOnce(t *testing.T) {
+	bin := filepath.Join(t.TempDir(), "ssh")
+	if err := os.WriteFile(bin, []byte("#!/bin/sh\necho \"$*\" >>\"$0.log\"\nexit 1\n"), 0o700); err != nil {
+		t.Fatal(err)
+	}
+	cfg, op := config(t, bin)
+	key := sshkeytest.HostKey(t, "ed25519")
+	c := &calls{offer: deviceOffer(), keys: []hostkey.Presented{{Type: key.Type(), Wire: key.Marshal()}}}
+	policy := hostkey.Policy{Mode: hostkey.AcceptNew, KnownHostsFile: knownHosts(t, entry("[router1]:2222", key))}
+	r := Gather(context.Background(), router1, Options{Config: cfg, Operator: op, Policy: policy, Timeout: 7 * time.Second, Probes: c.probes()})
+	if len(r.HostKeys) != 1 || r.HostKeys[0].State != hostkey.KeyOK || r.StoreFailed != "" {
+		t.Fatalf("host keys %+v %q", r.HostKeys, r.StoreFailed)
+	}
+	log, err := os.ReadFile(bin + ".log")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if asked := strings.Count(string(log), "\n"); asked != 5 || strings.Count(string(log), "-Q mac\n") != 1 {
+		t.Errorf("asked %d times, want each of 5 questions once:\n%s", asked, log)
+	}
+}
+
 // TestGatherAsksEachProbe: the offer is read first, at the device's
 // address and port; the host-key scan is given the device's host-key list
 // and the site's prohibited names; the keys it read are compared with the

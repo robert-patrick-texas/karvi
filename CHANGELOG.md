@@ -29,6 +29,12 @@ they were published in.
   `not_ready`, with the run's own code and words, and the exercise exits 2. An
   exercise over the `system` transport now asks the OpenSSH on this host for
   its algorithms (`ssh -Q`, `ssh -G`) for a device with no stored key too.
+- **An exercise waits once for an `ssh` that does not answer.** Over the
+  `system` transport karvi asks the OpenSSH on this host for its algorithms,
+  and waits about 3 seconds at most. `karvi run --exercise` asked again for
+  each device with a stored key when `ssh` hung or failed: 15 seconds for
+  five devices. Now it asks each OpenSSH once for the job. A run's session to
+  such a device asked twice, and now asks once.
 
 ### Breaking changes
 
