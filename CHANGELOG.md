@@ -15,6 +15,23 @@ block headed Unreleased takes its table, and "None." under an empty heading,
 when the release is made. The blocks before the first table keep the form
 they were published in.
 
+## Unreleased
+
+### New features
+
+### Bugs fixed
+
+- **An exercise refuses the SSH algorithms that a run refuses.** `karvi run
+  --exercise` said `ready`, exit 0, for a device that the run then refused with
+  `ssh_algorithms_unavailable` (no algorithm left to offer, or none for the
+  device's stored host key) or `ssh_algorithms_map_ambiguous` (two
+  `ssh-algorithms-map` rules of the same prefix length). Now the device is
+  `not_ready`, with the run's own code and words, and the exercise exits 2. An
+  exercise over the `system` transport now asks the OpenSSH on this host for
+  its algorithms (`ssh -Q`, `ssh -G`) for a device with no stored key too.
+
+### Breaking changes
+
 ## 0.46.8 - 2026-12-15
 
 ### New features

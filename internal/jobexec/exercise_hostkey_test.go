@@ -21,7 +21,7 @@ import (
 	"github.com/robert-patrick-texas/karvi/platform"
 )
 
-// TestExerciseHostKeyAsTheTransportReads: the dry run judges the stored
+// TestExerciseHostKeyAsTheTransportReads: the exercise judges the stored
 // keys by the rule the transport's session follows. Under secure, a device
 // whose stored key OpenSSH cannot read (ML-DSA) is not enrolled for system
 // and is for native. A store of a type karvi prohibits (a security key) is
@@ -67,12 +67,12 @@ func TestExerciseHostKeyAsTheTransportReads(t *testing.T) {
 }
 
 // hostKeyConfig is a configuration with the trust store at store under
-// policy, the OpenSSH at ssh, and every folder under home.
-func hostKeyConfig(t *testing.T, home, store, ssh, policy string) configload.Snapshot {
+// policy, the OpenSSH at ssh, every folder under home, and more's settings.
+func hostKeyConfig(t *testing.T, home, store, ssh, policy string, more ...string) configload.Snapshot {
 	t.Helper()
-	cfg, err := configload.Load(configload.Options{HomeDir: home, SkipAuto: true, Environment: []string{}, Sets: []string{
+	cfg, err := configload.Load(configload.Options{HomeDir: home, SkipAuto: true, Environment: []string{}, Sets: append([]string{
 		"ssh.host-key-policy=" + policy, `ssh.known-hosts-file="` + store + `"`, `ssh.transports.system="` + ssh + `"`,
-		`basedir="` + home + `"`, `sharedroot="none"`, `spooldir="` + filepath.Join(home, "spool") + `"`}})
+		`basedir="` + home + `"`, `sharedroot="none"`, `spooldir="` + filepath.Join(home, "spool") + `"`}, more...)})
 	if err != nil {
 		t.Fatal(err)
 	}

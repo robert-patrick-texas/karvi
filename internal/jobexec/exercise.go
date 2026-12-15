@@ -23,6 +23,7 @@ import (
 	"github.com/robert-patrick-texas/karvi/internal/osutil"
 	"github.com/robert-patrick-texas/karvi/internal/output"
 	"github.com/robert-patrick-texas/karvi/internal/scoreboard"
+	"github.com/robert-patrick-texas/karvi/internal/sshalgorithms"
 	"github.com/robert-patrick-texas/karvi/internal/transport/native"
 	"github.com/robert-patrick-texas/karvi/internal/transport/systemssh"
 	"github.com/robert-patrick-texas/karvi/internal/transportselect"
@@ -64,8 +65,7 @@ type exerciseState struct {
 // status error and every device not started.
 //
 // The context is read once, for the summary's cancellation block, and
-// never observed: an exercise never ends cancelled. Its work is local and
-// takes milliseconds, so a
+// never observed: an exercise never ends cancelled. Its work is local, so a
 // cancel_job the daemon accepted while it ran changes no outcome, no exit
 // code, and nothing in exercise.json; the summary names the request as a
 // live job's does when a cancel reached it too late to interrupt anything.
@@ -372,9 +372,19 @@ func exerciseTarget(req Request, t executionplan.ExecutionTarget, hk hostKeyStat
 		matched := proj.MatchedOn
 		tr.CredentialBinding = records.CredentialBindingReport{Status: records.BindingBound, CredentialID: proj.CredentialID, Policy: proj.Policy, Backend: proj.Backend, DeviceUsername: proj.DeviceUsername, MatchedOn: &matched}
 	}
-	// Transport: the executor's own selection, plus the helper for the
-	// system kind, neither opened nor run.
+	// Transport: the executor's own selection, the algorithms an SSH kind
+	// would offer the device, and the located helper for the system kind. No
+	// session is opened, and the helper is not run.
 	sel, err := transportselect.Resolve(cfg, "run", t.Device.TransportSelector)
+	var offered sshalgorithms.Lists
+	var offerErr error
+	if err == nil && sel.Kind != transportselect.KindTelnet {
+		offered, offerErr = exerciseOffer(cfg, t, sel)
+	}
+	details := map[string]string{"kind": sel.Kind}
+	if sel.Binary != "" {
+		details["binary"] = sel.Binary
+	}
 	switch {
 	case err != nil:
 		tr.IntendedTransport.Available = records.CheckUnavailable
@@ -382,15 +392,14 @@ func exerciseTarget(req Request, t executionplan.ExecutionTarget, hk hostKeyStat
 	case sel.Kind == transportselect.KindTelnet && !cfg.Bool("security.allow-telnet"):
 		tr.IntendedTransport.Available = records.CheckUnavailable
 		add("transport", executionplan.SeverityError, errorcodes.Errorf("telnet_not_allowed", "device %s selects Telnet but security.allow-telnet is false", t.Device.CanonicalName), nil)
+	case offerErr != nil:
+		tr.IntendedTransport.Available = records.CheckUnavailable
+		add("transport", executionplan.SeverityError, offerErr, details)
 	case sel.Kind == transportselect.KindSystem && askpassErr != nil:
 		tr.IntendedTransport.Available = records.CheckUnavailable
-		add("transport", executionplan.SeverityError, errorcodes.Errorf("dependency_askpass_unavailable", "locate karvi-askpass: %w", askpassErr), map[string]string{"kind": sel.Kind, "binary": sel.Binary})
+		add("transport", executionplan.SeverityError, errorcodes.Errorf("dependency_askpass_unavailable", "locate karvi-askpass: %w", askpassErr), details)
 	default:
 		tr.IntendedTransport.Available = records.CheckAvailable
-		details := map[string]string{"kind": sel.Kind}
-		if sel.Binary != "" {
-			details["binary"] = sel.Binary
-		}
 		if sel.Kind == transportselect.KindSystem {
 			details["helper"] = askpass
 		}
@@ -415,6 +424,10 @@ func exerciseTarget(req Request, t executionplan.ExecutionTarget, hk hostKeyStat
 			}
 			read, _, storeErr := policy.StoredTypes(identity)
 			enrolled := len(read) > 0
+			// The offer must hold an algorithm for a stored key.
+			if storeErr == nil && offerErr == nil {
+				_, storeErr = policy.AlgorithmsFor(offered[sshalgorithms.HostKey], read, identity)
+			}
 			// accept-new stores a new device's key, which refuses a name the
 			// store line would misread (hostkey.Enroll).
 			if storeErr == nil && !enrolled && policy.Mode == hostkey.AcceptNew {
@@ -441,6 +454,21 @@ func exerciseTarget(req Request, t executionplan.ExecutionTarget, hk hostKeyStat
 		}
 	}
 	return tr
+}
+
+// exerciseOffer is what a run's session would offer t over sel, an SSH kind:
+// the executor's choice of t's lists, as the transport offers them. For
+// system it may run ssh -Q and ssh -G.
+func exerciseOffer(cfg configload.Snapshot, t executionplan.ExecutionTarget, sel transportselect.Selection) (sshalgorithms.Lists, error) {
+	chosen, err := executor.SSHAlgorithms(cfg, t.Device, t.AddressPlan.Selected)
+	if err != nil {
+		return nil, err
+	}
+	if sel.Kind == transportselect.KindSystem {
+		_, offered, _, err := systemssh.Offered(cfg, sel.Binary, chosen.Lists)
+		return offered, err
+	}
+	return native.Offered(chosen.Lists, cfg.SSHAlgorithmsProhibit())
 }
 
 // NoticeFindings is one warning finding per planning notice on the target,

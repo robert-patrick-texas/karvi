@@ -708,7 +708,8 @@ In exercise mode `jobexec.Run` branches after acceptance
 (`internal/jobexec/exercise.go`) and builds no executor: per target it
 checks the binding (through `ForTarget` and the safe projection only), the
 transport selection with the executor's own call plus the located askpass
-helper for the system kind, and the host-key policy, name and enrollment; per
+helper for the system kind, the SSH algorithms the transport would offer, by
+the run's own functions, and the host-key policy, name and enrollment; per
 job the dispatch arithmetic (`dispatch.Plan.Check`) and a read-only capacity
 assessment (`capacity.Manager.Assess`). It writes `exercise.json`, leaves
 `commands.jsonl` empty, finalizes the summary and scoreboard as `exercise`

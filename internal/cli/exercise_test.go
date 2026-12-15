@@ -55,9 +55,8 @@ func exerciseRuntime(t *testing.T) (string, []string, string, int64, func()) {
 // canary password, run --exercise --format json exits 0, prints the
 // daemon's exercise report, which validates and matches the schema; the
 // daemon log carries prepare_job, provide_credentials, and commit_job once
-// each; the summary is exercised; the fake device and the askpass helper
-// are never invoked; and the canary is absent from both streams, the job
-// directory, and the daemon log.
+// each; the summary is exercised; onlyAsksOpenSSH holds; and the canary is
+// absent from both streams, the job directory, and the daemon log.
 func TestRunExerciseAgainstADaemon(t *testing.T) {
 	base, sets, _, _, stop := exerciseRuntime(t)
 	defer stop()
@@ -109,11 +108,7 @@ func TestRunExerciseAgainstADaemon(t *testing.T) {
 	if n := strings.Count(string(log), "code=accepted"); n != 3 || !strings.Contains(string(log), "operation=commit_job") {
 		t.Errorf("the daemon log shows %d accepted operations, want 3 (prepare, frame, commit):\n%s", n, log)
 	}
-	for _, invoked := range []string{"fake-ssh.log", "karvi-askpass.log"} {
-		if _, err := os.Stat(filepath.Join(base, invoked)); err == nil {
-			t.Errorf("%s: invoked during an exercise", invoked)
-		}
-	}
+	onlyAsksOpenSSH(t, base)
 	for name, stream := range map[string][]byte{"stdout": stdout.Bytes(), "stderr": stderr.Bytes(), "daemon log": log} {
 		if hits := canary.Scan(name, stream, seed); len(hits) != 0 {
 			t.Errorf("%s carries the canary: %v", name, hits)
@@ -137,9 +132,8 @@ func TestRunExerciseAgainstADaemon(t *testing.T) {
 }
 
 // TestRunExerciseWithAStoredKeyOnlyAsksOpenSSH: with a key stored for a
-// target, the exercise asks the system transport's binary which host-key
-// types it reads (ssh -Q, ssh -G) and runs it for nothing else: no
-// session, no device contact, no askpass helper.
+// target, the exercise reads it as the system transport does, and
+// onlyAsksOpenSSH holds.
 func TestRunExerciseWithAStoredKeyOnlyAsksOpenSSH(t *testing.T) {
 	base, sets, _, _, stop := exerciseRuntime(t)
 	defer stop()
@@ -156,6 +150,14 @@ func TestRunExerciseWithAStoredKeyOnlyAsksOpenSSH(t *testing.T) {
 	if err := json.Unmarshal(stdout.Bytes(), &report); err != nil || report.DeviceContacted {
 		t.Fatalf("report: %v contacted=%t", err, report.DeviceContacted)
 	}
+	onlyAsksOpenSSH(t, base)
+}
+
+// onlyAsksOpenSSH: an exercise over the system transport asked the binary
+// what it implements and offers (ssh -Q, ssh -G) and ran it for nothing
+// else: no session, no device contact, no askpass helper.
+func onlyAsksOpenSSH(t *testing.T, base string) {
+	t.Helper()
 	log, err := os.ReadFile(filepath.Join(base, "fake-ssh.log"))
 	if err != nil {
 		t.Fatalf("the binary was not asked: %v", err)

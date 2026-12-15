@@ -110,27 +110,33 @@ func storedTypesPhrase(types []string) string {
 }
 
 // HostKeyAlgorithms is the device's host-key list (the configured list a
-// transport offers) as offered to a device known under identity: under
-// insecure, or for a device new to the transport (StoredTypes), the whole
-// list; otherwise the list filtered to the stored types it reads, so a
-// match is decided on a key the store knows. A store of prohibited types
-// is host_key_type_prohibited, and a list with no algorithm for any read
-// type ssh_algorithms_unavailable, each before any connection: no key was
-// seen, so none changed.
+// transport offers) as offered to a device known under identity: the list
+// for its stored types (AlgorithmsFor), under insecure the whole list, the
+// store not read. A store of prohibited types is host_key_type_prohibited,
+// before any connection.
 func (p Policy) HostKeyAlgorithms(list []string, identity string) ([]string, error) {
-	all := append([]string(nil), list...)
 	if p.Mode == Insecure || identity == "" {
-		return all, nil
+		return slices.Clone(list), nil
 	}
 	types, _, err := p.StoredTypes(identity)
 	if err != nil {
 		return nil, errorCode(err, "host_key_trust_store_unavailable", identity, p.KnownHostsFile)
 	}
-	if len(types) == 0 {
-		return all, nil
+	return p.AlgorithmsFor(list, types, identity)
+}
+
+// AlgorithmsFor is list as offered to a device whose stored keys are of
+// types, those the transport reads (StoredTypes): under insecure, or with
+// none, the whole list; otherwise the list filtered to types, so a match is
+// decided on a key the store knows. A list with no algorithm for any of
+// them is ssh_algorithms_unavailable, before any connection: no key was
+// seen, so none changed.
+func (p Policy) AlgorithmsFor(list, types []string, identity string) ([]string, error) {
+	if p.Mode == Insecure || len(types) == 0 {
+		return slices.Clone(list), nil
 	}
 	var out []string
-	for _, algorithm := range all {
+	for _, algorithm := range list {
 		if containsString(types, KeyType(algorithm)) {
 			out = append(out, algorithm)
 		}

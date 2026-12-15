@@ -63,6 +63,9 @@ func TestHostKeyAlgorithmsStrongestFirstAndFiltered(t *testing.T) {
 		}
 	}
 	missing := Policy{Mode: Secure, KnownHostsFile: filepath.Join(t.TempDir(), "absent")}
+	if got, err := (Policy{Mode: Insecure}).AlgorithmsFor([]string{"ssh-ed25519"}, []string{"ssh-rsa"}, names); err != nil || !reflect.DeepEqual(got, []string{"ssh-ed25519"}) {
+		t.Errorf("insecure filters the list for the stored types: %v %v", got, err)
+	}
 	if got, err := missing.HostKeyAlgorithms(whole, names); err != nil || !reflect.DeepEqual(got, whole) {
 		t.Fatalf("missing store: %q %v", got, err)
 	}
