@@ -15,9 +15,11 @@ block headed Unreleased takes its table, and "None." under an empty heading,
 when the release is made. The blocks before the first table keep the form
 they were published in.
 
-## Unreleased
+## 0.46.8 - 2026-12-15
 
 ### New features
+
+None.
 
 ### Bugs fixed
 
@@ -41,6 +43,15 @@ they were published in.
   brackets: `... no such host (rtr1.example.net) (dns_nxdomain)`.
 
 ### Breaking changes
+
+None.
+
+|                      | 0.46.7  | 0.46.8  |
+| -------------------- | ------- | ------- |
+| Lines of Code: Go    | 168,205 | 168,417 |
+| Lines of Code: Other | 11,446  | 11,446  |
+
+Every other value is 0.46.7's.
 
 ## 0.46.7 - 2026-12-15
 
