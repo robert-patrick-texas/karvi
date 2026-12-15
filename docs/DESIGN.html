@@ -74,8 +74,8 @@
 <li><a href="BUILD-QUALIFICATION.html">Build qualification</a></li>
 <li><a href="CISCO-IOSXE-QUALIFICATION.html">Cisco IOS XE qualification</a></li>
 <li><a href="DEVICE-QUALIFICATION-RUNBOOK.html">Device qualification runbook</a></li>
-<li><a href="../release/BUILD-RESULT.html">karvi v0.46.8 build and qualification result</a></li>
-<li><a href="../release/DOWNLOADS.html">karvi v0.46.8 artifact index</a></li>
+<li><a href="../release/BUILD-RESULT.html">karvi v0.46.9 build and qualification result</a></li>
+<li><a href="../release/DOWNLOADS.html">karvi v0.46.9 artifact index</a></li>
 </ul>
 <p class="group">The project</p>
 <ul>
@@ -151,8 +151,8 @@
 <li><a href="BUILD-QUALIFICATION.html">Build qualification</a></li>
 <li><a href="CISCO-IOSXE-QUALIFICATION.html">Cisco IOS XE qualification</a></li>
 <li><a href="DEVICE-QUALIFICATION-RUNBOOK.html">Device qualification runbook</a></li>
-<li><a href="../release/BUILD-RESULT.html">karvi v0.46.8 build and qualification result</a></li>
-<li><a href="../release/DOWNLOADS.html">karvi v0.46.8 artifact index</a></li>
+<li><a href="../release/BUILD-RESULT.html">karvi v0.46.9 build and qualification result</a></li>
+<li><a href="../release/DOWNLOADS.html">karvi v0.46.9 artifact index</a></li>
 </ul>
 <p class="group">The project</p>
 <ul>
@@ -2487,14 +2487,17 @@ abort before submission, the dry run aborts the same way. <em>Why:</em> sharing 
 first half means the rehearsal cannot drift from what a live run drafts.</p>
 <p><strong>An exercise is a job that never builds the executor.</strong> <code>--exercise</code> runs the
 full submission (prepare, frame, commit) and the daemon runs every local,
-read-only check the executor would (binding, transport, askpass, host key name
-and enrollment, ICMP capability, output preflight, dispatch arithmetic,
-capacity) and writes <code>exercise.json</code> in the job folder; no session, probe, or
-command path exists in exercise mode, and the report has no command status
-field, so it cannot claim success by construction. Status <code>exercise</code>, exit 0 or
-the first error finding's exit. The host-key check reads the stored keys as the
-device's transport would; for <code>system</code> it may run <code>ssh -Q</code> and <code>ssh -G</code> on this
-host, never reaching the device. <em>Why:</em> the proof of &quot;no device contact&quot; is
+read-only check the executor would (binding, transport, SSH algorithms, askpass,
+host key name and enrollment, ICMP capability, output preflight, dispatch
+arithmetic, capacity) and writes <code>exercise.json</code> in the job folder; no session,
+probe, or command path exists in exercise mode, and the report has no command
+status field, so it cannot claim success by construction. Status <code>exercise</code>,
+exit 0 or the first error finding's exit. The algorithm check makes the offer
+that the device's transport would make, by the run's own functions, and the
+host-key check reads the stored keys as that transport would, against that
+offer. For <code>system</code> the exercise may run <code>ssh -Q</code> and <code>ssh -G</code> on this host,
+never reaching the device: once for the job and each OpenSSH, whatever it
+answers, since one that hangs takes about 3 seconds each time. <em>Why:</em> the proof of &quot;no device contact&quot; is
 structural; the exercise predicts the live refusal exactly.</p>
 <p><strong><code>commit_job</code> answers at acceptance; the job runs on its own goroutine.</strong>
 Acceptance is the moment the manifest is durable and the <code>start</code> audit event is
@@ -4852,7 +4855,7 @@ requirement identifiers, decision numbers, and worked sessions behind these
 entries are in the operator's private archive; a reader who needs a rule's
 evidence finds it in the code and its tests, which are the reference.</p>
 
-<footer>Generated from <code>docs/DESIGN.md</code> at <code>karvi-v0.46.8</code>.</footer>
+<footer>Generated from <code>docs/DESIGN.md</code> at <code>karvi-v0.46.9</code>.</footer>
 </main>
 </body>
 </html>
