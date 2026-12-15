@@ -106,7 +106,7 @@ func (st *scoreboardState) apply(e dispatch.Event, started time.Time) {
 	case "task_started":
 		st.snap.Targets[i].State = records.TargetRunning
 	case "task_terminal":
-		// The executor's cancelStatus: a device the cancel interrupted
+		// The executor's CancelStatus: a device the cancel interrupted
 		// ends with the code cancelled, one the shutdown interrupted with
 		// shutdown_incomplete; both are the counts' cancelled and
 		// incomplete, not failures.

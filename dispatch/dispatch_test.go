@@ -3,6 +3,7 @@ package dispatch
 import (
 	"context"
 	"sync"
+	"sync/atomic"
 	"testing"
 	"time"
 )
@@ -280,5 +281,96 @@ func TestWaveDecisionReasons(t *testing.T) {
 				t.Errorf("down and cooldown: decision %d %+v, want %+v (all %+v)", i+1, got[i], w, got)
 			}
 		}
+	}
+}
+
+// failBeside fails every task. Task a waits until b has started, and b
+// waits until a's result is recorded, so b is in flight at a's halt and
+// fails after it.
+type failBeside struct{ bStarted, aRecorded chan struct{} }
+
+func (f failBeside) Execute(_ context.Context, t Task, _ Context) Result {
+	if t.Key == "a" {
+		<-f.bStarted
+	} else {
+		<-f.aRecorded
+	}
+	return Result{Task: t, Success: false}
+}
+
+// failKeys fails the tasks it names and passes the rest.
+type failKeys map[string]bool
+
+func (f failKeys) Execute(_ context.Context, t Task, _ Context) Result {
+	return Result{Task: t, Success: !f[t.Key]}
+}
+
+// TestStopCounts: the summary keeps the failed and the ended devices that
+// the halt or the gate counted when it stopped the job, not the totals
+// after the devices in flight end: a device never started names them.
+func TestStopCounts(t *testing.T) {
+	tasks := []Task{{Key: "a", Position: 1}, {Key: "b", Position: 2}, {Key: "c", Position: 3}, {Key: "d", Position: 4}}
+	bStarted, aRecorded := make(chan struct{}), make(chan struct{})
+	sink := EventSinkFunc(func(e Event) {
+		switch {
+		case e.Kind == "task_started" && e.Task.Key == "b":
+			close(bStarted)
+		case e.Kind == "task_terminal" && e.Task.Key == "a":
+			close(aRecorded)
+		}
+	})
+	s := LocalDispatcher{}.Execute(context.Background(), Plan{Mode: "parallel", Tasks: tasks, Width: 2, HaltErrorCount: 1}, failBeside{bStarted, aRecorded}, sink)
+	if s.HaltReason != "error_count" || s.Counts.Failed != 2 || s.StopFailed != 1 || s.StopEnded != 1 {
+		t.Errorf("count halt with b in flight: %+v", s)
+	}
+	s = LocalDispatcher{}.Execute(context.Background(), Plan{Mode: "serial", Tasks: tasks, HaltErrorPercent: 50}, failKeys{"b": true}, nil)
+	if s.HaltReason != "error_percent" || s.StopFailed != 1 || s.StopEnded != 2 {
+		t.Errorf("percent halt: %+v", s)
+	}
+	s = LocalDispatcher{}.Execute(context.Background(), Plan{Mode: "wave", Tasks: tasks, WaveStartWidth: 3, WaveMaxWidth: 3, WaveDepthMultiplier: 1, WaveGateErrorCount: 2}, failKeys{"a": true, "b": true, "c": true}, nil)
+	if s.GateReason != "error_count" || s.Waves != 1 || s.StopFailed != 3 || s.StopEnded != 3 || s.Counts.NotStarted != 1 {
+		t.Errorf("wave gate past its limit: %+v", s)
+	}
+	// Waves of a b c, d e f, g: the gate holds at wave 1 (1 of 3 failed)
+	// and stops at wave 2 (2 of 3), whose counts are its own, not the run's.
+	seven := append(tasks, Task{Key: "e", Position: 5}, Task{Key: "f", Position: 6}, Task{Key: "g", Position: 7})
+	for _, p := range []Plan{{WaveGateErrorCount: 2}, {WaveGateErrorPercent: 50}} {
+		p.Mode, p.Tasks, p.WaveStartWidth, p.WaveMaxWidth, p.WaveDepthMultiplier = "wave", seven, 3, 3, 1
+		s = LocalDispatcher{}.Execute(context.Background(), p, failKeys{"a": true, "d": true, "e": true}, nil)
+		if s.GateReason == "" || s.Waves != 2 || s.StopFailed != 2 || s.StopEnded != 3 || s.Counts.Failed != 3 || s.Counts.Terminal != 6 {
+			t.Errorf("gate at wave 2 (count %d, percent %d): %+v", p.WaveGateErrorCount, p.WaveGateErrorPercent, s)
+		}
+	}
+	s = LocalDispatcher{}.Execute(context.Background(), Plan{Mode: "serial", Tasks: tasks, HaltErrorCount: 1}, failKeys{}, nil)
+	if s.HaltReason != "" || s.StopFailed != 0 || s.StopEnded != 0 {
+		t.Errorf("no stop: %+v", s)
+	}
+}
+
+// heldUntilCancel holds every task until the context is cancelled, then
+// fails it as the executor ends a cancelled device.
+type heldUntilCancel struct{}
+
+func (heldUntilCancel) Execute(ctx context.Context, t Task, _ Context) Result {
+	<-ctx.Done()
+	return Result{Task: t, Success: false, ErrorCode: "cancelled"}
+}
+
+// TestCancelledWaveIsNotGated: a wave the cancel cut short is not judged by
+// its gate, since its cancelled devices did not fail: the job is cancelled,
+// not gated.
+func TestCancelledWaveIsNotGated(t *testing.T) {
+	ctx, cancel := context.WithCancel(context.Background())
+	defer cancel()
+	var started atomic.Int32
+	sink := EventSinkFunc(func(e Event) {
+		if e.Kind == "task_started" && started.Add(1) == 2 {
+			cancel()
+		}
+	})
+	tasks := []Task{{Key: "a", Position: 1}, {Key: "b", Position: 2}, {Key: "c", Position: 3}, {Key: "d", Position: 4}}
+	s := LocalDispatcher{}.Execute(ctx, Plan{Mode: "wave", Tasks: tasks, WaveStartWidth: 2, WaveMaxWidth: 2, WaveDepthMultiplier: 1, WaveGateErrorCount: 1}, heldUntilCancel{}, sink)
+	if s.GateReason != "" || s.HaltReason != "cancelled" || s.StopFailed != 0 || s.Counts.NotStarted != 2 {
+		t.Errorf("a cancelled wave: %+v", s)
 	}
 }

@@ -476,13 +476,14 @@ func Run(ctx context.Context, req Request, streams IO) ActivityResult {
 	}
 	// Each reason is a registered code; run_halted is the fallback.
 	// Under a shutdown cause every unfinished unit is incomplete_shutdown
-	// and the halt reason names the cause.
+	// and the halt reason names the cause. The cause is the message of
+	// each device never started.
 	shutdown := ShutdownCause(ctx)
 	unstartedStatus, unstartedReason := "not_started_halt", "run_halted"
 	var unstartedCause error
 	switch {
 	case shutdown != nil:
-		unstartedStatus, unstartedReason = "incomplete_shutdown", "shutdown_incomplete"
+		unstartedStatus, unstartedReason, unstartedCause = executor.CancelStatus(ctx)
 		summary.HaltReason = errorcodes.Of(shutdown)
 	case summary.GateReason == "error_count":
 		unstartedStatus, unstartedReason = "not_started_wave_gate", "wave_gate_error_count"
@@ -491,7 +492,7 @@ func Run(ctx context.Context, req Request, streams IO) ActivityResult {
 	case summary.GateReason != "":
 		unstartedStatus = "not_started_wave_gate"
 	case summary.HaltReason == "cancelled" || ctx.Err() != nil:
-		unstartedStatus, unstartedReason, unstartedCause = "cancel", "cancelled", CancelCause(ctx)
+		unstartedStatus, unstartedReason, unstartedCause = executor.CancelStatus(ctx)
 	case summary.HaltReason == "host_key_mismatch":
 		unstartedReason = "halt_host_key_mismatch"
 	case summary.HaltReason == "error_count":
@@ -500,6 +501,9 @@ func Run(ctx context.Context, req Request, streams IO) ActivityResult {
 		unstartedReason = "halt_error_percent"
 	case summary.HaltReason == "invalid_dispatch_mode":
 		unstartedReason = "halt_invalid_dispatch_mode"
+	}
+	if unstartedCause == nil {
+		unstartedCause = stopCause(unstartedReason, summary, dispatchPlan)
 	}
 	for _, task := range tasks {
 		if seen[task.Position] {

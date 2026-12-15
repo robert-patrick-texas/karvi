@@ -113,8 +113,7 @@ func (h *heldJob) assertAccounted(t *testing.T, status, code, finalStatus string
 		if r.Status != status || (code != "" && (r.Error == nil || r.Error.Code != code)) || (code == "" && r.Error != nil) {
 			t.Errorf("record %s/%d: status=%s error=%+v, want %s with code %q", r.SelectedAddress, r.CommandIndex, r.Status, r.Error, status, code)
 		}
-		// A device that dispatch did not start has the code as its message.
-		if status == "incomplete_shutdown" && r.Error != nil && r.Error.Operation != "dispatch" && !strings.HasPrefix(r.Error.Message, reason+": ") {
+		if status == "incomplete_shutdown" && r.Error != nil && !strings.HasPrefix(r.Error.Message, reason+": ") {
 			t.Errorf("record %s/%d: message %q, want it to begin %q", r.SelectedAddress, r.CommandIndex, r.Error.Message, reason+": ")
 		}
 	}

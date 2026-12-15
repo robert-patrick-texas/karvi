@@ -223,8 +223,8 @@ func TestRunNoDaemonGatheredOrdinaryDisplays(t *testing.T) {
 
 // TestRunNoDaemonGatheredHaltedDevice: serial, halted at the first
 // failure: the second device is never started, its record one of the
-// job's, so it is a group of the block (not_started_halt), never today's
-// line after the blocks.
+// job's, so it is a group of the block (not_started_halt) that says what
+// stopped the run, never today's line after the blocks.
 func TestRunNoDaemonGatheredHaltedDevice(t *testing.T) {
 	base, _, _ := daemonTestRuntime(t)
 	sets := gatherSets(t, base)
@@ -238,7 +238,7 @@ func TestRunNoDaemonGatheredHaltedDevice(t *testing.T) {
 		t.Fatal(err)
 	}
 	code, stdout, stderr := gatherRun(sets, "show bad", "--no-daemon", "--dispatch", "serial", "--halt-on-error-count", "1")
-	if code == 0 || strings.Contains(stdout, "karvi: target=127.0.0.2") || !strings.Contains(stdout, "! 127.0.0.2 (1)\nkarvi: status=not_started_halt") {
+	if code == 0 || strings.Contains(stdout, "karvi: target=127.0.0.2") || !strings.Contains(stdout, "! 127.0.0.2 (1)\nkarvi: status=not_started_halt error=halt_error_count: run stopped: 1 failed\n") {
 		t.Fatalf("exit=%d stderr=%q\nstdout:\n%s", code, stderr, stdout)
 	}
 }

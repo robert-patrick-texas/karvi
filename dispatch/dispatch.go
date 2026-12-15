@@ -83,6 +83,10 @@ type Summary struct {
 	GateReason string
 	FinalWidth int
 	Waves      int
+	// StopFailed and StopEnded count the failed and the ended devices when
+	// a count or percent halt, or a gate, stopped the job. A gate counts
+	// its own wave.
+	StopFailed, StopEnded int
 }
 type RampStrategy interface {
 	NextWidth(current int, ewmaCPU float64, ceiling int, floor int) int
@@ -235,6 +239,7 @@ func (s *state) terminal(r Result, p Plan) bool {
 		count := p.HaltErrorCount > 0 && s.summary.Counts.Failed >= p.HaltErrorCount
 		percent := p.HaltErrorPercent > 0 && s.summary.Counts.Terminal > 0 && s.summary.Counts.Failed*100 >= p.HaltErrorPercent*s.summary.Counts.Terminal
 		if count || percent {
+			s.summary.StopFailed, s.summary.StopEnded = s.summary.Counts.Failed, s.summary.Counts.Terminal
 			if count {
 				s.summary.HaltReason = "error_count"
 			} else {
@@ -364,12 +369,15 @@ func (d LocalDispatcher) executeWaves(ctx context.Context, p Plan, x Executor, s
 		wg.Wait()
 		started := waveTerminal
 		offset += started
-		if st.stop.Load() {
+		// A wave the cancel cut short is not judged by the gate: its
+		// cancelled devices did not fail.
+		if st.stop.Load() || ctx.Err() != nil {
 			break
 		}
 		countHit := p.WaveGateErrorCount > 0 && waveFailed >= p.WaveGateErrorCount
 		percentHit := p.WaveGateErrorPercent > 0 && waveTerminal > 0 && waveFailed*100 >= p.WaveGateErrorPercent*waveTerminal
 		if countHit || percentHit {
+			st.summary.StopFailed, st.summary.StopEnded = waveFailed, waveTerminal
 			if countHit {
 				st.summary.GateReason = "error_count"
 			} else {

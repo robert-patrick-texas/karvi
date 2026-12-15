@@ -4,6 +4,7 @@ import (
 	"context"
 	"github.com/robert-patrick-texas/karvi/internal/audit"
 	"os"
+	"slices"
 	"sort"
 
 	"github.com/robert-patrick-texas/karvi/dispatch"
@@ -11,6 +12,7 @@ import (
 	"github.com/robert-patrick-texas/karvi/internal/buildinfo"
 	"github.com/robert-patrick-texas/karvi/internal/configload"
 	"github.com/robert-patrick-texas/karvi/internal/errorcodes"
+	"github.com/robert-patrick-texas/karvi/internal/executor"
 	"github.com/robert-patrick-texas/karvi/internal/exitcode"
 	"github.com/robert-patrick-texas/karvi/internal/osutil"
 	"github.com/robert-patrick-texas/karvi/records"
@@ -160,6 +162,34 @@ func buildPlan(cfg configload.Snapshot, activityType string, d executionplan.Dis
 		plan.HaltErrorCodes = []string{"host_key_changed", "host_key_changed_during_enrollment", "host_key_revoked"}
 	}
 	return plan
+}
+
+// stopCause is the cause of a halt or a gate, for each device the job
+// never started: the reason's code, and its words with the counts at the
+// stop. s and p are the dispatcher's summary and plan.
+func stopCause(reason string, s dispatch.Summary, p dispatch.Plan) error {
+	switch reason {
+	case "halt_error_count":
+		return errorcodes.Errorf(reason, "run stopped: %d failed", s.StopFailed)
+	case "halt_error_percent":
+		return errorcodes.Errorf(reason, "run stopped: %d of %d failed, limit %d%%", s.StopFailed, s.StopEnded, p.HaltErrorPercent)
+	case "wave_gate_error_count":
+		return errorcodes.Errorf(reason, "run stopped: %d of %d failed in wave %d, limit %d", s.StopFailed, s.StopEnded, s.Waves, p.WaveGateErrorCount)
+	case "wave_gate_error_percent":
+		return errorcodes.Errorf(reason, "run stopped: %d of %d failed in wave %d, limit %d%%", s.StopFailed, s.StopEnded, s.Waves, p.WaveGateErrorPercent)
+	case "halt_host_key_mismatch":
+		// The first result with a halt code is the one that halted.
+		for _, r := range s.Results {
+			if slices.Contains(p.HaltErrorCodes, r.ErrorCode) {
+				return errorcodes.Errorf(reason, "run stopped: %s on %s", r.ErrorCode, r.Task.Value.(executor.Work).Target.Device.CanonicalName)
+			}
+		}
+	case "halt_invalid_dispatch_mode":
+		if err := p.Check(); err != nil {
+			return err
+		}
+	}
+	return errorcodes.Errorf(reason, "run stopped")
 }
 
 // SortedStatusKeys is used by human summaries and tests.

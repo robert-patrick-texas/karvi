@@ -3,6 +3,7 @@ package executor
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"os"
 	"path/filepath"
@@ -319,12 +320,17 @@ func TestProfileGateDegradedNoticeOnTheFirstRecord(t *testing.T) {
 
 // TestEmitUnstartedWithAProfile: a device not started writes the profile's
 // records first, each with the same status and error object as the
-// requested ones.
+// requested ones, the cause's text its message.
 func TestEmitUnstartedWithAProfile(t *testing.T) {
 	h := newGateHarness(t, nil, nil)
 	h.withProfile(executionplan.SessionInitFailDevice, 0, "terminal width 511", "show clock")
-	h.exec.EmitUnstarted(Work{Target: h.target, QueuedAt: time.Now()}, dispatch.Context{Mode: "serial", ScopePosition: 1}, "not_started_halt", "halt_error_count", nil)
+	h.exec.EmitUnstarted(Work{Target: h.target, QueuedAt: time.Now()}, dispatch.Context{Mode: "serial", ScopePosition: 1}, "not_started_halt", "halt_error_count", errors.New("run stopped: 1 failed"))
 	recs := readRecords(t, h)
+	for i, r := range recs {
+		if r.Error == nil || r.Error.Message != "run stopped: 1 failed" {
+			t.Errorf("record %d: error %+v, want the message run stopped: 1 failed", i+1, r.Error)
+		}
+	}
 	expectKinds(t, recs, "session_init:1/2:not_started_halt:halt_error_count@dispatch", "session_init:2/2:not_started_halt:halt_error_count@dispatch", "requested:1/2:not_started_halt:halt_error_count@dispatch", "requested:2/2:not_started_halt:halt_error_count@dispatch")
 	expectProfileTiming(t, recs, "init", false)
 }

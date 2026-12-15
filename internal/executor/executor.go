@@ -289,20 +289,25 @@ func ShutdownCause(ctx context.Context) error {
 	return nil
 }
 
-// cancelStatus is the status and error of a unit the cancelled context
+// errInterrupted is the cause of a cancel that carries none, such as an
+// interrupt or a SIGTERM of the process that runs the job.
+var errInterrupted = errorcodes.Errorf("cancelled", "interrupted")
+
+// CancelStatus is the status and error of a unit the cancelled context
 // stopped: incomplete_shutdown under a shutdown cause, cancelled otherwise,
 // carrying the cancel_job cause when there is one. It is applied at four
 // points: a cancel before the gate, a capacity wait or an
 // open the cancel interrupted, the loop top, and a command whose driver
-// error arrived with the context cancelled.
-func cancelStatus(ctx context.Context) (status, code string, cause error) {
+// error arrived with the context cancelled; and to the devices the job
+// never started.
+func CancelStatus(ctx context.Context) (status, code string, cause error) {
 	if cause := ShutdownCause(ctx); cause != nil {
 		return "incomplete_shutdown", "shutdown_incomplete", errorcodes.Errorf("shutdown_incomplete", "%s", errorcodes.Message(cause))
 	}
 	if cause := CancelCause(ctx); cause != nil {
 		return "cancel", "cancelled", cause
 	}
-	return "cancel", "cancelled", ctx.Err()
+	return "cancel", "cancelled", errInterrupted
 }
 
 func (e *DeviceExecutor) Execute(ctx context.Context, task dispatch.Task, dc dispatch.Context) dispatch.Result {
@@ -375,7 +380,7 @@ func (e *DeviceExecutor) Execute(ctx context.Context, task dispatch.Task, dc dis
 	if e.pingEnabled() {
 		g = e.runGate(ctx, t, address)
 		if ctx.Err() != nil {
-			status, code, cause := cancelStatus(ctx)
+			status, code, cause := CancelStatus(ctx)
 			for _, st := range seq.steps {
 				e.emitNotAttempted(work, dc, cred, g, st, status, cause)
 			}
@@ -598,7 +603,7 @@ func (e *DeviceExecutor) Execute(ctx context.Context, task dispatch.Task, dc dis
 			sleepUntil(ctx, deviceDeadline, st.sleep)
 		}
 		if ctx.Err() != nil {
-			status, code, cause := cancelStatus(ctx)
+			status, code, cause := CancelStatus(ctx)
 			notAttempted(i, status, cause)
 			fail(code)
 			continue
@@ -663,7 +668,7 @@ func (e *DeviceExecutor) Execute(ctx context.Context, task dispatch.Task, dc dis
 		var cancelErr error
 		if r.Err != nil && ctx.Err() != nil {
 			var code string
-			status, code, cancelErr = cancelStatus(ctx)
+			status, code, cancelErr = CancelStatus(ctx)
 			r.ErrorCode, r.ErrorCategory, r.Retryable, r.External, r.Err = code, "shutdown", false, false, errors.New(errorcodes.Text(cancelErr))
 		}
 		// A command the device deadline cut is the device's timeout, whatever
@@ -792,14 +797,10 @@ func (e *DeviceExecutor) Execute(ctx context.Context, task dispatch.Task, dc dis
 // EmitUnstarted persists the immutable command-plan entries for a device that
 // dispatch deliberately did not start, the session-init profile's first.
 // This keeps command cardinality
-// truthful after a run-wide halt, wave gate, cancellation, or shutdown. A
-// cancel_job cause supplies the message, reason included; otherwise the
-// message is the reason code.
+// truthful after a run-wide halt, wave gate, cancellation, or shutdown. The
+// cause says what stopped the job: its text is the message.
 func (e *DeviceExecutor) EmitUnstarted(work Work, dc dispatch.Context, status, reason string, cause error) {
-	message := reason
-	if cause != nil {
-		message = errorcodes.Text(cause)
-	}
+	message := errorcodes.Text(cause)
 	for pos, st := range e.sequence(work.Target).steps {
 		r := e.record(work, dc, nil, nil, st, status, nil, nil, nil, "", "", nil, 0, 0, time.Time{}, time.Now())
 		r.Error = &records.StructuredError{Code: reason, Category: "shutdown", Message: message, Operation: "dispatch", Retryable: false, External: false}
@@ -961,7 +962,7 @@ func (e *DeviceExecutor) removeSpool(sp *platform.Spool, target string, index in
 // interrupted): every command, the profile's included, is
 // incomplete_shutdown under a shutdown cause and cancelled otherwise.
 func (e *DeviceExecutor) cancelSet(ctx context.Context, work Work, dc dispatch.Context, seq deviceSequence, cred *records.CredentialProjection, g *gate, task dispatch.Task, start time.Time) dispatch.Result {
-	status, code, cause := cancelStatus(ctx)
+	status, code, cause := CancelStatus(ctx)
 	for _, st := range seq.steps {
 		e.emitNotAttempted(work, dc, cred, g, st, status, cause)
 	}

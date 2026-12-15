@@ -60,10 +60,8 @@ var (
 // nil when the cancellation is not a shutdown.
 func ShutdownCause(ctx context.Context) error { return executor.ShutdownCause(ctx) }
 
-// JobCancelled builds the cancel_job cause carrying the operator's reason;
-// CancelCause reads it back from a context.
-func JobCancelled(reason string) error      { return executor.JobCancelled(reason) }
-func CancelCause(ctx context.Context) error { return executor.CancelCause(ctx) }
+// JobCancelled builds the cancel_job cause carrying the operator's reason.
+func JobCancelled(reason string) error { return executor.JobCancelled(reason) }
 
 // JobCancelRequest is the cancel_job request a context cause carries;
 // CancelRequestOf reads it back.

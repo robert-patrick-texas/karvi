@@ -169,8 +169,8 @@ func TestStoppedSessionInitRecordsAreHidden(t *testing.T) {
 		status string
 		err    *records.StructuredError
 	}{
-		{"not_started_halt", &records.StructuredError{Code: "halt_error_count", Category: "shutdown", Message: "halt_error_count", Operation: "dispatch"}},
-		{"not_started_wave_gate", &records.StructuredError{Code: "wave_gate_error_count", Category: "shutdown", Message: "wave_gate_error_count", Operation: "dispatch"}},
+		{"not_started_halt", &records.StructuredError{Code: "halt_error_count", Category: "shutdown", Message: "run stopped: 1 failed", Operation: "dispatch"}},
+		{"not_started_wave_gate", &records.StructuredError{Code: "wave_gate_error_count", Category: "shutdown", Message: "run stopped: 1 of 1 failed in wave 1, limit 1", Operation: "dispatch"}},
 		{"cancel", &records.StructuredError{Code: "cancelled", Category: "shutdown", Message: "the job was cancelled by the operator", Operation: "session_init"}},
 		{"incomplete_shutdown", &records.StructuredError{Code: "shutdown_incomplete", Category: "shutdown", Message: "the daemon was stopped", Operation: "session_init"}},
 	} {

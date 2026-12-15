@@ -15,6 +15,29 @@ block headed Unreleased takes its table, and "None." under an empty heading,
 when the release is made. The blocks before the first table keep the form
 they were published in.
 
+## Unreleased
+
+### New features
+
+### Bugs fixed
+
+- **A device that a run never started says why.** After a halt, a wave gate, a
+  Ctrl-C or a daemon's shutdown, each device not yet started showed its code
+  twice: `error=halt_error_percent: halt_error_percent`. Now the message says
+  what stopped the run, with the numbers at the stop: `run stopped: 1 of 1
+  failed, limit 50%`, `run stopped: 3 of 3 failed in wave 1, limit 2`, `run
+  stopped: host_key_changed on rtr2`. A Ctrl-C shows `interrupted`, also on a
+  device that had started, which showed `context canceled`. A forced stop of the
+  daemon names its cause (`shutdown_forced: ...`), as it does for a device that
+  had started. The words are on the screen, in `output.NAME.txt` and in
+  `error.message` (`commands.jsonl`, `errors.jsonl`).
+- **A cancel no longer trips a wave's gate.** A Ctrl-C or a `job cancel` during a
+  wave counted the wave's cancelled devices as failures, so the gate could stop
+  the job. The devices not yet started were then `not_started_wave_gate`, though
+  the job ended as cancelled. Now they are `cancel`, as the job's summary says.
+
+### Breaking changes
+
 ## 0.46.5 - 2026-12-14
 
 ### New features

@@ -173,6 +173,32 @@ func TestRunNoDaemonGatheredInterrupted(t *testing.T) {
 	if code != exitcode.ExitCancelled || stdout.String() != "! exit=113\n" {
 		t.Fatalf("while the job ran: exit=%d stderr=%q\nstdout:\n%s", code, stderr.String(), stdout.String())
 	}
+	// The Ctrl-C carries no cause: each record it wrote says interrupted,
+	// the device never started (127.0.0.2) too.
+	m, _ := filepath.Glob(filepath.Join(base, "jobs", "*", "*", "commands.jsonl"))
+	if len(m) != 1 {
+		t.Fatalf("commands.jsonl: %v", m)
+	}
+	raw, err := os.ReadFile(m[0])
+	if err != nil {
+		t.Fatal(err)
+	}
+	unstarted := 0
+	for line := range strings.SplitSeq(strings.TrimSpace(string(raw)), "\n") {
+		var r records.CommandRecord
+		if err := json.Unmarshal([]byte(line), &r); err != nil {
+			t.Fatal(err)
+		}
+		if r.Status == "cancel" && (r.Error == nil || r.Error.Message != "interrupted") {
+			t.Errorf("record %s/%d: error %+v, want the message interrupted", r.SelectedAddress, r.CommandIndex, r.Error)
+		}
+		if r.Error != nil && r.Error.Operation == "dispatch" {
+			unstarted++
+		}
+	}
+	if unstarted == 0 {
+		t.Errorf("no record of the device never started in %s", raw)
+	}
 
 	if err := os.RemoveAll(filepath.Join(base, "jobs")); err != nil {
 		t.Fatal(err)

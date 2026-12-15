@@ -53,6 +53,7 @@ set -e
 }
 [ "$(wc -l < "$TMP/run.jsonl" | tr -d ' ')" -eq 4 ] # three records and the summary line
 [ "$(jsonl_records "$TMP/run.jsonl" status | paste -sd, -)" = success,authentication_error,not_started_halt ]
+[ "$(jsonl_records "$TMP/run.jsonl" error.message | tail -n 1)" = 'run stopped: 1 failed' ]
 [ ! -e "$THIRD_MARKER" ] || {
   echo 'halted target was unexpectedly opened' >&2
   exit 1

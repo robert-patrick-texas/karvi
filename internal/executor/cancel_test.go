@@ -84,7 +84,7 @@ func cancelWhenSent(t *testing.T, marker string, cancel func()) {
 // TestInterruptMidCommandRecordsTheCommandInFlightCancelled: a context
 // cancelled with no cause while a command is at the device records that
 // command cancelled with the code cancelled, not with the driver's error,
-// and the remaining commands cancelled after it.
+// and the remaining commands cancelled after it, each saying interrupted.
 func TestInterruptMidCommandRecordsTheCommandInFlightCancelled(t *testing.T) {
 	h := newHoldHarness(t)
 	ctx, cancel := context.WithCancel(context.Background())
@@ -105,8 +105,8 @@ func TestInterruptMidCommandRecordsTheCommandInFlightCancelled(t *testing.T) {
 		t.Fatalf("%d records, want %d", len(recs), len(plantest.Commands))
 	}
 	for i, r := range recs {
-		if r.Status != "cancel" || r.Error == nil || r.Error.Code != "cancelled" || r.Error.Category != "shutdown" {
-			t.Errorf("record %d: status=%s error=%+v, want cancelled with code cancelled", i+1, r.Status, r.Error)
+		if r.Status != "cancel" || r.Error == nil || r.Error.Code != "cancelled" || r.Error.Category != "shutdown" || r.Error.Message != "interrupted" {
+			t.Errorf("record %d: status=%s error=%+v, want cancelled with code cancelled, saying interrupted", i+1, r.Status, r.Error)
 		}
 	}
 	if recs[0].Error != nil && recs[0].Error.Operation != "execute_command" {
@@ -151,11 +151,14 @@ func TestCancelCauseDistinguishesTheThreeCancellations(t *testing.T) {
 	if CancelCause(down) != nil || ShutdownCause(down) != ErrShutdownForced {
 		t.Error("a shutdown cause reads as a job cancel")
 	}
-	status, code, cause := cancelStatus(job)
+	status, code, cause := CancelStatus(job)
 	if status != "cancel" || code != "cancelled" || errorcodes.Of(cause) != "cancelled" || errorcodes.Text(cause) != "the job was cancelled by the operator: x" {
-		t.Errorf("cancelStatus(job) = %s %s %v", status, code, cause)
+		t.Errorf("CancelStatus(job) = %s %s %v", status, code, cause)
 	}
-	if status, code, _ := cancelStatus(down); status != "incomplete_shutdown" || code != "shutdown_incomplete" {
-		t.Errorf("cancelStatus(shutdown) = %s %s", status, code)
+	if status, code, cause := CancelStatus(down); status != "incomplete_shutdown" || code != "shutdown_incomplete" || errorcodes.Text(cause) != "shutdown_forced: the daemon was stopped with --force while the job was running" {
+		t.Errorf("CancelStatus(shutdown) = %s %s %v", status, code, cause)
+	}
+	if status, code, cause := CancelStatus(plain); status != "cancel" || code != "cancelled" || errorcodes.Of(cause) != "cancelled" || errorcodes.Text(cause) != "interrupted" {
+		t.Errorf("CancelStatus(plain) = %s %s %v", status, code, cause)
 	}
 }

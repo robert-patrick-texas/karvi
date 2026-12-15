@@ -142,6 +142,7 @@ set -e
 }
 [ "$(jsonl_records "$TMP/halt.jsonl" status | grep -cx not_started_halt)" -eq 1 ]
 jsonl_records "$TMP/halt.jsonl" error.code | grep -qx halt_host_key_mismatch
+[ "$(jsonl_records "$TMP/halt.jsonl" error.message | tail -n 1)" = 'run stopped: host_key_changed on 127.0.0.1' ]
 
 # Secure: a missing pre-enrolled file fails before the fake SSH binary runs and
 # returns the stable direct-command host-key exit code.
