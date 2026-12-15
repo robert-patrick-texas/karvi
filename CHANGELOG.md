@@ -15,6 +15,21 @@ block headed Unreleased takes its table, and "None." under an empty heading,
 when the release is made. The blocks before the first table keep the form
 they were published in.
 
+## Unreleased
+
+### New features
+
+### Bugs fixed
+
+- **A cancel no longer trips a halt.** With `--halt-on-error-count` or
+  `--halt-on-error-percent`, a Ctrl-C or a `job cancel` counted the devices it
+  stopped toward the limit. The job's summary, its scoreboard and the audit
+  `end` event could then name the halt (`error_count`, `error_percent`),
+  though the job ended as cancelled. Now they name `cancelled`, as without a
+  limit. A halt reached before the cancel keeps its name.
+
+### Breaking changes
+
 ## 0.46.6 - 2026-12-15
 
 ### New features

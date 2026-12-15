@@ -374,3 +374,61 @@ func TestCancelledWaveIsNotGated(t *testing.T) {
 		t.Errorf("a cancelled wave: %+v", s)
 	}
 }
+
+// failAHoldRest fails task a at once and holds every other task until the
+// context is cancelled, so a's failure is the first result.
+type failAHoldRest struct{}
+
+func (failAHoldRest) Execute(ctx context.Context, t Task, c Context) Result {
+	if t.Key == "a" {
+		return Result{Task: t, Success: false}
+	}
+	return heldUntilCancel{}.Execute(ctx, t, c)
+}
+
+// TestCancelIsNotAHalt: the devices a cancel cut short did not fail, so
+// they trip no count or percent halt: the job is cancelled, not halted.
+func TestCancelIsNotAHalt(t *testing.T) {
+	tasks := []Task{{Key: "a", Position: 1}, {Key: "b", Position: 2}, {Key: "c", Position: 3}, {Key: "d", Position: 4}}
+	plans := []Plan{
+		{Mode: "serial", HaltErrorCount: 1},
+		{Mode: "serial", HaltErrorPercent: 50},
+		{Mode: "parallel", Width: 2, HaltErrorCount: 1},
+		{Mode: "parallel", Width: 2, HaltErrorPercent: 50},
+		{Mode: "wave", WaveStartWidth: 2, WaveMaxWidth: 2, WaveDepthMultiplier: 1, HaltErrorCount: 1},
+		{Mode: "wave", WaveStartWidth: 2, WaveMaxWidth: 2, WaveDepthMultiplier: 1, HaltErrorPercent: 50},
+	}
+	for _, p := range plans {
+		ctx, cancel := context.WithCancel(context.Background())
+		sink := EventSinkFunc(func(e Event) {
+			if e.Kind == "task_started" {
+				cancel()
+			}
+		})
+		p.Tasks = tasks
+		s := LocalDispatcher{}.Execute(ctx, p, heldUntilCancel{}, sink)
+		cancel()
+		if s.HaltReason != "cancelled" || s.StopFailed != 0 || s.StopEnded != 0 {
+			t.Errorf("%s, count %d, percent %d, cancelled in flight: %+v", p.Mode, p.HaltErrorCount, p.HaltErrorPercent, s)
+		}
+	}
+	// A halt reached before the cancel keeps its reason.
+	for _, p := range plans {
+		ctx, cancel := context.WithCancel(context.Background())
+		sink := EventSinkFunc(func(e Event) {
+			if e.Kind == "task_terminal" && e.Task.Key == "a" {
+				cancel()
+			}
+		})
+		p.Tasks = tasks
+		s := LocalDispatcher{}.Execute(ctx, p, failAHoldRest{}, sink)
+		cancel()
+		want := "error_count"
+		if p.HaltErrorPercent > 0 {
+			want = "error_percent"
+		}
+		if s.HaltReason != want || s.StopFailed != 1 || s.StopEnded != 1 {
+			t.Errorf("%s, count %d, percent %d, a halt before the cancel: %+v", p.Mode, p.HaltErrorCount, p.HaltErrorPercent, s)
+		}
+	}
+}

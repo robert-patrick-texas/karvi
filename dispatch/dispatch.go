@@ -219,7 +219,10 @@ type state struct {
 	stop    atomic.Bool
 }
 
-func (s *state) terminal(r Result, p Plan) bool {
+// terminal records r, and judges the halts by it. After a cancel no
+// count or percent halt is judged: the devices it cut short did not fail,
+// and the job is cancelled.
+func (s *state) terminal(r Result, p Plan, cancelled bool) bool {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	s.summary.Results = append(s.summary.Results, r)
@@ -235,6 +238,9 @@ func (s *state) terminal(r Result, p Plan) bool {
 			s.summary.HaltReason = haltReasonForErrorCode(r.ErrorCode)
 			s.stop.Store(true)
 			return true
+		}
+		if cancelled {
+			return false
 		}
 		count := p.HaltErrorCount > 0 && s.summary.Counts.Failed >= p.HaltErrorCount
 		percent := p.HaltErrorPercent > 0 && s.summary.Counts.Terminal > 0 && s.summary.Counts.Failed*100 >= p.HaltErrorPercent*s.summary.Counts.Terminal
@@ -291,7 +297,7 @@ func (d LocalDispatcher) executeFunnel(ctx context.Context, p Plan, x Executor, 
 				c := Context{Mode: p.Mode, WaveWidth: p.Width, WorkerID: fmt.Sprintf("w%d", worker+1), ScopePosition: task.Position, DesiredWidth: p.Width, EffectiveInflight: st.snapshot().Inflight}
 				sink.OnEvent(Event{Kind: "task_started", Task: &task, Width: p.Width, Counts: st.snapshot()})
 				r := x.Execute(ctx, task, c)
-				st.terminal(r, p)
+				st.terminal(r, p, ctx.Err() != nil)
 				sink.OnEvent(Event{Kind: "task_terminal", Task: &task, Result: &r, Width: p.Width, Counts: st.snapshot()})
 			}
 		}(i)
@@ -353,7 +359,7 @@ func (d LocalDispatcher) executeWaves(ctx context.Context, p Plan, x Executor, s
 						waveFailed++
 					}
 					wmu.Unlock()
-					st.terminal(r, p)
+					st.terminal(r, p, ctx.Err() != nil)
 					sink.OnEvent(Event{Kind: "task_terminal", Task: &task, Result: &r, Wave: wave, Width: width, Depth: depth, Counts: st.snapshot()})
 				}
 			}(i)
