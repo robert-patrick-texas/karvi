@@ -68,8 +68,8 @@
 <li><a href="BUILD-QUALIFICATION.html">Build qualification</a></li>
 <li><a href="CISCO-IOSXE-QUALIFICATION.html">Cisco IOS XE qualification</a></li>
 <li><a href="DEVICE-QUALIFICATION-RUNBOOK.html">Device qualification runbook</a></li>
-<li><a href="../release/BUILD-RESULT.html">karvi v0.46.7 build and qualification result</a></li>
-<li><a href="../release/DOWNLOADS.html">karvi v0.46.7 artifact index</a></li>
+<li><a href="../release/BUILD-RESULT.html">karvi v0.46.8 build and qualification result</a></li>
+<li><a href="../release/DOWNLOADS.html">karvi v0.46.8 artifact index</a></li>
 </ul>
 <p class="group">The project</p>
 <ul>
@@ -139,8 +139,8 @@
 <li><a href="BUILD-QUALIFICATION.html">Build qualification</a></li>
 <li><a href="CISCO-IOSXE-QUALIFICATION.html">Cisco IOS XE qualification</a></li>
 <li><a href="DEVICE-QUALIFICATION-RUNBOOK.html">Device qualification runbook</a></li>
-<li><a href="../release/BUILD-RESULT.html">karvi v0.46.7 build and qualification result</a></li>
-<li><a href="../release/DOWNLOADS.html">karvi v0.46.7 artifact index</a></li>
+<li><a href="../release/BUILD-RESULT.html">karvi v0.46.8 build and qualification result</a></li>
+<li><a href="../release/DOWNLOADS.html">karvi v0.46.8 artifact index</a></li>
 </ul>
 <p class="group">The project</p>
 <ul>
@@ -307,10 +307,11 @@ lists. So one transport may read a stored key that the other cannot: OpenSSH
 the host-key algorithms of those stored types, so the match is decided on a
 key the store knows. The device must present one of those keys; another key
 is <code>host_key_changed</code>. A device that offers a stored type only by a method
-the list leaves out fails with <code>ssh_algorithm_negotiation_failed</code>. If the
-device has another key the list allows, <code>karvi ssh check --enroll</code> adds it,
-and runs then use it. When the offer leaves out every such type, the device
-fails with <code>host_key_changed</code> before any connection.</li>
+the list leaves out fails with <code>ssh_algorithm_negotiation_failed</code>. When the
+transport has no algorithm to offer for any stored type, the device fails
+with <code>ssh_algorithms_unavailable</code> before any connection: no key was seen, so
+none changed. In both cases, if the device has another key the list allows,
+<code>karvi ssh check --enroll</code> adds it, and runs then use it.</li>
 <li><strong>The store holds keys, but none the transport reads and no prohibited
 type.</strong> The device is new to this transport. <code>accept-new</code> learns the key
 it presents, and the notice names the stored types the transport cannot
@@ -541,7 +542,7 @@ stat -c '%U %a %n' &quot;$(dirname &quot;$STORE&quot;)&quot; &quot;$STORE&quot;
 karvi ssh check router1     # the device's keys against the store; writes nothing
 </code></pre>
 
-<footer>Generated from <code>docs/SSH-HOST-KEY-POLICY.md</code> at <code>karvi-v0.46.7</code>.</footer>
+<footer>Generated from <code>docs/SSH-HOST-KEY-POLICY.md</code> at <code>karvi-v0.46.8</code>.</footer>
 </main>
 </body>
 </html>

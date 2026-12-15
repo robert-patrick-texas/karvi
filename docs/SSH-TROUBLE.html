@@ -62,8 +62,8 @@
 <li><a href="BUILD-QUALIFICATION.html">Build qualification</a></li>
 <li><a href="CISCO-IOSXE-QUALIFICATION.html">Cisco IOS XE qualification</a></li>
 <li><a href="DEVICE-QUALIFICATION-RUNBOOK.html">Device qualification runbook</a></li>
-<li><a href="../release/BUILD-RESULT.html">karvi v0.46.7 build and qualification result</a></li>
-<li><a href="../release/DOWNLOADS.html">karvi v0.46.7 artifact index</a></li>
+<li><a href="../release/BUILD-RESULT.html">karvi v0.46.8 build and qualification result</a></li>
+<li><a href="../release/DOWNLOADS.html">karvi v0.46.8 artifact index</a></li>
 </ul>
 <p class="group">The project</p>
 <ul>
@@ -127,8 +127,8 @@
 <li><a href="BUILD-QUALIFICATION.html">Build qualification</a></li>
 <li><a href="CISCO-IOSXE-QUALIFICATION.html">Cisco IOS XE qualification</a></li>
 <li><a href="DEVICE-QUALIFICATION-RUNBOOK.html">Device qualification runbook</a></li>
-<li><a href="../release/BUILD-RESULT.html">karvi v0.46.7 build and qualification result</a></li>
-<li><a href="../release/DOWNLOADS.html">karvi v0.46.7 artifact index</a></li>
+<li><a href="../release/BUILD-RESULT.html">karvi v0.46.8 build and qualification result</a></li>
+<li><a href="../release/DOWNLOADS.html">karvi v0.46.8 artifact index</a></li>
 </ul>
 <p class="group">The project</p>
 <ul>
@@ -352,7 +352,8 @@ the store is unchanged.</li>
 <ul>
 <li><strong>One device:</strong> 0 when nothing is red. Else the first red's exit, as
 <code>command</code> exits for the same failure: 110 (device not read, or no method in
-common), 109 (host key). With <code>--enroll</code> or <code>--replace</code>, also 110 for a key
+common), 109 (host key), 2 (<code>ssh_algorithms_unavailable</code>: no method to offer
+for any stored key type). With <code>--enroll</code> or <code>--replace</code>, also 110 for a key
 type not read, and 5 for <code>host_key_identity_invalid</code>.</li>
 <li><strong>More than one device:</strong> 0, or 101 when a line is red.</li>
 <li><strong>An audit event not written:</strong> 111.</li>
@@ -360,7 +361,7 @@ type not read, and 5 for <code>host_key_identity_invalid</code>.</li>
 (<code>--keys</code> with two devices: 4).</li>
 </ul>
 
-<footer>Generated from <code>docs/SSH-TROUBLE.md</code> at <code>karvi-v0.46.7</code>.</footer>
+<footer>Generated from <code>docs/SSH-TROUBLE.md</code> at <code>karvi-v0.46.8</code>.</footer>
 </main>
 </body>
 </html>

@@ -74,8 +74,8 @@
 <li><a href="BUILD-QUALIFICATION.html">Build qualification</a></li>
 <li><a href="CISCO-IOSXE-QUALIFICATION.html">Cisco IOS XE qualification</a></li>
 <li><a href="DEVICE-QUALIFICATION-RUNBOOK.html">Device qualification runbook</a></li>
-<li><a href="../release/BUILD-RESULT.html">karvi v0.46.7 build and qualification result</a></li>
-<li><a href="../release/DOWNLOADS.html">karvi v0.46.7 artifact index</a></li>
+<li><a href="../release/BUILD-RESULT.html">karvi v0.46.8 build and qualification result</a></li>
+<li><a href="../release/DOWNLOADS.html">karvi v0.46.8 artifact index</a></li>
 </ul>
 <p class="group">The project</p>
 <ul>
@@ -151,8 +151,8 @@
 <li><a href="BUILD-QUALIFICATION.html">Build qualification</a></li>
 <li><a href="CISCO-IOSXE-QUALIFICATION.html">Cisco IOS XE qualification</a></li>
 <li><a href="DEVICE-QUALIFICATION-RUNBOOK.html">Device qualification runbook</a></li>
-<li><a href="../release/BUILD-RESULT.html">karvi v0.46.7 build and qualification result</a></li>
-<li><a href="../release/DOWNLOADS.html">karvi v0.46.7 artifact index</a></li>
+<li><a href="../release/BUILD-RESULT.html">karvi v0.46.8 build and qualification result</a></li>
+<li><a href="../release/DOWNLOADS.html">karvi v0.46.8 artifact index</a></li>
 </ul>
 <p class="group">The project</p>
 <ul>
@@ -2014,7 +2014,9 @@ the ECDSA curves, RSA with SHA-2, <code>ssh-rsa</code> last). A transport reads 
 key type when it implements an algorithm that verifies it: <code>native</code> by
 x/crypto's lists, <code>system</code> by <code>ssh -Q</code>. When the store holds a type the
 transport reads, the offer keeps only those types, and any other key is
-<code>host_key_changed</code>. When it holds none, the device is new to that transport:
+<code>host_key_changed</code>. An offer with no algorithm for those types fails before
+connecting (<code>ssh_algorithms_unavailable</code>): no key was seen, so none changed.
+When the store holds none, the device is new to that transport:
 <code>accept-new</code> learns the key it presents, and the notice <code>host_key_enrolled</code>
 names the stored type the transport cannot read; <code>secure</code> refuses it
 (<code>host_key_not_enrolled</code>). A store with no type the transport reads and a
@@ -4850,7 +4852,7 @@ requirement identifiers, decision numbers, and worked sessions behind these
 entries are in the operator's private archive; a reader who needs a rule's
 evidence finds it in the code and its tests, which are the reference.</p>
 
-<footer>Generated from <code>docs/DESIGN.md</code> at <code>karvi-v0.46.7</code>.</footer>
+<footer>Generated from <code>docs/DESIGN.md</code> at <code>karvi-v0.46.8</code>.</footer>
 </main>
 </body>
 </html>
