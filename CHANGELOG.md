@@ -15,6 +15,21 @@ block headed Unreleased takes its table, and "None." under an empty heading,
 when the release is made. The blocks before the first table keep the form
 they were published in.
 
+## Unreleased
+
+### New features
+
+### Bugs fixed
+
+- **A daemon's refusal shows its code once.** A name that the daemon could not
+  resolve, and a credential frame that it refused, showed the code twice:
+  `credential_frame_malformed: daemon validation: 1 finding(s): bad magic
+  0x58585858 (credential_frame_malformed)`. Now the code is at the start
+  alone. A name's own code, which differs from the refusal's, stays in
+  brackets: `... no such host (rtr1.example.net) (dns_nxdomain)`.
+
+### Breaking changes
+
 ## 0.46.7 - 2026-12-15
 
 ### New features

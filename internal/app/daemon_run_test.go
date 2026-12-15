@@ -9,6 +9,7 @@ import (
 	"testing"
 
 	"github.com/robert-patrick-texas/karvi/credentials"
+	"github.com/robert-patrick-texas/karvi/executionplan"
 	"github.com/robert-patrick-texas/karvi/internal/configload"
 	"github.com/robert-patrick-texas/karvi/records"
 )
@@ -51,5 +52,21 @@ func TestDaemonRunReleasesItsJobDirectoryOnAClientPlanningFailure(t *testing.T) 
 	days, _ := filepath.Glob(filepath.Join(root, "*"))
 	if len(left) != 0 || len(days) != 0 {
 		t.Fatalf("the refused run left job directories %v and day folders %v", left, days)
+	}
+}
+
+// TestPrepareRefusalShowsEachCodeOnce: a refusal on daemon DNS alone is
+// executor_dns_failed, each name's own code in brackets; any other is its
+// first finding's code, shown once, another finding's in brackets.
+func TestPrepareRefusalShowsEachCodeOnce(t *testing.T) {
+	dns := executionplan.Finding{Code: "dns_nxdomain", Stage: "daemon_dns", TargetID: "name:rtr1", Message: "no such host"}
+	other := executionplan.Finding{Code: "job_rejected", Stage: "credential_package", Message: "not taken"}
+	for want, findings := range map[string][]executionplan.Finding{
+		"executor_dns_failed: daemon DNS preparation: 1 finding(s): name:rtr1: no such host (dns_nxdomain)": {dns},
+		"job_rejected: daemon validation: 2 finding(s): not taken; name:rtr1: no such host (dns_nxdomain)":  {other, dns},
+	} {
+		if got := prepareRefusal(findings).Error(); got != want {
+			t.Errorf("%q, want %q", got, want)
+		}
 	}
 }

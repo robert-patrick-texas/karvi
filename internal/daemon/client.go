@@ -12,6 +12,7 @@ import (
 	"time"
 
 	"github.com/robert-patrick-texas/karvi/credentialpackage"
+	"github.com/robert-patrick-texas/karvi/executionplan"
 	"github.com/robert-patrick-texas/karvi/internal/buildinfo"
 	"github.com/robert-patrick-texas/karvi/internal/credentialframe"
 	"github.com/robert-patrick-texas/karvi/internal/errorcodes"
@@ -226,22 +227,37 @@ func ProvideCredentials(ctx context.Context, channel ipc.CredentialChannel, prep
 
 // CheckReceipt applies the receipt rule: accepted, naming the
 // package sent and its digest; an unaccepted receipt aborts with its first
-// finding's code and every finding listed.
+// finding's code and every finding listed (FindingsText).
 func CheckReceipt(receipt credentialframe.Receipt, projection credentialpackage.SafePackageProjection) error {
 	if !receipt.Accepted {
 		if len(receipt.Findings) == 0 {
 			return errorcodes.Errorf("credential_package_invalid", "the daemon refused the package and gave no finding")
 		}
-		parts := make([]string, 0, len(receipt.Findings))
-		for _, f := range receipt.Findings {
-			parts = append(parts, fmt.Sprintf("%s (%s)", f.Message, f.Code))
-		}
-		return errorcodes.Errorf(receipt.Findings[0].Code, "%d finding(s): %s", len(receipt.Findings), strings.Join(parts, "; "))
+		code := receipt.Findings[0].Code
+		return errorcodes.Errorf(code, "%s", FindingsText(code, receipt.Findings))
 	}
 	if receipt.PackageID != projection.PackageID || receipt.PackageDigest != projection.PackageDigest {
 		return errorcodes.Errorf("ipc_result_malformed", "the receipt names package %s digest %s, not %s %s", receipt.PackageID, receipt.PackageDigest, projection.PackageID, projection.PackageDigest)
 	}
 	return nil
+}
+
+// FindingsText lists the findings of a refusal of code: their count, then
+// each one's target, if any, and message, with its own code in brackets
+// where that is not the refusal's.
+func FindingsText(code string, findings []executionplan.Finding) string {
+	parts := make([]string, 0, len(findings))
+	for _, f := range findings {
+		part := f.Message
+		if f.TargetID != "" {
+			part = f.TargetID + ": " + part
+		}
+		if f.Code != code {
+			part += " (" + f.Code + ")"
+		}
+		parts = append(parts, part)
+	}
+	return fmt.Sprintf("%d finding(s): %s", len(findings), strings.Join(parts, "; "))
 }
 
 // CommitJob sends the final plan under the header's idempotency key and

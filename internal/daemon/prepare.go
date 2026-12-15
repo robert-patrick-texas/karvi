@@ -175,10 +175,10 @@ func (s *Server) prepareJob(ctx context.Context, conn net.Conn, req ipc.Request)
 	if err != nil {
 		if te, ok := err.(*resolver.TargetErrors); ok {
 			for _, f := range te.Failures {
-				findings = append(findings, executionplan.Finding{Code: codeOf(f.Err, "name_resolution_error"), Severity: executionplan.SeverityError, Stage: "daemon_dns", TargetID: f.TargetID, Message: errorcodes.Message(f.Err)})
+				findings = append(findings, executionplan.Finding{Code: codeOf(f.Err, "name_resolution_error"), Severity: executionplan.SeverityError, Stage: "daemon_dns", TargetID: f.TargetID, Message: errorcodes.Text(f.Err)})
 			}
 		} else {
-			findings = append(findings, executionplan.Finding{Code: codeOf(err, "name_resolution_error"), Severity: executionplan.SeverityError, Stage: "daemon_dns", Message: errorcodes.Message(err)})
+			findings = append(findings, executionplan.Finding{Code: codeOf(err, "name_resolution_error"), Severity: executionplan.SeverityError, Stage: "daemon_dns", Message: errorcodes.Text(err)})
 		}
 		evidence = []executionplan.AddressEvidence{}
 	}
@@ -238,7 +238,7 @@ func (s *Server) handleFrame(ctx context.Context, conn *net.UnixConn) {
 	if err != nil {
 		code := codeOf(err, "credential_frame_malformed")
 		s.logf(ipc.OpProvideCredentials, "", "", "", code)
-		_ = credentialframe.WriteReceipt(conn, credentialframe.Receipt{Accepted: false, Findings: []executionplan.Finding{{Code: code, Severity: executionplan.SeverityError, Stage: "credential_package", Message: errorcodes.Message(err)}}})
+		_ = credentialframe.WriteReceipt(conn, credentialframe.Receipt{Accepted: false, Findings: []executionplan.Finding{{Code: code, Severity: executionplan.SeverityError, Stage: "credential_package", Message: errorcodes.Text(err)}}})
 		return
 	}
 	defer body.Destroy()
@@ -271,7 +271,7 @@ func (s *Server) handleFrame(ctx context.Context, conn *net.UnixConn) {
 		return
 	}
 	if err := h.VerifyToken(token); err != nil {
-		reject("credential_channel_token_invalid", errorcodes.Message(err))
+		reject("credential_channel_token_invalid", errorcodes.Text(err))
 		return
 	}
 	// The protector for the envelope's protection turns the body back into
@@ -280,18 +280,18 @@ func (s *Server) handleFrame(ctx context.Context, conn *net.UnixConn) {
 	// decoded package must match the envelope.
 	protector, err := credentialpackage.ProtectorFor(h.Envelope.Protection)
 	if err != nil {
-		reject(codeOf(err, "credential_package_invalid"), errorcodes.Message(err))
+		reject(codeOf(err, "credential_package_invalid"), errorcodes.Text(err))
 		return
 	}
 	pkg, err := protector.Unprotect(ctx, credentialpackage.Protected{Envelope: h.Envelope, Body: body}, s.Audience())
 	if err != nil {
-		reject(codeOf(err, "credential_package_invalid"), errorcodes.Message(err))
+		reject(codeOf(err, "credential_package_invalid"), errorcodes.Text(err))
 		return
 	}
 	projection, err := pkg.SafeProjection()
 	if err != nil {
 		pkg.Destroy()
-		reject("credential_package_invalid", errorcodes.Message(err))
+		reject("credential_package_invalid", errorcodes.Text(err))
 		return
 	}
 	// The provided stage: every package rule but the
@@ -299,7 +299,7 @@ func (s *Server) handleFrame(ctx context.Context, conn *net.UnixConn) {
 	// the draft's target scopes. Commit runs the full Validate again.
 	if err := pkg.ValidateProvided(p.scopes, p.header, s.Audience(), now); err != nil {
 		pkg.Destroy()
-		reject(codeOf(err, "credential_package_invalid"), errorcodes.Message(err))
+		reject(codeOf(err, "credential_package_invalid"), errorcodes.Text(err))
 		return
 	}
 	s.preparations.mu.Lock()

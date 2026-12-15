@@ -8,7 +8,6 @@ import (
 	"io"
 	"io/fs"
 	"os"
-	"strings"
 	"syscall"
 	"time"
 
@@ -405,23 +404,11 @@ func prepareRefusal(findings []executionplan.Finding) error {
 			allDNS = false
 		}
 	}
-	parts := findingParts(findings)
+	code, stage := findings[0].Code, stageDaemonValidation
 	if allDNS {
-		return errorcodes.Errorf("executor_dns_failed", "%s: %d finding(s): %s", stageDaemonDNS, len(findings), strings.Join(parts, "; "))
+		code, stage = "executor_dns_failed", stageDaemonDNS
 	}
-	return errorcodes.Errorf(findings[0].Code, "%s: %d finding(s): %s", stageDaemonValidation, len(findings), strings.Join(parts, "; "))
-}
-
-func findingParts(findings []executionplan.Finding) []string {
-	parts := make([]string, 0, len(findings))
-	for _, f := range findings {
-		if f.TargetID != "" {
-			parts = append(parts, fmt.Sprintf("%s: %s (%s)", f.TargetID, f.Message, f.Code))
-		} else {
-			parts = append(parts, fmt.Sprintf("%s (%s)", f.Message, f.Code))
-		}
-	}
-	return parts
+	return errorcodes.Errorf(code, "%s: %s", stage, daemon.FindingsText(code, findings))
 }
 
 // ensureFailed is the abort of the client's sequence (ensure): an interrupt

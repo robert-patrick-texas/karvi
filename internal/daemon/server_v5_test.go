@@ -436,6 +436,73 @@ func TestSchema5DaemonDNSFailureIsAFinding(t *testing.T) {
 	if prepared.Preparation.Accepted || len(prepared.Preparation.Findings) != 1 || prepared.Preparation.Findings[0].Code != "dns_nxdomain" || prepared.Preparation.Findings[0].Stage != "daemon_dns" || prepared.Preparation.Findings[0].TargetID != "name:core-a.example" || prepared.CredentialChannel.Socket != "" {
 		t.Fatalf("prepared=%+v", prepared)
 	}
+	// The code is the finding's own field, not again in its message.
+	if got := prepared.Preparation.Findings[0].Message; !strings.HasPrefix(got, "lookup core-a.example") || strings.Contains(got, "dns_nxdomain") {
+		t.Fatalf("message %q", got)
+	}
+}
+
+// TestReceiptFindingHoldsItsCodeOnce: a refusal of the credential channel
+// holds the code in its finding's code and not again in the message, and
+// the client's line shows it once: a frame refused as it is read (no body,
+// a sealed package), its token, its package, and a rule of the provided
+// stage.
+func TestReceiptFindingHoldsItsCodeOnce(t *testing.T) {
+	f := newV5Fixture(t)
+	raw := func(sub submission, env credentialpackage.Envelope, body string) credentialframe.Receipt {
+		channel := sub.prepared.CredentialChannel
+		return rawFrame(t, channel.Socket, credentialframe.Header{PreparationID: sub.prepared.Preparation.PreparationID, Token: channel.Token, Envelope: env}, []byte(body))
+	}
+	provided := func(sub submission) credentialframe.Receipt {
+		receipt, err := f.provide(sub)
+		if err != nil {
+			t.Fatal(err)
+		}
+		return receipt
+	}
+	for _, tc := range []struct {
+		name, code, text string
+		refuse           func(sub submission) credentialframe.Receipt
+	}{
+		{"a frame with no body", "credential_frame_malformed", "frame header and body must be non-empty", func(sub submission) credentialframe.Receipt {
+			return raw(sub, sub.proj.Envelope(), "")
+		}},
+		{"another token", "credential_channel_token_invalid", "the credential frame's token does not match the preparation", func(sub submission) credentialframe.Receipt {
+			token, err := ipc.NewChannelToken()
+			if err != nil {
+				t.Fatal(err)
+			}
+			sub.prepared.CredentialChannel.Token = token
+			return provided(sub)
+		}},
+		{"a sealed package", "credential_package_invalid", "protection_unsupported", func(sub submission) credentialframe.Receipt {
+			env := sub.proj.Envelope()
+			env.Protection = credentialpackage.ProtectionSealed
+			env.Sealed = &credentialpackage.SealedPayload{KeyID: "k", Nonce: []byte{1}, Ciphertext: []byte{2}}
+			env.PackageDigest = executionplan.Sum(env.Sealed.Ciphertext)
+			return raw(sub, env, "{}")
+		}},
+		{"a body that is not the envelope's package", "credential_package_invalid", "rule=envelope_mismatch:", func(sub submission) credentialframe.Receipt {
+			return raw(sub, sub.proj.Envelope(), "{}")
+		}},
+		{"another issuer", "credential_package_invalid", "rule=issuer:", func(sub submission) credentialframe.Receipt {
+			sub.pkg.Issuer.UID++
+			return provided(sub)
+		}},
+	} {
+		sub := f.prepareAndPackage(mustID(t), []string{"show clock"})
+		receipt := tc.refuse(sub)
+		if receipt.Accepted || len(receipt.Findings) != 1 {
+			t.Fatalf("%s: %+v", tc.name, receipt)
+		}
+		got := receipt.Findings[0]
+		if got.Code != tc.code || got.Message == "" || strings.Contains(got.Message, tc.code) || !strings.Contains(got.Message, tc.text) {
+			t.Errorf("%s: finding %+v", tc.name, got)
+		}
+		if err := CheckReceipt(receipt, sub.proj); errorcodes.Message(err) != tc.code+": 1 finding(s): "+got.Message {
+			t.Errorf("%s: %v", tc.name, err)
+		}
+	}
 }
 
 // TestClientRefusals covers the client's refusals: a foreign draft
@@ -473,6 +540,11 @@ func TestClientRefusals(t *testing.T) {
 	proj := credentialpackage.SafePackageProjection{PackageID: plantest.GrantA, PackageDigest: executionplan.Sum([]byte("p"))}
 	if err := CheckReceipt(credentialframe.Receipt{Accepted: false, Findings: []executionplan.Finding{{Code: "credential_package_expired", Message: "closed"}}}, proj); errorcodes.Of(err) != "credential_package_expired" {
 		t.Fatalf("unaccepted receipt: %v", err)
+	}
+	// The refusal's own code is shown once, another finding's in brackets.
+	two := credentialframe.Receipt{Findings: []executionplan.Finding{{Code: "credential_package_expired", Message: "closed"}, {Code: "credential_package_invalid", Message: "no grant"}}}
+	if got := errorcodes.Message(CheckReceipt(two, proj)); got != "credential_package_expired: 2 finding(s): closed; no grant (credential_package_invalid)" {
+		t.Fatalf("two findings: %q", got)
 	}
 	if err := CheckReceipt(credentialframe.Receipt{Accepted: true, PackageID: plantest.GrantB, PackageDigest: proj.PackageDigest}, proj); errorcodes.Of(err) != "ipc_result_malformed" {
 		t.Fatalf("receipt naming another package: %v", err)

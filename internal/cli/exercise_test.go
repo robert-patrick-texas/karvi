@@ -312,7 +312,7 @@ func TestRunExerciseConflictsAndStages(t *testing.T) {
 	stdout.Reset()
 	stderr.Reset()
 	args = append(append([]string{}, sets...), "run", "--exercise", "--target", "nxdomain.invalid.", "--address-authority", "nxdomain.invalid.=daemon", "--transport", "system", "show", "clock")
-	if got := Main(args, strings.NewReader(""), &stdout, &stderr); got != exitcode.ExitNameResolutionError || !strings.Contains(stderr.String(), "executor_dns_failed: daemon DNS preparation: 1 finding(s): name:nxdomain.invalid.: ") {
+	if got := Main(args, strings.NewReader(""), &stdout, &stderr); got != exitcode.ExitNameResolutionError || !strings.Contains(stderr.String(), "executor_dns_failed: daemon DNS preparation: 1 finding(s): name:nxdomain.invalid.: lookup ") {
 		t.Fatalf("daemon DNS: exit=%d stderr=%q", got, stderr.String())
 	}
 	inv := mustParse(t, "run", "--exercise", "--target", "r1", "show", "clock")
