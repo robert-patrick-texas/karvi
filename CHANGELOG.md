@@ -15,9 +15,11 @@ block headed Unreleased takes its table, and "None." under an empty heading,
 when the release is made. The blocks before the first table keep the form
 they were published in.
 
-## Unreleased
+## 0.46.6 - 2026-12-15
 
 ### New features
+
+None.
 
 ### Bugs fixed
 
@@ -37,6 +39,15 @@ they were published in.
   the job ended as cancelled. Now they are `cancel`, as the job's summary says.
 
 ### Breaking changes
+
+None.
+
+|                      | 0.46.5  | 0.46.6  |
+| -------------------- | ------- | ------- |
+| Lines of Code: Go    | 167,932 | 168,141 |
+| Lines of Code: Other | 11,444  | 11,446  |
+
+Every other value is 0.46.5's.
 
 ## 0.46.5 - 2026-12-14
 
