@@ -32,6 +32,16 @@ they were published in.
   (`setup_completion_dir_missing`, exit 8). Now it makes the folder, mode
   0755, and reports it. Without the package it still refuses.
 
+- **The newest modules.** `golang.org/x/crypto` moves to v0.62.0 and
+  `github.com/yuin/goldmark/v2` to v2.2.0. karvi's `native` SSH transport is
+  built on x/crypto. v0.62.0 moves the key exchanges `ecdh-sha2-nistp384` and
+  `ecdh-sha2-nistp521` ahead of `curve25519-sha256` in x/crypto's own order.
+  karvi's default lists set their own order, so what karvi offers a device
+  stays the same. Only a site whose own `kex` list leaves these names out gets
+  the new order: x/crypto's follow the list's names. goldmark is vendored for
+  `tools/md-to-html` alone, and `make html` builds the same 40 pages, byte for
+  byte.
+
 ### Breaking changes
 
 ## 0.46.9 - 2026-12-15
