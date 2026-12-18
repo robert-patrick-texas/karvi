@@ -1,10 +1,10 @@
-# karvi v0.46.9 build and qualification result
+# karvi v0.46.10 build and qualification result
 
 ## Result
 
 The build, with the native transport compiled in beside the external `system`
-transport, is **qualified as an engineering candidate**. What v0.46.9
-(2026-12-15) adds, fixes, and breaks is in [`CHANGELOG.md`](../CHANGELOG.md),
+transport, is **qualified as an engineering candidate**. What v0.46.10
+(2026-12-18) adds, fixes, and breaks is in [`CHANGELOG.md`](../CHANGELOG.md),
 under New features, Bugs fixed, and Breaking changes. It is not a production
 claim and not a real-device qualification: the native transport is proven
 against the fake device built from the tree, its IOS XE and Linux personas.
@@ -12,35 +12,35 @@ against the fake device built from the tree, its IOS XE and Linux personas.
 ## Build identity
 
 ```text
-version:                  0.46.9
-commit:                   source-release-v0.46.9
-build:                    Z0UbiuFmbyz49OZI3gC4
+version:                  0.46.10
+commit:                   source-release-v0.46.10
+build:                    N6yojh-Rk-8ob459oEJb
 dependencies:             vendored (go.mod, go.sum, vendor/); no network
 native:                   compiled-in
 CGO:                      disabled
 ```
 
-|                               | 0.46.8  | 0.46.9  |
-| ----------------------------- | ------- | ------- |
-| Go                            | 1.27.5  | 1.27.5  |
-| `github.com/yuin/goldmark/v2` | v2.1.17 | v2.1.17 |
-| `golang.org/x/crypto`         | v0.61.0 | v0.61.0 |
-| `golang.org/x/sys`            | v0.51.0 | v0.51.0 |
-| `golang.org/x/term`           | v0.49.0 | v0.49.0 |
-| configuration schema          | 6       | 6       |
-| configuration registry        | 36      | 36      |
-| execution plan                | 17      | 17      |
-| command record                | 5       | 5       |
-| plan report                   | 4       | 4       |
-| scoreboard                    | 5       | 5       |
-| audit                         | 4       | 4       |
-| job manifest and summary      | 5       | 5       |
-| metrics                       | 1       | 1       |
-| daemon IPC                    | 13      | 13      |
-| credential package            | 2       | 2       |
-| inventory                     | 1       | 1       |
-| Lines of Code: Go             | 168,417 | 168,758 |
-| Lines of Code: Other          | 11,446  | 11,446  |
+|                               | 0.46.9  | 0.46.10     |
+| ----------------------------- | ------- | ----------- |
+| Go                            | 1.27.5  | 1.27.5      |
+| `github.com/yuin/goldmark/v2` | v2.1.17 | **v2.2.0**  |
+| `golang.org/x/crypto`         | v0.61.0 | **v0.62.0** |
+| `golang.org/x/sys`            | v0.51.0 | v0.51.0     |
+| `golang.org/x/term`           | v0.49.0 | v0.49.0     |
+| configuration schema          | 6       | 6           |
+| configuration registry        | 36      | 36          |
+| execution plan                | 17      | 17          |
+| command record                | 5       | 5           |
+| plan report                   | 4       | 4           |
+| scoreboard                    | 5       | 5           |
+| audit                         | 4       | 4           |
+| job manifest and summary      | 5       | 5           |
+| metrics                       | 1       | 1           |
+| daemon IPC                    | 13      | 13          |
+| credential package            | 2       | 2           |
+| inventory                     | 1       | 1           |
+| Lines of Code: Go             | 168,758 | 168,814     |
+| Lines of Code: Other          | 11,446  | 11,469      |
 
 The authoritative `go.mod` names the Go 1.27 floor and requires goldmark,
 `x/crypto`, `x/sys`, and `x/term`; `evidence/go-version-m.txt` shows the
@@ -95,7 +95,7 @@ The release source passed, with Go 1.27.5:
   each ended the older daemon (`evidence/*-lifecycle.log`). The daemon-upgrade
   suite drains a fixture daemon of an older schema and of another build. The
   compatibility example ran before the number was committed,
-  beside the released v0.46.8 daemon, started from the released executable of
+  beside the released v0.46.9 daemon, started from the released executable of
   the tree's `bin/` before the rebuild, at this client's IPC schema and of
   another build: the client's `daemon status` stacked the two builds
   (`compatible: false`); its run's exercise drained the idle daemon and started
@@ -129,7 +129,7 @@ The release source passed, with Go 1.27.5:
   `scripts/check-deb.sh` against it.
 
 The release verifier had first passed on a clean clone of `main` at
-`8a6b644` before the number was assigned (the maintainer's release tools
+`5de2665` before the number was assigned (the maintainer's release tools
 run it there, since a clone has no shipped bytes to check; the logs are kept
 with the maintainer's release evidence). The must-not-appear checks of the
 suites ran enforced throughout.
@@ -140,10 +140,10 @@ Evidence for this release is in `evidence/`.
 
 | Executable | Bytes | SHA-256 |
 |---|---:|---|
-| `bin/karvi-linux-amd64` | 13,873,312 | `599cf912d5e62d81df52c36c477df767378eda3b3bc1961268011e2dece81473` |
-| `bin/karvi-askpass-linux-amd64` | 3,944,608 | `27535d7069fb22535399fa7b4fbf03407700aff2c2f6fcc04f18f16baac6f951` |
-| `bin/karvi-prune-linux-amd64` | 3,842,208 | `fb264ef0773cfb11cf4c864d84e6b4c8b6bc55e2824584e60505c2b9e5663ffb` |
-| `bin/karvi-audit-linux-amd64` | 3,997,856 | `4d5b6cb996a0931ce23ce13dc98bc62c6a04454432b7a437df2ee5d54fbda98e` |
+| `bin/karvi-linux-amd64` | 13,873,312 | `b35a6856fdbaf3cb0a5cb1207d55a960bcf8a2bd49dcb8f77f7009754f5dffc2` |
+| `bin/karvi-askpass-linux-amd64` | 3,944,608 | `c99c0a17da7b5ad3a4036d6bb1dffc9956dbd88c912e79c47f5fdaceab419152` |
+| `bin/karvi-prune-linux-amd64` | 3,842,208 | `206bcca353470fb5195e4f18cd5763c7d41363479ba86fae8698ffc4f06ad9c7` |
+| `bin/karvi-audit-linux-amd64` | 3,997,856 | `3480742b5a9bd281fe3b23f5c7d391f5841bccd02756a01b4ec1379cf10ab26d` |
 | `bin/secret-scan` | 3,683,530 | `c82cc783e32ec8d5e914a6510acc8b7c01d53c579cc6cffc3b8f32a4b9711259` |
 
 ## Operational upgrade sequence
