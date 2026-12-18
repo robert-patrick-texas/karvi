@@ -2528,8 +2528,10 @@ sudo karvi setup tab
 ```
 
 That writes `/etc/bash_completion.d/karvi`, which the bash-completion
-package (2.12 or later) reads at every login, and reports it as
-`created`, `exists`, or `updated` (an older karvi script, replaced). A
+package (2.11 or later: Ubuntu 24.04 and 26.04) reads at every login, and
+reports it as `created`, `exists`, or `updated` (an older karvi script,
+replaced). Where the package is installed but did not make
+`/etc/bash_completion.d`, as on Ubuntu 24.04, karvi makes that folder. A
 file there that karvi did not write is reported and left as it is
 (`setup_completion_mismatch`); a host without the bash-completion
 package is told (`setup_completion_dir_missing`). A host with a file

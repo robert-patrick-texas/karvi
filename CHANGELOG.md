@@ -15,6 +15,25 @@ block headed Unreleased takes its table, and "None." under an empty heading,
 when the release is made. The blocks before the first table keep the form
 they were published in.
 
+## Unreleased
+
+### New features
+
+### Bugs fixed
+
+- **Tab completion works on Ubuntu 24.04 again.** Each Tab after `karvi`,
+  `karvi-prune`, or `karvi-audit` printed `_comp_initialize: command not
+  found` and completed nothing. The completion file needed bash-completion
+  2.12, and Ubuntu 24.04 has 2.11. Now it works with both. Run `sudo karvi
+  setup tab` again to replace the file; the next login reads it.
+- **`setup tab` makes a missing `/etc/bash_completion.d`.** Ubuntu 24.04's
+  bash-completion package does not make that folder. Where nothing else had,
+  `sudo karvi setup tab` said to install the package that was installed
+  (`setup_completion_dir_missing`, exit 8). Now it makes the folder, mode
+  0755, and reports it. Without the package it still refuses.
+
+### Breaking changes
+
 ## 0.46.9 - 2026-12-15
 
 ### New features

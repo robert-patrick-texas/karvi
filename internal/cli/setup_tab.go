@@ -9,6 +9,7 @@ import (
 
 	"github.com/robert-patrick-texas/karvi/internal/app"
 	"github.com/robert-patrick-texas/karvi/internal/errorcodes"
+	"github.com/robert-patrick-texas/karvi/internal/osutil"
 )
 
 // `sudo karvi setup tab` places the bash
@@ -31,14 +32,21 @@ import (
 // adds a / to a candidate that names a directory as it stands; the function
 // adds it to any other directory's candidate (cut, or after --opt=). A
 // single candidate ending in = or / takes no space, so a --set KEY= waits
-// for its value.
+// for its value. bash-completion 2.11 (Ubuntu 24.04) has the two library
+// functions under their older names alone, and _filedir takes its path from
+// cur; a later version keeps those names only in a file a shell may skip, so
+// they are the second choice. 2.11's _init_completion also reads split, which
+// is local and empty here, so that an operator's variable of that name does
+// not reach it.
 const completionScript = `# karvi bash completion, written by: sudo karvi setup tab
 # The candidates come from the executable being completed ($1: karvi,
 # karvi-prune, or karvi-audit, each through its hidden word __complete),
 # never from this file, so it needs no change when their words change.
 _karvi() {
-  local cur prev words cword
-  _comp_initialize -n =: || return
+  local cur prev words cword split=
+  local init=_comp_initialize
+  declare -F $init >/dev/null || init=_init_completion
+  $init -n =: || return
   local IFS=$'\n' out line files= i path fpre=
   out=$("$1" __complete "$cword" "${words[@]}" 2>/dev/null) || return
   COMPREPLY=()
@@ -49,7 +57,11 @@ _karvi() {
   pre=${pre%[\'\"]}
   if [ -n "$files" ] && [ ${#COMPREPLY[@]} -eq 0 ]; then
     [[ $cur != -?*=* ]] || fpre=${cur%%=*}=
-    _comp_compgen -c "${cur#"$fpre"}" filedir
+    if [ $init = _comp_initialize ]; then
+      _comp_compgen -c "${cur#"$fpre"}" filedir
+    else
+      cur=${cur#"$fpre"} _filedir
+    fi
     for i in "${!COMPREPLY[@]}"; do
       path=${COMPREPLY[i]} COMPREPLY[i]=$fpre$path
       [ "${COMPREPLY[i]#"$pre"}" = "$path" ] || [ ! -d "${path/#\~\//"$HOME"/}" ] || COMPREPLY[i]+=/
@@ -73,14 +85,22 @@ var completionMarker = strings.SplitN(completionScript, "\n", 2)[0]
 // elsewhere. The file's name is the command's, as the package expects.
 var completionDir = "/etc/bash_completion.d"
 
-const completionMode os.FileMode = 0o644
+// completionLibrary is the bash-completion package's own file: present, the
+// package is installed. A test points it elsewhere.
+var completionLibrary = "/usr/share/bash-completion/bash_completion"
+
+const (
+	completionMode    os.FileMode = 0o644
+	completionDirMode os.FileMode = 0o755
+)
 
 // setupTab is `sudo karvi setup tab`: as root, write completionScript to
 // completionDir/karvi and report it as created, exists (the same bytes), or
 // updated (an older karvi script, replaced: the file is karvi's). A file
 // without the marker is the site's and is reported and left
-// (setup_completion_mismatch); a missing completions directory means the
-// bash-completion package is not installed, and nothing is created
+// (setup_completion_mismatch). Some bash-completion packages read
+// completionDir and do not make it: where the package is installed it is made
+// and reported too. Without the package nothing is created
 // (setup_completion_dir_missing).
 func setupTab(inv *Invocation, streams app.IO) int {
 	path := filepath.Join(completionDir, "karvi")
@@ -88,7 +108,14 @@ func setupTab(inv *Invocation, streams app.IO) int {
 		return inv.Global.usageError(streams.Stderr, "setup_requires_root", "karvi setup tab writes %s as root: run it as sudo karvi setup tab", path)
 	}
 	fi, err := os.Lstat(completionDir)
-	if err != nil || !fi.IsDir() {
+	if _, noLibrary := os.Stat(completionLibrary); os.IsNotExist(err) && noLibrary == nil {
+		if err := osutil.MakeDirectories(completionDir, completionDirMode); err != nil {
+			return inv.Global.reportError(streams.Stderr, "setup_completion_write_failed", errorcodes.Errorf("setup_completion_write_failed", "%v", err))
+		}
+		if !inv.Global.quiet {
+			fmt.Fprintf(streams.Stdout, "%-8s %s  mode %04o\n", "created", completionDir, completionDirMode)
+		}
+	} else if err != nil || !fi.IsDir() {
 		return inv.Global.usageError(streams.Stderr, "setup_completion_dir_missing", "the completions directory %s is not present: install the bash-completion package, which reads it, then run sudo karvi setup tab again", completionDir)
 	}
 	state := "created"

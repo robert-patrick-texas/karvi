@@ -5,6 +5,7 @@ import (
 	"os"
 	"path/filepath"
 	"strings"
+	"syscall"
 	"testing"
 
 	"github.com/robert-patrick-texas/karvi/internal/completion"
@@ -16,12 +17,13 @@ import (
 // in for) the script is written at 0644 and reported created, a second run
 // reports exists, an older karvi script is replaced and reported updated, a
 // site's own file is reported and left, and a missing completions directory
-// is refused with the package named. The script's first line is the marker.
+// is refused with the package named, or made when the package is installed.
+// The script's first line is the marker.
 func TestSetupTab(t *testing.T) {
 	dir := filepath.Join(t.TempDir(), "bash_completion.d")
-	savedDir, savedRoot := completionDir, setupIsRoot
-	completionDir = dir
-	t.Cleanup(func() { completionDir, setupIsRoot = savedDir, savedRoot })
+	savedDir, savedLibrary, savedRoot := completionDir, completionLibrary, setupIsRoot
+	completionDir, completionLibrary = dir, filepath.Join(t.TempDir(), "bash_completion")
+	t.Cleanup(func() { completionDir, completionLibrary, setupIsRoot = savedDir, savedLibrary, savedRoot })
 	path := filepath.Join(dir, "karvi")
 	run := func(args ...string) (int, string, string) {
 		var stdout, stderr bytes.Buffer
@@ -36,12 +38,38 @@ func TestSetupTab(t *testing.T) {
 	if code, _, errText := run("setup", "tab"); code != exitcode.ExitDependencyError || !strings.Contains(errText, "setup_completion_dir_missing") || !strings.Contains(errText, "bash-completion") {
 		t.Fatalf("no directory: %d %q", code, errText)
 	}
-	if err := os.MkdirAll(dir, 0o755); err != nil {
+	if _, err := os.Lstat(dir); !os.IsNotExist(err) {
+		t.Fatalf("no directory and no package, and something was made: %v", err)
+	}
+	// The package is installed and did not make the directory: setup tab
+	// makes it, 0755 under any umask, since every operator's shell reads it.
+	if err := os.WriteFile(completionLibrary, nil, 0o644); err != nil {
 		t.Fatal(err)
 	}
+	if code, out, errText := run("--quiet", "setup", "tab"); code != 0 || out != "" || errText != "" {
+		t.Fatalf("quiet, the directory made: %d %q %q", code, out, errText)
+	}
+	if err := os.RemoveAll(dir); err != nil {
+		t.Fatal(err)
+	}
+	// A link at the directory's name is left as it is, where it leads too.
+	if err := os.Symlink(dir+"-elsewhere", dir); err != nil {
+		t.Fatal(err)
+	}
+	if code, out, errText := run("setup", "tab"); code != exitcode.ExitDependencyError || out != "" || !strings.Contains(errText, "setup_completion_dir_missing") {
+		t.Fatalf("a link at the directory's name: %d %q %q", code, out, errText)
+	}
+	if err := os.Remove(dir); err != nil {
+		t.Fatalf("the link was not left: %v", err)
+	}
+	umask := syscall.Umask(0o077)
 	code, out, errText := run("setup", "tab")
-	if code != 0 || errText != "" || out != "created  "+path+"  mode 0644\n" {
+	syscall.Umask(umask)
+	if code != 0 || errText != "" || out != "created  "+dir+"  mode 0755\ncreated  "+path+"  mode 0644\n" {
 		t.Fatalf("as root: %d %q %q", code, out, errText)
+	}
+	if fi, err := os.Stat(dir); err != nil || fi.Mode().Perm() != 0o755 {
+		t.Fatalf("the directory made: %v %v", fi, err)
 	}
 	data, err := os.ReadFile(path)
 	if err != nil || string(data) != completionScript {

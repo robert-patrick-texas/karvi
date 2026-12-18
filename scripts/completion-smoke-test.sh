@@ -148,10 +148,12 @@ grep -q '^setup_requires_root: ' "$TMP/err" || fail "s1: $(head -1 "$TMP/err")"
 [ ! -s "$TMP/out" ] || fail "s1: stdout must be empty"
 
 # The bash function itself, driven under bash's completion machinery with
-# the bash-completion library, which supplies _comp_initialize and the file
-# generator; without the library the function is not driven. The library
-# is loaded without its compatibility file, so the function can use only
-# the library's current names. The function is the Go constant of
+# the bash-completion library, which supplies the split of the line and the
+# file generator; without the library the function is not driven. Each row is
+# driven twice: under the library's current names alone (its compatibility
+# file is not loaded), and under the older names alone, which are all that
+# bash-completion 2.11 has (Ubuntu 24.04). The answers must be the same. On a
+# host with 2.11 both are the library's own. The function is the Go constant of
 # internal/cli/setup_tab.go, which is what setup tab writes (TestSetupTab
 # holds the written file to it byte for byte); the suite has no root, so it
 # takes the constant from the source tree beside the executable.
@@ -180,34 +182,53 @@ if [ -r "$LIB" ]; then
   # asked). bash's text is the part of the word after a quote, and empty
   # when the word is only = or : breaks. bash runs compopt only in a real
   # completion, so here each call prints its options after the candidates
-  # (compopt -o nospace). WB, when set, is the row's COMP_WORDBREAKS. A row
+  # (compopt -o nospace), from an array no library function has as a local.
+  # WB, when set, is the row's COMP_WORDBREAKS. A row
   # fails when the function leaves a new variable set in the shell
   # (COMPREPLY and bash's BASH_REMATCH aside). bind turns readline on, with
-  # no inputrc, so compgen reads a ~/ path as bash does at a Tab.
+  # no inputrc, so compgen reads a ~/ path as bash does at a Tab. names is
+  # current or older: for older, _comp_initialize gets its older name,
+  # _filedir is the compatibility file's, and _comp_compgen answers the
+  # library alone.
   drive() {
-    local name=$1 text brk=${WB:-$COMP_WORDBREAKS}; shift
+    local name=$1 names text brk=${WB:-$COMP_WORDBREAKS}; shift
     local words=("${@:3}")
     text=${words[$1]} brk=${brk//[^=:]}
     [ -z "$brk" ] || [ -n "${text//[$brk]}" ] || text=
     text=${text#*[\"\']}
-    (cd "$TMP/d" && TEXT=$text INPUTRC=/dev/null BASH_COMPLETION_COMPAT_IGNORE=000_bash_completion_compat.bash bash -c '
-      set -u
-      . "$1"; . "$2"; shift 2
-      bind 2>/dev/null
-      [ -z "${WB:-}" ] || COMP_WORDBREAKS=$WB
-      COMP_CWORD=$1 COMP_LINE=$2; shift 2
-      COMP_WORDS=("$@")
-      COMP_POINT=${#COMP_LINE}
-      opts=(); compopt() { local IFS=" "; opts+=("$*"); }
-      v=; declare -A had=(); for v in $(compgen -v); do had[$v]=1; done
-      _karvi "${COMP_WORDS[0]}" "$TEXT" "${COMP_WORDS[COMP_CWORD - 1]}"
-      for v in $(compgen -v); do
-        [ -n "${had[$v]:-}" ] || [ "$v" = COMPREPLY ] || [ "$v" = BASH_REMATCH ] || echo "the function left $v set" >&2
-      done
-      printf "%s\n" "${COMPREPLY[@]}" | LC_ALL=C sort
-      [ ${#opts[@]} -eq 0 ] || printf "compopt %s\n" "${opts[@]}"
-    ' bash "$LIB" "$SCRIPT" "$@") >"$TMP/out" 2>"$TMP/err" || fail "$name: bash exit $?"
-    [ ! -s "$TMP/err" ] || fail "$name: stderr $(head -1 "$TMP/err")"
+    for names in older current; do
+      (cd "$TMP/d" && NAMES=$names TEXT=$text INPUTRC=/dev/null BASH_COMPLETION_COMPAT_IGNORE=000_bash_completion_compat.bash bash -c '
+        set -u
+        . "$1"; . "$2"; shift 2
+        if [ "$NAMES" = older ] && declare -F _comp_initialize >/dev/null; then
+          body=$(declare -f _comp_initialize)
+          eval "_init_completion${body#_comp_initialize}"
+          _filedir() { _comp_compgen -a filedir "$@"; }
+          unset -f _comp_initialize
+          eval "lib$(declare -f _comp_compgen)"
+          _comp_compgen() {
+            [ "${FUNCNAME[1]}" != _karvi ] || { echo "_comp_compgen: command not found" >&2; return 127; }
+            lib_comp_compgen "$@"
+          }
+        fi
+        bind 2>/dev/null
+        [ -z "${WB:-}" ] || COMP_WORDBREAKS=$WB
+        COMP_CWORD=$1 COMP_LINE=$2; shift 2
+        COMP_WORDS=("$@")
+        COMP_POINT=${#COMP_LINE}
+        compopts=(); compopt() { local IFS=" "; compopts+=("$*"); }
+        v=; declare -A had=(); for v in $(compgen -v); do had[$v]=1; done
+        _karvi "${COMP_WORDS[0]}" "$TEXT" "${COMP_WORDS[COMP_CWORD - 1]}"
+        for v in $(compgen -v); do
+          [ -n "${had[$v]:-}" ] || [ "$v" = COMPREPLY ] || [ "$v" = BASH_REMATCH ] || echo "the function left $v set" >&2
+        done
+        printf "%s\n" "${COMPREPLY[@]}" | LC_ALL=C sort
+        [ ${#compopts[@]} -eq 0 ] || printf "compopt %s\n" "${compopts[@]}"
+      ' bash "$LIB" "$SCRIPT" "$@") >"$TMP/$names" 2>"$TMP/err" || fail "$name: $names names: bash exit $?"
+      [ ! -s "$TMP/err" ] || fail "$name: $names names: stderr $(head -1 "$TMP/err")"
+    done
+    cmp -s "$TMP/older" "$TMP/current" || fail "$name: older names: got $(tr '\n' '|' <"$TMP/older"), want $(tr '\n' '|' <"$TMP/current")"
+    mv "$TMP/current" "$TMP/out"
   }
   # tab NAME CWORD WORD... : bash's words given whole, the line the words
   # joined by spaces; a Tab after a space is an empty last word, as bash
@@ -257,6 +278,8 @@ if [ -r "$LIB" ]; then
   tab pb3 2 karvi-prune --sharedroot "";             lines pb3 auto none
   WB=$NOEQ tab pb4 1 karvi-prune --format=js;        lines pb4 --format=jsonl
   typed pe1 karvi-prune --format=js;                 lines pe1 jsonl
+  # An operator's variable named split, which 2.11's _init_completion reads.
+  split=1 typed pe2 karvi-prune --format=js;         lines pe2 jsonl
   tab pb5 3 karvi-prune --days 7 "";                 lines pb5 "${FLAGS[@]}"
   tab pb6 2 karvi-prune extra "";                    lines pb6 ""
   # A path option's file names, from the library's file generator in the

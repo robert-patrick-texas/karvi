@@ -347,7 +347,7 @@ owner's next run sets it right, or the site resets it.
 | File | Mode | Owner | Written by | Purpose |
 |---|---|---|---|---|
 | `/etc/tmpfiles.d/karvi.conf` | `0644` | root | `sudo karvi setup shared` | the rule that makes `/dev/shm/karvi`, `scoreboards`, and `capacity` at every boot, in the group and modes setup used; a file there without karvi's first line is the site's and is left |
-| `/etc/bash_completion.d/karvi` | `0644` | root | `sudo karvi setup tab` | Tab completion for bash |
+| `/etc/bash_completion.d/karvi` | `0644` | root | `sudo karvi setup tab` | Tab completion for bash; the folder is made, `0755`, where the bash-completion package did not make it |
 | `/etc/karvi/service-karvi.installed` | `0644` | root | `sudo karvi-sysutil daemon install` | the record of the service account's install: the configuration its daemon runs with, and each part the install made or found, which `daemon remove` undoes in reverse (`karvi-sysutil(8)`) |
 | `/opt/karvi/users/karvi/.config/karvi/config.toml` | `0600` | the account `karvi` | `sudo karvi-sysutil daemon install` | the service account's configuration: `daemon.launch = "systemd"`, its daemon the unit `karvi-daemon@karvi.service`'s |
 

@@ -993,8 +993,9 @@ IDs from the scoreboard; the words come from the executable at each Tab, so
 the file needs no change when karvi's words change. The file is reported as
 created, exists, or updated; a file there that karvi did not write is
 reported and left as it is (setup_completion_mismatch), and a host without
-the bash-completion package is told (setup_completion_dir_missing). --help
-shows this text.
+the bash-completion package is told (setup_completion_dir_missing). Where
+the package is installed and /etc/bash_completion.d is missing, setup tab
+makes it. --help shows this text.
 `
 
 const watchHelp = `Usage:
