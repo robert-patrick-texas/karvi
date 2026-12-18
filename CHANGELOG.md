@@ -15,9 +15,11 @@ block headed Unreleased takes its table, and "None." under an empty heading,
 when the release is made. The blocks before the first table keep the form
 they were published in.
 
-## Unreleased
+## 0.46.10 - 2026-12-18
 
 ### New features
+
+None.
 
 ### Bugs fixed
 
@@ -43,6 +45,17 @@ they were published in.
   byte.
 
 ### Breaking changes
+
+None.
+
+|                               | 0.46.9  | 0.46.10 |
+| ----------------------------- | ------- | ------- |
+| `github.com/yuin/goldmark/v2` | v2.1.17 | v2.2.0  |
+| `golang.org/x/crypto`         | v0.61.0 | v0.62.0 |
+| Lines of Code: Go             | 168,758 | 168,814 |
+| Lines of Code: Other          | 11,446  | 11,469  |
+
+Every other value is 0.46.9's.
 
 ## 0.46.9 - 2026-12-15
 
