@@ -1,6 +1,6 @@
-karvi 0.46.9
-commit: source-release-v0.46.9
-build: Z0UbiuFmbyz49OZI3gC4
+karvi 0.46.10
+commit: source-release-v0.46.10
+build: N6yojh-Rk-8ob459oEJb
 go: go1.27.5
 config_schema: 6
 command_record_schema: 5
