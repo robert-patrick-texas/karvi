@@ -1,118 +1,120 @@
-karvi v0.46.10 core qualification
+karvi v0.47.0 core qualification
 go version go1.27.5 linux/amd64
-named top-level tests passed: 1939
+named top-level tests passed: 1964
 named top-level tests failed: 0
 packages ok: 80
-packages without tests: 21
-packages: 101
-go files outside vendor/: 687 (tracked; 488 more under vendor/) + untracked: 0
-go lines outside vendor/: 168814
+packages without tests: 22
+packages: 102
+go files outside vendor/: 694 (tracked; 488 more under vendor/) + untracked: 0
+go lines outside vendor/: 169509
 ?   	github.com/robert-patrick-texas/karvi	[no test files]
 ?   	github.com/robert-patrick-texas/karvi/cmd/karvi	[no test files]
 ?   	github.com/robert-patrick-texas/karvi/cmd/karvi-askpass	[no test files]
-ok  	github.com/robert-patrick-texas/karvi/cmd/karvi-audit	0.006s
-ok  	github.com/robert-patrick-texas/karvi/cmd/karvi-fake-device	0.145s
-ok  	github.com/robert-patrick-texas/karvi/cmd/karvi-prune	0.019s
-ok  	github.com/robert-patrick-texas/karvi/configschema	0.017s
+ok  	github.com/robert-patrick-texas/karvi/cmd/karvi-audit	0.008s
+ok  	github.com/robert-patrick-texas/karvi/cmd/karvi-fake-device	0.139s
+ok  	github.com/robert-patrick-texas/karvi/cmd/karvi-prune	0.015s
+ok  	github.com/robert-patrick-texas/karvi/configschema	0.015s
 --- SKIP: TestCanaryPanicHelper (0.00s)
-ok  	github.com/robert-patrick-texas/karvi/credentialpackage	0.040s
-ok  	github.com/robert-patrick-texas/karvi/credentials	0.020s
+ok  	github.com/robert-patrick-texas/karvi/credentialpackage	0.049s
+ok  	github.com/robert-patrick-texas/karvi/credentials	0.029s
 ok  	github.com/robert-patrick-texas/karvi/dispatch	0.030s
-ok  	github.com/robert-patrick-texas/karvi/executionplan	0.030s
+ok  	github.com/robert-patrick-texas/karvi/executionplan	0.042s
 ?   	github.com/robert-patrick-texas/karvi/executionplan/plantest	[no test files]
-ok  	github.com/robert-patrick-texas/karvi/internal/adapters/sshkey	0.235s
+ok  	github.com/robert-patrick-texas/karvi/internal/adapters/sshkey	0.203s
 ?   	github.com/robert-patrick-texas/karvi/internal/adapters/sshkey/sshkeytest	[no test files]
-ok  	github.com/robert-patrick-texas/karvi/internal/app	7.472s
-ok  	github.com/robert-patrick-texas/karvi/internal/askpass	4.234s
-ok  	github.com/robert-patrick-texas/karvi/internal/audit	0.023s
-ok  	github.com/robert-patrick-texas/karvi/internal/auditview	1.040s
-ok  	github.com/robert-patrick-texas/karvi/internal/buildinfo	0.071s
-ok  	github.com/robert-patrick-texas/karvi/internal/canary	0.006s
+ok  	github.com/robert-patrick-texas/karvi/internal/app	7.484s
+ok  	github.com/robert-patrick-texas/karvi/internal/askpass	4.235s
+ok  	github.com/robert-patrick-texas/karvi/internal/audit	0.033s
+ok  	github.com/robert-patrick-texas/karvi/internal/auditview	1.049s
+ok  	github.com/robert-patrick-texas/karvi/internal/buildinfo	0.133s
+ok  	github.com/robert-patrick-texas/karvi/internal/canary	0.008s
 ?   	github.com/robert-patrick-texas/karvi/internal/canary/canarytest	[no test files]
-ok  	github.com/robert-patrick-texas/karvi/internal/capacity	0.024s
-ok  	github.com/robert-patrick-texas/karvi/internal/cli	90.354s
-ok  	github.com/robert-patrick-texas/karvi/internal/commandfile	0.007s
-ok  	github.com/robert-patrick-texas/karvi/internal/completion	0.008s
-ok  	github.com/robert-patrick-texas/karvi/internal/configload	0.600s
-ok  	github.com/robert-patrick-texas/karvi/internal/configload/tomlmini	0.008s
-ok  	github.com/robert-patrick-texas/karvi/internal/credentialbackend	0.562s
-ok  	github.com/robert-patrick-texas/karvi/internal/credentialbackend/cloginrc	0.099s
-ok  	github.com/robert-patrick-texas/karvi/internal/credentialbackend/credcsv	0.047s
+ok  	github.com/robert-patrick-texas/karvi/internal/capacity	0.047s
+ok  	github.com/robert-patrick-texas/karvi/internal/cli	91.517s
+ok  	github.com/robert-patrick-texas/karvi/internal/commandfile	0.004s
+ok  	github.com/robert-patrick-texas/karvi/internal/completion	0.004s
+ok  	github.com/robert-patrick-texas/karvi/internal/configload	0.578s
+ok  	github.com/robert-patrick-texas/karvi/internal/configload/tomlmini	0.009s
+--- SKIP: TestTTYInputAsksTheQuestionChild (0.00s)
+ok  	github.com/robert-patrick-texas/karvi/internal/credentialbackend	0.582s
+ok  	github.com/robert-patrick-texas/karvi/internal/credentialbackend/cloginrc	0.104s
+ok  	github.com/robert-patrick-texas/karvi/internal/credentialbackend/credcsv	0.029s
 ok  	github.com/robert-patrick-texas/karvi/internal/credentialbackend/credfile	0.007s
-ok  	github.com/robert-patrick-texas/karvi/internal/credentialbackend/credhelper	6.274s
+ok  	github.com/robert-patrick-texas/karvi/internal/credentialbackend/credhelper	6.240s
 ok  	github.com/robert-patrick-texas/karvi/internal/credentialbackend/env	0.007s
-ok  	github.com/robert-patrick-texas/karvi/internal/credentialbackend/envindirect	0.008s
-ok  	github.com/robert-patrick-texas/karvi/internal/credentialbackend/operatorkeys	0.348s
-ok  	github.com/robert-patrick-texas/karvi/internal/credentialbackend/redis	0.469s
+ok  	github.com/robert-patrick-texas/karvi/internal/credentialbackend/envindirect	0.006s
+ok  	github.com/robert-patrick-texas/karvi/internal/credentialbackend/operatorkeys	0.356s
+ok  	github.com/robert-patrick-texas/karvi/internal/credentialbackend/redis	0.452s
 ?   	github.com/robert-patrick-texas/karvi/internal/credentialbackend/redis/redistest	[no test files]
-ok  	github.com/robert-patrick-texas/karvi/internal/credentialbackend/storetls	0.027s
+ok  	github.com/robert-patrick-texas/karvi/internal/credentialbackend/storetls	0.025s
 ?   	github.com/robert-patrick-texas/karvi/internal/credentialbackend/storetls/tlstest	[no test files]
-ok  	github.com/robert-patrick-texas/karvi/internal/credentialbackend/vault	0.048s
-ok  	github.com/robert-patrick-texas/karvi/internal/credentialframe	0.040s
-ok  	github.com/robert-patrick-texas/karvi/internal/daemon	34.038s
-ok  	github.com/robert-patrick-texas/karvi/internal/devsession	24.724s
-ok  	github.com/robert-patrick-texas/karvi/internal/display	0.047s
-ok  	github.com/robert-patrick-texas/karvi/internal/envname	0.007s
-ok  	github.com/robert-patrick-texas/karvi/internal/errorcodes	0.414s
-ok  	github.com/robert-patrick-texas/karvi/internal/executor	47.271s
-ok  	github.com/robert-patrick-texas/karvi/internal/exitcode	0.007s
-ok  	github.com/robert-patrick-texas/karvi/internal/fakedevice	1.743s
-ok  	github.com/robert-patrick-texas/karvi/internal/flagspec	0.009s
+ok  	github.com/robert-patrick-texas/karvi/internal/credentialbackend/vault	0.060s
+ok  	github.com/robert-patrick-texas/karvi/internal/credentialframe	0.033s
+ok  	github.com/robert-patrick-texas/karvi/internal/daemon	34.043s
+ok  	github.com/robert-patrick-texas/karvi/internal/devsession	24.697s
+ok  	github.com/robert-patrick-texas/karvi/internal/display	0.043s
+ok  	github.com/robert-patrick-texas/karvi/internal/envname	0.006s
+ok  	github.com/robert-patrick-texas/karvi/internal/errorcodes	0.407s
+ok  	github.com/robert-patrick-texas/karvi/internal/executor	47.383s
+ok  	github.com/robert-patrick-texas/karvi/internal/exitcode	0.003s
+ok  	github.com/robert-patrick-texas/karvi/internal/fakedevice	1.350s
+ok  	github.com/robert-patrick-texas/karvi/internal/flagspec	0.007s
 ok  	github.com/robert-patrick-texas/karvi/internal/helplayout	0.007s
-ok  	github.com/robert-patrick-texas/karvi/internal/hostkey	1.380s
-ok  	github.com/robert-patrick-texas/karvi/internal/icmpgate	3.969s
-ok  	github.com/robert-patrick-texas/karvi/internal/inventoryload	0.169s
-ok  	github.com/robert-patrick-texas/karvi/internal/ipc	0.042s
-ok  	github.com/robert-patrick-texas/karvi/internal/jobexec	2.360s
-ok  	github.com/robert-patrick-texas/karvi/internal/matching	0.245s
+ok  	github.com/robert-patrick-texas/karvi/internal/hostkey	1.370s
+ok  	github.com/robert-patrick-texas/karvi/internal/icmpgate	3.974s
+ok  	github.com/robert-patrick-texas/karvi/internal/inventoryload	0.161s
+ok  	github.com/robert-patrick-texas/karvi/internal/ipc	0.054s
+ok  	github.com/robert-patrick-texas/karvi/internal/jobexec	5.287s
+ok  	github.com/robert-patrick-texas/karvi/internal/matching	0.251s
 ?   	github.com/robert-patrick-texas/karvi/internal/metrics	[no test files]
-ok  	github.com/robert-patrick-texas/karvi/internal/natural	0.007s
+ok  	github.com/robert-patrick-texas/karvi/internal/natural	0.006s
 --- SKIP: TestKarviAliveHelper (0.00s)
 --- SKIP: TestStartTiedHelper (0.00s)
 --- SKIP: TestForegroundGroupChild (0.00s)
-ok  	github.com/robert-patrick-texas/karvi/internal/osutil	1.860s
+ok  	github.com/robert-patrick-texas/karvi/internal/osutil	1.867s
 ?   	github.com/robert-patrick-texas/karvi/internal/osutil/osutiltest	[no test files]
-ok  	github.com/robert-patrick-texas/karvi/internal/output	1.201s
-ok  	github.com/robert-patrick-texas/karvi/internal/planner	0.676s
-ok  	github.com/robert-patrick-texas/karvi/internal/prune	0.039s
-ok  	github.com/robert-patrick-texas/karvi/internal/resolver	0.120s
-ok  	github.com/robert-patrick-texas/karvi/internal/scoreboard	0.118s
-ok  	github.com/robert-patrick-texas/karvi/internal/secrets	0.029s
-ok  	github.com/robert-patrick-texas/karvi/internal/sshalgorithms	1.459s
-ok  	github.com/robert-patrick-texas/karvi/internal/sshcheck	0.972s
-ok  	github.com/robert-patrick-texas/karvi/internal/sshmethods	0.766s
-ok  	github.com/robert-patrick-texas/karvi/internal/targetsource	0.022s
+ok  	github.com/robert-patrick-texas/karvi/internal/output	1.226s
+ok  	github.com/robert-patrick-texas/karvi/internal/planner	0.703s
+ok  	github.com/robert-patrick-texas/karvi/internal/prune	0.032s
+ok  	github.com/robert-patrick-texas/karvi/internal/resolver	0.122s
+ok  	github.com/robert-patrick-texas/karvi/internal/scoreboard	0.092s
+ok  	github.com/robert-patrick-texas/karvi/internal/secrets	0.005s
+ok  	github.com/robert-patrick-texas/karvi/internal/sshalgorithms	1.449s
+ok  	github.com/robert-patrick-texas/karvi/internal/sshcheck	0.794s
+ok  	github.com/robert-patrick-texas/karvi/internal/sshmethods	0.778s
+ok  	github.com/robert-patrick-texas/karvi/internal/targetsource	0.020s
 ok  	github.com/robert-patrick-texas/karvi/internal/termline	0.108s
-ok  	github.com/robert-patrick-texas/karvi/internal/termtext	0.036s
-ok  	github.com/robert-patrick-texas/karvi/internal/testdir	0.259s
+ok  	github.com/robert-patrick-texas/karvi/internal/termtext	0.053s
+?   	github.com/robert-patrick-texas/karvi/internal/termtext/termtexttest	[no test files]
+ok  	github.com/robert-patrick-texas/karvi/internal/testdir	0.252s
 ?   	github.com/robert-patrick-texas/karvi/internal/testopenssh	[no test files]
 ?   	github.com/robert-patrick-texas/karvi/internal/testprompts	[no test files]
 ?   	github.com/robert-patrick-texas/karvi/internal/testpty	[no test files]
 ?   	github.com/robert-patrick-texas/karvi/internal/testsocket	[no test files]
-ok  	github.com/robert-patrick-texas/karvi/internal/transcript	0.161s
-ok  	github.com/robert-patrick-texas/karvi/internal/transport/native	36.967s
+ok  	github.com/robert-patrick-texas/karvi/internal/transcript	0.206s
+ok  	github.com/robert-patrick-texas/karvi/internal/transport/native	36.633s
 --- SKIP: TestOperatorLoginChild (0.00s)
-ok  	github.com/robert-patrick-texas/karvi/internal/transport/systemssh	25.898s
-ok  	github.com/robert-patrick-texas/karvi/internal/transport/telnet	8.046s
-ok  	github.com/robert-patrick-texas/karvi/internal/transportselect	0.153s
-ok  	github.com/robert-patrick-texas/karvi/internal/watchui	0.136s
-ok  	github.com/robert-patrick-texas/karvi/inventory	0.006s
-ok  	github.com/robert-patrick-texas/karvi/platform	0.172s
-ok  	github.com/robert-patrick-texas/karvi/records	0.116s
-ok  	github.com/robert-patrick-texas/karvi/tabular	0.005s
+ok  	github.com/robert-patrick-texas/karvi/internal/transport/systemssh	25.599s
+ok  	github.com/robert-patrick-texas/karvi/internal/transport/telnet	8.048s
+ok  	github.com/robert-patrick-texas/karvi/internal/transportselect	0.126s
+ok  	github.com/robert-patrick-texas/karvi/internal/watchui	0.135s
+ok  	github.com/robert-patrick-texas/karvi/inventory	0.008s
+ok  	github.com/robert-patrick-texas/karvi/platform	0.144s
+ok  	github.com/robert-patrick-texas/karvi/records	0.102s
+ok  	github.com/robert-patrick-texas/karvi/tabular	0.008s
 ?   	github.com/robert-patrick-texas/karvi/tools/configgen	[no test files]
 ?   	github.com/robert-patrick-texas/karvi/tools/configtable	[no test files]
 ?   	github.com/robert-patrick-texas/karvi/tools/daemon-fixture	[no test files]
 ?   	github.com/robert-patrick-texas/karvi/tools/errorcodegen	[no test files]
-ok  	github.com/robert-patrick-texas/karvi/tools/mangen	0.316s
-ok  	github.com/robert-patrick-texas/karvi/tools/md-to-html	0.351s
-ok  	github.com/robert-patrick-texas/karvi/tools/paritycheck	0.018s
+ok  	github.com/robert-patrick-texas/karvi/tools/mangen	0.312s
+ok  	github.com/robert-patrick-texas/karvi/tools/md-to-html	0.328s
+ok  	github.com/robert-patrick-texas/karvi/tools/paritycheck	0.033s
 ?   	github.com/robert-patrick-texas/karvi/tools/release-fixture	[no test files]
-ok  	github.com/robert-patrick-texas/karvi/tools/release-numbers	0.175s
+ok  	github.com/robert-patrick-texas/karvi/tools/release-numbers	0.154s
 ?   	github.com/robert-patrick-texas/karvi/tools/schema-check	[no test files]
-ok  	github.com/robert-patrick-texas/karvi/tools/secret-scan	0.017s
+ok  	github.com/robert-patrick-texas/karvi/tools/secret-scan	0.014s
 ?   	github.com/robert-patrick-texas/karvi/tools/textfile	[no test files]
-ok  	github.com/robert-patrick-texas/karvi/transform	0.004s
+ok  	github.com/robert-patrick-texas/karvi/transform	0.007s
 == go vet
 vet exit=0
 == go test -race: the release verifier's run, release-qualification.log (chapter 16)
