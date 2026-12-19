@@ -23,6 +23,13 @@ None.
 
 ### Bugs fixed
 
+- **A capacity ledger and the files `setup` writes last through a power loss.**
+  A ledger update was renamed into place, but its folder was not synced.
+  `setup shared` and `setup tab` wrote their file under a fixed temporary
+  name, and synced neither the file nor its folder. A power loss soon after
+  could keep the old file, or part of the new one. Now each is written as
+  karvi's other files are: the file and its folder are synced, and a failed
+  write leaves no temporary file.
 - **`setup tab` says when `/etc/bash_completion.d` is not a folder.** Where a
   link or a file had that name, `sudo karvi setup tab` said to install the
   bash-completion package, also where it was installed. Now it says the path
@@ -62,6 +69,9 @@ None.
   Such a place hid a test that makes it from the check after the suites. The
   check is `host_places_clean` in `scripts/lib/host.sh`. It holds the list
   that the release tools check.
+- **One function writes a file safely.** `setup` and the capacity ledger call
+  `osutil.ReplaceFile`, as karvi's other replaced files do. `karvi login`
+  finds its device's address by the lookup a run uses; the second copy is gone.
 - **New tests:** every line of every help page of `karvi`, `karvi-prune` and
   `karvi-audit` fits 80 columns; a host-key halt is judged before the cancel
   check; `TTYInput.Prompt` asks `question()`, run in a child that has a

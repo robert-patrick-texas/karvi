@@ -36,6 +36,14 @@ func (f Folder) AtomicJSON(name string, value any, mode os.FileMode) error {
 	})
 }
 
+// ReplaceFile puts data at path, a file of mode, in one step (Folder.Replace).
+func ReplaceFile(path string, data []byte, mode os.FileMode) error {
+	return byName.Replace(path, mode, func(w io.Writer) error {
+		_, err := w.Write(data)
+		return err
+	})
+}
+
 // Replace puts what write writes at name in f, through a temporary file of
 // mode in the same folder, renamed into place and synced with its folder. No
 // reader sees a partial file, and a link at name is replaced, never followed.

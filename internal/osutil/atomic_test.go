@@ -6,6 +6,7 @@ import (
 	"io"
 	"os"
 	"path/filepath"
+	"strings"
 	"testing"
 )
 
@@ -79,5 +80,28 @@ func TestReplaceWorksInTheFolderHeld(t *testing.T) {
 	}
 	if got, err := os.ReadFile(target); err != nil || string(got) != "theirs" {
 		t.Errorf("the link's target: %q %v", got, err)
+	}
+}
+
+// TestReplaceFileReportsAFailedFolderSync: in a folder the operator may write in
+// and not read, the file is put in place but the folder cannot be opened for its
+// sync. The error says so, and no temporary file is left.
+func TestReplaceFileReportsAFailedFolderSync(t *testing.T) {
+	if os.Geteuid() == 0 {
+		t.Skip("root reads any folder")
+	}
+	dir := t.TempDir()
+	if err := os.Chmod(dir, 0o300); err != nil {
+		t.Fatal(err)
+	}
+	err := ReplaceFile(filepath.Join(dir, "file"), []byte("ours"), 0o640)
+	if err := os.Chmod(dir, 0o700); err != nil {
+		t.Fatal(err)
+	}
+	if !errors.Is(err, os.ErrPermission) || !strings.Contains(err.Error(), "sync parent directory") {
+		t.Errorf("%v, want the folder sync's refusal", err)
+	}
+	if entries, err := os.ReadDir(dir); err != nil || len(entries) != 1 || entries[0].Name() != "file" {
+		t.Errorf("%s holds %v %v", dir, entries, err)
 	}
 }

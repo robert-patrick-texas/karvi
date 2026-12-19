@@ -488,28 +488,7 @@ func (m *Manager) withLedger(path string, fn func([]entry) ([]entry, error)) err
 		return err
 	}
 	data = append(data, '\n')
-	tmp, err := os.CreateTemp(filepath.Dir(path), ".ledger-")
-	if err != nil {
-		return err
-	}
-	name := tmp.Name()
-	defer os.Remove(name)
-	if err := tmp.Chmod(m.fileMode); err != nil {
-		tmp.Close()
-		return err
-	}
-	if _, err := tmp.Write(data); err != nil {
-		tmp.Close()
-		return err
-	}
-	if err := tmp.Sync(); err != nil {
-		tmp.Close()
-		return err
-	}
-	if err := tmp.Close(); err != nil {
-		return err
-	}
-	return os.Rename(name, path+".json")
+	return osutil.ReplaceFile(path+".json", data, m.fileMode)
 }
 
 // Assessment is a read-only view of the ledgers:

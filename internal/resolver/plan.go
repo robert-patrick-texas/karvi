@@ -19,8 +19,7 @@ import (
 // The planning side of the resolver: the transform-only
 // step the client runs under either authority, the one selection rule that
 // whichever actor holds authority applies, and PrepareDaemon, the daemon's
-// application of that rule at prepare_job. Resolve above keeps the
-// execute-time path until the executor consumes execution targets.
+// application of that rule at prepare_job.
 
 // PreparePool bounds the concurrent lookups of PrepareDaemon.
 const PreparePool = 16
@@ -83,6 +82,7 @@ type Selection struct {
 // winning family's candidates are ordered ascending, the first selected and
 // the rest alternates. The client never contacts a device, so a literal is
 // recorded as a fact whatever its family; the capabilities order DNS only.
+// Login, which contacts the device, checks the literal's family itself.
 func Select(ctx context.Context, cfg configload.Snapshot, d inventory.Device, caps Capabilities, lookup LookupFunc) (Selection, error) {
 	tr, err := Transform(cfg, d)
 	if err != nil {

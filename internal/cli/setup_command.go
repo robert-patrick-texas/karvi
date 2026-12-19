@@ -109,7 +109,7 @@ func setupTmpfiles(inv *Invocation, streams app.IO, group string, mode os.FileMo
 		return inv.Global.reportError(streams.Stderr, "setup_tmpfiles_write_failed", errorcodes.Errorf("setup_tmpfiles_write_failed", "%s: %v", path, err))
 	}
 	if state != "exists" {
-		if err := writeSiteFile(path, rule, tmpfilesMode); err != nil {
+		if err := osutil.ReplaceFile(path, []byte(rule), tmpfilesMode); err != nil {
 			return inv.Global.reportError(streams.Stderr, "setup_tmpfiles_write_failed", errorcodes.Errorf("setup_tmpfiles_write_failed", "write %s: %v", path, err))
 		}
 	}

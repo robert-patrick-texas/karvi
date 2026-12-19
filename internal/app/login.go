@@ -125,12 +125,25 @@ func ExecuteLogin(ctx context.Context, opts LoginOptions, streams IO) ActivityRe
 		return failedResult("audit_sink_open_failed", err)
 	}
 	defer auditSink.Close()
-	resolution, err := resolver.Resolve(ctx, cfg, d, resolver.Families(opts.Capabilities), opts.Lookup)
+	caps := resolver.Families(opts.Capabilities)
+	began := time.Now()
+	sel, err := resolver.Select(ctx, cfg, d, caps, opts.Lookup)
+	if a := sel.Selected; err == nil && sel.Source == executionplan.SourceInventory && (a.Is4() && !caps.IPv4 || a.Is6() && !caps.IPv6) {
+		// Select records a literal whatever its family; login connects to it.
+		err = &resolver.Error{Code: "address_family_unavailable", Message: "literal management address uses an unavailable family", Query: a.String()}
+	}
 	if err != nil {
 		return failedResult("name_resolution_error", opts.Shortcut.refusal(d, err))
 	}
-	d = resolution.Device
-	debug(fmt.Sprintf("login resolved target=%q transformed_name=%q address=%s source=%s candidates=%d duration=%s", d.CanonicalName, resolution.TransformedName, resolution.SelectedAddress.String(), resolution.AddressSource, len(resolution.AddressCandidates), resolution.Duration))
+	// The device keeps the set's name; a lookup's address becomes its own.
+	found := len(sel.Candidates)
+	if sel.Source == executionplan.SourceInventory {
+		found = 1 // the literal alone: login takes no alternate
+	} else {
+		d.ManagementAddress = sel.Selected
+		d.Addresses = []inventory.Address{{Address: sel.Selected, Role: inventory.RoleManagement, Source: sel.Source}}
+	}
+	debug(fmt.Sprintf("login resolved target=%q transformed_name=%q address=%s source=%s candidates=%d duration=%s", d.CanonicalName, sel.Name, sel.Selected.String(), sel.Source, found, time.Since(began)))
 	// The platform used is resolved once, before the definition is fetched:
 	// an unknown row platform refuses the login here, before credentials,
 	// and a fallen-back or not-set one prints its warning line, login's
@@ -144,7 +157,7 @@ func ExecuteLogin(ctx context.Context, opts LoginOptions, streams IO) ActivityRe
 	}
 	// The lookup's notices, after the platform's warnings as in a run's
 	// planning, and before any contact.
-	for _, n := range resolution.Notices {
+	for _, n := range sel.Notices {
 		jobexec.WriteWarning(streams.Stderr, cfg, resolver.NoticeWarning(d.CanonicalName, n))
 	}
 	platformUsed := platforms[0].Platform
@@ -195,7 +208,7 @@ func ExecuteLogin(ctx context.Context, opts LoginOptions, streams IO) ActivityRe
 	lineStyle := jobexec.DisplayLineStyle(cfg, jobexec.DisplayDestination(streams.Stdout))
 	terminalWidth := jobexec.DisplayTerminalWidth(streams.Stdout)
 	if pinger != nil {
-		gate := loginGate(ctx, pinger, resolution.SelectedAddress, cfg.Duration("network.ping-timeout"), debug)
+		gate := loginGate(ctx, pinger, sel.Selected, cfg.Duration("network.ping-timeout"), debug)
 		if ctx.Err() != nil {
 			return failedResult("cancelled", ctx.Err())
 		}
@@ -208,7 +221,7 @@ func ExecuteLogin(ctx context.Context, opts LoginOptions, streams IO) ActivityRe
 			if gate.Decision == records.PingDecisionProceedDegraded {
 				notices = append(notices, records.Notice{Code: "icmp_packet_loss", Message: "ICMP packet loss 50%; proceeding because one validated reply was received"})
 			}
-			lines, renderErr := formatter.RenderStyledLines(template, jobexec.PingValues(d.CanonicalName, resolution.SelectedAddress.String(), &gate), lineStyle, terminalWidth)
+			lines, renderErr := formatter.RenderStyledLines(template, jobexec.PingValues(d.CanonicalName, sel.Selected.String(), &gate), lineStyle, terminalWidth)
 			if renderErr != nil {
 				return failedResult("config_display_template_invalid", renderErr)
 			}
@@ -220,11 +233,11 @@ func ExecuteLogin(ctx context.Context, opts LoginOptions, streams IO) ActivityRe
 			}
 		}
 		if gate.Replies == 0 {
-			return failedResult("icmp_unreachable", errorcodes.Errorf("icmp_unreachable", "ICMP gate enabled: no validated reply from %s to %d probes (%s); target skipped because ping gating is enabled, no transport opened", resolution.SelectedAddress, len(gate.Outcomes), describePingOutcomes(gate.Outcomes)))
+			return failedResult("icmp_unreachable", errorcodes.Errorf("icmp_unreachable", "ICMP gate enabled: no validated reply from %s to %d probes (%s); target skipped because ping gating is enabled, no transport opened", sel.Selected, len(gate.Outcomes), describePingOutcomes(gate.Outcomes)))
 		}
 	}
 	// The device's SSH algorithm lists.
-	algorithms, err := executor.SSHAlgorithms(cfg, executionplan.ProjectDevice(d), resolution.SelectedAddress)
+	algorithms, err := executor.SSHAlgorithms(cfg, executionplan.ProjectDevice(d), sel.Selected)
 	if err != nil {
 		return failedResult(errorcodes.Of(err), err)
 	}
@@ -237,8 +250,8 @@ func ExecuteLogin(ctx context.Context, opts LoginOptions, streams IO) ActivityRe
 		jobexec.WriteAdmissionWarnings(streams.Stderr, cfg, []string{jobexec.PolicyInsecureWarning()})
 	}
 	keyStyle := jobexec.DisplayLineStyle(cfg, jobexec.DisplayDestination(streams.Stderr))
-	debug(fmt.Sprintf("login transport opening target=%q address=%s port=%d platform=%q", d.CanonicalName, resolution.SelectedAddress.String(), port, definition.Name))
-	openReq := platform.OpenRequest{Address: resolution.SelectedAddress.String(), Port: port, Username: resolved.DeviceUsername, Definition: definition, Timeout: cfg.Duration("ssh.connect-timeout"), Metadata: map[string]string{"canonical_name": d.CanonicalName}}
+	debug(fmt.Sprintf("login transport opening target=%q address=%s port=%d platform=%q", d.CanonicalName, sel.Selected.String(), port, definition.Name))
+	openReq := platform.OpenRequest{Address: sel.Selected.String(), Port: port, Username: resolved.DeviceUsername, Definition: definition, Timeout: cfg.Duration("ssh.connect-timeout"), Metadata: map[string]string{"canonical_name": d.CanonicalName}}
 	// The notices are kept for the login's end event; the transport reports
 	// them from its own goroutines (the askpass broker's among them).
 	var keyNotices struct {
@@ -286,7 +299,7 @@ func ExecuteLogin(ctx context.Context, opts LoginOptions, streams IO) ActivityRe
 		generated = streams.Stderr
 	}
 	displayValues := display.Values{
-		Timestamp: started, Target: d.CanonicalName, Address: resolution.SelectedAddress.String(),
+		Timestamp: started, Target: d.CanonicalName, Address: sel.Selected.String(),
 		Platform: d.Platform, User: resolved.DeviceUsername,
 		AuthBackend: resolved.Credential.Backend, Transport: selection.Kind, ReferenceID: id,
 		Artifacts: result.ArtifactDir, Status: "running",
@@ -300,7 +313,7 @@ func ExecuteLogin(ctx context.Context, opts LoginOptions, streams IO) ActivityRe
 			return failedResult("config_display_template_invalid", err)
 		}
 	}
-	snap := records.ScoreboardSnapshot{SchemaVersion: records.ScoreboardSchemaVersion, ActivityID: id, Operator: osutil.RecordOperator(operator), ActivityType: "login", Mode: "login", Status: "running", DispatchMode: &mode, Width: 1, Counts: records.Counts{Total: 1, InFlight: 1}, Target: map[string]any{"name": d.CanonicalName, "address": resolution.SelectedAddress.String()}, Targets: []records.ScoreboardTarget{{Name: d.CanonicalName, State: records.TargetRunning}}, Inputs: planner.ScopeInputs(opts.Targets), Recording: externalTranscript != "", StartedAt: started, LastUpdatedAt: started, Producer: producerInfo()}
+	snap := records.ScoreboardSnapshot{SchemaVersion: records.ScoreboardSchemaVersion, ActivityID: id, Operator: osutil.RecordOperator(operator), ActivityType: "login", Mode: "login", Status: "running", DispatchMode: &mode, Width: 1, Counts: records.Counts{Total: 1, InFlight: 1}, Target: map[string]any{"name": d.CanonicalName, "address": sel.Selected.String()}, Targets: []records.ScoreboardTarget{{Name: d.CanonicalName, State: records.TargetRunning}}, Inputs: planner.ScopeInputs(opts.Targets), Recording: externalTranscript != "", StartedAt: started, LastUpdatedAt: started, Producer: producerInfo()}
 	if err := sb.Write(snap); err != nil {
 		return failedResult("scoreboard_write_failed", err)
 	}

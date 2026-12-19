@@ -134,6 +134,50 @@ func TestLoginWritesARunsResolutionNotices(t *testing.T) {
 	}
 }
 
+// TestLoginRefusesALiteralOfAFamilyWithNoSockets: a run records a literal
+// address whatever its family. Login connects to it, so it refuses a literal
+// of a family that has no sockets, before OpenSSH runs.
+func TestLoginRefusesALiteralOfAFamilyWithNoSockets(t *testing.T) {
+	for _, c := range []struct {
+		literal string
+		caps    resolver.Capabilities
+	}{
+		{"127.0.0.1", resolver.Capabilities{IPv6: true}},
+		{"::1", resolver.Capabilities{IPv4: true}},
+	} {
+		t.Run(c.literal, func(t *testing.T) {
+			targets := []records.TargetInput{{Kind: "target", Value: c.literal}}
+			_, result, stderr := noticeLogin(t, targets, c.caps, nil, nil)
+			if want := "address_family_unavailable: literal management address uses an unavailable family (" + c.literal + ")"; !strings.HasPrefix(result.Error, want) {
+				t.Errorf("error %q, want %q", result.Error, want)
+			}
+			if _, err := os.Stat(stderr.ran); err == nil {
+				t.Errorf("the login ran OpenSSH; stderr %q", stderr.String())
+			}
+		})
+	}
+}
+
+// TestLoginMatchesTheCredentialMapsOnTheFoundAddress: a lookup's address
+// becomes the device's own before the credential maps are matched, so a map
+// by address picks its policy for a name login looked up.
+func TestLoginMatchesTheCredentialMapsOnTheFoundAddress(t *testing.T) {
+	t.Setenv("NETUSER", "jsmith")
+	t.Setenv("NETPASS", "S3cret")
+	dir := testsocket.Dir(t)
+	common := loginCommon(t, dir, fakeSSH(t, dir, "exit 1\n"), nil,
+		`credential-policy.lab.username-template="bob"`, `credential-policy-map.0.policy="lab"`, `credential-policy-map.0.address-cidr="127.0.0.9/32"`,
+		`credential-policy-map.1.policy="default"`, `credential-policy-map.1.name="*"`)
+	common.Debug = true
+	var stderr strings.Builder
+	caps := resolver.Capabilities{IPv4: true}
+	targets := []records.TargetInput{{Kind: "target", Value: "router1"}}
+	ExecuteLogin(context.Background(), LoginOptions{CommonOptions: common, Targets: targets, Transport: "system", Lookup: answer("router1", "127.0.0.9"), Capabilities: &caps}, IO{Stdin: strings.NewReader(""), Stdout: io.Discard, Stderr: &stderr})
+	if !strings.Contains(stderr.String(), `policy="lab"`) {
+		t.Errorf("the login did not use the policy lab; stderr %q", stderr.String())
+	}
+}
+
 // TestLoginRefusesAnUnknownPlatformBeforeTheNotice: a run resolves the
 // platforms before the addresses, so an inventory row's unknown platform
 // refuses it with no resolution notice. Login does the same.

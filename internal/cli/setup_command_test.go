@@ -72,6 +72,9 @@ func TestSetupShared(t *testing.T) {
 	if rule, err := os.ReadFile(tmpfiles); err != nil || string(rule) != osutil.TmpfilesRule(scratch, gr.Name, 0o770) {
 		t.Fatalf("the tmpfiles rule: %v\n%s", err, rule)
 	}
+	if fi, _ := os.Stat(tmpfiles); fi.Mode().Perm() != tmpfilesMode {
+		t.Errorf("the tmpfiles rule's mode %o", fi.Mode().Perm())
+	}
 	code, out, _ = run("setup", "shared", "--group", gr.Name)
 	if code != 0 || strings.Count(out, "exists   ") != 10 {
 		t.Fatalf("second run: %d\n%s", code, out)

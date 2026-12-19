@@ -19,15 +19,6 @@ type Capabilities struct {
 	IPv4 bool `json:"ipv4"`
 	IPv6 bool `json:"ipv6"`
 }
-type Resolution struct {
-	Device            inventory.Device
-	TransformedName   string
-	AddressCandidates []string
-	SelectedAddress   netip.Addr
-	AddressSource     string
-	Notices           []string
-	Duration          time.Duration
-}
 
 // NoticeWarning is the warning line a run and login write for one of a
 // target's resolution notices; name is the target's name in the set.
@@ -75,56 +66,6 @@ func Families(caps *Capabilities) Capabilities {
 // LookupFunc is the DNS lookup the resolver calls: net.DefaultResolver's
 // LookupNetIP in production, an injected answer in tests.
 type LookupFunc func(ctx context.Context, network, host string) ([]netip.Addr, error)
-
-// Resolve is login's resolution of its device: the name transform, then the
-// literal management address or a DNS lookup. The device keeps the set's
-// name, as a run's does: the name after the transform is TransformedName,
-// and only the DNS query uses it. lookup is the DNS lookup; nil is the
-// host's resolver.
-func Resolve(ctx context.Context, cfg configload.Snapshot, d inventory.Device, caps Capabilities, lookup LookupFunc) (Resolution, error) {
-	if lookup == nil {
-		lookup = net.DefaultResolver.LookupNetIP
-	}
-	started := time.Now()
-	r := Resolution{Device: d, TransformedName: d.CanonicalName, AddressCandidates: []string{}}
-	tr, err := Transform(cfg, d)
-	if err != nil {
-		return r, err
-	}
-	name := tr.Name
-	r.TransformedName = name
-	if d.ManagementAddress.IsValid() {
-		addr := d.ManagementAddress.Unmap()
-		if !familyAvailable(addr, caps) {
-			return r, &Error{Code: "address_family_unavailable", Message: "literal management address uses an unavailable family", Query: addr.String()}
-		}
-		r.SelectedAddress = addr
-		r.AddressCandidates = []string{addr.String()}
-		r.AddressSource = "inventory"
-		r.Duration = time.Since(started)
-		return r, nil
-	}
-	order, notice, err := familyOrder(cfg.String("name.address-family-preference"), caps)
-	if err != nil {
-		return r, err
-	}
-	if notice != "" {
-		r.Notices = append(r.Notices, notice)
-	}
-	_, valid, err := queryDNS(ctx, name, order, dnsTimeout(cfg), lookup)
-	if err != nil {
-		return r, err
-	}
-	r.AddressSource = "dns"
-	r.SelectedAddress = valid[0]
-	for _, a := range valid {
-		r.AddressCandidates = append(r.AddressCandidates, a.String())
-	}
-	r.Device.ManagementAddress = valid[0]
-	r.Device.Addresses = []inventory.Address{{Address: valid[0], Role: "management", Source: "dns"}}
-	r.Duration = time.Since(started)
-	return r, nil
-}
 
 // familyOrder is the DNS family order for a preference given the host's
 // socket capabilities: the preference first, the other family as fallback,
@@ -260,12 +201,6 @@ func family(a netip.Addr) string {
 		return "ipv4"
 	}
 	return "ipv6"
-}
-func familyAvailable(a netip.Addr, c Capabilities) bool {
-	if a.Is4() {
-		return c.IPv4
-	}
-	return c.IPv6
 }
 
 func EffectivePort(d inventory.Device, transport string, cfg configload.Snapshot) uint16 {

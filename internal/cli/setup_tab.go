@@ -134,7 +134,7 @@ func setupTab(inv *Invocation, streams app.IO) int {
 		return inv.Global.reportError(streams.Stderr, "setup_completion_write_failed", errorcodes.Errorf("setup_completion_write_failed", "%s: %v", path, err))
 	}
 	if state != "exists" {
-		if err := writeSiteFile(path, completionScript, completionMode); err != nil {
+		if err := osutil.ReplaceFile(path, []byte(completionScript), completionMode); err != nil {
 			return inv.Global.reportError(streams.Stderr, "setup_completion_write_failed", errorcodes.Errorf("setup_completion_write_failed", "write %s: %v", path, err))
 		}
 	}
@@ -142,23 +142,4 @@ func setupTab(inv *Invocation, streams app.IO) int {
 		fmt.Fprintf(streams.Stdout, "%-8s %s  mode %04o\n", state, path, completionMode)
 	}
 	return 0
-}
-
-// writeSiteFile writes a file setup places under /etc (the completion
-// script, the tmpfiles rule) whole at mode, replacing a file in place: a
-// reader of the old file sees the old or the new content, never a part.
-func writeSiteFile(path, content string, mode os.FileMode) error {
-	tmp := path + ".karvi-tmp"
-	if err := os.WriteFile(tmp, []byte(content), mode); err != nil {
-		return err
-	}
-	if err := os.Chmod(tmp, mode); err != nil {
-		os.Remove(tmp)
-		return err
-	}
-	if err := os.Rename(tmp, path); err != nil {
-		os.Remove(tmp)
-		return err
-	}
-	return nil
 }

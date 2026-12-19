@@ -12,7 +12,7 @@ import (
 	"github.com/robert-patrick-texas/karvi/inventory"
 )
 
-func TestResolveHonorsAddressFamilyPreference(t *testing.T) {
+func TestSelectHonorsAddressFamilyPreference(t *testing.T) {
 	for _, tc := range []struct {
 		name       string
 		preference string
@@ -41,12 +41,12 @@ func TestResolveHonorsAddressFamilyPreference(t *testing.T) {
 				return []netip.Addr{netip.MustParseAddr("2001:db8::9"), netip.MustParseAddr("2001:db8::8")}, nil
 			}
 			d := inventory.Direct("dual.example", "generic", "system", 0)
-			got, err := Resolve(context.Background(), cfg, d, Capabilities{IPv4: true, IPv6: true}, lookup)
+			got, err := Select(context.Background(), cfg, d, Capabilities{IPv4: true, IPv6: true}, lookup)
 			if err != nil {
 				t.Fatal(err)
 			}
-			if got.SelectedAddress.String() != tc.want {
-				t.Fatalf("selected=%s, want %s", got.SelectedAddress, tc.want)
+			if got.Selected.String() != tc.want {
+				t.Fatalf("selected=%s, want %s", got.Selected, tc.want)
 			}
 			if !reflect.DeepEqual(calls, tc.wantCalls) {
 				t.Fatalf("lookup order=%v, want %v", calls, tc.wantCalls)
@@ -55,7 +55,7 @@ func TestResolveHonorsAddressFamilyPreference(t *testing.T) {
 	}
 }
 
-func TestResolveFallsBackWhenPreferredFamilyHasNoRecord(t *testing.T) {
+func TestSelectFallsBackWhenPreferredFamilyHasNoRecord(t *testing.T) {
 	cfg, err := configload.Load(configload.Options{InternalOnly: true, Environment: []string{}, Sets: []string{
 		"name.address-family-preference=ipv6",
 	}})
@@ -71,20 +71,20 @@ func TestResolveFallsBackWhenPreferredFamilyHasNoRecord(t *testing.T) {
 		return []netip.Addr{netip.MustParseAddr("192.0.2.10")}, nil
 	}
 	d := inventory.Direct("fallback.example", "generic", "system", 0)
-	got, err := Resolve(context.Background(), cfg, d, Capabilities{IPv4: true, IPv6: true}, lookup)
+	got, err := Select(context.Background(), cfg, d, Capabilities{IPv4: true, IPv6: true}, lookup)
 	if err != nil {
 		t.Fatal(err)
 	}
-	if got.SelectedAddress.String() != "192.0.2.10" || !reflect.DeepEqual(calls, []string{"ip6", "ip4"}) {
-		t.Fatalf("resolution=%s calls=%v", got.SelectedAddress, calls)
+	if got.Selected.String() != "192.0.2.10" || !reflect.DeepEqual(calls, []string{"ip6", "ip4"}) {
+		t.Fatalf("resolution=%s calls=%v", got.Selected, calls)
 	}
 }
 
-// TestResolveAsksTheFallbackFamilyAfterThePreferredOneTimesOut checks that
+// TestSelectAsksTheFallbackFamilyAfterThePreferredOneTimesOut checks that
 // name.dns-timeout bounds each family's lookup on its own: a preferred family
 // that uses up its timeout leaves the fallback family its own, and the
 // fallback's answer is the resolution.
-func TestResolveAsksTheFallbackFamilyAfterThePreferredOneTimesOut(t *testing.T) {
+func TestSelectAsksTheFallbackFamilyAfterThePreferredOneTimesOut(t *testing.T) {
 	cfg, err := configload.Load(configload.Options{InternalOnly: true, Environment: []string{}, Sets: []string{
 		"name.address-family-preference=ipv6",
 		"name.dns-timeout=50ms",
@@ -105,20 +105,20 @@ func TestResolveAsksTheFallbackFamilyAfterThePreferredOneTimesOut(t *testing.T) 
 		return []netip.Addr{netip.MustParseAddr("192.0.2.10")}, nil
 	}
 	d := inventory.Direct("router1.example.net", "generic", "system", 0)
-	got, err := Resolve(context.Background(), cfg, d, Capabilities{IPv4: true, IPv6: true}, lookup)
+	got, err := Select(context.Background(), cfg, d, Capabilities{IPv4: true, IPv6: true}, lookup)
 	if err != nil {
-		t.Fatalf("Resolve: %v (calls %v)", err, calls)
+		t.Fatalf("Select: %v (calls %v)", err, calls)
 	}
-	if got.SelectedAddress.String() != "192.0.2.10" || !reflect.DeepEqual(calls, []string{"ip6", "ip4"}) {
-		t.Fatalf("resolution=%s calls=%v, want 192.0.2.10 after [ip6 ip4]", got.SelectedAddress, calls)
+	if got.Selected.String() != "192.0.2.10" || !reflect.DeepEqual(calls, []string{"ip6", "ip4"}) {
+		t.Fatalf("resolution=%s calls=%v, want 192.0.2.10 after [ip6 ip4]", got.Selected, calls)
 	}
 }
 
-// TestResolveKeepsTheSetsName: a name transform that changes the name
-// changes only the name DNS is asked for. The device keeps the set's name,
-// which login keys the trust store, the credential lookup, and its records
-// under, as a run does. With a literal address nothing is asked.
-func TestResolveKeepsTheSetsName(t *testing.T) {
+// TestSelectAsksForTheTransformedName: a name transform that changes the name
+// changes only the name DNS is asked for. The device keeps the set's name
+// (TestLoginKeysTheStoreUnderTheSetsName). With a literal address nothing is
+// asked.
+func TestSelectAsksForTheTransformedName(t *testing.T) {
 	cfg, err := configload.Load(configload.Options{InternalOnly: true, Environment: []string{}, Sets: []string{
 		`name-transform.default.operations=[{op="add-suffix", suffix=".example.net"}]`,
 	}})
@@ -134,27 +134,27 @@ func TestResolveKeepsTheSetsName(t *testing.T) {
 		return []netip.Addr{netip.MustParseAddr("192.0.2.10")}, nil
 	}
 	d := inventory.Direct("router1", "cisco_ios", "system", 0)
-	got, err := Resolve(context.Background(), cfg, d, Capabilities{IPv4: true}, lookup)
+	got, err := Select(context.Background(), cfg, d, Capabilities{IPv4: true}, lookup)
 	if err != nil {
 		t.Fatal(err)
 	}
-	if got.Device.CanonicalName != "router1" || got.TransformedName != "router1.example.net" || !reflect.DeepEqual(asked, []string{"router1.example.net"}) {
-		t.Errorf("DNS: canonical=%q transformed=%q asked=%v, want router1, router1.example.net, and one lookup of it", got.Device.CanonicalName, got.TransformedName, asked)
+	if got.Name != "router1.example.net" || !reflect.DeepEqual(asked, []string{"router1.example.net"}) {
+		t.Errorf("DNS: transformed=%q asked=%v, want router1.example.net and one lookup of it", got.Name, asked)
 	}
 	asked = []string{}
 	d.ManagementAddress = netip.MustParseAddr("192.0.2.11")
-	got, err = Resolve(context.Background(), cfg, d, Capabilities{IPv4: true}, lookup)
+	got, err = Select(context.Background(), cfg, d, Capabilities{IPv4: true}, lookup)
 	if err != nil {
 		t.Fatal(err)
 	}
-	if got.Device.CanonicalName != "router1" || got.TransformedName != "router1.example.net" || got.SelectedAddress != d.ManagementAddress || len(asked) != 0 {
-		t.Errorf("literal: canonical=%q transformed=%q selected=%s asked=%v, want router1, router1.example.net, 192.0.2.11, and no lookup", got.Device.CanonicalName, got.TransformedName, got.SelectedAddress, asked)
+	if got.Name != "router1.example.net" || got.Selected != d.ManagementAddress || len(asked) != 0 {
+		t.Errorf("literal: transformed=%q selected=%s asked=%v, want router1.example.net, 192.0.2.11, and no lookup", got.Name, got.Selected, asked)
 	}
 }
 
-// TestResolveIsATimeoutWhenEveryFamilyTimesOut checks that a lookup whose
+// TestSelectIsATimeoutWhenEveryFamilyTimesOut checks that a lookup whose
 // families each use up their own name.dns-timeout is dns_timeout.
-func TestResolveIsATimeoutWhenEveryFamilyTimesOut(t *testing.T) {
+func TestSelectIsATimeoutWhenEveryFamilyTimesOut(t *testing.T) {
 	cfg, err := configload.Load(configload.Options{InternalOnly: true, Environment: []string{}, Sets: []string{
 		"name.address-family-preference=ipv6",
 		"name.dns-timeout=20ms",
@@ -169,7 +169,7 @@ func TestResolveIsATimeoutWhenEveryFamilyTimesOut(t *testing.T) {
 		return nil, ctx.Err()
 	}
 	d := inventory.Direct("router1.example.net", "generic", "system", 0)
-	_, err = Resolve(context.Background(), cfg, d, Capabilities{IPv4: true, IPv6: true}, lookup)
+	_, err = Select(context.Background(), cfg, d, Capabilities{IPv4: true, IPv6: true}, lookup)
 	var re *Error
 	if !errors.As(err, &re) || re.Code != "dns_timeout" || !reflect.DeepEqual(calls, []string{"ip6", "ip4"}) {
 		t.Fatalf("err=%v calls=%v, want dns_timeout after [ip6 ip4]", err, calls)
