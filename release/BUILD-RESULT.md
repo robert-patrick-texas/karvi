@@ -1,9 +1,9 @@
-# karvi v0.47.0 build and qualification result
+# karvi v0.48.0 build and qualification result
 
 ## Result
 
 The build, with the native transport compiled in beside the external `system`
-transport, is **qualified as an engineering candidate**. What v0.47.0
+transport, is **qualified as an engineering candidate**. What v0.48.0
 (2026-12-19) adds, fixes, and breaks is in [`CHANGELOG.md`](../CHANGELOG.md),
 under New features, Bugs fixed, and Breaking changes. It is not a production
 claim and not a real-device qualification: the native transport is proven
@@ -12,15 +12,15 @@ against the fake device built from the tree, its IOS XE and Linux personas.
 ## Build identity
 
 ```text
-version:                  0.47.0
-commit:                   source-release-v0.47.0
-build:                    GioEzRwxGFbtF8S6eAhA
+version:                  0.48.0
+commit:                   source-release-v0.48.0
+build:                    GveB5JEDuh00s5aiVHc6
 dependencies:             vendored (go.mod, go.sum, vendor/); no network
 native:                   compiled-in
 CGO:                      disabled
 ```
 
-|                               | 0.46.10 | 0.47.0  |
+|                               | 0.47.0  | 0.48.0  |
 | ----------------------------- | ------- | ------- |
 | Go                            | 1.27.5  | 1.27.5  |
 | `github.com/yuin/goldmark/v2` | v2.2.0  | v2.2.0  |
@@ -36,11 +36,11 @@ CGO:                      disabled
 | audit                         | 4       | 4       |
 | job manifest and summary      | 5       | 5       |
 | metrics                       | 1       | 1       |
-| daemon IPC                    | 13      | **14**  |
+| daemon IPC                    | 14      | **15**  |
 | credential package            | 2       | 2       |
 | inventory                     | 1       | 1       |
-| Lines of Code: Go             | 168,814 | 169,509 |
-| Lines of Code: Other          | 11,469  | 11,498  |
+| Lines of Code: Go             | 169,509 | 169,914 |
+| Lines of Code: Other          | 11,498  | 11,498  |
 
 The authoritative `go.mod` names the Go 1.27 floor and requires goldmark,
 `x/crypto`, `x/sys`, and `x/term`; `evidence/go-version-m.txt` shows the
@@ -51,7 +51,7 @@ transports.
 
 The release source passed, with Go 1.27.5:
 
-- 1,964 top-level named Go tests across 102 packages in vendor mode, 0
+- 1,976 top-level named Go tests across 102 packages in vendor mode, 0
   failures (`evidence/core-qualification.log`);
 - `go vet` across all packages, and the Go race detector across all
   packages in the release verifier's run
@@ -87,16 +87,16 @@ The release source passed, with Go 1.27.5:
   shipped bytes (`evidence/release-qualification.log`): the native
   transport checking the host key in its own handshake, under karvi's device
   session, and running no subprocess, and `go mod verify`;
-- `scripts/daemon-lifecycle-replay.sh` against the released v0.46.10
-  executable, of the newest release whose daemon IPC schema (13) differs from
-  this client's (14): `daemon status` named both schemas, a run's exercise
+- `scripts/daemon-lifecycle-replay.sh` against the released v0.47.0
+  executable, of the newest release whose daemon IPC schema (14) differs from
+  this client's (15): `daemon status` named both schemas, a run's exercise
   drained the idle older daemon and started one of its own, and `daemon stop`,
   `daemon restart`, and `daemon stop` under `--force`, `--grace`, and `--after`
   each ended the older daemon (`evidence/*-lifecycle.log`). The daemon-upgrade
   suite drains a fixture daemon of an older schema and of another build. The
   compatibility example ran before the number was committed,
-  beside the released v0.46.10 daemon, started from the released executable of
-  the tree's `bin/` before the rebuild, at IPC schema 13 and of another
+  beside the released v0.47.0 daemon, started from the released executable of
+  the tree's `bin/` before the rebuild, at IPC schema 14 and of another
   build: the client's `daemon status` stacked the two builds
   (`compatible: false`); its run's exercise drained the idle daemon and started
   one of its own (exit 0, no device contacted); with the older daemon holding a
@@ -129,7 +129,7 @@ The release source passed, with Go 1.27.5:
   `scripts/check-deb.sh` against it.
 
 The release verifier had first passed on a clean clone of `main` at
-`bd7891b` before the number was assigned (the maintainer's release tools
+`d266fb6` before the number was assigned (the maintainer's release tools
 run it there, since a clone has no shipped bytes to check; the logs are kept
 with the maintainer's release evidence). The must-not-appear checks of the
 suites ran enforced throughout.
@@ -140,10 +140,10 @@ Evidence for this release is in `evidence/`.
 
 | Executable | Bytes | SHA-256 |
 |---|---:|---|
-| `bin/karvi-linux-amd64` | 13,873,312 | `03114a2a372579ec29de203eb543ae9db452afe273ea69c6a21b5ae7d9274cbf` |
-| `bin/karvi-askpass-linux-amd64` | 3,944,608 | `7df23af2f6b9825999919f17fba46feb7cc790ab596cbee09a6b397da4f319ae` |
-| `bin/karvi-prune-linux-amd64` | 3,842,208 | `1b5ba34c58ff471e637d7c73b50f934a3f72d4234ef63d2baed7a2365ed7a1ee` |
-| `bin/karvi-audit-linux-amd64` | 3,997,856 | `44bcfb0fce730c4d3d5a0e2bdeed11afe67bb04561184989962d5cd41365e586` |
+| `bin/karvi-linux-amd64` | 13,873,312 | `897ece702ffce82cfc0578c1badda4ad0d926e7699f717281fa2c6e921e3c7ab` |
+| `bin/karvi-askpass-linux-amd64` | 3,944,608 | `b82ff891fb377fd485cdea32f47a201f1950ce3f628f7a30fdfaae8bd6130d23` |
+| `bin/karvi-prune-linux-amd64` | 3,842,208 | `59591b3b873444e41ab15bfa1ef9f8ed369ceceb8b5e854efa960cf490d43853` |
+| `bin/karvi-audit-linux-amd64` | 3,997,856 | `1dc6fd07fdadde2514c9bca9ddcae2d88b79f1bf608a3b5d9b6139ab2ab75516` |
 | `bin/secret-scan` | 3,683,530 | `c82cc783e32ec8d5e914a6510acc8b7c01d53c579cc6cffc3b8f32a4b9711259` |
 
 ## Operational upgrade sequence
