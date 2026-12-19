@@ -338,9 +338,12 @@ func (m *Manager) placeLock(name string) {
 	defer os.Remove(tmp.Name())
 	defer tmp.Close()
 	if tmp.Chmod(m.fileMode) == nil {
-		_ = os.Link(tmp.Name(), name)
+		_ = link(tmp.Name(), name)
 	}
 }
+
+// link is os.Link; a test sets it to act as a file system with no hard links.
+var link = os.Link
 
 // ownMode sets mode on f, through its descriptor, when this process owns
 // it at other permission bits.

@@ -109,7 +109,10 @@ smoke suites use `absent PATTERN FILE` (`scripts/lib/lab.sh`) or
   `/var/lib/karvi`, and whether `/tmp/karvi-<uid>`, `/var/tmp/karvi-<uid>`,
   and the passwd home's `.local/share/karvi` and `.config/karvi` exist,
   before the tests and fail after the suites when the list changed
-  (`scripts/lib/host.sh`).
+  (`scripts/lib/host.sh`). `scripts/verify-release.sh` refuses to start
+  when one of these places is there already, or `/etc/karvi`, `/opt/karvi`,
+  `/var/lib/karvi` or a `/dev/shm/karvi` name. Such a place hides a test
+  that would make it.
 
 ## Daemon upgrade gates
 

@@ -1069,8 +1069,7 @@ func TestAMalformedServerLedgerIsRefusedUnderOneCode(t *testing.T) {
 // TestALockNeverStandsClosed: a new lock file of a shared ledger has its mode
 // before it has its name, so another member never meets one that the umask closed.
 // The folder's events say so: the name comes, and no change of mode after it.
-// Nothing else stays in the folder, and a lock that is there is not replaced. Not
-// covered: a file system with no hard links.
+// Nothing else stays in the folder, and a lock that is there is not replaced.
 func TestALockNeverStandsClosed(t *testing.T) {
 	root := t.TempDir()
 	if err := os.Chmod(root, os.ModeSetgid|0o770); err != nil {
@@ -1120,6 +1119,39 @@ func TestALockNeverStandsClosed(t *testing.T) {
 	defer second.Close()
 	if is, err := second.Stat(); err != nil || !os.SameFile(was, is) {
 		t.Errorf("the lock was replaced: %v", err)
+	}
+	if entries, err := os.ReadDir(root); err != nil || len(entries) != 1 {
+		t.Errorf("in the folder: %v %v, want the lock alone", entries, err)
+	}
+}
+
+// TestALockWithoutHardLinks: where the file system takes no hard link,
+// openLock makes the lock file itself, at the ledger's mode under any umask,
+// and nothing else stays in the folder.
+func TestALockWithoutHardLinks(t *testing.T) {
+	root := t.TempDir()
+	if err := os.Chmod(root, os.ModeSetgid|0o770); err != nil {
+		t.Fatal(err)
+	}
+	m := &Manager{Root: root}
+	m.dirMode, m.fileMode = ledgerModes(root)
+	defer func(was func(string, string) error) { link = was }(link)
+	calls := 0
+	link = func(oldname, newname string) error {
+		calls++
+		return &os.LinkError{Op: "link", Old: oldname, New: newname, Err: syscall.EPERM}
+	}
+	defer syscall.Umask(syscall.Umask(0o077))
+	f, err := m.openLock(filepath.Join(root, "server"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer f.Close()
+	if calls != 1 {
+		t.Errorf("the link was tried %d times, want once", calls)
+	}
+	if fi, err := f.Stat(); err != nil || fi.Mode() != 0o660 {
+		t.Fatalf("the lock: %v %v, want mode 0660", fi.Mode(), err)
 	}
 	if entries, err := os.ReadDir(root); err != nil || len(entries) != 1 {
 		t.Errorf("in the folder: %v %v, want the lock alone", entries, err)

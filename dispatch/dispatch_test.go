@@ -432,3 +432,12 @@ func TestCancelIsNotAHalt(t *testing.T) {
 		}
 	}
 }
+
+// TestHostKeyHaltIsJudgedBeforeTheCancel: a device that ends with a host-key
+// code after a cancel still halts the run with host_key_mismatch.
+func TestHostKeyHaltIsJudgedBeforeTheCancel(t *testing.T) {
+	st := &state{}
+	if !st.terminal(Result{ErrorCode: "host_key_changed"}, Plan{HaltErrorCodes: []string{"host_key_changed"}}, true) || st.summary.HaltReason != "host_key_mismatch" {
+		t.Errorf("a host-key code after a cancel: %+v", st.summary)
+	}
+}

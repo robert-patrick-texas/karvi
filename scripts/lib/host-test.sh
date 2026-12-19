@@ -43,6 +43,9 @@ case $3 in
     if [ "$(host_places "$P")" = "$(host_shared_entries)" ]; then echo same; else echo differs; fi ;;
   passwd)
     host_passwd_home ;;
+  clean)
+    rc=0; host_places_clean "$P" 2>"$P.err" || rc=$?
+    echo "status $rc" ;;
   diff)
     host_entries_diff "$4" "$5" 2>&1 | { grep '^[<>]' || :; } | tr '\n' '|' ;;
   *)
@@ -86,6 +89,14 @@ for sh in sh bash; do
   check "$sh a link at the configuration folder: seen" "status 1|> H/.config/karvi|" "$(run "$sh" link)|$(named)"
   home private
   check "$sh a private root there before, written inside: unchanged (by existence)" "status 0" "$(run "$sh" inside)"
+  # A clean home passes unless the host has a place of its own; then the
+  # refusal names that place, never one under the home.
+  home
+  clean=$(run "$sh" clean)
+  if grep -q '^  /' "$HOST_H.err"; then want='status 1'; else want='status 0'; fi
+  check "$sh host_places_clean: a clean home: passes unless a host place is named" "$want|" "$clean|$(grep "^  $HOST_H/" "$HOST_H.err")"
+  home private
+  check "$sh host_places_clean: a private root there: refused, named" "status 1|karvi's places on this host; look at each and remove it:|  H/.local/share/karvi|" "$(run "$sh" clean)|$(head -1 "$HOST_H.err")|$(grep "^  $HOST_H/" "$HOST_H.err" | sed "s|$HOST_H|H|" | tr '\n' '|')"
 done
 
 # host_config_clean under sh and bash, against a fake karvi whose `config

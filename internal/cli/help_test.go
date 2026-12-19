@@ -5,7 +5,10 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/robert-patrick-texas/karvi/internal/auditview"
+	"github.com/robert-patrick-texas/karvi/internal/display"
 	"github.com/robert-patrick-texas/karvi/internal/helplayout"
+	"github.com/robert-patrick-texas/karvi/internal/prune"
 )
 
 var helpOptionToken = regexp.MustCompile(`--([a-z0-9][a-z0-9-]*)`)
@@ -124,6 +127,22 @@ func TestHelpShapesRegular(t *testing.T) {
 	for _, text := range texts {
 		for _, l := range helplayout.Irregular(text) {
 			t.Errorf("help line in no known shape: %q", l)
+		}
+	}
+}
+
+// TestHelpFitsEightyColumns: every line of every help text, karvi's,
+// karvi-prune's and karvi-audit's, fits a terminal of 80 columns.
+func TestHelpFitsEightyColumns(t *testing.T) {
+	texts := []string{prune.Spec.Help(prune.Spec.FlagSet()), auditview.Spec.Help(auditview.Spec.FlagSet())}
+	for _, p := range HelpPages() {
+		texts = append(texts, p.Text)
+	}
+	for _, text := range texts {
+		for _, l := range strings.Split(text, "\n") {
+			if n := display.VisibleWidth(l); n > 80 {
+				t.Errorf("help line of %d columns: %q", n, l)
+			}
 		}
 	}
 }

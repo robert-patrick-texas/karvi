@@ -274,7 +274,7 @@ Append SUFFIX to each collection file's name
 is \-\-cd=. as well
 .TP
 \fB\-\-follow\fR
-Render durable records after completion (default)
+Render durable records at the end (default)
 .SS "Options"
 .TP
 \fB\-\-transport\fR \fISELECTOR\fR
@@ -282,7 +282,7 @@ default, system, native, telnet,
 or a configured [ssh.transports] slot
 .TP
 \fB\-\-management\-address\fR \fIIP\fR, \fB\-\-address\fR, \fB\-\-a\fR
-Override the address for exactly one selected device
+Override the address of the one selected device
 .TP
 \fB\-\-address\-authority\fR \fITARGET=client|daemon\fR
 Who selects TARGET's address: the client at
@@ -347,11 +347,11 @@ Prefer IPv4 when both families are available
 Prefer IPv6 when both families are available
 .TP
 \fB\-\-detach\fR
-Submit and print the job ID and artifact directory;
-do not follow; exit 0 means accepted
+Submit and print the job ID and artifact
+directory; do not follow; exit 0 means accepted
 .TP
 \fB\-\-follow\fR, \fB\-\-follow=false\fR
-Render records as they become durable (default);
+Show records as they become durable (default);
 false waits for the result without rendering
 .TP
 \fB\-\-dry\-run\fR
@@ -378,7 +378,7 @@ Run no credential helper this invocation
 (creds.helper\-enabled=false)
 .TP
 \fB\-\-debug\fR
-Safe transport, resolution, and timing diagnostics
+Safe transport, resolution, timing diagnostics
 .TP
 \fB\-\-help\fR, \fB\-\-h\fR
 Show this help

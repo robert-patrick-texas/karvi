@@ -111,14 +111,14 @@ cisco_xr, juniper_junos, arista_eos, linux,
 linux_shell, generic
 .TP
 \fB\-\-management\-address\fR \fIIP\fR, \fB\-\-address\fR, \fB\-\-a\fR
-Literal management IP; does not select the target
+Literal management IP; selects no target
 .TP
 \fB\-\-port\fR \fIN\fR
 Destination port
 .TP
 \fB\-\-transport\fR \fISELECTOR\fR
-Default resolves to system; the interactive
-implementation requires a system\-compatible slot
+Default resolves to system; a login needs a
+system\-compatible slot
 .TP
 \fB\-\-ssh\-host\-key\-policy\fR \fIaccept\-new|secure|insecure\fR
 The host\-key policy (ssh.host\-key\-policy):
@@ -161,7 +161,7 @@ Run no credential helper this invocation
 Suppress configured login header and footer
 .TP
 \fB\-\-debug\fR
-Safe transport, resolution, and timing diagnostics
+Safe transport, resolution, timing diagnostics
 .TP
 \fB\-\-help\fR, \fB\-\-h\fR
 Show this help

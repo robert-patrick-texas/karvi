@@ -26,6 +26,11 @@ command -v go >/dev/null 2>&1 || { echo 'go is required' >&2; exit 1; }
 KARVI_TEST_PREFIX=$(test_prefix) || exit 1
 export KARVI_TEST_PREFIX
 suites_tmpdir_fits || exit 1
+# None of karvi's places may be on the host: one there already hides a test
+# that would make it (scripts/lib/host.sh).
+. "$ROOT/scripts/lib/host.sh"
+home=$(host_passwd_home)
+host_places_clean "$home" || exit 1
 test_tmp_check
 TMP=$(test_tmp verify)
 cleanup() { rm -rf "${TMP:?}"; }
@@ -52,8 +57,6 @@ go mod verify
 # The host's shared places and karvi's places under the passwd home must be
 # as they were after the tests, the suites, and the package
 # (scripts/lib/host.sh).
-. "$ROOT/scripts/lib/host.sh"
-home=$(host_passwd_home)
 host_before=$(host_places "$home")
 # The commit is the Makefile's: COMMIT from the environment when set (a
 # release's source-release-vVERSION), else the checkout's.

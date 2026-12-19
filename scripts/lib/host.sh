@@ -95,6 +95,21 @@ host_places_unchanged() {
   return 1
 }
 
+# host_places_clean HOME fails, status 1, when one of karvi's places is
+# there already, and names each on its own line on stderr. The places: the
+# scratch candidates, the private root and the configuration folder under
+# HOME, and the host's own places. One there already hides a test that would
+# make it from host_places_unchanged.
+host_places_clean() {
+  hpc_left=$(for hpc_p in "/tmp/karvi-$(id -u)" "/var/tmp/karvi-$(id -u)" /dev/shm/karvi* \
+      "$1/.local/share/karvi" "$1/.config/karvi" /etc/karvi /opt/karvi /var/lib/karvi; do
+    if [ -e "$hpc_p" ] || [ -L "$hpc_p" ]; then printf '  %s\n' "$hpc_p"; fi
+  done)
+  [ -n "$hpc_left" ] || return 0
+  printf '%s\n' "karvi's places on this host; look at each and remove it:" "$hpc_left" >&2
+  return 1
+}
+
 # host_trust_store DIR points the trust store under DIR through the
 # environment layer, which the daemon a client launches inherits with every
 # KARVI__ variable. A flag or a --set outranks the environment; a setting in

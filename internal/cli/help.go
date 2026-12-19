@@ -176,21 +176,22 @@ Commands:
   login, l                       Open one interactive SSH session
   command, cmd, c                Run commands on one device
   run, r                         Run commands against an explicit scope
-  crun                           Collect commands from a scope into one file per device
+  crun                           Collect a scope's output, one file per device
   stream, s, -                   Read a run line by line from standard input
   daemon start|stop|restart|status|serve
                                  Manage the private per-user daemon
-  job list|follow|cancel         List the jobs, or follow or cancel one by its ID
+  job list|follow|cancel         List jobs, or follow or cancel one by its ID
   config generate|validate|show|colors
                                  Configuration tools
   ssh methods|check              This host's SSH methods and keys; check devices
-  setup shared|tab               Site preparations as root: the shared trees, tab completion
+  setup shared|tab               Set up shared trees and tab completion (root)
   watch                          Render safe activity scoreboards
   version                        Print build, schema, and SSH transport versions
 
 Global options (before the command word):
   --config PATH, --cfg PATH      Add a config root (repeatable)
-  --set KEY=VALUE                Highest-precedence override (repeatable, lock-aware)
+  --set KEY=VALUE                Highest-precedence override (repeatable,
+                                 lock-aware)
   --quiet                        Suppress routine narration
   --debug                        Safe provenance diagnostics
   --debug-show-secrets           Console-only bounded hints; requires --debug
@@ -314,7 +315,7 @@ or --expect, not both):
 ` + commandBoundsHelp + `
 Options:
 ` + platformOptionHelp + `  --management-address IP, --address, --a
-                                 Literal management IP; does not select the target
+                                 Literal management IP; selects no target
   --port N                       Device service port
   --transport SELECTOR           default, system, native, telnet,
                                  or a configured [ssh.transports] slot
@@ -366,7 +367,7 @@ Options:
                                  Who selects the address: the client at planning
                                  (default) or the daemon at prepare
   --quiet                        Suppress configured header, footer, and border
-  --debug                        Safe transport, resolution, and timing diagnostics
+  --debug                        Safe transport, resolution, timing diagnostics
   --ping                         Send two ICMP probes to each target before its
                                  transport; skip a target that answers neither
   --noping                       Send no ICMP probes (the default unless
@@ -568,13 +569,13 @@ Dispatch:
   --fs=SUFFIX                    Append SUFFIX to each collection file's name
                                  (--fs=.cfg writes NAME.cfg); without --cd it
                                  is --cd=. as well
-  --follow                       Render durable records after completion (default)
+  --follow                       Render durable records at the end (default)
 
 Options:
   --transport SELECTOR           default, system, native, telnet,
                                  or a configured [ssh.transports] slot
   --management-address IP, --address, --a
-                                 Override the address for exactly one selected device
+                                 Override the address of the one selected device
   --address-authority TARGET=client|daemon
                                  Who selects TARGET's address: the client at
                                  planning (default) or the daemon at prepare;
@@ -609,9 +610,9 @@ Options:
                                  --follow=false, or --live
   --ipv4, --4                    Prefer IPv4 when both families are available
   --ipv6, --6                    Prefer IPv6 when both families are available
-  --detach                       Submit and print the job ID and artifact directory;
-                                 do not follow; exit 0 means accepted
-  --follow, --follow=false       Render records as they become durable (default);
+  --detach                       Submit and print the job ID and artifact
+                                 directory; do not follow; exit 0 means accepted
+  --follow, --follow=false       Show records as they become durable (default);
                                  false waits for the result without rendering
   --dry-run                      Plan on the client and probe the daemon; submit
                                  no job, send no target data, contact no device;
@@ -626,7 +627,7 @@ Options:
                                  network.ping-targets is true)
   --no-credh                     Run no credential helper this invocation
                                  (creds.helper-enabled=false)
-  --debug                        Safe transport, resolution, and timing diagnostics
+  --debug                        Safe transport, resolution, timing diagnostics
   --help, --h                    Show this help
 
 Options are recognized until the first device command word; after it every
@@ -668,10 +669,10 @@ Target inputs (command-line order is kept):
 
 Options:
 ` + platformOptionHelp + `  --management-address IP, --address, --a
-                                 Literal management IP; does not select the target
+                                 Literal management IP; selects no target
   --port N                       Destination port
-  --transport SELECTOR           Default resolves to system; the interactive
-                                 implementation requires a system-compatible slot
+  --transport SELECTOR           Default resolves to system; a login needs a
+                                 system-compatible slot
 ` + hostKeyPolicyHelp + `  --ssh-known-hosts-file PATH|auto
                                  Unified karvi trust store
   --record[=PATH], --rec[=PATH]  Record the session; PATH only with = (a path
@@ -688,7 +689,7 @@ Options:
   --no-credh                     Run no credential helper this invocation
                                  (creds.helper-enabled=false)
   --quiet                        Suppress configured login header and footer
-  --debug                        Safe transport, resolution, and timing diagnostics
+  --debug                        Safe transport, resolution, timing diagnostics
   --help, --h                    Show this help
   Specified, not yet available:  --ssh-option KEY=VALUE
 `
@@ -1015,11 +1016,11 @@ unreadable file. Keys: q or Ctrl-C leave; arrows or j/k select a row,
 PgUp/PgDn a screen, Home/End the ends; Enter opens the detail pane on the
 selected job and Escape closes it; left/right scroll the pane's
 devices; / filters the rows by words, each a case-insensitive substring
-that must occur in operator, job
-ID, target, mode, or status (Enter keeps it, Escape clears it); s cycles the sort key in the
-columns' order (time, status, operator, mode, fail, target) within each
-section and S reverses it; t toggles dark and light for this screen; ?
-lists the keys. --filter TEXT and --sort KEY start the screen with them and apply to
+that must occur in operator, job ID, target, mode, or status (Enter
+keeps it, Escape clears it); s cycles the sort key in the columns' order
+(time, status, operator, mode, fail, target) within each section and S
+reverses it; t toggles dark and light for this screen; ? lists the keys.
+--filter TEXT and --sort KEY start the screen with them and apply to
 --format table, which prints the columns once; --format json prints every
 snapshot and refuses both; the TUI needs a terminal on stdout. Human
 timestamps, themes, and role colors are configured under [display]. karvi

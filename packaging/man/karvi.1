@@ -57,7 +57,7 @@ Run commands on one device
 Run commands against an explicit scope
 .TP
 \fBcrun\fR
-Collect commands from a scope into one file per device
+Collect a scope's output, one file per device
 .TP
 \fBstream\fR, \fBs\fR, \fB\-\fR
 Read a run line by line from standard input
@@ -66,7 +66,7 @@ Read a run line by line from standard input
 Manage the private per\-user daemon
 .TP
 \fBjob\fR \fBlist|follow|cancel\fR
-List the jobs, or follow or cancel one by its ID
+List jobs, or follow or cancel one by its ID
 .TP
 \fBconfig\fR \fBgenerate|validate|show|colors\fR
 Configuration tools
@@ -75,7 +75,7 @@ Configuration tools
 This host's SSH methods and keys; check devices
 .TP
 \fBsetup\fR \fBshared|tab\fR
-Site preparations as root: the shared trees, tab completion
+Set up shared trees and tab completion (root)
 .TP
 \fBwatch\fR
 Render safe activity scoreboards
@@ -88,7 +88,8 @@ Print build, schema, and SSH transport versions
 Add a config root (repeatable)
 .TP
 \fB\-\-set\fR \fIKEY=VALUE\fR
-Highest\-precedence override (repeatable, lock\-aware)
+Highest\-precedence override (repeatable,
+lock\-aware)
 .TP
 \fB\-\-quiet\fR
 Suppress routine narration

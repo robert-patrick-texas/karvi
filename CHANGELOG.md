@@ -28,6 +28,11 @@ None.
   bash-completion package, also where it was installed. Now it says the path
   exists and is not a folder. The code (`setup_completion_dir_missing`), exit 8,
   and the files on disk stay as they were.
+- **Help fits 80 columns.** Thirteen lines of `karvi`'s help were 81 to 92
+  columns wide, so an 80-column terminal wrapped them. They were in the command
+  list, `--set`, `--debug`, `--management-address`, `login --transport`, `run`
+  and `crun`'s `--follow` and `--detach`, and the keys of `watch`. Each line
+  now fits, most in fewer words, and the manual pages follow.
 - **Wrong text corrected.** `docs/OPERATIONS.md` no longer gives a `not_ready`
   exercise's audit `end` the summary's `final_status`. The error-code texts are
   fixed:
@@ -44,6 +49,25 @@ None.
 ### Breaking changes
 
 None.
+
+### Other notes
+
+- **`scripts/verify-release.sh` refuses a host that holds karvi's places.** It
+  stops at its start and names each place that is there already:
+  - `/tmp/karvi-<uid>` and `/var/tmp/karvi-<uid>`
+  - a `/dev/shm/karvi` name
+  - the passwd home's `.local/share/karvi` and `.config/karvi`
+  - `/etc/karvi`, `/opt/karvi` and `/var/lib/karvi`
+
+  Such a place hid a test that makes it from the check after the suites. The
+  check is `host_places_clean` in `scripts/lib/host.sh`. It holds the list
+  that the release tools check.
+- **New tests:** every line of every help page of `karvi`, `karvi-prune` and
+  `karvi-audit` fits 80 columns; a host-key halt is judged before the cancel
+  check; `TTYInput.Prompt` asks `question()`, run in a child that has a
+  pseudo-terminal as its terminal; the capacity ledger makes its lock file
+  where the file system takes no hard link (a test seam, `link`, stands for
+  `os.Link`).
 
 ## 0.46.10 - 2026-12-18
 
