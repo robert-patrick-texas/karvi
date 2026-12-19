@@ -115,7 +115,7 @@ func fakeProbes(t *testing.T) *probeCalls {
 			c.asked["scan"] = []any{address, port}
 			return []hostkey.Presented{{Type: "ssh-ed25519", Wire: []byte("w")}}, nil
 		},
-		LoginOffer: func(ctx context.Context, cfg configload.Snapshot, binary, address string, port int, user string, prohibit []string, timeout time.Duration) (systemssh.Login, error) {
+		LoginOffer: func(ctx context.Context, cfg configload.Snapshot, binary string, m sshalgorithms.Methods, failed []error, address string, port int, user string, prohibit []string, timeout time.Duration) (systemssh.Login, error) {
 			c.mu.Lock()
 			defer c.mu.Unlock()
 			c.asked["login"] = []any{binary, address, port, user}

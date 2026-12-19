@@ -90,21 +90,6 @@ func (f Factory) Open(ctx context.Context, req platform.OpenRequest) (platform.D
 	if err := CheckName(policy, f.hostKeyIdentity); err != nil {
 		return nil, err
 	}
-	// Under insecure OpenSSH's store is /dev/null: the key is compared with
-	// the stored one beside the connection; a key the store marks revoked
-	// refuses the device, and a difference, or a comparison that could not
-	// complete, is the device's notice.
-	m, nc, err := hostkey.CompareInsecure(ctx, policy, host, req.Address, int(req.Port))
-	if err != nil {
-		return nil, err
-	}
-	if req.HostKeyNotice != nil {
-		if m != nil {
-			req.HostKeyNotice(platform.HostKeyNotice{Code: platform.HostKeyMismatchAccepted, Enrolled: m.Enrolled, Presented: m.Presented})
-		} else if nc != nil {
-			req.HostKeyNotice(platform.HostKeyNotice{Code: platform.HostKeyNotCompared, Cause: nc.Cause, Reason: nc.Reason})
-		}
-	}
 	binary := f.Binary
 	if binary == "" {
 		var err error
@@ -119,6 +104,22 @@ func (f Factory) Open(ctx context.Context, req platform.OpenRequest) (platform.D
 	f.hostKey = HostKeyPolicy(f.hostKey, f.Config, asked)
 	if f.offered, err = f.offeredAlgorithms(asked); err != nil {
 		return nil, err
+	}
+	// Under insecure OpenSSH's store is /dev/null: the key is compared with
+	// the stored one beside the connection; a key the store marks revoked
+	// refuses the device, and a difference, or a comparison that could not
+	// complete, is the device's notice. It reaches the device, so it comes
+	// after the offer: a list with nothing to offer contacts no device.
+	m, nc, err := hostkey.CompareInsecure(ctx, policy, host, req.Address, int(req.Port))
+	if err != nil {
+		return nil, err
+	}
+	if req.HostKeyNotice != nil {
+		if m != nil {
+			req.HostKeyNotice(platform.HostKeyNotice{Code: platform.HostKeyMismatchAccepted, Enrolled: m.Enrolled, Presented: m.Presented})
+		} else if nc != nil {
+			req.HostKeyNotice(platform.HostKeyNotice{Code: platform.HostKeyNotCompared, Cause: nc.Cause, Reason: nc.Reason})
+		}
 	}
 	if f.Debug != nil {
 		f.Debug(fmt.Sprintf("system SSH offer target=%q address=%s host_key_policy=%s %s", host, net.JoinHostPort(req.Address, strconv.Itoa(int(req.Port))), policy.Mode, f.offered.Describe()))
@@ -419,7 +420,7 @@ func (d *Driver) Interactive(ctx context.Context, stdin io.Reader, stdout, stder
 			d.debugf("system SSH interactive session ended code=%s", errorcodes.Of(ended))
 			return ended
 		}
-		code, _, _, _ := classify(diagnostic.String(), err)
+		code := errorcodes.Of(d.sessionFailure().classify(diagnostic.String(), err))
 		d.debugf("system SSH interactive session failed code=%s diagnostic=%q", code, compactDiagnostic(diagnostic.String()))
 		// OpenSSH can say more than one line, as for a host key not known:
 		// then all of them stand below the code (display.ANSILines).

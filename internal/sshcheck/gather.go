@@ -50,6 +50,9 @@ type Options struct {
 	Keys bool
 	// Timeout bounds each read of the device.
 	Timeout time.Duration
+	// Ask is what each OpenSSH answers (systemssh.AskEachOnce), asked once
+	// for the check.
+	Ask func(binary string) (sshalgorithms.Methods, []error)
 	// Debug receives the --debug lines; nil for none.
 	Debug  func(string)
 	Probes Probes
@@ -60,7 +63,7 @@ type Options struct {
 type Probes struct {
 	ReadOffer    func(ctx context.Context, address string, port int, timeout time.Duration) (Offer, error)
 	ScanHostKeys func(ctx context.Context, address string, port int, deviceHostKey, prohibit []string, timeout time.Duration) ([]hostkey.Presented, []native.Unread)
-	LoginOffer   func(ctx context.Context, cfg configload.Snapshot, binary, address string, port int, user string, prohibit []string, timeout time.Duration) (systemssh.Login, error)
+	LoginOffer   func(ctx context.Context, cfg configload.Snapshot, binary string, m sshalgorithms.Methods, failed []error, address string, port int, user string, prohibit []string, timeout time.Duration) (systemssh.Login, error)
 	KeysTaken    func(ctx context.Context, address string, port int, user string, paths, prohibit []string, timeout time.Duration) []native.KeyAnswer
 }
 
@@ -125,11 +128,13 @@ func Read(ctx context.Context, t Target, o Options) Reading {
 		nativeT.Offered, nativeP = offered, native.HostKeyPolicy(o.Policy, prohibit)
 	}
 	systemT, systemP, binary := Transport{Name: "system"}, hostkey.Policy{}, ""
+	var m sshalgorithms.Methods
+	var failed []error
 	if selection, err := transportselect.Resolve(o.Config, "command", transportselect.KindSystem); err != nil {
 		systemT.Problem = sshmethods.Unusable(err)
 	} else {
 		binary = selection.Binary
-		m, failed := systemssh.Ask(o.Config, binary)
+		m, failed = o.Ask(binary)
 		for _, f := range failed {
 			debug(fmt.Sprintf("ssh check target=%q system query failed error=%q", t.Name, f.Error()))
 		}
@@ -149,7 +154,7 @@ func Read(ctx context.Context, t Target, o Options) Reading {
 
 	if binary == "" {
 		r.Login.Problem = "OpenSSH " + systemT.Problem
-	} else if login, err := o.Probes.LoginOffer(ctx, o.Config, binary, t.Address, t.Port, t.User, prohibit, o.Timeout); err != nil {
+	} else if login, err := o.Probes.LoginOffer(ctx, o.Config, binary, m, failed, t.Address, t.Port, t.User, prohibit, o.Timeout); err != nil {
 		debug(fmt.Sprintf("ssh check target=%q login error=%q", t.Name, err.Error()))
 		r.Login.Problem = loginFailure(err)
 	} else {

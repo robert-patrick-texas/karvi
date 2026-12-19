@@ -83,7 +83,8 @@ func runExercise(ctx context.Context, req Request, st exerciseState) ActivityRes
 	// The askpass helper once per job, located and never run.
 	askpass, askpassErr := systemssh.FindAskpass("")
 	// What each OpenSSH answers, once per job.
-	openssh := askEachOnce(cfg)
+	findings := []executionplan.Finding{}
+	openssh := askEachOnce(cfg, &findings)
 	// The ICMP gate's capability once per job when the gate is enabled:
 	// detected, never probed. Unavailable is an error on every target, so
 	// the exercise
@@ -116,7 +117,6 @@ func runExercise(ctx context.Context, req Request, st exerciseState) ActivityRes
 		}
 		caps[t.Device.CanonicalName] = cap
 	}
-	findings := []executionplan.Finding{}
 	// Dispatch arithmetic: the dispatcher's own plan, checked, not executed.
 	tasks := make([]dispatch.Task, len(plan.Targets))
 	for i, t := range plan.Targets {
@@ -334,16 +334,17 @@ func exerciseHostKey(cfg interface {
 	return hostKeyState{policy: p, err: err}
 }
 
-// askEachOnce is systemssh.Ask with each binary's answers kept for the job: a
-// query that fails would else be asked again for every device, and one that
-// hangs takes its whole timeout each time.
-func askEachOnce(cfg configload.Snapshot) func(binary string) sshalgorithms.Methods {
-	answers := map[string]sshalgorithms.Methods{}
+// askEachOnce is systemssh.AskEachOnce for the job: a query that fails would
+// else be asked again for every device, and one that hangs takes its whole
+// timeout each time. A binary whose ask failed is one warning for the job in
+// findings, naming the binary and its first failure.
+func askEachOnce(cfg configload.Snapshot, findings *[]executionplan.Finding) func(binary string) sshalgorithms.Methods {
+	ask, warned := systemssh.AskEachOnce(cfg), map[string]bool{}
 	return func(binary string) sshalgorithms.Methods {
-		m, asked := answers[binary]
-		if !asked {
-			m, _ = systemssh.Ask(cfg, binary)
-			answers[binary] = m
+		m, failed := ask(binary)
+		if len(failed) > 0 && !warned[binary] {
+			warned[binary] = true
+			*findings = append(*findings, exerciseFinding("transport", executionplan.SeverityWarning, "", failed[0], map[string]string{"binary": binary}))
 		}
 		return m
 	}

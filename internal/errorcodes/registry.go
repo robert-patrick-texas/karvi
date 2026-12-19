@@ -224,7 +224,7 @@ var entries = []Entry{
 	failure("transport_mode_unknown", "internal", exitDep, false, "Transport selection was asked for an activity mode other than login, command, or run."),
 	failure("transport_selector_invalid", "config", exitDep, false, "A transport selector from the command line or inventory is not a valid slot name."),
 	failure("transport_system_executable_unavailable", "dependency", exitDep, false, "The `system` transport slot maps to an OpenSSH executable that cannot be found."),
-	failure("transport_system_query_failed", "dependency", exitDep, false, "`ssh -Q` failed or timed out, so karvi could not check a configured name that `native` lacks. The message names the command and why."),
+	failure("transport_system_query_failed", "dependency", exitDep, false, "`ssh -Q` or `ssh -G` failed or timed out. At load, karvi could not check a configured name that `native` lacks. An exercise gives it as a warning, once for each OpenSSH in the job. The message names the command and why."),
 	fallback("transport_unavailable", "dependency", exitDep, "Transport selection failed with an error that carries no specific code."),
 
 	// Name resolution.

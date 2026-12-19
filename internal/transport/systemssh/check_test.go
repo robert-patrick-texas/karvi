@@ -18,6 +18,7 @@ import (
 	"time"
 
 	"github.com/robert-patrick-texas/karvi/internal/adapters/sshkey/sshkeytest"
+	"github.com/robert-patrick-texas/karvi/internal/configload"
 	"github.com/robert-patrick-texas/karvi/internal/fakedevice"
 	"github.com/robert-patrick-texas/karvi/internal/sshalgorithms"
 	"github.com/robert-patrick-texas/karvi/internal/testopenssh"
@@ -32,6 +33,13 @@ func realSSH(t *testing.T) string {
 		t.Skip("no OpenSSH client")
 	}
 	return bin
+}
+
+// loginOffer is LoginOffer with bin's answers asked first (Ask), as its
+// caller asks them.
+func loginOffer(ctx context.Context, cfg configload.Snapshot, bin, address string, port int, user string, prohibit []string, timeout time.Duration) (Login, error) {
+	m, failed := Ask(cfg, bin)
+	return LoginOffer(ctx, cfg, bin, m, failed, address, port, user, prohibit, timeout)
 }
 
 // checkDevice starts a fake device, closed at the test's end.
@@ -69,7 +77,7 @@ func TestLoginOfferReadsTheNoneAnswer(t *testing.T) {
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			srv := checkDevice(t, tc.opts)
-			got, err := LoginOffer(context.Background(), cfg, bin, "127.0.0.1", srv.Port(), "jsmith", nil, 20*time.Second)
+			got, err := loginOffer(context.Background(), cfg, bin, "127.0.0.1", srv.Port(), "jsmith", nil, 20*time.Second)
 			if err != nil {
 				t.Fatal(err)
 			}
@@ -86,7 +94,7 @@ func TestLoginOfferReadsTheNoneAnswer(t *testing.T) {
 	}
 	// x/crypto's own list when the fake sets none.
 	srv := checkDevice(t, fakedevice.Options{})
-	got, err := LoginOffer(context.Background(), cfg, bin, "127.0.0.1", srv.Port(), "jsmith", nil, 20*time.Second)
+	got, err := loginOffer(context.Background(), cfg, bin, "127.0.0.1", srv.Port(), "jsmith", nil, 20*time.Second)
 	if err != nil || len(got.SigAlgs) == 0 || !slices.Contains(got.SigAlgs, "ssh-ed25519") {
 		t.Errorf("default server-sig-algs: %+v %v", got, err)
 	}
@@ -131,7 +139,7 @@ exec ` + bin + ` "$@"
 		t.Fatal(err)
 	}
 	srv := checkDevice(t, fakedevice.Options{})
-	if _, err := LoginOffer(context.Background(), cfg, wrapper, "127.0.0.1", srv.Port(), "jsmith", nil, 20*time.Second); err != nil {
+	if _, err := loginOffer(context.Background(), cfg, wrapper, "127.0.0.1", srv.Port(), "jsmith", nil, 20*time.Second); err != nil {
 		t.Fatal(err)
 	}
 	data, err := os.ReadFile(record)
@@ -179,7 +187,7 @@ func TestLoginOfferOffersEveryMethodNotProhibited(t *testing.T) {
 	bin := realSSH(t)
 	cfg := shownConfig(t)
 	read := checkDevice(t, fakedevice.Options{Ciphers: []string{"aes128-cbc"}, KeyExchanges: []string{"diffie-hellman-group14-sha1"}, MACs: []string{"hmac-sha1"}})
-	if got, err := LoginOffer(context.Background(), cfg, bin, "127.0.0.1", read.Port(), "jsmith", nil, 20*time.Second); err != nil || len(got.Methods) == 0 {
+	if got, err := loginOffer(context.Background(), cfg, bin, "127.0.0.1", read.Port(), "jsmith", nil, 20*time.Second); err != nil || len(got.Methods) == 0 {
 		t.Errorf("a device of weak methods alone: %+v %v", got, err)
 	}
 	for _, tc := range []struct {
@@ -192,7 +200,7 @@ func TestLoginOfferOffersEveryMethodNotProhibited(t *testing.T) {
 		{fakedevice.Options{KeyExchanges: []string{"curve25519-sha256"}}, []string{"curve25519-sha256", "curve25519-sha256@libssh.org"}, "no matching key exchange method found"},
 	} {
 		srv := checkDevice(t, tc.opts)
-		got, err := LoginOffer(context.Background(), cfg, bin, "127.0.0.1", srv.Port(), "jsmith", tc.prohibit, 20*time.Second)
+		got, err := loginOffer(context.Background(), cfg, bin, "127.0.0.1", srv.Port(), "jsmith", tc.prohibit, 20*time.Second)
 		if err == nil || !strings.Contains(err.Error(), tc.want) {
 			t.Errorf("%+v, prohibit %q: %+v %v, want %q", tc.opts, tc.prohibit, got, err, tc.want)
 		}
@@ -223,7 +231,7 @@ func TestLoginOfferOffersTheWeakNames(t *testing.T) {
 	if err := os.WriteFile(recorder, []byte("#!/bin/sh\n[ \"$1\" = -v ] && printf '%s\\n' \"$@\" >'"+args+"'\nexec '"+standIn+"' \"$@\"\n"), 0o700); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := LoginOffer(context.Background(), cfg, recorder, "127.0.0.1", 22, "jsmith", nil, 5*time.Second); err == nil {
+	if _, err := loginOffer(context.Background(), cfg, recorder, "127.0.0.1", 22, "jsmith", nil, 5*time.Second); err == nil {
 		t.Fatal("the stand-in let a run in")
 	}
 	data, err := os.ReadFile(args)
@@ -258,7 +266,7 @@ func TestLoginOfferNothingLeftNamesEachOnce(t *testing.T) {
 		sshalgorithms.Ciphers: {"aes256-ctr"}, sshalgorithms.MACs: {"hmac-sha2-256"},
 	}
 	standIn := testopenssh.Write(t, t.TempDir(), testopenssh.Options{Methods: sshalgorithms.Methods{Implemented: lists, Defaults: lists}})
-	_, err := LoginOffer(context.Background(), shownConfig(t), standIn, "127.0.0.1", 22, "jsmith", []string{"ssh-ed25519", "ssh-rsa"}, 5*time.Second)
+	_, err := loginOffer(context.Background(), shownConfig(t), standIn, "127.0.0.1", 22, "jsmith", []string{"ssh-ed25519", "ssh-rsa"}, 5*time.Second)
 	if err == nil || !strings.Contains(err.Error(), "system has no host key algorithm left to offer: each name of the list (ssh-ed25519,ssh-rsa) and") {
 		t.Errorf("%v", err)
 	}
@@ -277,7 +285,7 @@ func TestLoginOfferUnreached(t *testing.T) {
 	}
 	closed := l.Addr().(*net.TCPAddr).Port
 	l.Close()
-	if got, err := LoginOffer(context.Background(), cfg, bin, "127.0.0.1", closed, "jsmith", nil, 20*time.Second); err == nil || !strings.Contains(err.Error(), "Connection refused") {
+	if got, err := loginOffer(context.Background(), cfg, bin, "127.0.0.1", closed, "jsmith", nil, 20*time.Second); err == nil || !strings.Contains(err.Error(), "Connection refused") {
 		t.Errorf("refused: %+v %v", got, err)
 	}
 
@@ -288,7 +296,7 @@ func TestLoginOfferUnreached(t *testing.T) {
 	}
 	t.Cleanup(func() { silent.Close() })
 	started := time.Now()
-	got, err := LoginOffer(context.Background(), cfg, bin, "127.0.0.1", silent.Addr().(*net.TCPAddr).Port, "jsmith", nil, time.Second)
+	got, err := loginOffer(context.Background(), cfg, bin, "127.0.0.1", silent.Addr().(*net.TCPAddr).Port, "jsmith", nil, time.Second)
 	if !errors.Is(err, context.DeadlineExceeded) || err.Error() != "timed out after 1s: context deadline exceeded" {
 		t.Errorf("silent device: %+v %v", got, err)
 	}
@@ -299,7 +307,7 @@ func TestLoginOfferUnreached(t *testing.T) {
 	ctx, cancel := context.WithTimeout(context.Background(), time.Second)
 	defer cancel()
 	started = time.Now()
-	got, err = LoginOffer(ctx, cfg, bin, "127.0.0.1", silent.Addr().(*net.TCPAddr).Port, "jsmith", nil, 30*time.Second)
+	got, err = loginOffer(ctx, cfg, bin, "127.0.0.1", silent.Addr().(*net.TCPAddr).Port, "jsmith", nil, 30*time.Second)
 	if !errors.Is(err, context.DeadlineExceeded) || err.Error() != "timed out: context deadline exceeded" {
 		t.Errorf("silent device, the caller's deadline first: %+v %v", got, err)
 	}
@@ -316,7 +324,7 @@ func TestLoginOfferNoneTaken(t *testing.T) {
 	cfg := shownConfig(t)
 	port, channels := xcryptoDevice(t, &ssh.ServerConfig{NoClientAuth: true})
 	started := time.Now()
-	got, err := LoginOffer(context.Background(), cfg, bin, "127.0.0.1", port, "jsmith", nil, 30*time.Second)
+	got, err := loginOffer(context.Background(), cfg, bin, "127.0.0.1", port, "jsmith", nil, 30*time.Second)
 	if err != nil || !slices.Equal(got.Methods, []string{"none"}) || len(got.SigAlgs) == 0 {
 		t.Errorf("a device taking none: %+v %v", got, err)
 	}
@@ -382,7 +390,7 @@ func TestLoginOfferAfterABanner(t *testing.T) {
 			PasswordCallback: func(ssh.ConnMetadata, []byte) (*ssh.Permissions, error) { return nil, errors.New("refused") },
 			BannerCallback:   func(ssh.ConnMetadata) string { return banner },
 		})
-		got, err := LoginOffer(context.Background(), cfg, bin, "127.0.0.1", port, "jsmith", nil, 20*time.Second)
+		got, err := loginOffer(context.Background(), cfg, bin, "127.0.0.1", port, "jsmith", nil, 20*time.Second)
 		if err != nil || !slices.Equal(got.Methods, []string{"password"}) || len(got.SigAlgs) == 0 || slices.Contains(got.SigAlgs, "ssh-dss") {
 			t.Errorf("a banner of %d bytes: %+v %v", len(banner), got, err)
 		}
@@ -480,7 +488,7 @@ func TestLoginOfferDeviceTextIsNoAnswer(t *testing.T) {
 				}
 			}
 		}()
-		got, err := LoginOffer(context.Background(), cfg, bin, "127.0.0.1", l.Addr().(*net.TCPAddr).Port, "jsmith", nil, 20*time.Second)
+		got, err := loginOffer(context.Background(), cfg, bin, "127.0.0.1", l.Addr().(*net.TCPAddr).Port, "jsmith", nil, 20*time.Second)
 		if err == nil || got.Methods != nil || got.SigAlgs != nil {
 			t.Errorf("%s: %+v %v", tc.name, got, err)
 		}
@@ -515,7 +523,7 @@ func TestLoginOfferFloodBounded(t *testing.T) {
 			}
 		}
 	}()
-	got, err := LoginOffer(context.Background(), cfg, bin, "127.0.0.1", port, "jsmith", nil, 2*time.Second)
+	got, err := loginOffer(context.Background(), cfg, bin, "127.0.0.1", port, "jsmith", nil, 2*time.Second)
 	close(done)
 	<-sampled
 	if !errors.Is(err, context.DeadlineExceeded) {
@@ -609,26 +617,26 @@ func TestLoginLinesNoneSplit(t *testing.T) {
 func TestLoginOfferWithoutOpenSSH(t *testing.T) {
 	cfg := shownConfig(t)
 	missing := filepath.Join(t.TempDir(), "ssh")
-	if got, err := LoginOffer(context.Background(), cfg, missing, "127.0.0.1", 22, "jsmith", nil, 5*time.Second); err == nil || !strings.Contains(err.Error(), missing+" -Q") {
+	if got, err := loginOffer(context.Background(), cfg, missing, "127.0.0.1", 22, "jsmith", nil, 5*time.Second); err == nil || !strings.Contains(err.Error(), missing+" -Q") {
 		t.Errorf("no OpenSSH: %+v %v", got, err)
 	}
 	lists := sshalgorithms.Ranked()
 	standIn := testopenssh.Write(t, t.TempDir(), testopenssh.Options{Methods: sshalgorithms.Methods{Implemented: lists, Defaults: lists}})
-	if got, err := LoginOffer(context.Background(), cfg, standIn, "127.0.0.1", 22, "jsmith", nil, 5*time.Second); err == nil || err.Error() != "ssh: exit status 255" {
+	if got, err := loginOffer(context.Background(), cfg, standIn, "127.0.0.1", 22, "jsmith", nil, 5*time.Second); err == nil || err.Error() != "ssh: exit status 255" {
 		t.Errorf("a stand-in: %+v %v", got, err)
 	}
 	silent := filepath.Join(filepath.Dir(standIn), "silent")
 	if err := os.WriteFile(silent, []byte("#!/bin/sh\n[ \"$1\" = -v ] && exit 0\nexec "+standIn+" \"$@\"\n"), 0o700); err != nil {
 		t.Fatal(err)
 	}
-	if got, err := LoginOffer(context.Background(), cfg, silent, "127.0.0.1", 22, "jsmith", nil, 5*time.Second); err == nil || err.Error() != "ssh: exit status 0" {
+	if got, err := loginOffer(context.Background(), cfg, silent, "127.0.0.1", 22, "jsmith", nil, 5*time.Second); err == nil || err.Error() != "ssh: exit status 0" {
 		t.Errorf("a silent stand-in: %+v %v", got, err)
 	}
 	early := filepath.Join(filepath.Dir(standIn), "early")
 	if err := os.WriteFile(early, []byte("#!/bin/sh\n[ \"$1\" = -v ] && { echo \"Couldn't open logfile /dev/stdout\" >&2; exit 1; }\nexec "+standIn+" \"$@\"\n"), 0o700); err != nil {
 		t.Fatal(err)
 	}
-	if got, err := LoginOffer(context.Background(), cfg, early, "127.0.0.1", 22, "jsmith", nil, 5*time.Second); err == nil || err.Error() != "Couldn't open logfile /dev/stdout" {
+	if got, err := loginOffer(context.Background(), cfg, early, "127.0.0.1", 22, "jsmith", nil, 5*time.Second); err == nil || err.Error() != "Couldn't open logfile /dev/stdout" {
 		t.Errorf("a stand-in failing before its log: %+v %v", got, err)
 	}
 }

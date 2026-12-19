@@ -83,7 +83,7 @@ func hostKeyConfig(t *testing.T, home, store, ssh, policy string, more ...string
 func hostKeyFinding(t *testing.T, label string, cfg configload.Snapshot, hk hostKeyState, transport, device string, port uint16) executionplan.Finding {
 	t.Helper()
 	target := executionplan.ExecutionTarget{TargetID: "t1", Device: executionplan.DeviceProjection{CanonicalName: device, Port: port, Transport: transport, TransportSelector: transport}}
-	tr := exerciseTarget(Request{Config: cfg, Grants: credentialpackage.CredentialPackage{}}, target, hk, askEachOnce(cfg), "/bin/true", nil, nil)
+	tr := exerciseTarget(Request{Config: cfg, Grants: credentialpackage.CredentialPackage{}}, target, hk, askEachOnce(cfg, &[]executionplan.Finding{}), "/bin/true", nil, nil)
 	found := slices.DeleteFunc(tr.Findings, func(f executionplan.Finding) bool { return f.Stage != "host_key" })
 	if len(found) != 1 {
 		t.Fatalf("%s: %d host-key findings: %+v", label, len(found), found)

@@ -23,6 +23,7 @@ import (
 	"github.com/robert-patrick-texas/karvi/internal/planner"
 	"github.com/robert-patrick-texas/karvi/internal/resolver"
 	"github.com/robert-patrick-texas/karvi/internal/sshcheck"
+	"github.com/robert-patrick-texas/karvi/internal/transport/systemssh"
 	"github.com/robert-patrick-texas/karvi/inventory"
 	"github.com/robert-patrick-texas/karvi/records"
 )
@@ -98,7 +99,7 @@ func ExecuteSSHCheck(ctx context.Context, opts SSHCheckOptions, streams IO) Acti
 	checkUsers(ctx, opts, streams, resolved, targets, debug)
 	workers := planner.ParallelWorkers(cfg, osutil.EffectiveCPU().EffectiveCPUs)
 	debug(fmt.Sprintf("ssh check devices=%d workers=%d", len(targets), workers))
-	readOpts := sshcheck.Options{Config: cfg, Operator: operator, Policy: policy, Keys: opts.Keys, Timeout: cfg.Duration("ssh.connect-timeout"), Debug: debug, Probes: opts.Probes}
+	readOpts := sshcheck.Options{Config: cfg, Operator: operator, Policy: policy, Keys: opts.Keys, Timeout: cfg.Duration("ssh.connect-timeout"), Ask: systemssh.AskEachOnce(cfg), Debug: debug, Probes: opts.Probes}
 	readings := readDevices(ctx, targets, workers, readOpts)
 	// A check cut short by Ctrl-C or a signal shows nothing and writes
 	// nothing: its reads ended in the cancel, not at the device.

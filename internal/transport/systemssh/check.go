@@ -52,17 +52,16 @@ const (
 // with -v, the transport's environment (childEnvironment), BatchMode, no
 // identity, no agent, and no password, so it stops after the "none" request;
 // every method OpenSSH implements less karvi's prohibited names and prohibit
-// (ssh -Q, as methods() asks); no store read or written (the check reads keys,
-// it trusts none, and sends no secret). It reads the debug lines
-// kex_ext_info_client_parse: server-sig-algs=<...> and
+// (m and failed: Ask's answers, which the caller asked); no store read or
+// written (the check reads keys, it trusts none, and sends no secret). It
+// reads the debug lines kex_ext_info_client_parse: server-sig-algs=<...> and
 // Authentications that can continue: .... timeout bounds the run.
 //
 // A device that takes "none" lets the login in: the run ends there, and
 // Methods is "none". A failed ssh -Q or ssh -G that leaves a list empty is
 // the error, and ssh does not run. A run that ends without the answer gives
 // OpenSSH's line saying why; a timeout wraps context.DeadlineExceeded.
-func LoginOffer(ctx context.Context, cfg configload.Snapshot, binary, address string, port int, user string, prohibit []string, timeout time.Duration) (Login, error) {
-	m, failed := methods(cfg, binary, nil)
+func LoginOffer(ctx context.Context, cfg configload.Snapshot, binary string, m sshalgorithms.Methods, failed []error, address string, port int, user string, prohibit []string, timeout time.Duration) (Login, error) {
 	// OpenSSH's own order first, then every other name it implements, all
 	// as the list: Offer takes a weak name only from the list.
 	every := sshalgorithms.Lists{}

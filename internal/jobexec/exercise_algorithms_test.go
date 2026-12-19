@@ -19,6 +19,7 @@ import (
 	"github.com/robert-patrick-texas/karvi/internal/executor"
 	"github.com/robert-patrick-texas/karvi/internal/transport/native"
 	"github.com/robert-patrick-texas/karvi/internal/transport/systemssh"
+	"github.com/robert-patrick-texas/karvi/inventory"
 	"github.com/robert-patrick-texas/karvi/platform"
 	"github.com/robert-patrick-texas/karvi/records"
 )
@@ -91,7 +92,7 @@ func TestExerciseRefusesTheAlgorithmsARunRefuses(t *testing.T) {
 				target.AddressPlan.Selected = netip.MustParseAddr("127.0.0.1")
 
 				judge := func(askpassErr error) (refusal, text, available string) {
-					tr := exerciseTarget(Request{Config: cfg, Grants: credentialpackage.CredentialPackage{}}, target, exerciseHostKey(cfg, home, home), askEachOnce(cfg), "/bin/true", askpassErr, nil)
+					tr := exerciseTarget(Request{Config: cfg, Grants: credentialpackage.CredentialPackage{}}, target, exerciseHostKey(cfg, home, home), askEachOnce(cfg, &[]executionplan.Finding{}), "/bin/true", askpassErr, nil)
 					for _, f := range tr.Findings {
 						if f.Severity == executionplan.SeverityError && f.Stage != "credential_package" {
 							refusal, text = strings.TrimSpace(refusal+" "+f.Stage+" "+f.Code), f.Message
@@ -130,7 +131,8 @@ func TestExerciseRefusesTheAlgorithmsARunRefuses(t *testing.T) {
 
 // TestExerciseAsksEachOpenSSHOnce: the devices of a job share each binary's
 // answers, the failed ones too, for their offers and their stored keys, and
-// no binary gets another's. The next job asks again for a failed one.
+// no binary gets another's. Each failed binary is one warning for the job.
+// The next job asks again for a failed one.
 func TestExerciseAsksEachOpenSSHOnce(t *testing.T) {
 	home := t.TempDir()
 	if err := os.Chmod(home, 0o700); err != nil { // the trust store's folder
@@ -151,7 +153,8 @@ func TestExerciseAsksEachOpenSSHOnce(t *testing.T) {
 		t.Fatal(err)
 	}
 	for job := 1; job <= 2; job++ {
-		openssh := askEachOnce(cfg)
+		var warnings []executionplan.Finding
+		openssh := askEachOnce(cfg, &warnings)
 		for n := range 6 {
 			slot := []string{"system", "two"}[n%2]
 			target := executionplan.ExecutionTarget{TargetID: "t1", Device: executionplan.DeviceProjection{CanonicalName: fmt.Sprintf("rtr%d", n), Transport: "system", TransportSelector: slot}}
@@ -169,6 +172,61 @@ func TestExerciseAsksEachOpenSSHOnce(t *testing.T) {
 			if asked := strings.Count(string(log), "\n"); asked != 5*job || strings.Count(string(log), "-Q mac\n") != job {
 				t.Errorf("after job %d %s was asked %d times, want each of 5 questions once for a job:\n%s", job, bin, asked, log)
 			}
+		}
+		if len(warnings) != 2 || warnings[0].Details["binary"] != one || warnings[1].Details["binary"] != two {
+			t.Errorf("job %d warnings %+v, want one for each binary", job, warnings)
+		}
+	}
+}
+
+// TestExerciseWarnsOnceForAnOpenSSHThatHangs: an OpenSSH that does not
+// answer is one warning for the job, naming the binary and why. Each
+// device is ready and the exit is 0, as with an OpenSSH that answers.
+func TestExerciseWarnsOnceForAnOpenSSHThatHangs(t *testing.T) {
+	t.Setenv("KARVI_ASKPASS_PATH", "/bin/true") // located, never run
+	hangs := filepath.Join(t.TempDir(), "ssh")
+	if err := os.WriteFile(hangs, []byte("#!/bin/sh\nexec sleep 30\n"), 0o700); err != nil {
+		t.Fatal(err)
+	}
+	var devices []inventory.Device
+	for _, address := range []string{"192.0.2.11", "192.0.2.12"} {
+		d := inventory.Direct(address, "generic", "system", 0)
+		d.TransportExplicit = true
+		devices = append(devices, d)
+	}
+	exercise := func(bin string) (ActivityResult, records.PlanReport, []executionplan.Finding) {
+		result := Run(context.Background(), exerciseRequestOf(t, devices, fmt.Sprintf("ssh.transports.system=%q", bin)), IO{})
+		var report records.PlanReport
+		readJSON(t, filepath.Join(result.ArtifactDir, ExerciseReportName), &report)
+		var warned []executionplan.Finding
+		for _, f := range report.Findings {
+			if f.Code == "transport_system_query_failed" {
+				warned = append(warned, f)
+			}
+		}
+		for _, tr := range report.Targets {
+			for _, f := range tr.Findings {
+				if f.Code == "transport_system_query_failed" {
+					warned = append(warned, f)
+				}
+			}
+		}
+		return result, report, warned
+	}
+	answers, answered, none := exercise("/bin/true")
+	result, report, warned := exercise(hangs)
+	if len(none) != 0 || len(warned) != 1 {
+		t.Fatalf("warnings %+v, and with an OpenSSH that answers %+v", warned, none)
+	}
+	if w := warned[0]; w.Severity != executionplan.SeverityWarning || w.TargetID != "" || w.Details["binary"] != hangs || !strings.Contains(w.Message, hangs+" -") || !strings.Contains(w.Message, "timed out") {
+		t.Errorf("warning %+v", w)
+	}
+	if result.ExitCode != 0 || answers.ExitCode != 0 || report.Outcome != answered.Outcome || len(report.Targets) != 2 || len(answered.Targets) != 2 {
+		t.Fatalf("exit %d, outcome %s; with an OpenSSH that answers %d, %s", result.ExitCode, report.Outcome, answers.ExitCode, answered.Outcome)
+	}
+	for i, tr := range report.Targets {
+		if tr.Readiness != records.ReadinessReady || answered.Targets[i].Readiness != records.ReadinessReady {
+			t.Errorf("%s: %s, with an OpenSSH that answers %s", tr.TargetID, tr.Readiness, answered.Targets[i].Readiness)
 		}
 	}
 }

@@ -23,6 +23,26 @@ None.
 
 ### Bugs fixed
 
+- **An exercise warns when OpenSSH does not answer.** Over `system`, an
+  exercise asks this host's OpenSSH what it offers. When that ask failed or
+  hung, the exercise still said `ready` for each device and gave no sign. Now
+  it gives one warning, `transport_system_query_failed`, for each OpenSSH that
+  failed, naming it and why. Verdicts and the exit are unchanged.
+- **`karvi ssh check` asks OpenSSH once.** It asked this host's OpenSSH twice
+  for each device: once for the offer and once more for the login probe. With
+  an OpenSSH that hangs, each device took 6 seconds. Now the check asks once,
+  whatever OpenSSH answers.
+- **`karvi login` names a failed negotiation as a run does.** Over `system`, a
+  login said `ssh_process_failed` where a run says
+  `ssh_algorithm_negotiation_failed` for the same OpenSSH output. Now both use
+  one classifier and give the same code.
+- **A list with nothing to offer contacts no device.** Under the `insecure`
+  host-key policy, over `system`, a run ran `ssh-keyscan` against a device with
+  a stored key before it refused a list with nothing to offer
+  (`ssh_algorithms_unavailable`). Now it refuses the list first, as that code's
+  text says: the device is not contacted. This holds for a key the store marks
+  `@revoked` too: that device now gets `ssh_algorithms_unavailable` (exit 2),
+  not `host_key_revoked` (exit 109).
 - **A capacity ledger and the files `setup` writes last through a power loss.**
   A ledger update was renamed into place, but its folder was not synced.
   `setup shared` and `setup tab` wrote their file under a fixed temporary

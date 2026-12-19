@@ -2056,6 +2056,8 @@ own (the order serves both); the transports' lists copied into karvi.
 **`karvi ssh check` reads a device up to the login, and writes the store only
 when asked.** It finds each device as a run does and reads it in its own
 process, `dispatch.parallel-workers` at a time, with no daemon, job, or record.
+It asks this host's OpenSSH (`ssh -Q`, `ssh -G`) once for the check, whatever
+it answers, as an exercise does.
 It reads the device's offer, each host key by one key exchange per type (as
 `ssh-keyscan` does), and, through OpenSSH with no key, agent, or password, the
 login methods and `server-sig-algs`; `--keys` (one device) asks the device about
@@ -2520,7 +2522,9 @@ that the device's transport would make, by the run's own functions, and the
 host-key check reads the stored keys as that transport would, against that
 offer. For `system` the exercise may run `ssh -Q` and `ssh -G` on this host,
 never reaching the device: once for the job and each OpenSSH, whatever it
-answers, since one that hangs takes about 3 seconds each time. *Why:* the proof of "no device contact" is
+answers, since one that hangs takes about 3 seconds each time. An OpenSSH that
+fails or hangs is one warning for the job (`transport_system_query_failed`),
+naming it and why. *Why:* the proof of "no device contact" is
 structural; the exercise predicts the live refusal exactly.
 
 **`commit_job` answers at acceptance; the job runs on its own goroutine.**

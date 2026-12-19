@@ -65,7 +65,7 @@ func scopeProbes(t *testing.T, devices map[string]scopeDevice) {
 			}
 			return out, nil
 		},
-		LoginOffer: func(ctx context.Context, cfg configload.Snapshot, binary, address string, port int, user string, prohibit []string, timeout time.Duration) (systemssh.Login, error) {
+		LoginOffer: func(ctx context.Context, cfg configload.Snapshot, binary string, m sshalgorithms.Methods, failed []error, address string, port int, user string, prohibit []string, timeout time.Duration) (systemssh.Login, error) {
 			return systemssh.Login{Methods: []string{"publickey"}}, nil
 		},
 		KeysTaken: func(ctx context.Context, address string, port int, user string, paths, prohibit []string, timeout time.Duration) []native.KeyAnswer {

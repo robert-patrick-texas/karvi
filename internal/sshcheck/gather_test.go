@@ -85,7 +85,7 @@ func (c *calls) probes() Probes {
 			note("scan", address, port, deviceHostKey, prohibit, timeout)
 			return c.keys, c.unread
 		},
-		LoginOffer: func(ctx context.Context, cfg configload.Snapshot, binary, address string, port int, user string, prohibit []string, timeout time.Duration) (systemssh.Login, error) {
+		LoginOffer: func(ctx context.Context, cfg configload.Snapshot, binary string, m sshalgorithms.Methods, failed []error, address string, port int, user string, prohibit []string, timeout time.Duration) (systemssh.Login, error) {
 			note("login", binary, address, port, user, prohibit, timeout)
 			return c.login, c.loginErr
 		},
@@ -104,7 +104,7 @@ func deviceOffer() Offer {
 
 // TestGatherAsksOpenSSHOnce: a check asks the OpenSSH on this host once for
 // its offer and the device's stored keys together, though each question
-// fails. LoginOffer, a stand-in here, asks for itself.
+// fails. LoginOffer is a stand-in here.
 func TestGatherAsksOpenSSHOnce(t *testing.T) {
 	bin := filepath.Join(t.TempDir(), "ssh")
 	if err := os.WriteFile(bin, []byte("#!/bin/sh\necho \"$*\" >>\"$0.log\"\nexit 1\n"), 0o700); err != nil {
@@ -114,7 +114,7 @@ func TestGatherAsksOpenSSHOnce(t *testing.T) {
 	key := sshkeytest.HostKey(t, "ed25519")
 	c := &calls{offer: deviceOffer(), keys: []hostkey.Presented{{Type: key.Type(), Wire: key.Marshal()}}}
 	policy := hostkey.Policy{Mode: hostkey.AcceptNew, KnownHostsFile: knownHosts(t, entry("[router1]:2222", key))}
-	r := Gather(context.Background(), router1, Options{Config: cfg, Operator: op, Policy: policy, Timeout: 7 * time.Second, Probes: c.probes()})
+	r := Gather(context.Background(), router1, Options{Config: cfg, Ask: systemssh.AskEachOnce(cfg), Operator: op, Policy: policy, Timeout: 7 * time.Second, Probes: c.probes()})
 	if len(r.HostKeys) != 1 || r.HostKeys[0].State != hostkey.KeyOK || r.StoreFailed != "" {
 		t.Fatalf("host keys %+v %q", r.HostKeys, r.StoreFailed)
 	}
@@ -144,7 +144,7 @@ func TestGatherAsksEachProbe(t *testing.T) {
 		login:   systemssh.Login{Methods: list("publickey password"), SigAlgs: list("ssh-ed25519")},
 		answers: []native.KeyAnswer{{Path: filepath.Join(op.Home, ".ssh", "id_ed25519"), Answer: "takes", Algorithm: "ssh-ed25519"}}}
 	policy := hostkey.Policy{Mode: hostkey.Insecure, KnownHostsFile: knownHosts(t, entry("[router1]:2222", key))}
-	r := Gather(context.Background(), router1, Options{Config: cfg, Operator: op, Policy: policy, Keys: true, Timeout: 7 * time.Second, Probes: c.probes()})
+	r := Gather(context.Background(), router1, Options{Config: cfg, Ask: systemssh.AskEachOnce(cfg), Operator: op, Policy: policy, Keys: true, Timeout: 7 * time.Second, Probes: c.probes()})
 
 	if want := []string{"offer", "scan", "login", "keys"}; !slices.Equal(c.asked, want) {
 		t.Fatalf("asked %q, want %q", c.asked, want)
@@ -195,7 +195,7 @@ func TestGatherAsksEachProbe(t *testing.T) {
 func TestGatherNoKeysWithoutTheOption(t *testing.T) {
 	cfg, op := config(t, standIn(t))
 	c := &calls{offer: deviceOffer()}
-	r := Gather(context.Background(), router1, Options{Config: cfg, Operator: op, Probes: c.probes()})
+	r := Gather(context.Background(), router1, Options{Config: cfg, Ask: systemssh.AskEachOnce(cfg), Operator: op, Probes: c.probes()})
 	if slices.Contains(c.asked, "keys") || r.KeysAsked || r.Keys != nil {
 		t.Fatalf("asked %q, %+v", c.asked, r)
 	}
@@ -210,7 +210,7 @@ func TestGatherUserUnknown(t *testing.T) {
 	c := &calls{offer: deviceOffer(), login: systemssh.Login{Methods: list("password publickey")}}
 	target := router1
 	target.UserUnknown = "credential_username_missing"
-	r := Gather(context.Background(), target, Options{Config: cfg, Operator: op, Keys: true, Probes: c.probes()})
+	r := Gather(context.Background(), target, Options{Config: cfg, Ask: systemssh.AskEachOnce(cfg), Operator: op, Keys: true, Probes: c.probes()})
 	if want := []string{"offer", "scan", "login"}; !slices.Equal(c.asked, want) || c.args["login"][3] != "jsmith" {
 		t.Fatalf("asked %q, login %v", c.asked, c.args["login"])
 	}
@@ -227,7 +227,7 @@ func TestGatherFailed(t *testing.T) {
 	cfg, op := config(t, standIn(t))
 	c := &calls{offerErr: errors.New("connect: connection refused")}
 	policy := hostkey.Policy{Mode: hostkey.AcceptNew, KnownHostsFile: t.TempDir()}
-	r := Gather(context.Background(), router1, Options{Config: cfg, Operator: op, Policy: policy, Keys: true, Probes: c.probes()})
+	r := Gather(context.Background(), router1, Options{Config: cfg, Ask: systemssh.AskEachOnce(cfg), Operator: op, Policy: policy, Keys: true, Probes: c.probes()})
 	if !slices.Equal(c.asked, []string{"offer"}) || r.Failed != "connect: connection refused" || r.StoreFailed != "" || r.Transports != nil || r.Exit() != 110 {
 		t.Fatalf("asked %q, %+v", c.asked, r)
 	}
@@ -239,7 +239,7 @@ func TestGatherFailed(t *testing.T) {
 func TestGatherWithoutOpenSSH(t *testing.T) {
 	cfg, op := config(t, filepath.Join(t.TempDir(), "ssh"))
 	c := &calls{offer: deviceOffer(), login: systemssh.Login{Methods: list("x")}}
-	r := Gather(context.Background(), router1, Options{Config: cfg, Operator: op, Probes: c.probes()})
+	r := Gather(context.Background(), router1, Options{Config: cfg, Ask: systemssh.AskEachOnce(cfg), Operator: op, Probes: c.probes()})
 	if slices.Contains(c.asked, "login") {
 		t.Fatalf("asked %q", c.asked)
 	}
@@ -262,7 +262,7 @@ func TestGatherLoginFailed(t *testing.T) {
 		errors.New("kex_exchange_identification: read: Connection reset by peer"):                                    "kex_exchange_identification: read: Connection reset by peer",
 	} {
 		c := &calls{offer: deviceOffer(), loginErr: err}
-		r := Gather(context.Background(), router1, Options{Config: cfg, Operator: op, Probes: c.probes()})
+		r := Gather(context.Background(), router1, Options{Config: cfg, Ask: systemssh.AskEachOnce(cfg), Operator: op, Probes: c.probes()})
 		if r.Login.Problem != want || r.Exit() != 0 {
 			t.Errorf("%v: %q, exit %d", err, r.Login.Problem, r.Exit())
 		}
@@ -272,7 +272,7 @@ func TestGatherLoginFailed(t *testing.T) {
 	// markers left out, and wrapped as a list is.
 	long := "Unable to negotiate with 192.0.2.10 port 2222: no matching key exchange method found. Their offer: diffie-hellman-group1-sha1,diffie-hellman-group-exchange-sha1,ext-info-s,kex-strict-s-v00@openssh.com,curve25519-sha256@libssh.org"
 	c := &calls{offer: deviceOffer(), loginErr: errors.New(long)}
-	r := Gather(context.Background(), router1, Options{Config: cfg, Operator: op, Probes: c.probes()})
+	r := Gather(context.Background(), router1, Options{Config: cfg, Ask: systemssh.AskEachOnce(cfg), Operator: op, Probes: c.probes()})
 	if r.Login.Problem != "no matching key exchange method found. Their offer: diffie-hellman-group1-sha1 diffie-hellman-group-exchange-sha1 curve25519-sha256@libssh.org" {
 		t.Fatalf("%q", r.Login.Problem)
 	}
@@ -313,7 +313,7 @@ func TestGatherStoreNarrowsHostKeys(t *testing.T) {
 	ed := func(host string) string { return entry(host, sshkeytest.HostKey(t, "ed25519")) }
 	for store, want := range map[string][]string{knownHosts(t, ed("[router1]:2222"), ed("router9")): list("ssh-ed25519"), knownHosts(t, ed("router1"), ed("router9")): nil} {
 		for _, mode := range []hostkey.Mode{hostkey.AcceptNew, hostkey.Insecure} {
-			r := Gather(context.Background(), router1, Options{Config: cfg, Operator: op, Policy: hostkey.Policy{Mode: mode, KnownHostsFile: store}, Probes: c.probes()})
+			r := Gather(context.Background(), router1, Options{Config: cfg, Ask: systemssh.AskEachOnce(cfg), Operator: op, Policy: hostkey.Policy{Mode: mode, KnownHostsFile: store}, Probes: c.probes()})
 			for _, tr := range r.Transports {
 				got := tr.Offered[sshalgorithms.HostKey]
 				if mode == hostkey.AcceptNew && want != nil {
@@ -337,7 +337,7 @@ func TestGatherRefused(t *testing.T) {
 	cfg, op := config(t, standIn(t), `ssh-algorithms.prohibit=["ssh-ed25519"]`)
 	store := knownHosts(t, entry("[router1]:2222", sshkeytest.HostKey(t, "ed25519")))
 	c := &calls{offer: deviceOffer()}
-	r := Gather(context.Background(), router1, Options{Config: cfg, Operator: op, Policy: hostkey.Policy{Mode: hostkey.AcceptNew, KnownHostsFile: store}, Probes: c.probes()})
+	r := Gather(context.Background(), router1, Options{Config: cfg, Ask: systemssh.AskEachOnce(cfg), Operator: op, Policy: hostkey.Policy{Mode: hostkey.AcceptNew, KnownHostsFile: store}, Probes: c.probes()})
 	for _, tr := range r.Transports {
 		if tr.Refused != "host_key_type_prohibited" {
 			t.Errorf("%s: %+v", tr.Name, tr)
@@ -356,7 +356,7 @@ func TestGatherGoneOnlyWhenNotOffered(t *testing.T) {
 	ed, p256, p384 := sshkeytest.HostKey(t, "ed25519"), sshkeytest.HostKey(t, "p256"), sshkeytest.HostKey(t, "p384")
 	store := knownHosts(t, entry("[router1]:2222", ed), entry("[router1]:2222", p256), entry("[router1]:2222", p384))
 	c := &calls{offer: deviceOffer(), keys: []hostkey.Presented{{Type: ed.Type(), Wire: ed.Marshal()}}, unread: []native.Unread{{Type: p256.Type(), Why: "handshake failed"}}}
-	r := Gather(context.Background(), router1, Options{Config: cfg, Operator: op, Policy: hostkey.Policy{Mode: hostkey.AcceptNew, KnownHostsFile: store}, Probes: c.probes()})
+	r := Gather(context.Background(), router1, Options{Config: cfg, Ask: systemssh.AskEachOnce(cfg), Operator: op, Policy: hostkey.Policy{Mode: hostkey.AcceptNew, KnownHostsFile: store}, Probes: c.probes()})
 	want := []hostkey.KeyRow{{Type: ed.Type(), Fingerprint: ssh.FingerprintSHA256(ed), State: hostkey.KeyOK}, {Type: p384.Type(), Fingerprint: ssh.FingerprintSHA256(p384), State: hostkey.KeyGone}}
 	if !reflect.DeepEqual(r.HostKeys, want) || !reflect.DeepEqual(r.Unread, c.unread) {
 		t.Fatalf("%+v %+v", r.HostKeys, r.Unread)
@@ -371,7 +371,7 @@ func TestGatherStoreFailed(t *testing.T) {
 	cfg, op := config(t, standIn(t))
 	c := &calls{offer: deviceOffer(), unread: []native.Unread{{Type: "ssh-rsa", Why: "handshake failed"}}}
 	folder := t.TempDir()
-	r := Gather(context.Background(), router1, Options{Config: cfg, Operator: op, Policy: hostkey.Policy{Mode: hostkey.AcceptNew, KnownHostsFile: folder}, Probes: c.probes()})
+	r := Gather(context.Background(), router1, Options{Config: cfg, Ask: systemssh.AskEachOnce(cfg), Operator: op, Policy: hostkey.Policy{Mode: hostkey.AcceptNew, KnownHostsFile: folder}, Probes: c.probes()})
 	if !strings.HasPrefix(r.StoreFailed, "host_key_trust_store_invalid: ") || r.StoreCode != "host_key_trust_store_invalid" || r.HostKeys != nil || r.Exit() != 109 {
 		t.Fatalf("%+v", r)
 	}
@@ -383,12 +383,12 @@ func TestGatherStoreFailed(t *testing.T) {
 	if err := os.Chmod(unreadable, 0); err != nil {
 		t.Fatal(err)
 	}
-	r = Gather(context.Background(), router1, Options{Config: cfg, Operator: op, Policy: hostkey.Policy{Mode: hostkey.Insecure, KnownHostsFile: unreadable}, Probes: c.probes()})
+	r = Gather(context.Background(), router1, Options{Config: cfg, Ask: systemssh.AskEachOnce(cfg), Operator: op, Policy: hostkey.Policy{Mode: hostkey.Insecure, KnownHostsFile: unreadable}, Probes: c.probes()})
 	if r.StoreFailed != "host_key_trust_store_unavailable: permission denied" || r.StoreCode != "host_key_trust_store_unavailable" || r.Exit() != 109 {
 		t.Fatalf("%q %q", r.StoreFailed, r.StoreCode)
 	}
 	store := knownHosts(t, "[router1]:2222 ssh-ed25519 !!!\n")
-	r = Gather(context.Background(), router1, Options{Config: cfg, Operator: op, Policy: hostkey.Policy{Mode: hostkey.AcceptNew, KnownHostsFile: store}, Probes: c.probes()})
+	r = Gather(context.Background(), router1, Options{Config: cfg, Ask: systemssh.AskEachOnce(cfg), Operator: op, Policy: hostkey.Policy{Mode: hostkey.AcceptNew, KnownHostsFile: store}, Probes: c.probes()})
 	if r.StoreFailed != "host_key_trust_store_entry_invalid: matching known_hosts entry contains invalid key data: illegal base64 data at input byte 0" || r.Exit() != 109 {
 		t.Fatalf("%q", r.StoreFailed)
 	}
@@ -431,7 +431,7 @@ func TestGatherStoreFileRules(t *testing.T) {
 		{inOpen, hostkey.AcceptNew, "host_key_directory_permission"},
 		{inOpen, hostkey.Insecure, ""},
 	} {
-		r := Gather(context.Background(), router1, Options{Config: cfg, Operator: op, Policy: hostkey.Policy{Mode: tc.mode, KnownHostsFile: tc.store}, Probes: c.probes()})
+		r := Gather(context.Background(), router1, Options{Config: cfg, Ask: systemssh.AskEachOnce(cfg), Operator: op, Policy: hostkey.Policy{Mode: tc.mode, KnownHostsFile: tc.store}, Probes: c.probes()})
 		want := 0
 		if tc.code != "" {
 			want = 109
@@ -488,7 +488,7 @@ func TestGatherHostKeyRowNamesTheRunsCode(t *testing.T) {
 		{"one reads it, accept-new", both, knownHosts(t, entry("[router1]:2222", p256)), hostkey.AcceptNew, "", "", 0},
 	} {
 		c := &calls{offer: tc.offer, keys: []hostkey.Presented{{Type: p256.Type(), Wire: p256.Marshal()}}}
-		r := Gather(context.Background(), router1, Options{Config: cfg, Operator: op, Policy: hostkey.Policy{Mode: tc.mode, KnownHostsFile: tc.store}, Probes: c.probes()})
+		r := Gather(context.Background(), router1, Options{Config: cfg, Ask: systemssh.AskEachOnce(cfg), Operator: op, Policy: hostkey.Policy{Mode: tc.mode, KnownHostsFile: tc.store}, Probes: c.probes()})
 		if r.Transports[0].Refused != tc.native || r.Transports[1].Refused != tc.system || r.Exit() != tc.exit {
 			t.Errorf("%s: native %q system %q exit %d\n%s", tc.name, r.Transports[0].Refused, r.Transports[1].Refused, r.Exit(), text(r))
 			continue
@@ -507,7 +507,7 @@ func TestGatherHostKeyRowNamesTheRunsCode(t *testing.T) {
 	// The key rows keep their states: the stored ed25519 key gone, the
 	// presented ECDSA key new.
 	c := &calls{offer: ecdsaOnly, keys: []hostkey.Presented{{Type: p256.Type(), Wire: p256.Marshal()}}}
-	r := Gather(context.Background(), router1, Options{Config: cfg, Operator: op, Policy: hostkey.Policy{Mode: hostkey.AcceptNew, KnownHostsFile: knownHosts(t, entry("[router1]:2222", ed))}, Probes: c.probes()})
+	r := Gather(context.Background(), router1, Options{Config: cfg, Ask: systemssh.AskEachOnce(cfg), Operator: op, Policy: hostkey.Policy{Mode: hostkey.AcceptNew, KnownHostsFile: knownHosts(t, entry("[router1]:2222", ed))}, Probes: c.probes()})
 	if want := []hostkey.KeyRow{{Type: p256.Type(), Fingerprint: ssh.FingerprintSHA256(p256), State: hostkey.KeyNew}, {Type: ed.Type(), Fingerprint: ssh.FingerprintSHA256(ed), State: hostkey.KeyGone}}; !reflect.DeepEqual(r.HostKeys, want) {
 		t.Fatalf("%+v", r.HostKeys)
 	}
@@ -544,7 +544,7 @@ func TestGatherEnrolledTypeLeftOutOfTheList(t *testing.T) {
 			{"Ed25519 enrolled", router1, entry("[router1]:2222", ed), "host_key_changed", "host_key_changed", 109},
 		} {
 			c := &calls{offer: sha1Only, keys: []hostkey.Presented{{Type: rsa.Type(), Wire: rsa.Marshal()}}}
-			r := Gather(context.Background(), tc.target, Options{Config: cfg, Operator: op, Policy: hostkey.Policy{Mode: mode, KnownHostsFile: knownHosts(t, tc.store)}, Probes: c.probes()})
+			r := Gather(context.Background(), tc.target, Options{Config: cfg, Ask: systemssh.AskEachOnce(cfg), Operator: op, Policy: hostkey.Policy{Mode: mode, KnownHostsFile: knownHosts(t, tc.store)}, Probes: c.probes()})
 			for _, tr := range r.Transports {
 				if tr.Refused != tc.refused || !strings.Contains(text(r), "\n  "+tr.Name+"   "+tc.row+"\n") {
 					t.Errorf("%s, %s: %s refused %q\n%s", mode, tc.name, tr.Name, tr.Refused, text(r))
@@ -563,7 +563,7 @@ func TestGatherEnrolledTypeLeftOutOfTheList(t *testing.T) {
 	both.Lists = both.Lists.Clone()
 	both.Lists[sshalgorithms.HostKey] = list("ssh-rsa ssh-ed25519")
 	c := &calls{offer: both, keys: []hostkey.Presented{{Type: other.Type(), Wire: other.Marshal()}, {Type: ed.Type(), Wire: ed.Marshal()}}}
-	r := Gather(context.Background(), withHostKeys("rsa-sha2-512 rsa-sha2-256 ssh-ed25519"), Options{Config: cfg, Operator: op, Policy: hostkey.Policy{Mode: hostkey.AcceptNew, KnownHostsFile: knownHosts(t, entry("[router1]:2222", rsa))}, Probes: c.probes()})
+	r := Gather(context.Background(), withHostKeys("rsa-sha2-512 rsa-sha2-256 ssh-ed25519"), Options{Config: cfg, Ask: systemssh.AskEachOnce(cfg), Operator: op, Policy: hostkey.Policy{Mode: hostkey.AcceptNew, KnownHostsFile: knownHosts(t, entry("[router1]:2222", rsa))}, Probes: c.probes()})
 	if state, detail := r.scopeState(); state != "changed" || r.Transports[0].Refused != "ssh_algorithm_negotiation_failed" {
 		t.Errorf("another RSA key: %q %q\n%s", state, detail, text(r))
 	}
@@ -579,7 +579,7 @@ func TestGatherDebugsFailedQueries(t *testing.T) {
 	cfg, op := config(t, failing)
 	var lines []string
 	c := &calls{offer: deviceOffer()}
-	Gather(context.Background(), router1, Options{Config: cfg, Operator: op, Debug: func(s string) { lines = append(lines, s) }, Probes: c.probes()})
+	Gather(context.Background(), router1, Options{Config: cfg, Ask: systemssh.AskEachOnce(cfg), Operator: op, Debug: func(s string) { lines = append(lines, s) }, Probes: c.probes()})
 	if !slices.ContainsFunc(lines, func(l string) bool {
 		return strings.HasPrefix(l, `ssh check target="router1" system query failed `) && strings.Contains(l, "kex")
 	}) {
@@ -613,7 +613,7 @@ func TestGatherChangedKeyFailsTheRun(t *testing.T) {
 		{"revoked", revoked, hostkey.AcceptNew, "host_key_revoked", hostkey.KeyRevoked, 109},
 		{"revoked, insecure", revoked, hostkey.Insecure, "host_key_revoked", hostkey.KeyRevoked, 109},
 	} {
-		r := Gather(context.Background(), router1, Options{Config: cfg, Operator: op, Policy: hostkey.Policy{Mode: tc.mode, KnownHostsFile: tc.store}, Probes: c.probes()})
+		r := Gather(context.Background(), router1, Options{Config: cfg, Ask: systemssh.AskEachOnce(cfg), Operator: op, Policy: hostkey.Policy{Mode: tc.mode, KnownHostsFile: tc.store}, Probes: c.probes()})
 		if r.Transports[0].Refused != tc.code || r.Transports[1].Refused != tc.code || r.Exit() != tc.exit || len(r.HostKeys) == 0 || r.HostKeys[0].State != tc.state {
 			t.Errorf("%s: native %q system %q exit %d keys %+v\n%s", tc.name, r.Transports[0].Refused, r.Transports[1].Refused, r.Exit(), r.HostKeys, text(r))
 			continue
@@ -633,7 +633,7 @@ func TestGatherChangedKeyFailsTheRun(t *testing.T) {
 	rsaOnly.Lists = rsaOnly.Lists.Clone()
 	rsaOnly.Lists[sshalgorithms.HostKey] = list("rsa-sha2-512")
 	c = &calls{offer: rsaOnly, keys: []hostkey.Presented{{Type: presentedRSA.Type(), Wire: presentedRSA.Marshal()}}}
-	r := Gather(context.Background(), router1, Options{Config: cfg, Operator: op, Policy: hostkey.Policy{Mode: hostkey.AcceptNew, KnownHostsFile: knownHosts(t, entry("[router1]:2222", storedRSA))}, Probes: c.probes()})
+	r := Gather(context.Background(), router1, Options{Config: cfg, Ask: systemssh.AskEachOnce(cfg), Operator: op, Policy: hostkey.Policy{Mode: hostkey.AcceptNew, KnownHostsFile: knownHosts(t, entry("[router1]:2222", storedRSA))}, Probes: c.probes()})
 	if r.Transports[0].Refused != "host_key_changed" || r.Transports[1].Refused != "host_key_changed" || r.Exit() != 109 {
 		t.Fatalf("rsa: native %q system %q exit %d\n%s", r.Transports[0].Refused, r.Transports[1].Refused, r.Exit(), text(r))
 	}
@@ -646,7 +646,7 @@ func TestGatherChangedKeyFailsTheRun(t *testing.T) {
 	both.Lists = both.Lists.Clone()
 	both.Lists[sshalgorithms.HostKey] = list("ssh-ed25519 ecdsa-sha2-nistp256")
 	c = &calls{offer: both, keys: []hostkey.Presented{{Type: presented.Type(), Wire: presented.Marshal()}, {Type: p2.Type(), Wire: p2.Marshal()}}}
-	r = Gather(context.Background(), router1, Options{Config: cfg, Operator: op, Policy: hostkey.Policy{Mode: hostkey.AcceptNew, KnownHostsFile: knownHosts(t, entry("[router1]:2222", presented), entry("[router1]:2222", p1))}, Probes: c.probes()})
+	r = Gather(context.Background(), router1, Options{Config: cfg, Ask: systemssh.AskEachOnce(cfg), Operator: op, Policy: hostkey.Policy{Mode: hostkey.AcceptNew, KnownHostsFile: knownHosts(t, entry("[router1]:2222", presented), entry("[router1]:2222", p1))}, Probes: c.probes()})
 	if r.Transports[0].Refused != "" || r.Transports[1].Refused != "" || r.Exit() != 0 || len(r.HostKeys) != 2 || r.HostKeys[1].State != hostkey.KeyChanged {
 		t.Fatalf("native %q system %q exit %d\n%s", r.Transports[0].Refused, r.Transports[1].Refused, r.Exit(), text(r))
 	}
@@ -665,7 +665,7 @@ func TestJudgeAgain(t *testing.T) {
 	both.Lists = both.Lists.Clone()
 	both.Lists[sshalgorithms.HostKey] = list("ssh-ed25519 ecdsa-sha2-nistp256")
 	c := &calls{offer: both, keys: []hostkey.Presented{{Type: ed.Type(), Wire: ed.Marshal()}}, unread: []native.Unread{{Type: p256.Type(), Why: "handshake failed"}}}
-	g := Read(context.Background(), router1, Options{Config: cfg, Operator: op, Policy: hostkey.Policy{Mode: hostkey.Secure, KnownHostsFile: store}, Probes: c.probes()})
+	g := Read(context.Background(), router1, Options{Config: cfg, Ask: systemssh.AskEachOnce(cfg), Operator: op, Policy: hostkey.Policy{Mode: hostkey.Secure, KnownHostsFile: store}, Probes: c.probes()})
 	asked := slices.Clone(c.asked)
 	r := g.Judge()
 	if r.Stored || !reflect.DeepEqual(r.HostKeys, []hostkey.KeyRow{{Type: ed.Type(), Fingerprint: ssh.FingerprintSHA256(ed), State: hostkey.KeyNew}}) || r.Transports[0].Refused != "host_key_not_enrolled" || r.Exit() != 109 {
@@ -683,7 +683,7 @@ func TestJudgeAgain(t *testing.T) {
 	}
 	// A device not read judges nothing: its failure alone.
 	c = &calls{offerErr: errors.New("connect: connection refused")}
-	failed := Read(context.Background(), router1, Options{Config: cfg, Operator: op, Policy: hostkey.Policy{Mode: hostkey.Secure, KnownHostsFile: store}, Probes: c.probes()})
+	failed := Read(context.Background(), router1, Options{Config: cfg, Ask: systemssh.AskEachOnce(cfg), Operator: op, Policy: hostkey.Policy{Mode: hostkey.Secure, KnownHostsFile: store}, Probes: c.probes()})
 	if r := failed.Judge(); r.Failed != "connect: connection refused" || r.Transports != nil || r.HostKeys != nil || r.Stored {
 		t.Fatalf("%+v", r)
 	}

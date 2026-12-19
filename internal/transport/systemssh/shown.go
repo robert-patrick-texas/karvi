@@ -7,6 +7,7 @@ import (
 	"os/exec"
 	"path/filepath"
 	"strings"
+	"sync"
 	"syscall"
 	"time"
 
@@ -20,6 +21,28 @@ import (
 // passes m on: one that hangs takes its whole timeout each time.
 func Ask(cfg configload.Snapshot, binary string) (m sshalgorithms.Methods, failed []error) {
 	return methods(cfg, binary, nil)
+}
+
+// AskEachOnce is Ask with each binary's answers kept, failed ones too, for
+// a caller with many devices: an exercise's job, or ssh check's run. Devices
+// read at the same time wait for the one ask.
+func AskEachOnce(cfg configload.Snapshot) func(binary string) (sshalgorithms.Methods, []error) {
+	type answers struct {
+		m      sshalgorithms.Methods
+		failed []error
+	}
+	var mu sync.Mutex
+	asked := map[string]answers{}
+	return func(binary string) (sshalgorithms.Methods, []error) {
+		mu.Lock()
+		defer mu.Unlock()
+		a, ok := asked[binary]
+		if !ok {
+			a.m, a.failed = Ask(cfg, binary)
+			asked[binary] = a
+		}
+		return a.m, a.failed
+	}
 }
 
 // Offer is what a session offers for lists with the OpenSSH of methods m

@@ -640,7 +640,7 @@ Active failure causes.
 | `transport_mode_unknown` | internal | 8 | no | Transport selection was asked for an activity mode other than login, command, or run. |
 | `transport_selector_invalid` | config | 8 | no | A transport selector from the command line or inventory is not a valid slot name. |
 | `transport_system_executable_unavailable` | dependency | 8 | no | The `system` transport slot maps to an OpenSSH executable that cannot be found. |
-| `transport_system_query_failed` | dependency | 8 | no | `ssh -Q` failed or timed out, so karvi could not check a configured name that `native` lacks. The message names the command and why. |
+| `transport_system_query_failed` | dependency | 8 | no | `ssh -Q` or `ssh -G` failed or timed out. At load, karvi could not check a configured name that `native` lacks. An exercise gives it as a warning, once for each OpenSSH in the job. The message names the command and why. |
 | `transport_unavailable` | dependency | 8 | no | Unclassified. Transport selection failed with an error that carries no specific code. |
 | `vault_ca_file_empty` | credential | 6 | no | The Vault CA file contains no certificates. |
 | `vault_http_error` | credential | 6 | no | Vault returns a non-success HTTP status other than 404. |

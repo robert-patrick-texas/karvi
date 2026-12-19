@@ -413,6 +413,43 @@ func TestABannerDoesNotDecideALoginsFailure(t *testing.T) {
 	}
 }
 
+// TestLoginGivesTheRunsCode: a login names OpenSSH's failure by the code a
+// run's session gives for the same output: a failed negotiation is
+// ssh_algorithm_negotiation_failed for both.
+func TestLoginGivesTheRunsCode(t *testing.T) {
+	home := t.TempDir()
+	bin := filepath.Join(home, "fake-ssh")
+	said := `Unable to negotiate with 192.0.2.10 port 22: no matching cipher found. Their offer: aes128-cbc,3des-cbc\r\n`
+	script := "#!/bin/sh\ncase \"$1\" in -Q|-G) exit 0 ;; esac\nprintf '" + said + "' >&2\nexit 255\n"
+	if err := os.WriteFile(bin, []byte(script), 0o700); err != nil {
+		t.Fatal(err)
+	}
+	cfg, err := configload.Load(configload.Options{HomeDir: home, SkipAuto: true, Environment: []string{}, Sets: []string{"ssh.include-user-config=false", "audit.journald-required=false"}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	factory := Factory{Binary: bin, Config: cfg, Home: home, BaseDir: filepath.Join(home, "karvi"), ScratchDir: testdir.Short(t), ControlRoot: filepath.Join(home, "control"), AskpassPath: "/bin/true"}
+	open := func() *Driver {
+		opened, err := factory.Open(context.Background(), platform.OpenRequest{
+			Address: "192.0.2.10", Port: 22, Username: "operator",
+			Definition: platform.Definition{Name: "cisco_ios"},
+			Metadata:   map[string]string{"canonical_name": "switch01"},
+			Password:   func(fn func([]byte) error) error { return fn([]byte("test-only")) },
+		})
+		if err != nil {
+			t.Fatal(err)
+		}
+		t.Cleanup(func() { opened.Close() })
+		return opened.(*Driver)
+	}
+	run := open().Prepare(context.Background())
+	var stdout, stderr strings.Builder
+	login := open().Interactive(context.Background(), strings.NewReader(""), &stdout, &stderr)
+	if errorcodes.Of(run) != "ssh_algorithm_negotiation_failed" || errorcodes.Of(login) != errorcodes.Of(run) {
+		t.Fatalf("a run gives %v\na login %v", run, login)
+	}
+}
+
 // TestLoginFailureSaysWhatOpenSSHSaid: a login that fails says what OpenSSH
 // said: one line beside the code, more than one below it, two spaces before
 // each (display.ANSILines).

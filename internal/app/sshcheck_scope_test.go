@@ -105,7 +105,7 @@ func (f *fleet) probes() sshcheck.Probes {
 			}
 			return presented, d.unread
 		},
-		LoginOffer: func(ctx context.Context, cfg configload.Snapshot, binary, address string, port int, user string, prohibit []string, timeout time.Duration) (systemssh.Login, error) {
+		LoginOffer: func(ctx context.Context, cfg configload.Snapshot, binary string, m sshalgorithms.Methods, failed []error, address string, port int, user string, prohibit []string, timeout time.Duration) (systemssh.Login, error) {
 			f.mu.Lock()
 			defer f.mu.Unlock()
 			if f.login == nil {
@@ -230,6 +230,32 @@ func (e checkEnv) auditLines(t *testing.T) []records.AuditRecord {
 		out = append(out, r)
 	}
 	return out
+}
+
+// TestSSHCheckAsksOpenSSHOnce: a check of several devices asks this host's
+// OpenSSH each question once for the check, its login probe included,
+// though every question fails.
+func TestSSHCheckAsksOpenSSHOnce(t *testing.T) {
+	e := newCheckEnv(t)
+	bin := filepath.Join(e.dir, "ssh")
+	if err := os.WriteFile(bin, []byte("#!/bin/sh\necho \"$*\" >>\"$0.log\"\nexit 1\n"), 0o700); err != nil {
+		t.Fatal(err)
+	}
+	f := &fleet{}
+	probes := f.probes()
+	probes.LoginOffer = sshcheck.Real().LoginOffer
+	opts := SSHCheckOptions{CommonOptions: e.common, Probes: probes, Targets: []records.TargetInput{{Kind: "site", Value: "austin"}}}
+	var stdout, stderr bytes.Buffer
+	if result := ExecuteSSHCheck(context.Background(), opts, IO{Stdout: &stdout, Stderr: &stderr}); len(f.read) != 4 {
+		t.Fatalf("read %q: exit %d %q\n%s", f.read, result.ExitCode, result.Error, stdout.String())
+	}
+	log, err := os.ReadFile(bin + ".log")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if asked := strings.Count(string(log), "\n"); asked != 5 || strings.Count(string(log), "-Q mac\n") != 1 {
+		t.Errorf("asked %d times, want each of 5 questions once for the check:\n%s", asked, log)
+	}
 }
 
 // TestSSHCheckScopeLines: a scope of more than one device prints a line

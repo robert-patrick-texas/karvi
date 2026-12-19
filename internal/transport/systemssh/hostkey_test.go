@@ -151,6 +151,51 @@ func TestInsecureRefusesARevokedScannedKey(t *testing.T) {
 	}
 }
 
+// TestRefusedListContactsNoDevice: under insecure, for a device with a stored
+// key, a list with nothing to offer is refused before the ssh-keyscan that
+// compares the key runs; a list with something to offer still runs it.
+func TestRefusedListContactsNoDevice(t *testing.T) {
+	home := t.TempDir()
+	base := filepath.Join(t.TempDir(), "karvi")
+	if err := os.MkdirAll(base, 0o700); err != nil {
+		t.Fatal(err)
+	}
+	blob := "AAAAC3NzaC1lZDI1NTE5AAAAIAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8g"
+	if err := os.WriteFile(filepath.Join(base, "known_hosts"), []byte("router1 ssh-ed25519 "+blob+"\n"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	scanners := t.TempDir()
+	scanner := filepath.Join(scanners, "ssh-keyscan")
+	if err := os.WriteFile(scanner, []byte("#!/bin/sh\necho \"$*\" >>\"$0.log\"\nprintf '%s\\n' \"192.0.2.10 ssh-ed25519 "+blob+"\"\n"), 0o700); err != nil {
+		t.Fatal(err)
+	}
+	t.Setenv("PATH", scanners+string(os.PathListSeparator)+os.Getenv("PATH"))
+	cfg := loadPolicyConfig(t, home, "ssh.include-user-config=false", "ssh.host-key-policy=insecure")
+	lists := sshalgorithms.Apply(cfg.SSHAlgorithms(), map[string]any{"kex": []any{"mlkem768x25519-sha256"}})
+	scans := 0
+	for _, c := range []struct {
+		name     string
+		defaults bool // the binary's own defaults, which fill the list
+		code     string
+	}{
+		{name: "nothing to offer", code: "ssh_algorithms_unavailable"},
+		{name: "something to offer", defaults: true},
+	} {
+		f := Factory{Binary: fakeQueryBinary(t, c.defaults), Config: cfg, Home: home, BaseDir: base, ScratchDir: t.TempDir(), Algorithms: lists}
+		driver, err := f.Open(context.Background(), platform.OpenRequest{Address: "192.0.2.10", Port: 22, Username: "jsmith", Metadata: map[string]string{"canonical_name": "router1"}})
+		if driver != nil {
+			driver.Close()
+		}
+		if c.code == "" {
+			scans++
+		}
+		log, _ := os.ReadFile(scanner + ".log")
+		if errorcodes.Of(err) != c.code || strings.Count(string(log), "\n") != scans {
+			t.Errorf("%s: %v; ssh-keyscan ran %d times, want %d", c.name, err, strings.Count(string(log), "\n"), scans)
+		}
+	}
+}
+
 func TestHostKeyAlgorithmsStrongestFirstFilteredByAlias(t *testing.T) {
 	home := t.TempDir()
 	dir := filepath.Join(home, ".local", "share", "karvi")
