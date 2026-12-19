@@ -74,8 +74,8 @@
 <li><a href="BUILD-QUALIFICATION.html">Build qualification</a></li>
 <li><a href="CISCO-IOSXE-QUALIFICATION.html">Cisco IOS XE qualification</a></li>
 <li><a href="DEVICE-QUALIFICATION-RUNBOOK.html">Device qualification runbook</a></li>
-<li><a href="../release/BUILD-RESULT.html">karvi v0.47.0 build and qualification result</a></li>
-<li><a href="../release/DOWNLOADS.html">karvi v0.47.0 artifact index</a></li>
+<li><a href="../release/BUILD-RESULT.html">karvi v0.48.0 build and qualification result</a></li>
+<li><a href="../release/DOWNLOADS.html">karvi v0.48.0 artifact index</a></li>
 </ul>
 <p class="group">The project</p>
 <ul>
@@ -151,8 +151,8 @@
 <li><a href="BUILD-QUALIFICATION.html">Build qualification</a></li>
 <li><a href="CISCO-IOSXE-QUALIFICATION.html">Cisco IOS XE qualification</a></li>
 <li><a href="DEVICE-QUALIFICATION-RUNBOOK.html">Device qualification runbook</a></li>
-<li><a href="../release/BUILD-RESULT.html">karvi v0.47.0 build and qualification result</a></li>
-<li><a href="../release/DOWNLOADS.html">karvi v0.47.0 artifact index</a></li>
+<li><a href="../release/BUILD-RESULT.html">karvi v0.48.0 build and qualification result</a></li>
+<li><a href="../release/DOWNLOADS.html">karvi v0.48.0 artifact index</a></li>
 </ul>
 <p class="group">The project</p>
 <ul>
@@ -2212,8 +2212,8 @@ file or a folder. A folder sends each selected target the file <code>DIR/NAME</c
 its collection file's (<code>core-nyc-01</code>, lowercase; the whole name under
 <code>output.crop-to-dot = false</code>), with no suffix and no skip list, read as a <code>--cf</code>
 file is. A selected target without its file is refused at planning,
-<code>commands_file_missing</code> naming the folder and up to ten devices with the file
-each lacks, and so are two selected targets with one name,
+<code>commands_file_missing</code> naming each folder that lacks a file and up to ten
+devices with the file each lacks, and so are two selected targets with one name,
 <code>commands_file_name_collision</code> naming the file and the devices, whatever files
 the job writes; a file that cannot serve takes the <code>--cf</code> file codes; a file no
 selected target is named for is left unread, so a canary is the same command
@@ -2607,9 +2607,8 @@ cancel interrupted counts <code>cancel</code> (neither <code>success</code> nor 
 accepted, changes nothing, and is recorded in the audit. The cancelled line is
 printed only for a job whose final status is <code>cancel</code>. <em>Why:</em> a command
 already sent must never be recorded as succeeded or errored; a cancelled
-exercise would save a fraction of a second and lose the report the operator
-asked for; a reader would otherwise see &quot;cancelled&quot; over a job that ended
-<code>exercise</code> at exit 0.</p>
+exercise would lose the report the operator asked for; a reader would
+otherwise see &quot;cancelled&quot; over a job that ended <code>exercise</code> at exit 0.</p>
 <p><strong>Shutdown is a cause, not a cancel, and forcing never skips accounting.</strong> A
 forced stop or grace expiry cancels every job's context with a shutdown cause;
 in-flight and unstarted units are <code>incomplete_shutdown</code>, the run exits 106
@@ -4860,7 +4859,7 @@ requirement identifiers, decision numbers, and worked sessions behind these
 entries are in the operator's private archive; a reader who needs a rule's
 evidence finds it in the code and its tests, which are the reference.</p>
 
-<footer>Generated from <code>docs/DESIGN.md</code> at <code>karvi-v0.47.0</code>.</footer>
+<footer>Generated from <code>docs/DESIGN.md</code> at <code>karvi-v0.48.0</code>.</footer>
 </main>
 </body>
 </html>
