@@ -15,7 +15,7 @@ block headed Unreleased takes its table, and "None." under an empty heading,
 when the release is made. The blocks before the first table keep the form
 they were published in.
 
-## Unreleased
+## 0.47.0 - 2026-12-19
 
 ### New features
 
@@ -121,6 +121,14 @@ None.
   pseudo-terminal as its terminal; the capacity ledger makes its lock file
   where the file system takes no hard link (a test seam, `link`, stands for
   `os.Link`).
+
+|                      | 0.46.10 | 0.47.0  |
+| -------------------- | ------- | ------- |
+| daemon IPC           | 13      | 14      |
+| Lines of Code: Go    | 168,814 | 169,509 |
+| Lines of Code: Other | 11,469  | 11,498  |
+
+Every other value is 0.46.10's.
 
 ## 0.46.10 - 2026-12-18
 
