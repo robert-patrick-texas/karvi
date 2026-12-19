@@ -61,8 +61,8 @@
 </ul></li>
 <li><a href="CISCO-IOSXE-QUALIFICATION.html">Cisco IOS XE qualification</a></li>
 <li><a href="DEVICE-QUALIFICATION-RUNBOOK.html">Device qualification runbook</a></li>
-<li><a href="../release/BUILD-RESULT.html">karvi v0.46.10 build and qualification result</a></li>
-<li><a href="../release/DOWNLOADS.html">karvi v0.46.10 artifact index</a></li>
+<li><a href="../release/BUILD-RESULT.html">karvi v0.47.0 build and qualification result</a></li>
+<li><a href="../release/DOWNLOADS.html">karvi v0.47.0 artifact index</a></li>
 </ul>
 <p class="group">The project</p>
 <ul>
@@ -125,8 +125,8 @@
 </ul></li>
 <li><a href="CISCO-IOSXE-QUALIFICATION.html">Cisco IOS XE qualification</a></li>
 <li><a href="DEVICE-QUALIFICATION-RUNBOOK.html">Device qualification runbook</a></li>
-<li><a href="../release/BUILD-RESULT.html">karvi v0.46.10 build and qualification result</a></li>
-<li><a href="../release/DOWNLOADS.html">karvi v0.46.10 artifact index</a></li>
+<li><a href="../release/BUILD-RESULT.html">karvi v0.47.0 build and qualification result</a></li>
+<li><a href="../release/DOWNLOADS.html">karvi v0.47.0 artifact index</a></li>
 </ul>
 <p class="group">The project</p>
 <ul>
@@ -236,7 +236,10 @@ the shared scoreboard directory and the shared trees under <code>/opt/karvi</cod
 <code>/var/lib/karvi</code>, and whether <code>/tmp/karvi-&lt;uid&gt;</code>, <code>/var/tmp/karvi-&lt;uid&gt;</code>,
 and the passwd home's <code>.local/share/karvi</code> and <code>.config/karvi</code> exist,
 before the tests and fail after the suites when the list changed
-(<code>scripts/lib/host.sh</code>).</li>
+(<code>scripts/lib/host.sh</code>). <code>scripts/verify-release.sh</code> refuses to start
+when one of these places is there already, or <code>/etc/karvi</code>, <code>/opt/karvi</code>,
+<code>/var/lib/karvi</code> or a <code>/dev/shm/karvi</code> name. Such a place hides a test
+that would make it.</li>
 </ul>
 <h2 id="daemon-upgrade-gates">Daemon upgrade gates <a class="anchor" href="#daemon-upgrade-gates" aria-label="Link to this section">#</a></h2>
 <p><code>scripts/daemon-upgrade-smoke-test.sh</code> runs each step beside a lifecycle-only
@@ -341,7 +344,7 @@ claimed from a host with a method.</li>
 <a href="CISCO-IOSXE-QUALIFICATION.html"><code>docs/CISCO-IOSXE-QUALIFICATION.md</code></a> holds the
 laboratory matrix and <a href="../ROADMAP.html"><code>ROADMAP.md</code></a> the open production gates.</p>
 
-<footer>Generated from <code>docs/BUILD-QUALIFICATION.md</code> at <code>karvi-v0.46.10</code>.</footer>
+<footer>Generated from <code>docs/BUILD-QUALIFICATION.md</code> at <code>karvi-v0.47.0</code>.</footer>
 </main>
 </body>
 </html>

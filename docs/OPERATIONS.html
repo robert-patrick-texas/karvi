@@ -97,8 +97,8 @@
 <li><a href="BUILD-QUALIFICATION.html">Build qualification</a></li>
 <li><a href="CISCO-IOSXE-QUALIFICATION.html">Cisco IOS XE qualification</a></li>
 <li><a href="DEVICE-QUALIFICATION-RUNBOOK.html">Device qualification runbook</a></li>
-<li><a href="../release/BUILD-RESULT.html">karvi v0.46.10 build and qualification result</a></li>
-<li><a href="../release/DOWNLOADS.html">karvi v0.46.10 artifact index</a></li>
+<li><a href="../release/BUILD-RESULT.html">karvi v0.47.0 build and qualification result</a></li>
+<li><a href="../release/DOWNLOADS.html">karvi v0.47.0 artifact index</a></li>
 </ul>
 <p class="group">The project</p>
 <ul>
@@ -197,8 +197,8 @@
 <li><a href="BUILD-QUALIFICATION.html">Build qualification</a></li>
 <li><a href="CISCO-IOSXE-QUALIFICATION.html">Cisco IOS XE qualification</a></li>
 <li><a href="DEVICE-QUALIFICATION-RUNBOOK.html">Device qualification runbook</a></li>
-<li><a href="../release/BUILD-RESULT.html">karvi v0.46.10 build and qualification result</a></li>
-<li><a href="../release/DOWNLOADS.html">karvi v0.46.10 artifact index</a></li>
+<li><a href="../release/BUILD-RESULT.html">karvi v0.47.0 build and qualification result</a></li>
+<li><a href="../release/DOWNLOADS.html">karvi v0.47.0 artifact index</a></li>
 </ul>
 <p class="group">The project</p>
 <ul>
@@ -249,15 +249,15 @@ of its executable, equal the client's. The next submission (<code>run</code>, <c
 <code>--exercise</code>, <code>--detach</code>, a stream's job, or <code>daemon start</code>) drains a daemon of
 another build. Holding no job, it exits at once, and the client starts one of
 its own build in the same invocation:</p>
-<pre><code>daemon drained version=0.46.9 build=Z0UbiuFmbyz49OZI3gC4
+<pre><code>daemon drained version=0.46.10 build=N6yojh-Rk-8ob459oEJb
 daemon started socket=/home/neteng/.local/share/karvi/socket/d.sock
 </code></pre>
 <p>Holding jobs, the drained daemon finishes them and exits after the last,
 killing nothing. Until then every submission is refused, the daemon's build
 over the client's:</p>
 <pre><code>daemon_draining: 1 job running; none submitted; retry when it exits, or --no-daemon
-  daemon build Z0UbiuFmbyz49OZI3gC4 0.46.9
-  client build N6yojh-Rk-8ob459oEJb 0.46.10
+  daemon build N6yojh-Rk-8ob459oEJb 0.46.10
+  client build GioEzRwxGFbtF8S6eAhA 0.47.0
 </code></pre>
 <p>Meanwhile <code>karvi run --no-daemon</code> runs in the foreground, and <code>karvi job follow</code> and <code>karvi job cancel</code> reach the draining daemon's jobs, as a client of
 any build does at the same IPC schema. <code>karvi daemon status</code> stacks each of the
@@ -2362,8 +2362,8 @@ would pass it ends the job as an output failure, exit 111, with
 <code>output_job_limit_exceeded</code> and the device on standard error, the
 device listed in <code>failed-devices.txt</code>.</li>
 <li><strong>Through the daemon, a job's warnings come at two moments.</strong> The client
-shows at the job's start those from before the first device, and at its end
-those of the devices (<code>output_text_write_failed</code>,
+shows those from before the first device at the job's start, or before its
+refusal, and at its end those of the devices (<code>output_text_write_failed</code>,
 <code>collection_write_failed</code>): the first ten, and then, for example, <code>20 more warnings are in the daemon's log</code>. That log has every one, under the job's
 ID. <code>karvi job follow ID</code> shows the same ones while the daemon holds the job,
 after <code>--detach</code> too. With <code>--no-daemon</code> each is shown when it comes.</li>
@@ -2942,9 +2942,9 @@ daemon its client's; and <code>loginuser</code> when the kernel's login UID name
 another account, the person behind <code>sudo</code>;</li>
 <li><code>outcome</code>, which a <code>start</code> and a <code>cancel</code> leave out: a <code>command</code> event's is
 its record's <code>status</code> (<code>job list --target</code>'s OUTCOME), an <code>end</code>'s the
-summary's <code>final_status</code> (<code>job list</code>'s STATUS), a login's <code>complete</code> or
-<code>error</code>, <code>crun.after</code>'s <code>success</code> or <code>fail</code>, and an <code>ssh.*</code> event's
-<code>success</code>;</li>
+summary's <code>final_status</code> (<code>job list</code>'s STATUS), an exercise's as above, a
+login's <code>complete</code> or <code>error</code>, <code>crun.after</code>'s <code>success</code> or <code>fail</code>, and an
+<code>ssh.*</code> event's <code>success</code>;</li>
 <li><code>job</code> or <code>login</code>, the ID;</li>
 <li><code>device</code>, the device's canonical name, on a <code>command</code> event, a login's, and
 an <code>ssh.*</code> event;</li>
@@ -3017,7 +3017,7 @@ journald's and the forwarder's; <code>karvi-prune</code> never touches it (&quot
 records, and scoreboards as authoritative. Human headers, borders, and footers
 are projections only.</p>
 
-<footer>Generated from <code>docs/OPERATIONS.md</code> at <code>karvi-v0.46.10</code>.</footer>
+<footer>Generated from <code>docs/OPERATIONS.md</code> at <code>karvi-v0.47.0</code>.</footer>
 </main>
 </body>
 </html>

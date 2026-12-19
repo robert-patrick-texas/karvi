@@ -66,8 +66,8 @@
 <li><a href="BUILD-QUALIFICATION.html">Build qualification</a></li>
 <li><a href="CISCO-IOSXE-QUALIFICATION.html">Cisco IOS XE qualification</a></li>
 <li><a href="DEVICE-QUALIFICATION-RUNBOOK.html">Device qualification runbook</a></li>
-<li><a href="../release/BUILD-RESULT.html">karvi v0.46.10 build and qualification result</a></li>
-<li><a href="../release/DOWNLOADS.html">karvi v0.46.10 artifact index</a></li>
+<li><a href="../release/BUILD-RESULT.html">karvi v0.47.0 build and qualification result</a></li>
+<li><a href="../release/DOWNLOADS.html">karvi v0.47.0 artifact index</a></li>
 </ul>
 <p class="group">The project</p>
 <ul>
@@ -135,8 +135,8 @@
 <li><a href="BUILD-QUALIFICATION.html">Build qualification</a></li>
 <li><a href="CISCO-IOSXE-QUALIFICATION.html">Cisco IOS XE qualification</a></li>
 <li><a href="DEVICE-QUALIFICATION-RUNBOOK.html">Device qualification runbook</a></li>
-<li><a href="../release/BUILD-RESULT.html">karvi v0.46.10 build and qualification result</a></li>
-<li><a href="../release/DOWNLOADS.html">karvi v0.46.10 artifact index</a></li>
+<li><a href="../release/BUILD-RESULT.html">karvi v0.47.0 build and qualification result</a></li>
+<li><a href="../release/DOWNLOADS.html">karvi v0.47.0 artifact index</a></li>
 </ul>
 <p class="group">The project</p>
 <ul>
@@ -324,11 +324,12 @@ karvi's list nor its defaults: <code>aes128-cbc</code>, <code>aes192-cbc</code>,
 <code>diffie-hellman-group1-sha1</code> among them. A list in <code>[ssh-algorithms]</code> or a
 profile turns one on.</li>
 <li><strong>Prohibited.</strong> karvi prohibits <code>ssh-dss</code>, certificate, security-key
-(<code>sk-</code>), and <code>webauthn-</code> host keys, non-AES CBC ciphers, <code>arcfour</code>, <code>none</code>,
-and the MD5, truncated, and 64-bit MACs. <code>ssh-algorithms.prohibit</code> adds a
-site's names, of any list. A list that names a prohibited name is refused
-(<code>config_ssh_algorithm_forbidden</code>); a profile cannot lift one. On <code>native</code>,
-prohibiting <code>curve25519-sha256@libssh.org</code> also removes
+(<code>sk-</code>), and <code>webauthn-</code> host keys, the ciphers <code>3des-cbc</code>, <code>blowfish-cbc</code>,
+<code>cast128-cbc</code>, <code>rijndael-cbc@lysator.liu.se</code>, the <code>arcfour</code> ciphers, and
+<code>none</code>, and the MD5, truncated, and 64-bit MACs. <code>ssh-algorithms.prohibit</code>
+adds a site's names, of any list. A list that names a prohibited name is
+refused (<code>config_ssh_algorithm_forbidden</code>); a profile cannot lift one. On
+<code>native</code>, prohibiting <code>curve25519-sha256@libssh.org</code> also removes
 <code>curve25519-sha256</code>: x/crypto sends the two together.</li>
 <li><strong>Checked at load.</strong> A command checks every configured name as it loads
 the configuration, <code>config validate</code> and <code>config show</code> among them.
@@ -396,7 +397,7 @@ open production gates of <a href="../ROADMAP.html"><code>ROADMAP.md</code></a>. 
 use the system process contract; a future device-handler protocol will require
 its own versioned interface before general third-party handlers are advertised.</p>
 
-<footer>Generated from <code>docs/SSH-TRANSPORTS.md</code> at <code>karvi-v0.46.10</code>.</footer>
+<footer>Generated from <code>docs/SSH-TRANSPORTS.md</code> at <code>karvi-v0.47.0</code>.</footer>
 </main>
 </body>
 </html>

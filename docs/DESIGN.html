@@ -74,8 +74,8 @@
 <li><a href="BUILD-QUALIFICATION.html">Build qualification</a></li>
 <li><a href="CISCO-IOSXE-QUALIFICATION.html">Cisco IOS XE qualification</a></li>
 <li><a href="DEVICE-QUALIFICATION-RUNBOOK.html">Device qualification runbook</a></li>
-<li><a href="../release/BUILD-RESULT.html">karvi v0.46.10 build and qualification result</a></li>
-<li><a href="../release/DOWNLOADS.html">karvi v0.46.10 artifact index</a></li>
+<li><a href="../release/BUILD-RESULT.html">karvi v0.47.0 build and qualification result</a></li>
+<li><a href="../release/DOWNLOADS.html">karvi v0.47.0 artifact index</a></li>
 </ul>
 <p class="group">The project</p>
 <ul>
@@ -151,8 +151,8 @@
 <li><a href="BUILD-QUALIFICATION.html">Build qualification</a></li>
 <li><a href="CISCO-IOSXE-QUALIFICATION.html">Cisco IOS XE qualification</a></li>
 <li><a href="DEVICE-QUALIFICATION-RUNBOOK.html">Device qualification runbook</a></li>
-<li><a href="../release/BUILD-RESULT.html">karvi v0.46.10 build and qualification result</a></li>
-<li><a href="../release/DOWNLOADS.html">karvi v0.46.10 artifact index</a></li>
+<li><a href="../release/BUILD-RESULT.html">karvi v0.47.0 build and qualification result</a></li>
+<li><a href="../release/DOWNLOADS.html">karvi v0.47.0 artifact index</a></li>
 </ul>
 <p class="group">The project</p>
 <ul>
@@ -2065,6 +2065,8 @@ own (the order serves both); the transports' lists copied into karvi.</p>
 <p><strong><code>karvi ssh check</code> reads a device up to the login, and writes the store only
 when asked.</strong> It finds each device as a run does and reads it in its own
 process, <code>dispatch.parallel-workers</code> at a time, with no daemon, job, or record.
+It asks this host's OpenSSH (<code>ssh -Q</code>, <code>ssh -G</code>) once for the check, whatever
+it answers, as an exercise does.
 It reads the device's offer, each host key by one key exchange per type (as
 <code>ssh-keyscan</code> does), and, through OpenSSH with no key, agent, or password, the
 login methods and <code>server-sig-algs</code>; <code>--keys</code> (one device) asks the device about
@@ -2497,7 +2499,9 @@ that the device's transport would make, by the run's own functions, and the
 host-key check reads the stored keys as that transport would, against that
 offer. For <code>system</code> the exercise may run <code>ssh -Q</code> and <code>ssh -G</code> on this host,
 never reaching the device: once for the job and each OpenSSH, whatever it
-answers, since one that hangs takes about 3 seconds each time. <em>Why:</em> the proof of &quot;no device contact&quot; is
+answers, since one that hangs takes about 3 seconds each time. An OpenSSH that
+fails or hangs is one warning for the job (<code>transport_system_query_failed</code>),
+naming it and why. <em>Why:</em> the proof of &quot;no device contact&quot; is
 structural; the exercise predicts the live refusal exactly.</p>
 <p><strong><code>commit_job</code> answers at acceptance; the job runs on its own goroutine.</strong>
 Acceptance is the moment the manifest is durable and the <code>start</code> audit event is
@@ -3881,12 +3885,13 @@ governs device output's escapes) (<a href="EXAMPLES.html#52-one-read-of-the-conf
 5</a>).</p>
 <p><strong>A daemon's job loses no warning.</strong> The job has no standard error, so the
 daemon's log gets each of its warnings when it comes. The client gets those from
-before the first device with the receipt, and those of the devices with the
-outcome: the first ten, and a line with the count of the rest. <em>Why:</em> a crun
-whose file could not be saved ended with exit 0 and no reason; and one cause,
-such as a disk with no free inode, gives a warning for each device, so what the
-daemon holds and sends has a bound. <em>Not taken:</em> every one sent to the client,
-as in process (a wide failure fills the screen).</p>
+before the first device with the receipt, or with the refusal, and those of the
+devices with the outcome: the first ten, and a line with the count of the rest.
+<em>Why:</em> a crun whose file could not be saved ended with exit 0 and no reason; a
+job refused after a warning showed the refusal alone; and one cause, such as a
+disk with no free inode, gives a warning for each device, so what the daemon
+holds and sends has a bound. <em>Not taken:</em> every one sent to the client, as in
+process (a wide failure fills the screen).</p>
 <p><strong>A refusal in the error colour, a dropped line in the warning colour.</strong> Every
 refusal that ends an invocation, the code and its message, is written bold in
 the <code>error</code> role's colour, as a device's failure line is, and a line a stream
@@ -4855,7 +4860,7 @@ requirement identifiers, decision numbers, and worked sessions behind these
 entries are in the operator's private archive; a reader who needs a rule's
 evidence finds it in the code and its tests, which are the reference.</p>
 
-<footer>Generated from <code>docs/DESIGN.md</code> at <code>karvi-v0.46.10</code>.</footer>
+<footer>Generated from <code>docs/DESIGN.md</code> at <code>karvi-v0.47.0</code>.</footer>
 </main>
 </body>
 </html>

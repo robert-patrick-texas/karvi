@@ -61,8 +61,8 @@
 <li><a href="docs/BUILD-QUALIFICATION.html">Build qualification</a></li>
 <li><a href="docs/CISCO-IOSXE-QUALIFICATION.html">Cisco IOS XE qualification</a></li>
 <li><a href="docs/DEVICE-QUALIFICATION-RUNBOOK.html">Device qualification runbook</a></li>
-<li><a href="release/BUILD-RESULT.html">karvi v0.46.10 build and qualification result</a></li>
-<li><a href="release/DOWNLOADS.html">karvi v0.46.10 artifact index</a></li>
+<li><a href="release/BUILD-RESULT.html">karvi v0.47.0 build and qualification result</a></li>
+<li><a href="release/DOWNLOADS.html">karvi v0.47.0 artifact index</a></li>
 </ul>
 <p class="group">The project</p>
 <ul>
@@ -125,8 +125,8 @@
 <li><a href="docs/BUILD-QUALIFICATION.html">Build qualification</a></li>
 <li><a href="docs/CISCO-IOSXE-QUALIFICATION.html">Cisco IOS XE qualification</a></li>
 <li><a href="docs/DEVICE-QUALIFICATION-RUNBOOK.html">Device qualification runbook</a></li>
-<li><a href="release/BUILD-RESULT.html">karvi v0.46.10 build and qualification result</a></li>
-<li><a href="release/DOWNLOADS.html">karvi v0.46.10 artifact index</a></li>
+<li><a href="release/BUILD-RESULT.html">karvi v0.47.0 build and qualification result</a></li>
+<li><a href="release/DOWNLOADS.html">karvi v0.47.0 artifact index</a></li>
 </ul>
 <p class="group">The project</p>
 <ul>
@@ -173,10 +173,11 @@ digest, <code>commands.txt</code>, and every record are those of an ordinary job
 templates stay a tool's (<a href="docs/DESIGN.html#7-the-plan-the-daemon-and-the-credential-channel"><code>docs/DESIGN.md</code>, section
 7</a>). A
 value that differs per target makes the list per target, the command file
-per target (<a href="#next">Next</a>). A macro file may also define a secret or link a
-reference to a credential; a secret is the exception to the expansion
-before the plan, a reference until the session (secrets in statements,
-below).</li>
+per target (<a href="docs/EXAMPLES.html#79-a-command-file-per-target-2026-10-25"><code>docs/EXAMPLES.md</code>, chapter
+79</a>). A macro
+file may also define a secret or link a reference to a credential; a secret
+is the exception to the expansion before the plan, a reference until the
+session (secrets in statements, below).</li>
 <li><strong>Secrets in statements.</strong> A statement names a secret instead of holding it
 (<code>snmp-server community %secret:snmp-ro% RO</code>, the spelling open): the client
 resolves the reference as it resolves a login's password, or from a macro
@@ -894,7 +895,7 @@ for it.</li>
 2,500-device accounting gate waits on that run and on review by the network
 operations and security owners.</p>
 
-<footer>Generated from <code>ROADMAP.md</code> at <code>karvi-v0.46.10</code>.</footer>
+<footer>Generated from <code>ROADMAP.md</code> at <code>karvi-v0.47.0</code>.</footer>
 </main>
 </body>
 </html>
