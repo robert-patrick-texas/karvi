@@ -92,7 +92,7 @@ func (f onWarning) Write(p []byte) (int, error) { f(); return len(p), nil }
 // TestARefusedJobClearsOnlyTheFolderItClaimed: a store that cannot open all
 // its files leaves none; and where another member of a group's tree puts a
 // link to another folder at the job folder's name, nothing in that folder is
-// removed.
+// removed. The refused job gives its admission warning alone.
 func TestARefusedJobClearsOnlyTheFolderItClaimed(t *testing.T) {
 	other := t.TempDir()
 	for _, name := range []string{"summary.json", "notes.txt"} {
@@ -127,8 +127,8 @@ func TestARefusedJobClearsOnlyTheFolderItClaimed(t *testing.T) {
 			if !done || !strings.HasPrefix(result.Error, "output_store_create_failed: ") {
 				t.Errorf("done=%t error=%q", done, result.Error)
 			}
-			if len(result.Warnings) != 0 {
-				t.Errorf("a refused job warns: %q", result.Warnings)
+			if len(result.Warnings) != 1 || result.Warnings[0] != PolicyInsecureWarning() {
+				t.Errorf("a refused job's warnings: %q, want its admission warning alone", result.Warnings)
 			}
 			for path, want := range map[string]int{other: 2, dir + ".moved": 0} {
 				if entries, _ := os.ReadDir(path); len(entries) != want {

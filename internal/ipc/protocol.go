@@ -16,7 +16,7 @@ import (
 )
 
 // SchemaVersion is the daemon IPC schema this executable serves and speaks.
-const SchemaVersion = 13
+const SchemaVersion = 14
 
 // SchemaMismatchError reports the protocol versions observed on each side of
 // an IPC exchange. Callers use the structured values to provide safe upgrade
@@ -46,7 +46,13 @@ type Error struct {
 	Message   string         `json:"message"`
 	Retryable bool           `json:"retryable"`
 	Details   map[string]any `json:"details"`
+	// Warnings are the admission warnings of a job refused after them, for
+	// the client's standard error before the refusal; absent when none.
+	Warnings []string `json:"warnings,omitempty"`
 }
+
+// Error is the answer's error as the client reports it: "code: message".
+func (e *Error) Error() string { return e.Code + ": " + e.Message }
 
 type Response struct {
 	IPCSchemaVersion int             `json:"ipc_schema_version"`
@@ -125,7 +131,7 @@ func CallForSchema(ctx context.Context, socket string, req Request, expectedSche
 		return errorcodes.Errorf("ipc_response_ambiguous", "daemon response must contain exactly one of result or error")
 	}
 	if resp.Error != nil {
-		return fmt.Errorf("%s: %s", resp.Error.Code, resp.Error.Message)
+		return resp.Error
 	}
 	if out != nil {
 		return json.Unmarshal(resp.Result, out)
@@ -175,7 +181,7 @@ func Stream(ctx context.Context, socket string, req Request, maxBytes int64, fn 
 			return errorcodes.Errorf("ipc_response_ambiguous", "daemon response must contain exactly one of result or error")
 		}
 		if resp.Error != nil {
-			return fmt.Errorf("%s: %s", resp.Error.Code, resp.Error.Message)
+			return resp.Error
 		}
 		if err := fn(resp); err != nil {
 			if err == io.EOF {

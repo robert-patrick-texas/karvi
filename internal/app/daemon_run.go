@@ -256,15 +256,20 @@ func RunViaDaemon(ctx context.Context, opts RunOptions, socket string, maxFrame 
 	// sent, the package is
 	// consumed by the commit or expires with the preparation.
 	committed, err := daemon.CommitJob(context.WithoutCancel(ctx), socket, maxFrame, request)
+	// The daemon's admission warnings on standard error, as the in-process
+	// path prints its own: before a refusal, or before the receipt or the
+	// records, --detach and the follow alike.
+	warnings := committed.Receipt.Warnings
+	var refusal *ipc.Error
+	if errors.As(err, &refusal) {
+		warnings = refusal.Warnings
+	}
+	jobexec.WriteAdmissionWarnings(streams.Stderr, cd.cfg, warnings)
 	if err != nil {
 		return failedResult("daemon_submit_failed", stageError(stageDaemonValidation, err))
 	}
 	accepted = true
 	jobReceipt := committed.Receipt
-	// The daemon's admission warnings (IPC schema 10: a narrowed width) on
-	// standard error, as the in-process path prints its
-	// own; --detach and the follow alike, before the receipt or the records.
-	jobexec.WriteAdmissionWarnings(streams.Stderr, cd.cfg, jobReceipt.Warnings)
 	if opts.Detach {
 		// --detach: the receipt and nothing more;
 		// exit 0 means accepted.

@@ -23,6 +23,14 @@ None.
 
 ### Bugs fixed
 
+- **A job the daemon refuses shows its warnings.** A job refused at its start
+  through the daemon showed the refusal alone. The warnings raised before it,
+  such as the `insecure` host-key policy's or a narrowed width, were in the
+  daemon's log only. Now they come before the refusal, as with `--no-daemon`.
+  The refusal and its exit stay. The daemon sends the warnings with the
+  refusal, so the daemon IPC schema is 14: this karvi cannot follow or cancel
+  the jobs that an older daemon is still finishing (`daemon_incompatible`,
+  which names the karvi that can).
 - **An exercise warns when OpenSSH does not answer.** Over `system`, an
   exercise asks this host's OpenSSH what it offers. When that ask failed or
   hung, the exercise still said `ready` for each device and gave no sign. Now

@@ -726,18 +726,18 @@ func (s *Server) writeResult(conn io.Writer, id string, v any) {
 	}
 	_ = ipc.Write(conn, ipc.Response{IPCSchemaVersion: ipc.SchemaVersion, RequestID: id, Result: raw}, s.MaxFrame)
 }
-func (s *Server) writeError(conn io.Writer, code string, err error, id string) {
-	_ = ipc.Write(conn, ipc.Response{IPCSchemaVersion: ipc.SchemaVersion, RequestID: id, Error: &ipc.Error{Code: code, Message: errorcodes.Message(err), Retryable: false, Details: map[string]any{}}}, s.MaxFrame)
+func (s *Server) writeError(conn io.Writer, code string, err error, id string, warnings ...string) {
+	_ = ipc.Write(conn, ipc.Response{IPCSchemaVersion: ipc.SchemaVersion, RequestID: id, Error: &ipc.Error{Code: code, Message: errorcodes.Message(err), Retryable: false, Details: map[string]any{}, Warnings: warnings}}, s.MaxFrame)
 }
 
 // writeCoded reports err under its own registered code when it carries one,
-// else under fallback.
-func (s *Server) writeCoded(conn io.Writer, fallback string, err error, id string) string {
+// else under fallback, with the warnings of a job refused after them.
+func (s *Server) writeCoded(conn io.Writer, fallback string, err error, id string, warnings ...string) string {
 	code := errorcodes.Of(err)
 	if code == "" {
 		code = fallback
 	}
-	s.writeError(conn, code, err, id)
+	s.writeError(conn, code, err, id, warnings...)
 	return code
 }
 

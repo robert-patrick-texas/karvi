@@ -27,9 +27,9 @@ func TestSchema7CancelPayloadsMatchTheSchema(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	// Schema 13: the activity outcome carries warnings.
-	if req.IPCSchemaVersion != 13 || SchemaVersion != 13 {
-		t.Errorf("schema %d, want 13", req.IPCSchemaVersion)
+	// Schema 14: an error answer carries a refused job's warnings.
+	if req.IPCSchemaVersion != 14 || SchemaVersion != 14 {
+		t.Errorf("schema %d, want 14", req.IPCSchemaVersion)
 	}
 	canarytest.SchemaParityAt(t, ipcSchema, "#/$defs/request", req)
 }

@@ -321,8 +321,8 @@ func (s *Server) commitJob(ctx context.Context, conn net.Conn, req ipc.Request) 
 		return
 	}
 	jobID := cr.Header.JobID
-	fail := func(fallback string, err error) {
-		s.logf(req.Operation, req.RequestID, prepIDOf(cr), jobID, s.writeCoded(conn, fallback, err, req.RequestID))
+	fail := func(fallback string, err error, warnings ...string) {
+		s.logf(req.Operation, req.RequestID, prepIDOf(cr), jobID, s.writeCoded(conn, fallback, err, req.RequestID, warnings...))
 	}
 	if err := cr.Validate(); err != nil {
 		fail("job_rejected", err)
@@ -533,7 +533,7 @@ func (s *Server) commitJob(ctx context.Context, conn net.Conn, req ipc.Request) 
 		case acc = <-accepted:
 		default:
 			forget()
-			fail("job_rejected", errors.New(result.Error))
+			fail("job_rejected", errors.New(result.Error), result.Warnings...)
 			return
 		}
 	}

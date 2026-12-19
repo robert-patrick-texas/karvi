@@ -37,7 +37,7 @@ import (
 // Run executes the plan and writes every durable artifact of the job. It
 // returns the safe activity result; the exit code follows the dispatch
 // summary and the output state as before.
-func Run(ctx context.Context, req Request, streams IO) ActivityResult {
+func Run(ctx context.Context, req Request, streams IO) (result ActivityResult) {
 	if streams.Stdout == nil {
 		streams.Stdout = io.Discard
 	}
@@ -62,7 +62,7 @@ func Run(ctx context.Context, req Request, streams IO) ActivityResult {
 	if id == "" {
 		return FailedResult("activity_id_generation_failed", errorcodes.Errorf("activity_id_generation_failed", "the request names no activity ID"))
 	}
-	result := ActivityResult{ActivityID: id, JobID: id}
+	result = ActivityResult{ActivityID: id, JobID: id}
 	cfg := req.Config
 	// The gathered display's progress line at a terminal (progress.go):
 	// standard error is its writer for the whole job, so every line the job
@@ -226,9 +226,15 @@ func Run(ctx context.Context, req Request, streams IO) ActivityResult {
 		debug(code + ": " + msg)
 	}
 	// The daemon's job has no standard error: each of its warnings goes to
-	// the daemon's log, and to the client with the receipt (admissionWarnings)
-	// or, where its devices give it, with the outcome (kept).
+	// the daemon's log, and to the client with the receipt or the refusal
+	// (admissionWarnings) or, where its devices give it, with the outcome
+	// (kept).
 	var admissionWarnings []string
+	defer func() {
+		if refused && req.Daemon {
+			result.Warnings = admissionWarnings
+		}
+	}()
 	var kept keptWarnings
 	warnAtStart := func(code string) func(string) {
 		if !req.Daemon {

@@ -2228,8 +2228,8 @@ Relationships worth knowing:
   `output_job_limit_exceeded` and the device on standard error, the
   device listed in `failed-devices.txt`.
 - **Through the daemon, a job's warnings come at two moments.** The client
-  shows at the job's start those from before the first device, and at its end
-  those of the devices (`output_text_write_failed`,
+  shows those from before the first device at the job's start, or before its
+  refusal, and at its end those of the devices (`output_text_write_failed`,
   `collection_write_failed`): the first ten, and then, for example, `20 more
   warnings are in the daemon's log`. That log has every one, under the job's
   ID. `karvi job follow ID` shows the same ones while the daemon holds the job,

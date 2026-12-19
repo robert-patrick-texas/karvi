@@ -4007,12 +4007,13 @@ governs device output's escapes) ([`docs/EXAMPLES.md`, chapter 52, issue
 
 **A daemon's job loses no warning.** The job has no standard error, so the
 daemon's log gets each of its warnings when it comes. The client gets those from
-before the first device with the receipt, and those of the devices with the
-outcome: the first ten, and a line with the count of the rest. *Why:* a crun
-whose file could not be saved ended with exit 0 and no reason; and one cause,
-such as a disk with no free inode, gives a warning for each device, so what the
-daemon holds and sends has a bound. *Not taken:* every one sent to the client,
-as in process (a wide failure fills the screen).
+before the first device with the receipt, or with the refusal, and those of the
+devices with the outcome: the first ten, and a line with the count of the rest.
+*Why:* a crun whose file could not be saved ended with exit 0 and no reason; a
+job refused after a warning showed the refusal alone; and one cause, such as a
+disk with no free inode, gives a warning for each device, so what the daemon
+holds and sends has a bound. *Not taken:* every one sent to the client, as in
+process (a wide failure fills the screen).
 
 **A refusal in the error colour, a dropped line in the warning colour.** Every
 refusal that ends an invocation, the code and its message, is written bold in

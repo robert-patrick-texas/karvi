@@ -38,7 +38,8 @@ type ActivityResult struct {
 	// Warnings are what a daemon's job says of its devices, the first ten
 	// and a line that counts the rest, and then those of the job's end, which
 	// go on the job's own standard error too; each is "code: message" but that
-	// line.
+	// line. A daemon's job refused at its admission gives the admission
+	// warnings before the refusal.
 	Warnings []string `json:"warnings,omitempty"`
 }
 
