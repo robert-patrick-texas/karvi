@@ -15,7 +15,7 @@ block headed Unreleased takes its table, and "None." under an empty heading,
 when the release is made. The blocks before the first table keep the form
 they were published in.
 
-## Unreleased
+## 0.48.0 - 2026-12-19
 
 ### New features
 
@@ -57,6 +57,14 @@ None.
   always empty and false, and nothing read them. So the daemon IPC schema is
   15: this karvi cannot follow or cancel the jobs that an older daemon is
   still finishing (`daemon_incompatible`, which names the karvi that can).
+
+|                      | 0.47.0  | 0.48.0  |
+| -------------------- | ------- | ------- |
+| daemon IPC           | 14      | 15      |
+| Lines of Code: Go    | 169,509 | 169,914 |
+| Lines of Code: Other | 11,498  | 11,498  |
+
+Every other value is 0.47.0's.
 
 ## 0.47.0 - 2026-12-19
 
