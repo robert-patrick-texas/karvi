@@ -1,13 +1,13 @@
-karvi 0.47.0
-commit: source-release-v0.47.0
-build: GioEzRwxGFbtF8S6eAhA
+karvi 0.48.0
+commit: source-release-v0.48.0
+build: GveB5JEDuh00s5aiVHc6
 go: go1.27.5
 config_schema: 6
 command_record_schema: 5
 scoreboard_schema: 5
 audit_schema: 4
 job_schema: 5
-daemon_ipc_schema: 14
+daemon_ipc_schema: 15
 config_registry_schema: 36
 icmp_method: socket
 ssh_transports:
