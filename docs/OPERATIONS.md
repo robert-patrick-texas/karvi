@@ -2117,8 +2117,8 @@ the order written; a declaration goes after its `--cmd`, never after the
 folder.
 
 - **A device without its file** stops the job at planning,
-  `commands_file_missing` (exit 5), naming the folder and up to ten devices,
-  each with the file it lacks. An empty or unreadable file, or a folder in its
+  `commands_file_missing` (exit 5), naming each folder that lacks a file and
+  up to ten devices, each with the file it lacks. An empty or unreadable file, or a folder in its
   place, is `commands_file_empty` or `commands_file_unreadable` (exit 4).
 - **Two devices with one file name**, `core-nyc-01.example.net` beside
   `core-nyc-01.example.org` under the crop, are `commands_file_name_collision`

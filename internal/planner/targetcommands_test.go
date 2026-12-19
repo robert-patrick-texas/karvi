@@ -32,7 +32,7 @@ func TestTargetCommandLists(t *testing.T) {
 		if l, ok := files[name]; ok {
 			return l, nil
 		}
-		return executionplan.CommandList{}, &MissingCommandsFile{Folder: "lists", Name: name}
+		return executionplan.CommandList{}, &MissingCommandsFile{Folders: []string{"lists"}, Name: name}
 	}
 	targets := []executionplan.ExecutionTarget{target("a", "core-nyc-01.example.net"), target("b", "10.1.2.3")}
 	lists, err := targetCommandLists(cfg, targets, true, []string{"lists"}, build)
@@ -56,7 +56,7 @@ func TestTargetCommandLists(t *testing.T) {
 	// its devices below it; past ten devices the rest are counted.
 	lacking := map[string]string{"edge-01": "west", "edge-02": "east"}
 	partial := func(name string) (executionplan.CommandList, error) {
-		return executionplan.CommandList{}, &MissingCommandsFile{Folder: lacking[name], Name: name}
+		return executionplan.CommandList{}, &MissingCommandsFile{Folders: []string{lacking[name]}, Name: name}
 	}
 	if _, err = targetCommandLists(cfg, many[:2], true, []string{"east", "west"}, partial); err == nil || err.Error() != "commands_file_missing: \n  west has no file for 1 device\n    edge-01.example.net (edge-01)\n  east has no file for 1 device\n    edge-02.example.net (edge-02)" {
 		t.Fatalf("two folders: %v", err)
@@ -64,13 +64,24 @@ func TestTargetCommandLists(t *testing.T) {
 	for i := 3; i <= 12; i++ {
 		lacking[fmt.Sprintf("edge-%02d", i)] = "east"
 	}
-	if _, err = targetCommandLists(cfg, many, true, []string{"east", "west"}, partial); err == nil || !strings.HasPrefix(err.Error(), "commands_file_missing: \n  west has no file for 1 device\n    edge-01.example.net (edge-01)\n  east has no file for 11 devices\n    edge-02") || !strings.HasSuffix(err.Error(), "\n    edge-10.example.net (edge-10)\n  and 2 more devices") {
+	if _, err = targetCommandLists(cfg, many, true, []string{"east", "west"}, partial); err == nil || !strings.HasPrefix(err.Error(), "commands_file_missing: \n  west has no file for 1 device\n    edge-01.example.net (edge-01)\n  east has no file for 11 devices\n    edge-02") || !strings.HasSuffix(err.Error(), "\n    edge-10.example.net (edge-10)\n    and 2 more") {
 		t.Fatalf("two folders, twelve devices: %v", err)
 	}
-	// A folder past the tenth device is not named, its device counted.
+	// A folder past the tenth device is named, its device not listed.
 	lacking["edge-11"] = "north"
-	if _, err = targetCommandLists(cfg, many[:11], true, []string{"east", "west", "north"}, partial); err == nil || !strings.HasSuffix(err.Error(), "\n    edge-10.example.net (edge-10)\n  and 1 more device") {
+	if _, err = targetCommandLists(cfg, many[:11], true, []string{"east", "west", "north"}, partial); err == nil || !strings.HasSuffix(err.Error(), "\n    edge-10.example.net (edge-10)\n  north has no file for 1 device") {
 		t.Fatalf("a folder past the tenth device: %v", err)
+	}
+	// Twelve devices, each without its file in both folders: both folders are
+	// named, and each one's count is its own.
+	both := func(name string) (executionplan.CommandList, error) {
+		return executionplan.CommandList{}, &MissingCommandsFile{Folders: []string{"east", "west"}, Name: name}
+	}
+	if _, err = targetCommandLists(cfg, many, true, []string{"east", "west"}, both); err == nil || !strings.HasPrefix(err.Error(), "commands_file_missing: \n  east has no file for 12 devices\n    edge-01") || !strings.HasSuffix(err.Error(), "\n    edge-10.example.net (edge-10)\n    and 2 more\n  west has no file for 12 devices") {
+		t.Fatalf("twelve devices in both folders: %v", err)
+	}
+	if _, err = targetCommandLists(cfg, many[:6], true, []string{"east", "west"}, both); err == nil || !strings.HasSuffix(err.Error(), "\n  west has no file for 6 devices\n    edge-01.example.net (edge-01)\n    edge-02.example.net (edge-02)\n    edge-03.example.net (edge-03)\n    edge-04.example.net (edge-04)\n    and 2 more") {
+		t.Fatalf("six devices in both folders: %v", err)
 	}
 	// Two targets with one name: refused before any list is built.
 	asked = nil

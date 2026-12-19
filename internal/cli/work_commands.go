@@ -10,6 +10,7 @@ import (
 	"os"
 	"os/signal"
 	"path/filepath"
+	"slices"
 	"strconv"
 	"strings"
 	"syscall"
@@ -656,6 +657,7 @@ func commandPlan(inv *Invocation, streams app.IO) (commandSet, int, bool) {
 			return nil
 		}
 		at := make([]int, len(inv.Sources)) // each source's first command, one-based
+		var lacking []string                // the folders without name's file
 		for i, s := range inv.Sources {
 			at[i] = len(list.Commands) + 1
 			switch {
@@ -668,7 +670,10 @@ func commandPlan(inv *Invocation, streams app.IO) (commandSet, int, bool) {
 				path := filepath.Join(s.Value, name)
 				lines, err := loadCommandsFile(path, nil)
 				if errors.Is(err, fs.ErrNotExist) {
-					return nil, declarations{}, &planner.MissingCommandsFile{Folder: s.Value, Name: name}
+					if !slices.ContainsFunc(lacking, func(l string) bool { return filepath.Clean(l) == filepath.Clean(s.Value) }) {
+						lacking = append(lacking, s.Value)
+					}
+					continue
 				}
 				if err != nil {
 					return nil, declarations{}, err
@@ -681,6 +686,9 @@ func commandPlan(inv *Invocation, streams app.IO) (commandSet, int, bool) {
 					return nil, declarations{}, err
 				}
 			}
+		}
+		if lacking != nil {
+			return nil, declarations{}, &planner.MissingCommandsFile{Folders: lacking, Name: name}
 		}
 		if d := list.Pending(); d > 0 {
 			return nil, declarations{}, errorcodes.Errorf("sleep_without_command", "a --sleep of %s comes after the last command; a sleep waits before the next command, so put one after it or remove the sleep", d)

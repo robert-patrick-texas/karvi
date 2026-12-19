@@ -242,6 +242,7 @@ type Folder struct {
 	fd   int
 	path string         // its name
 	is   syscall.Stat_t // what was opened
+	made bool           // made by the makeFolder that holds it, not found there
 }
 
 // byName is the Folder in which each name is a path.
@@ -888,6 +889,9 @@ func makeBelow(root, path string, mode os.FileMode, code string) (Folder, error)
 			as = DayFolderMode(root, mode)
 		}
 		next, err := held.makeFolder(name, as, code)
+		if err != nil && IsDayFolder(filepath.Base(held.path)) {
+			held.leave()
+		}
 		held.Close()
 		if err != nil {
 			return Folder{}, err
@@ -921,7 +925,17 @@ func (f Folder) makeFolder(name string, mode os.FileMode, code string) (Folder, 
 	if err != nil {
 		return Folder{}, err
 	}
-	return f.hold(name, unix.O_NOFOLLOW)
+	held, err := f.hold(name, unix.O_NOFOLLOW)
+	held.made = made == nil
+	return held, err
+}
+
+// leave removes f, which its makeFolder made, while f is empty and its name
+// still leads to it: a refused run leaves no trace (ReleaseJobID).
+func (f Folder) leave() {
+	if f.made && f.Still() == nil {
+		_ = byName.rmdir(f.path)
+	}
 }
 
 // CreateExclusive creates the file name in f, a folder of the job or transcript

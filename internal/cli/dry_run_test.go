@@ -400,3 +400,49 @@ func TestCommandKeepsItsControlCharacters(t *testing.T) {
 		}
 	}
 }
+
+// TestEveryFolderWithoutTheFileIsNamed: a device without its file in two --cf
+// folders stands under each, the folders one over the other. With one folder
+// lacking files, the refusal is that folder's alone, also when it is given twice.
+func TestEveryFolderWithoutTheFileIsNamed(t *testing.T) {
+	base, _, _ := daemonTestRuntime(t)
+	t.Setenv("NETUSER", "jsmith")
+	t.Setenv("NETPASS", "not-a-real-secret")
+	east, west := filepath.Join(base, "east"), filepath.Join(base, "west")
+	for _, dir := range []string{east, west} {
+		if err := os.Mkdir(dir, 0o700); err != nil {
+			t.Fatal(err)
+		}
+	}
+	// 192.0.2.2 has its file in east.
+	if err := os.WriteFile(filepath.Join(east, "192-0-2-2"), []byte("show clock\n"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	run := func(folders ...string) (int, string) {
+		args := append(dryRunSets(t, base), "run", "--dry-run", "--no-daemon", "-t", "192.0.2.1", "-t", "192.0.2.2")
+		for _, folder := range folders {
+			args = append(args, "--cf", folder)
+		}
+		var stdout, stderr strings.Builder
+		got := Main(args, strings.NewReader(""), &stdout, &stderr)
+		return got, stderr.String()
+	}
+	one, two := "192.0.2.1 (192-0-2-1)", "192.0.2.2 (192-0-2-2)"
+	want := "commands_file_missing: client planning:\n  " + east + " has no file for 1 device\n    " + one + "\n  " + west + " has no file for 2 devices\n    " + one + "\n    " + two + "\n"
+	if got, stderr := run(east, west); got != exitcode.ExitInventoryError || stderr != want {
+		t.Errorf("two folders: exit %d\n%s\nwant\n%s", got, stderr, want)
+	}
+	if err := os.WriteFile(filepath.Join(east, "192-0-2-1"), []byte("show clock\n"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	want = "commands_file_missing: client planning: " + west + " has no file for 2 devices\n  " + one + "\n  " + two + "\n"
+	if got, stderr := run(east, west); got != exitcode.ExitInventoryError || stderr != want {
+		t.Errorf("one folder: exit %d\n%s\nwant\n%s", got, stderr, want)
+	}
+	if got, stderr := run(west, west); got != exitcode.ExitInventoryError || stderr != want {
+		t.Errorf("one folder given twice: exit %d\n%s\nwant\n%s", got, stderr, want)
+	}
+	if got, stderr := run(west, west+"/"); got != exitcode.ExitInventoryError || stderr != want {
+		t.Errorf("one folder given twice, written two ways: exit %d\n%s\nwant\n%s", got, stderr, want)
+	}
+}

@@ -1166,7 +1166,7 @@ func TestCommandsFromAFolder(t *testing.T) {
 		t.Fatalf("core-nyc-02 %+v: %v", two, err)
 	}
 	var missing *planner.MissingCommandsFile
-	if _, err := set.perTarget("edge-sfo-01"); !errors.As(err, &missing) || missing.Folder != lists || missing.Name != "edge-sfo-01" {
+	if _, err := set.perTarget("edge-sfo-01"); !errors.As(err, &missing) || !reflect.DeepEqual(missing.Folders, []string{lists}) || missing.Name != "edge-sfo-01" {
 		t.Fatalf("no file: %v", err)
 	}
 	if _, err := set.perTarget("empty"); errorcodes.Of(err) != "commands_file_empty" {

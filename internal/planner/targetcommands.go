@@ -21,13 +21,15 @@ import (
 // name gives *MissingCommandsFile.
 type TargetCommands func(name string) (executionplan.CommandList, error)
 
-// MissingCommandsFile is a --cf folder that holds no file for a target.
+// MissingCommandsFile is the --cf folders that hold no file for a target, in
+// the line's order.
 type MissingCommandsFile struct {
-	Folder, Name string
+	Folders []string
+	Name    string
 }
 
 func (m *MissingCommandsFile) Error() string {
-	return fmt.Sprintf("commands_file_missing: %s does not exist", filepath.Join(m.Folder, m.Name))
+	return "commands_file_missing: " + m.Name + " is missing from " + strings.Join(m.Folders, ", ")
 }
 
 // targetCommandLists builds every target's list once the targets are
@@ -57,10 +59,12 @@ func targetCommandLists(cfg configload.Snapshot, targets []executionplan.Executi
 		list, err := build(names[i])
 		var m *MissingCommandsFile
 		if errors.As(err, &m) {
-			if _, seen := missingIn[m.Folder]; !seen {
-				lacking = append(lacking, m.Folder)
+			for _, folder := range m.Folders {
+				if _, seen := missingIn[folder]; !seen {
+					lacking = append(lacking, folder)
+				}
+				missingIn[folder] = append(missingIn[folder], fmt.Sprintf("%s (%s)", t.Device.CanonicalName, m.Name))
 			}
-			missingIn[m.Folder] = append(missingIn[m.Folder], fmt.Sprintf("%s (%s)", t.Device.CanonicalName, m.Name))
 			continue
 		}
 		if code := errorcodes.Of(err); code != "" {
@@ -80,45 +84,33 @@ func targetCommandLists(cfg configload.Snapshot, targets []executionplan.Executi
 }
 
 // missingFiles is the refusal of the targets a folder holds no file for:
-// each folder in order with its devices stacked, each device with the
-// file it lacks, resolver.ListedFailures devices in all and then the count
-// left. One folder's line is the heading over its devices; two or more stand
-// below the code, their devices below them (display.ANSILines).
+// every folder in order with its devices stacked, each device with the file
+// it lacks. resolver.ListedFailures device lines stand in all; a folder whose
+// lines are cut counts the rest below them. One folder's line is the heading
+// over its devices; two or more stand below the code, their devices below
+// them (display.ANSILines).
 func missingFiles(folders []string, devices map[string][]string) error {
 	var b strings.Builder
-	listed, total := 0, 0
-	for _, folder := range folders {
-		total += len(devices[folder])
-	}
-	noun := func(n int) string {
-		if n == 1 {
-			return "device"
-		}
-		return "devices"
-	}
 	above, device := "", "\n  "
 	if len(folders) > 1 {
 		above, device = "\n  ", "\n    "
 	}
+	room := resolver.ListedFailures
 	for _, folder := range folders {
-		if listed == resolver.ListedFailures {
-			break
-		}
 		n := len(devices[folder])
-		fmt.Fprintf(&b, "%s%s has no file for %d %s", above, folder, n, noun(n))
-		for _, d := range devices[folder] {
-			if listed == resolver.ListedFailures {
-				break
-			}
+		noun := "devices"
+		if n == 1 {
+			noun = "device"
+		}
+		fmt.Fprintf(&b, "%s%s has no file for %d %s", above, folder, n, noun)
+		shown := min(n, room)
+		for _, d := range devices[folder][:shown] {
 			b.WriteString(device + d)
-			listed++
 		}
-	}
-	if left := total - listed; left > 0 {
-		fmt.Fprintf(&b, "\n  and %d more", left)
-		if len(folders) > 1 { // the count stands in line with the folders
-			b.WriteString(" " + noun(left))
+		if 0 < shown && shown < n {
+			fmt.Fprintf(&b, "%sand %d more", device, n-shown)
 		}
+		room -= shown
 	}
 	return errorcodes.Errorf("commands_file_missing", "%s", b.String())
 }

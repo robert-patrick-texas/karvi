@@ -23,7 +23,15 @@ None.
 
 ### Bugs fixed
 
-None.
+- **A run refused at its job folder leaves no empty day folder.** A run that
+  made the day's folder and then could not make its job folder there, as on a
+  full disk, left the day folder empty. Now it removes that folder while it is
+  empty and still the one it made. A folder that another run made, or that
+  holds another job, stays.
+- **`--cf` names every folder that lacks a device's file.** A device without
+  its file in two `--cf` folders was listed under the first folder alone. Now
+  `commands_file_missing` lists it under each folder that lacks the file, the
+  folders one over the other. With one such folder, the refusal is as before.
 
 ### Breaking changes
 

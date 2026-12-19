@@ -2213,8 +2213,8 @@ file or a folder. A folder sends each selected target the file `DIR/NAME`, NAME
 its collection file's (`core-nyc-01`, lowercase; the whole name under
 `output.crop-to-dot = false`), with no suffix and no skip list, read as a `--cf`
 file is. A selected target without its file is refused at planning,
-`commands_file_missing` naming the folder and up to ten devices with the file
-each lacks, and so are two selected targets with one name,
+`commands_file_missing` naming each folder that lacks a file and up to ten
+devices with the file each lacks, and so are two selected targets with one name,
 `commands_file_name_collision` naming the file and the devices, whatever files
 the job writes; a file that cannot serve takes the `--cf` file codes; a file no
 selected target is named for is left unread, so a canary is the same command

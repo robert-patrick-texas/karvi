@@ -127,9 +127,15 @@ func reserveJobDirectory(root, id string, mode os.FileMode, now time.Time, loc *
 }
 
 // reserve makes id's job directory in the day folder f. One that cannot have
-// its mode, or that f's name no longer leads to, is removed.
-func (f Folder) reserve(id string, mode os.FileMode) error {
+// its mode, or that f's name no longer leads to, is removed. A refusal also
+// removes f when this run made it and f is empty (leave).
+func (f Folder) reserve(id string, mode os.FileMode) (err error) {
 	const code = "output_directory_not_writable"
+	defer func() {
+		if err != nil {
+			f.leave()
+		}
+	}()
 	if err := f.Writable(code); err != nil {
 		return err
 	}
@@ -139,7 +145,7 @@ func (f Folder) reserve(id string, mode os.FileMode) error {
 	}
 	// The mode explicitly, so the umask cannot narrow it; an inherited
 	// setgid bit stays.
-	_, err := f.chmodKeepingSetgid(id, mode)
+	_, err = f.chmodKeepingSetgid(id, mode)
 	if err != nil {
 		err = errorcodes.Errorf(code, "chmod %s: %w", dir, err)
 	} else {

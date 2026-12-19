@@ -381,6 +381,86 @@ func TestADayFolderRefusal(t *testing.T) {
 		if err == nil || !regexp.MustCompile(want).MatchString(err.Error()) || errors.Is(err, os.ErrNotExist) {
 			t.Errorf("%v, want %s", err, want)
 		}
+		if _, err := os.Lstat(day); err != nil {
+			t.Errorf("what was at the day folder's name is gone: %v", err)
+		}
+	}
+}
+
+// TestARefusedReservationLeavesNoDayFolderItMade: a reservation refused in the
+// day folder it made removes that folder, and the refusal is as before. Where
+// something comes into the folder, or another folder to its name, nothing is
+// removed.
+func TestARefusedReservationLeavesNoDayFolderItMade(t *testing.T) {
+	if os.Geteuid() == 0 {
+		t.Skip("root writes in a folder of any mode")
+	}
+	const code = "output_directory_not_writable"
+	loc := jobTestNow.Location()
+	stamp := JobIDStamp(jobTestNow, loc)
+	// The day folder is made with a mode the operator cannot write in.
+	root := t.TempDir()
+	day := filepath.Join(root, DayFolder(jobTestNow, loc))
+	_, _, err := claimJob(t, t.TempDir(), root, 0o500, loc)
+	want := "^" + code + ": " + day + " is not writable by the operator: open " + day + "/.karvi-write-[0-9]+: permission denied$"
+	if err == nil || !regexp.MustCompile(want).MatchString(err.Error()) {
+		t.Errorf("%v, want %s", err, want)
+	}
+	if _, err := os.Lstat(day); !os.IsNotExist(err) {
+		t.Errorf("the day folder stays: %v", err)
+	}
+	// A job folder's name too long to make is refused after the write check,
+	// which changes the folder's times: the names are compared.
+	names := func(root string) (list string) {
+		err := filepath.WalkDir(root, func(path string, _ fs.DirEntry, err error) error {
+			list += path + "\n"
+			return err
+		})
+		if err != nil {
+			t.Fatal(err)
+		}
+		return list
+	}
+	for name, come := range map[string]func(day string) error{
+		"another job's folder in it": func(day string) error {
+			job := filepath.Join(day, stamp+"-01")
+			return errors.Join(os.Mkdir(job, 0o700), os.WriteFile(filepath.Join(job, "job.json"), nil, 0o600))
+		},
+		"another folder at its name": func(day string) error {
+			return errors.Join(os.Rename(day, day+".moved"), os.Mkdir(day, 0o700))
+		},
+	} {
+		root := t.TempDir()
+		day := filepath.Join(root, DayFolder(jobTestNow, loc))
+		var was string
+		err := HoldOutputDirectory(root, day, 0o700, code, func(held Folder) error {
+			if err := come(day); err != nil {
+				t.Fatal(err)
+			}
+			was = names(root)
+			return held.reserve(strings.Repeat("x", 256), 0o700)
+		})
+		if errorcodes.Of(err) != code {
+			t.Errorf("%s: %v", name, err)
+		}
+		if is := names(root); is != was {
+			t.Errorf("%s: the root was\n%sand is\n%s", name, was, is)
+		}
+	}
+}
+
+// TestARefusedClaimLeavesNoDayFolderItMade: a job folder claimed without its
+// reservation, whose day folder the claim made and whose own folder it cannot
+// make, leaves no day folder.
+func TestARefusedClaimLeavesNoDayFolderItMade(t *testing.T) {
+	root := t.TempDir()
+	dir := filepath.Join(root, DayFolder(jobTestNow, jobTestNow.Location()), strings.Repeat("x", 256))
+	if held, err := ClaimJobDirectory(dir, 0o700); err == nil {
+		held.Close()
+		t.Fatal("a folder of a name too long was claimed")
+	}
+	if entries, err := os.ReadDir(root); err != nil || len(entries) != 0 {
+		t.Errorf("the root holds %v: %v", entries, err)
 	}
 }
 
