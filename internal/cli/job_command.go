@@ -5,7 +5,9 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"io"
 	"os/signal"
+	"strings"
 	"syscall"
 	"time"
 
@@ -16,6 +18,7 @@ import (
 	"github.com/robert-patrick-texas/karvi/internal/exitcode"
 	"github.com/robert-patrick-texas/karvi/internal/ipc"
 	"github.com/robert-patrick-texas/karvi/internal/jobexec"
+	"github.com/robert-patrick-texas/karvi/internal/termtext"
 	"github.com/robert-patrick-texas/karvi/internal/watchui"
 	"github.com/robert-patrick-texas/karvi/records"
 )
@@ -154,6 +157,9 @@ func jobCancel(ctx context.Context, inv *Invocation, streams app.IO) int {
 		fmt.Fprintf(streams.Stdout, "%s\n", b)
 	} else if !g.quiet {
 		fmt.Fprintln(streams.Stdout, cancelResultLine(res))
+		if res.Outcome != nil {
+			g.printCauses(streams.Stderr, res.Outcome.Summary)
+		}
 	}
 	if res.State != ipc.CancelStateCancelling || !inv.Flag(optFollow) {
 		return 0
@@ -175,8 +181,9 @@ func jobCancel(ctx context.Context, inv *Invocation, streams app.IO) int {
 		if c := o.Summary.CancelledBy(); c != nil {
 			fmt.Fprintf(streams.Stdout, "%s (exit %d)\n", app.CancelledLine(jobID, c.Reason, res.ArtifactDir), o.ExitCode)
 		} else {
-			fmt.Fprintf(streams.Stdout, "job %s ended: %s (exit %d); artifacts %s\n", jobID, o.Summary.FinalStatus, o.ExitCode, app.ArtifactsLabel(res.ArtifactDir))
+			fmt.Fprintf(streams.Stdout, "job %s ended: %s (exit %d); artifacts %s\n", jobID, termtext.Visible(o.Summary.FinalStatus), o.ExitCode, app.ArtifactsLabel(res.ArtifactDir))
 		}
+		g.printCauses(streams.Stderr, o.Summary)
 	}
 	return o.ExitCode
 }
@@ -197,12 +204,13 @@ func otherSchema(verb string, probe daemon.ProbeResult, probeErr error) error {
 	return nil
 }
 
-// cancelResultLine renders the two cancel answers.
+// cancelResultLine renders the two cancel answers, the daemon's values as
+// text.
 func cancelResultLine(res ipc.CancelResult) string {
 	if res.State == ipc.CancelStateTerminal && res.Outcome != nil {
-		return fmt.Sprintf("job %s already ended: %s (exit %d); artifacts %s", res.JobID, res.Outcome.Summary.FinalStatus, res.Outcome.ExitCode, app.ArtifactsLabel(res.ArtifactDir))
+		return fmt.Sprintf("job %s already ended: %s (exit %d); artifacts %s", termtext.Visible(res.JobID), termtext.Visible(res.Outcome.Summary.FinalStatus), res.Outcome.ExitCode, app.ArtifactsLabel(res.ArtifactDir))
 	}
-	return fmt.Sprintf("cancel requested: job %s; artifacts %s", res.JobID, app.ArtifactsLabel(res.ArtifactDir))
+	return fmt.Sprintf("cancel requested: job %s; artifacts %s", termtext.Visible(res.JobID), app.ArtifactsLabel(res.ArtifactDir))
 }
 
 // jobFollow is karvi job follow JOB-ID [--format text|jsonl|json] [--echo]
@@ -294,7 +302,7 @@ func jobFollow(ctx context.Context, inv *Invocation, streams app.IO) int {
 		signal.Ignore(syscall.SIGPIPE)
 		terminal, artifactDir, err := app.FollowJobRendering(ctx, common, rt, jobID, render, streams.Stdout, streams.Stderr)
 		if err == nil {
-			return jobFollowResult(g, streams, jobID, terminal.Outcome.ArtifactDir, terminal.Outcome.Summary, terminal.Outcome.ExitCode)
+			return jobFollowResult(g, streams, format, jobID, terminal.Outcome.ArtifactDir, terminal.Outcome.Summary, terminal.Outcome.ExitCode)
 		}
 		if errorcodes.Of(err) == "gather_option_conflict" {
 			// The command line refused, not a follow lost: the refusal
@@ -314,7 +322,7 @@ func jobFollow(ctx context.Context, inv *Invocation, streams app.IO) int {
 			case line != "":
 				fmt.Fprintln(streams.Stderr, line)
 			case artifactDir != "":
-				fmt.Fprintf(streams.Stderr, "job %s continues in the daemon; artifacts %s\n", jobID, app.ArtifactsLabel(artifactDir))
+				fmt.Fprintln(streams.Stderr, app.ContinuesLine(jobID, artifactDir))
 			default:
 				fmt.Fprintf(streams.Stderr, "job %s continues in the daemon\n", jobID)
 			}
@@ -359,18 +367,33 @@ func jobFollow(ctx context.Context, inv *Invocation, streams app.IO) int {
 		}
 		return g.reportError(streams.Stderr, "run_output_records_unreadable", err)
 	}
-	return jobFollowResult(g, streams, jobID, folder.Path, summary, summary.ExitCode)
+	return jobFollowResult(g, streams, format, jobID, folder.Path, summary, summary.ExitCode)
 }
 
 // jobFollowResult prints the cancelled line when the job ended cancelled
-// (records.Summary.CancelledBy, not the block alone) and returns the job's
-// exit; the display ended with its footer and a collection's line, or its
-// summary line.
-func jobFollowResult(g globalOptions, streams app.IO, jobID, artifactDir string, summary records.Summary, exit int) int {
+// (records.Summary.CancelledBy, not the block alone), and after a text display
+// the job's causes, and returns the job's exit; the display ended with its
+// footer and a collection's line, or its summary line.
+func jobFollowResult(g globalOptions, streams app.IO, format, jobID, artifactDir string, summary records.Summary, exit int) int {
 	if !g.quiet {
 		if c := summary.CancelledBy(); c != nil {
 			fmt.Fprintln(streams.Stderr, app.CancelledLine(jobID, c.Reason, artifactDir))
 		}
+		if format == "text" {
+			g.printCauses(streams.Stderr, summary)
+		}
 	}
 	return exit
+}
+
+// printCauses names each of a finished job's terminal causes that carries its
+// own message ("code: message"), on its own line as a run names its own
+// failure (refusalLine, which shows controls as text). The summary's markers
+// (device_failures, halt:..., gate:...) stand for what the display has shown.
+func (g globalOptions) printCauses(w io.Writer, summary records.Summary) {
+	for _, cause := range summary.TerminalCauses {
+		if code, message, ok := strings.Cut(cause, ": "); ok && message != "" && errorcodes.Of(errors.New(cause)) == code {
+			fmt.Fprintln(w, refusalLine(cause, g.style(w)))
+		}
+	}
 }

@@ -158,7 +158,7 @@ func TestCancelledLineOnlyForAJobThatEndedCancelled(t *testing.T) {
 			t.Errorf("%s with block=%v: CancelledBy=%v", c.status, c.block != nil, got)
 		}
 		var stdout, stderr bytes.Buffer
-		exit := jobFollowResult(globalOptions{}, app.IO{Stdout: &stdout, Stderr: &stderr}, "j", "/a", summary, c.exit)
+		exit := jobFollowResult(globalOptions{}, app.IO{Stdout: &stdout, Stderr: &stderr}, "text", "j", "/a", summary, c.exit)
 		// No result line after the display: its footer and a
 		// collection's line end it.
 		if exit != c.exit || strings.Contains(stderr.String(), "job j cancelled") != c.wantLine || strings.Contains(stderr.String(), " exit=") {
@@ -169,7 +169,7 @@ func TestCancelledLineOnlyForAJobThatEndedCancelled(t *testing.T) {
 	// collection's line is the display's (display.collection.footer).
 	var stderr bytes.Buffer
 	crun := records.Summary{FinalStatus: "complete", Collection: &records.CollectionSummary{Directory: "/c", Replaced: 2, Kept: 1}}
-	jobFollowResult(globalOptions{}, app.IO{Stdout: &bytes.Buffer{}, Stderr: &stderr}, "j", "/a", crun, 0)
+	jobFollowResult(globalOptions{}, app.IO{Stdout: &bytes.Buffer{}, Stderr: &stderr}, "text", "j", "/a", crun, 0)
 	if stderr.Len() != 0 {
 		t.Errorf("crun: stderr=%q", stderr.String())
 	}

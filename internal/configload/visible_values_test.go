@@ -7,6 +7,7 @@ import (
 	"os"
 	"path/filepath"
 	"slices"
+	"strings"
 	"testing"
 
 	"github.com/robert-patrick-texas/karvi/internal/termtext"
@@ -86,6 +87,56 @@ func TestOptionalIncludeMissingShowsControlsAsText(t *testing.T) {
 	}
 	want := "optional include missing: " + filepath.Join(dir, termtexttest.Shown+".toml") + ":1 -> " + termtext.Visible(missing)
 	if !slices.Contains(snap.Warnings, want) {
+		t.Errorf("warnings %q\nwant %q", snap.Warnings, want)
+	}
+}
+
+// TestExplainShowsControlsAsText: config show --explain shows a lock's
+// pattern, the resolved place or its error, and each place passed by with its
+// reason, with their controls as text.
+func TestExplainShowsControlsAsText(t *testing.T) {
+	const v, shown = termtexttest.Hostile, termtexttest.Shown
+	snap, err := Load(Options{InternalOnly: true, Environment: []string{}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	value := snap.Values["basedir"]
+	value.Lock = &LockDecl{Pattern: v, Source: SourceRef{Layer: "global", Path: "/srv/karvi.toml", Line: 2}}
+	snap.Values["basedir"] = value
+	resolve := func(key string) (Place, bool) {
+		if key == "basedir" {
+			return Place{Path: "/srv/" + v, Passed: []PassedCandidate{{"/srv/" + v, v}}}, true
+		}
+		return Place{Err: errors.New(v)}, true
+	}
+	got, err := snap.Explain([]string{"basedir", "tempdir"}, resolve)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, want := range []string{
+		"\nresolved:   /srv/" + shown + "\npassed:     /srv/" + shown + ": " + shown + "\n",
+		"\nlock:        " + shown + " (/srv/karvi.toml:2)\n",
+		"\nresolved:   error: " + shown + "\n",
+	} {
+		if !strings.Contains(got, want) {
+			t.Errorf("explain:\n%s\nwant %q", got, want)
+		}
+	}
+}
+
+// TestUnknownEnvironmentNameShowsControlsAsText: the warning for an unknown
+// KARVI__ variable, under config.reject-unknown-env false, shows its name's
+// controls as text.
+func TestUnknownEnvironmentNameShowsControlsAsText(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "karvi.toml")
+	if err := os.WriteFile(path, []byte("[config]\nreject-unknown-env = false\n"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	snap, err := Load(Options{HomeDir: t.TempDir(), SkipAuto: true, Environment: []string{"KARVI__" + termtexttest.Hostile + "=1"}, ExplicitRoots: []string{path}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if want := "ignored unknown environment variable KARVI__" + termtexttest.Shown; !slices.Contains(snap.Warnings, want) {
 		t.Errorf("warnings %q\nwant %q", snap.Warnings, want)
 	}
 }

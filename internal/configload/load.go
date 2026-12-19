@@ -13,6 +13,7 @@ import (
 	"github.com/robert-patrick-texas/karvi/configschema"
 	"github.com/robert-patrick-texas/karvi/internal/configload/tomlmini"
 	"github.com/robert-patrick-texas/karvi/internal/errorcodes"
+	"github.com/robert-patrick-texas/karvi/internal/termtext"
 )
 
 type loader struct {
@@ -374,7 +375,7 @@ func (l *loader) mergeEnvironment(env []string) error {
 			if reject {
 				return newError("config_unknown_environment", "unknown KARVI__ environment variable", "", SourceRef{Layer: "environment", Path: name}, nil)
 			}
-			l.warn("ignored unknown environment variable " + name)
+			l.warn("ignored unknown environment variable " + termtext.Visible(name))
 			continue
 		}
 		v, err := parseLayerValue(key, value)

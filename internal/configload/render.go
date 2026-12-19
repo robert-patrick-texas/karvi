@@ -9,6 +9,7 @@ import (
 	"strings"
 
 	"github.com/robert-patrick-texas/karvi/configschema"
+	"github.com/robert-patrick-texas/karvi/internal/termtext"
 )
 
 // RenderReference emits deterministic TOML containing every fixed key and its
@@ -197,12 +198,12 @@ func (s Snapshot) Explain(names []string, resolve Resolver) (string, error) {
 		if resolve != nil {
 			if pl, ok := resolve(k); ok {
 				if pl.Err != nil {
-					fmt.Fprintf(&b, "resolved:   error: %v\n", pl.Err)
+					fmt.Fprintf(&b, "resolved:   error: %s\n", termtext.Visible(pl.Err.Error()))
 				} else {
-					fmt.Fprintf(&b, "resolved:   %s\n", pl.Path)
+					fmt.Fprintf(&b, "resolved:   %s\n", termtext.Visible(pl.Path))
 				}
 				for _, p := range pl.Passed {
-					fmt.Fprintf(&b, "passed:     %s: %s\n", p.Path, p.Reason)
+					fmt.Fprintf(&b, "passed:     %s: %s\n", termtext.Visible(p.Path), termtext.Visible(p.Reason))
 				}
 			}
 		}
@@ -210,7 +211,7 @@ func (s Snapshot) Explain(names []string, resolve Resolver) (string, error) {
 			fmt.Fprintf(&b, "environment: %s\nreload:      %s\nvalidation:  %s\n", e.Environment, e.ReloadClass, e.Documentation)
 		}
 		if v.Lock != nil {
-			fmt.Fprintf(&b, "lock:        %s (%s)\n", v.Lock.Pattern, v.Lock.Source.String())
+			fmt.Fprintf(&b, "lock:        %s (%s)\n", termtext.Visible(v.Lock.Pattern), v.Lock.Source.String())
 		} else {
 			b.WriteString("lock:        none\n")
 		}

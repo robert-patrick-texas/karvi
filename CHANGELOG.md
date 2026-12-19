@@ -23,6 +23,24 @@ None.
 
 ### Bugs fixed
 
+- **The last values from outside karvi show a control character as text.**
+  These still wrote such a value as it was: the job ID that the daemon names,
+  in the `accepted`, `ended`, `already ended`, `cancelled`, `continues` and
+  `interrupted` lines and in the text receipt of `--detach`; the final status
+  in `job cancel`'s `ended` and `already ended` lines; in `config show
+  --explain`, a lock's pattern, the `resolved:` place or its error, and each
+  `passed:` place and its reason; and a variable's name in the warning
+  "ignored unknown environment variable". Now each shows such a character as
+  text (`\x1b`, `\n`). The JSON forms are as they were.
+- **`job follow` and `job cancel` name a failed job's own error.** In text,
+  `job follow` ended with the footer, and `job cancel` with its `ended` or
+  `already ended` line. Neither said why a job failed after it was accepted:
+  the error was in the job's summary only (`terminal_causes`). Now each cause
+  that carries its own message (`code: message`) follows on standard error,
+  one to a line, as a failed run shows its own failure. The summary's
+  markers, such as `device_failures` and `halt:error_count`, are not shown:
+  the display shows what they stand for. `--quiet`, the `json` and `jsonl`
+  forms, and a job with no such cause are as they were.
 - **A run refused at its job folder leaves no empty day folder.** A run that
   made the day's folder and then could not make its job folder there, as on a
   full disk, left the day folder empty. Now it removes that folder while it is

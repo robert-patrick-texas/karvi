@@ -50,7 +50,8 @@ type stopFixture struct {
 
 	// follow_job's answer: the start names the
 	// fixture's artifact directory, no record follows, and terminal
-	// replaces the default cancelled terminal.
+	// replaces the default cancelled terminal, and the outcome of
+	// cancel_job's answer for a finished job.
 	terminal *ipc.ActivityOutcome
 }
 
@@ -156,6 +157,9 @@ func (f *stopFixture) serve(conn net.Conn, socket string) bool {
 			res.State, res.RequestedAt = ipc.CancelStateCancelling, &at
 		} else {
 			res.State, res.Outcome = ipc.CancelStateTerminal, &ipc.ActivityOutcome{ExitCode: 0, ExitName: "ExitSuccess", ActivityID: cr.JobID, JobID: cr.JobID, Summary: records.Summary{FinalStatus: "complete"}}
+			if f.terminal != nil {
+				res.Outcome = f.terminal
+			}
 		}
 		reply(res)
 	case ipc.OpFollowJob:

@@ -306,7 +306,7 @@ func RunViaDaemon(ctx context.Context, opts RunOptions, socket string, maxFrame 
 		if line := EndedLine(jobReceipt.JobID, jobReceipt.ArtifactDir, err); line != "" {
 			fmt.Fprintln(streams.Stderr, line)
 		} else {
-			fmt.Fprintf(streams.Stderr, "job %s continues in the daemon; artifacts %s\n", jobReceipt.JobID, ArtifactsLabel(jobReceipt.ArtifactDir))
+			fmt.Fprintln(streams.Stderr, ContinuesLine(jobReceipt.JobID, jobReceipt.ArtifactDir))
 		}
 		r := failedResult("follow_stream_lost", err)
 		r.JobID, r.ArtifactDir = jobReceipt.JobID, jobReceipt.ArtifactDir
@@ -358,8 +358,10 @@ func ArtifactsLabel(artifactDir string) string {
 // hint is given only where --of works (DECISIONS point 4, the fourth
 // "Settled at S6", gather-2026-11). Otherwise the plain follow: job cancel
 // --follow, which shows no display, and an interrupt before anything
-// gathers pass gathering false.
+// gathers pass gathering false. The job's ID and folder, as the daemon names
+// them, are shown as text.
 func InterruptedLine(jobID, artifactDir, state string, cfg configload.Snapshot, gathering bool) string {
+	jobID = termtext.Visible(jobID)
 	again := "karvi job follow " + jobID
 	if gathering && !cfg.Locked("display.run.gather") {
 		again = "karvi job follow --gather " + jobID
@@ -378,7 +380,19 @@ func CancelledLine(jobID, reason, artifactDir string) string {
 	return cancelledLine(jobID, reason, artifactDir)
 }
 
+// ContinuesLine is the line of a follow lost while its job runs on, the ID
+// as text.
+func ContinuesLine(jobID, artifactDir string) string {
+	return fmt.Sprintf("job %s continues in the daemon; artifacts %s", termtext.Visible(jobID), ArtifactsLabel(artifactDir))
+}
+
+// AcceptedLine is the line of an accepted --detach, the ID as text.
+func AcceptedLine(word, jobID, artifactDir string) string {
+	return fmt.Sprintf("%s %s accepted artifacts=%s", word, termtext.Visible(jobID), ArtifactsLabel(artifactDir))
+}
+
 func cancelledLine(jobID, reason, artifactDir string) string {
+	jobID = termtext.Visible(jobID)
 	if reason == "" {
 		return fmt.Sprintf("job %s cancelled; artifacts %s", jobID, ArtifactsLabel(artifactDir))
 	}
@@ -454,7 +468,7 @@ func renderReceipt(out io.Writer, format string, r ipc.JobReceipt) error {
 		_, err = fmt.Fprintf(out, "%s\n", b)
 		return err
 	}
-	_, err := fmt.Fprintf(out, "job_id: %s\nartifact_dir: %s\n", r.JobID, termtext.Visible(r.ArtifactDir))
+	_, err := fmt.Fprintf(out, "job_id: %s\nartifact_dir: %s\n", termtext.Visible(r.JobID), termtext.Visible(r.ArtifactDir))
 	return err
 }
 

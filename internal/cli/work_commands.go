@@ -999,7 +999,7 @@ func commandRun(ctx context.Context, inv *Invocation, streams app.IO) int {
 	signal.Ignore(syscall.SIGPIPE)
 	result := app.RunViaDaemon(ctx, opts, rt.Socket, rt.MaxFrame, ensure, streams)
 	if !common.Quiet && opts.Detach && result.JobID != "" && result.ExitCode == 0 {
-		fmt.Fprintf(streams.Stderr, "%s %s accepted artifacts=%s\n", word, result.JobID, app.ArtifactsLabel(result.ArtifactDir))
+		fmt.Fprintln(streams.Stderr, app.AcceptedLine(word, result.JobID, result.ArtifactDir))
 	}
 	collection.impliedDirectory(&result)
 	inv.Global.printResultError(result, streams.Stderr)

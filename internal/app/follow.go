@@ -13,6 +13,7 @@ import (
 	"github.com/robert-patrick-texas/karvi/internal/errorcodes"
 	"github.com/robert-patrick-texas/karvi/internal/ipc"
 	"github.com/robert-patrick-texas/karvi/internal/jobexec"
+	"github.com/robert-patrick-texas/karvi/internal/termtext"
 )
 
 // followRetries bounds consecutive stream failures without progress
@@ -334,14 +335,14 @@ func (e *EndedError) Unwrap() error { return e.Err }
 
 // EndedLine is what a client says before the error of a display that
 // failed at the job's end (EndedError), as the follow's failure line says
-// that a job continues: "job ID ended exit=N; artifacts DIR"; "" for any
-// other error.
+// that a job continues: "job ID ended exit=N; artifacts DIR", the ID as text;
+// "" for any other error.
 func EndedLine(jobID, artifactDir string, err error) string {
 	var ended *EndedError
 	if !errors.As(err, &ended) {
 		return ""
 	}
-	return fmt.Sprintf("job %s ended exit=%d; artifacts %s", jobID, ended.Exit, ArtifactsLabel(artifactDir))
+	return fmt.Sprintf("job %s ended exit=%d; artifacts %s", termtext.Visible(jobID), ended.Exit, ArtifactsLabel(artifactDir))
 }
 
 // InterruptedDisplay is what a client says when the invocation's interrupt

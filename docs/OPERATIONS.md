@@ -149,8 +149,11 @@ watch` shows. The daemon answers at once; the job's unfinished work is recorded
 time, reason, and requester in a `cancellation` block. `--follow` waits for the
 job's end and exits with the job's exit. A job that already ended is reported
 with its outcome, an unknown job ID is `job_unknown`, and the command never
-launches a daemon. Other jobs are untouched; a foreground `run` whose job is
-cancelled from elsewhere prints the cancelled line and exits 113.
+launches a daemon. In text, each cause in the job's summary
+(`terminal_causes`) that carries its own message (`code: message`) then
+follows on standard error, one to a line, as a failed run shows its own. Other
+jobs are untouched; a foreground `run` whose job is cancelled from elsewhere
+prints the cancelled line and exits 113.
 A cancel that arrives too late changes nothing: a job whose work had
 finished keeps its result and its exit, and an exercise (`run --exercise`)
 always finishes its checks and never ends `cancel`.
@@ -168,8 +171,10 @@ It renders the job from its beginning as the foreground run would have, live
 until the job ends or at once for a job that has ended, ends the display as a
 run's ends (the footer from the job's summary in text, the summary document as
 the last line under `jsonl`, a collection's line after the footer in text; no
-result line on standard error), and exits with the job's own exit (0 for
-`complete`, 113 for `cancel`, 106 for `incomplete`). Under `jsonl` the output is
+result line; in text, each cause of the summary that carries its own message,
+`code: message`, follows on standard error, one to a line), and exits with the
+job's own exit (0 for `complete`, 113 for `cancel`, 106 for `incomplete`).
+Under `jsonl` the output is
 the job's `commands.jsonl` byte for byte, then its summary. The operator's
 daemon serves the job while it holds it. Any other job is followed from its
 directory, found by the job ID under `output.root`: a finished job the daemon no
