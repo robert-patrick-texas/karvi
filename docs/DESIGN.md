@@ -2637,9 +2637,8 @@ cancel interrupted counts `cancel` (neither `success` nor `fail`), the run ends
 accepted, changes nothing, and is recorded in the audit. The cancelled line is
 printed only for a job whose final status is `cancel`. *Why:* a command
 already sent must never be recorded as succeeded or errored; a cancelled
-exercise would save a fraction of a second and lose the report the operator
-asked for; a reader would otherwise see "cancelled" over a job that ended
-`exercise` at exit 0.
+exercise would lose the report the operator asked for; a reader would
+otherwise see "cancelled" over a job that ended `exercise` at exit 0.
 
 **Shutdown is a cause, not a cancel, and forcing never skips accounting.** A
 forced stop or grace expiry cancels every job's context with a shutdown cause;

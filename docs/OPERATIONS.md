@@ -153,7 +153,7 @@ launches a daemon. Other jobs are untouched; a foreground `run` whose job is
 cancelled from elsewhere prints the cancelled line and exits 113.
 A cancel that arrives too late changes nothing: a job whose work had
 finished keeps its result and its exit, and an exercise (`run --exercise`)
-never ends `cancel`, since its checks are local and take milliseconds.
+always finishes its checks and never ends `cancel`.
 `job cancel` may still answer `cancelling` for such a job; its summary then
 carries the `cancellation` block under its own final status (`exercise`,
 `complete`), the audit trail holds the `<kind>.cancel` event, and no

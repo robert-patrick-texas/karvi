@@ -562,7 +562,7 @@ func (s *Server) handle(ctx context.Context, conn *net.UnixConn) {
 	defer endReadsAtStop(ctx, conn)()
 	uid, err := ipc.PeerUID(conn)
 	if err != nil || int(uid) != s.UID {
-		_ = ipc.Write(conn, ipc.Response{IPCSchemaVersion: ipc.SchemaVersion, Error: &ipc.Error{Code: "peer_uid_denied", Message: "daemon accepts only the same effective UID", Details: map[string]any{}}}, s.MaxFrame)
+		_ = ipc.Write(conn, ipc.Response{IPCSchemaVersion: ipc.SchemaVersion, Error: &ipc.Error{Code: "peer_uid_denied", Message: "daemon accepts only the same effective UID"}}, s.MaxFrame)
 		return
 	}
 	var req ipc.Request
@@ -727,7 +727,7 @@ func (s *Server) writeResult(conn io.Writer, id string, v any) {
 	_ = ipc.Write(conn, ipc.Response{IPCSchemaVersion: ipc.SchemaVersion, RequestID: id, Result: raw}, s.MaxFrame)
 }
 func (s *Server) writeError(conn io.Writer, code string, err error, id string, warnings ...string) {
-	_ = ipc.Write(conn, ipc.Response{IPCSchemaVersion: ipc.SchemaVersion, RequestID: id, Error: &ipc.Error{Code: code, Message: errorcodes.Message(err), Retryable: false, Details: map[string]any{}, Warnings: warnings}}, s.MaxFrame)
+	_ = ipc.Write(conn, ipc.Response{IPCSchemaVersion: ipc.SchemaVersion, RequestID: id, Error: &ipc.Error{Code: code, Message: errorcodes.Message(err), Warnings: warnings}}, s.MaxFrame)
 }
 
 // writeCoded reports err under its own registered code when it carries one,

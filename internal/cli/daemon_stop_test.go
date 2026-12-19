@@ -131,7 +131,7 @@ func (f *stopFixture) serve(conn net.Conn, socket string) bool {
 		_ = json.Unmarshal(req.Payload, &stop)
 		f.record("stop:" + stop.Mode)
 		if stop.Mode == daemon.StopIfIdle && f.active.Load() > 0 {
-			_ = ipc.Write(conn, ipc.Response{IPCSchemaVersion: ipc.SchemaVersion, RequestID: req.RequestID, Error: &ipc.Error{Code: "daemon_active_jobs", Message: fmt.Sprintf("daemon reports %d active job(s)", f.active.Load()), Details: map[string]any{}}}, 1<<20)
+			_ = ipc.Write(conn, ipc.Response{IPCSchemaVersion: ipc.SchemaVersion, RequestID: req.RequestID, Error: &ipc.Error{Code: "daemon_active_jobs", Message: fmt.Sprintf("daemon reports %d active job(s)", f.active.Load())}}, 1<<20)
 			return false
 		}
 		if wait := f.wait.Load(); wait > 0 {
@@ -147,7 +147,7 @@ func (f *stopFixture) serve(conn net.Conn, socket string) bool {
 		_ = json.Unmarshal(req.Payload, &cr)
 		f.record("cancel:" + cr.Reason)
 		if strings.HasSuffix(cr.JobID, unknownJobSuffix) {
-			_ = ipc.Write(conn, ipc.Response{IPCSchemaVersion: ipc.SchemaVersion, RequestID: req.RequestID, Error: &ipc.Error{Code: "job_unknown", Message: "the daemon holds no job " + cr.JobID, Details: map[string]any{}}}, 1<<20)
+			_ = ipc.Write(conn, ipc.Response{IPCSchemaVersion: ipc.SchemaVersion, RequestID: req.RequestID, Error: &ipc.Error{Code: "job_unknown", Message: "the daemon holds no job " + cr.JobID}}, 1<<20)
 			return false
 		}
 		res := ipc.CancelResult{JobID: cr.JobID, ArtifactDir: "/tmp/jobs/" + cr.JobID}
@@ -165,7 +165,7 @@ func (f *stopFixture) serve(conn net.Conn, socket string) bool {
 		_ = json.Unmarshal(req.Payload, &fr)
 		f.record("follow")
 		if strings.HasSuffix(fr.JobID, unknownJobSuffix) {
-			_ = ipc.Write(conn, ipc.Response{IPCSchemaVersion: ipc.SchemaVersion, RequestID: req.RequestID, Error: &ipc.Error{Code: "job_unknown", Message: "the daemon holds no job " + fr.JobID, Details: map[string]any{}}}, 1<<20)
+			_ = ipc.Write(conn, ipc.Response{IPCSchemaVersion: ipc.SchemaVersion, RequestID: req.RequestID, Error: &ipc.Error{Code: "job_unknown", Message: "the daemon holds no job " + fr.JobID}}, 1<<20)
 			return false
 		}
 		reply(ipc.FollowStart{JobID: fr.JobID, ArtifactDir: "/tmp/jobs/" + fr.JobID, HighestDurableSequence: fr.Cursor, ResumeCursor: fr.Cursor, FirstSequence: fr.Cursor + 1})

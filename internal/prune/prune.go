@@ -158,10 +158,10 @@ func scoreboardRoots(opts Options) []string {
 }
 
 // Run prunes under opts and writes one line per removal, failure, or tree
-// passed by to out (the report; the summary line is the caller's). It
-// returns an error only for a setting it cannot act on; a tree that cannot
-// be walked and a removal that fails are counted and the run goes on.
-func Run(opts Options, out io.Writer) (Result, error) {
+// passed by to out (the report; the summary line is the caller's). A tree
+// that cannot be walked and a removal that fails are counted and the run
+// goes on.
+func Run(opts Options, out io.Writer) Result {
 	if opts.Days <= 0 {
 		opts.Days = 31
 	}
@@ -242,7 +242,7 @@ func Run(opts Options, out io.Writer) (Result, error) {
 			sweepDayFolders(t.root, cutoff, opts, out, &result)
 		}
 	}
-	return result, nil
+	return result
 }
 
 // sweepDayFolders removes the day folders of one tree that are empty and

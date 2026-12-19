@@ -16,7 +16,7 @@ import (
 )
 
 // SchemaVersion is the daemon IPC schema this executable serves and speaks.
-const SchemaVersion = 14
+const SchemaVersion = 15
 
 // SchemaMismatchError reports the protocol versions observed on each side of
 // an IPC exchange. Callers use the structured values to provide safe upgrade
@@ -42,10 +42,8 @@ type Request struct {
 }
 
 type Error struct {
-	Code      string         `json:"code"`
-	Message   string         `json:"message"`
-	Retryable bool           `json:"retryable"`
-	Details   map[string]any `json:"details"`
+	Code    string `json:"code"`
+	Message string `json:"message"`
 	// Warnings are the admission warnings of a job refused after them, for
 	// the client's standard error before the refusal; absent when none.
 	Warnings []string `json:"warnings,omitempty"`

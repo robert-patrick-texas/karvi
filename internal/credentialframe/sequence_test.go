@@ -64,7 +64,7 @@ func (d *fakeDaemon) serveEnvelope(conn net.Conn, jsonLog *bytes.Buffer) {
 		_ = ipc.Write(rc, ipc.Response{IPCSchemaVersion: ipc.PrepareCommitSchema, RequestID: req.RequestID, Result: raw}, 8<<20)
 	}
 	fail := func(code string, err error) {
-		_ = ipc.Write(rc, ipc.Response{IPCSchemaVersion: ipc.PrepareCommitSchema, RequestID: req.RequestID, Error: &ipc.Error{Code: code, Message: err.Error(), Details: map[string]any{}}}, 8<<20)
+		_ = ipc.Write(rc, ipc.Response{IPCSchemaVersion: ipc.PrepareCommitSchema, RequestID: req.RequestID, Error: &ipc.Error{Code: code, Message: err.Error()}}, 8<<20)
 	}
 	switch req.Operation {
 	case ipc.OpPrepareJob:

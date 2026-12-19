@@ -45,7 +45,6 @@ func TestCallReturnsStructuredSchemaMismatch(t *testing.T) {
 			Error: &ipc.Error{
 				Code:    "ipc_schema_incompatible",
 				Message: "client schema 4, daemon schema 2",
-				Details: map[string]any{},
 			},
 		}, 1<<20)
 	}()

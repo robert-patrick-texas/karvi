@@ -95,11 +95,7 @@ func run(args []string, stdout, stderr *os.File) int {
 	// The run removes what the invoking user owns; root removes everything
 	// eligible.
 	opts := prune.Options{PrivateRoots: roots, SharedRoot: *f.Sharedroot, ScoreboardRoot: *f.Scoreboards, Days: *f.Days, MinFreePercent: *f.MinFree, DryRun: *f.DryRun, Verbose: *f.Verbose, Format: *f.Format, UID: uid}
-	result, err := prune.Run(opts, stdout)
-	if err != nil {
-		fmt.Fprintln(stderr, "karvi-prune:", err)
-		return 1
-	}
+	result := prune.Run(opts, stdout)
 	prune.Summary(stdout, opts, result)
 	// A removal that failed, or a tree whose root could not be read, is in
 	// its line and here; the run went on past it, and the exit says the tree

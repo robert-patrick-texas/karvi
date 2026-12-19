@@ -68,7 +68,7 @@ func (f *fixture) handle(conn *net.UnixConn) bool {
 	socket, schema := f.socket, f.schema
 	uid, err := ipc.PeerUID(conn)
 	if err != nil || int(uid) != os.Geteuid() {
-		_ = ipc.Write(conn, ipc.Response{IPCSchemaVersion: schema, Error: &ipc.Error{Code: "peer_uid_denied", Message: "same UID required", Details: map[string]any{}}}, 1<<20)
+		_ = ipc.Write(conn, ipc.Response{IPCSchemaVersion: schema, Error: &ipc.Error{Code: "peer_uid_denied", Message: "same UID required"}}, 1<<20)
 		return false
 	}
 	var req ipc.Request
@@ -76,7 +76,7 @@ func (f *fixture) handle(conn *net.UnixConn) bool {
 		return false
 	}
 	if req.IPCSchemaVersion != schema {
-		_ = ipc.Write(conn, ipc.Response{IPCSchemaVersion: schema, RequestID: req.RequestID, Error: &ipc.Error{Code: "ipc_schema_incompatible", Message: fmt.Sprintf("client schema %d, daemon schema %d", req.IPCSchemaVersion, schema), Details: map[string]any{}}}, 1<<20)
+		_ = ipc.Write(conn, ipc.Response{IPCSchemaVersion: schema, RequestID: req.RequestID, Error: &ipc.Error{Code: "ipc_schema_incompatible", Message: fmt.Sprintf("client schema %d, daemon schema %d", req.IPCSchemaVersion, schema)}}, 1<<20)
 		return false
 	}
 	status := func() json.RawMessage {
@@ -103,14 +103,14 @@ func (f *fixture) handle(conn *net.UnixConn) bool {
 		var stop daemon.StopRequest
 		_ = json.Unmarshal(req.Payload, &stop)
 		if stop.Mode != daemon.StopForce && f.jobs > 0 {
-			_ = ipc.Write(conn, ipc.Response{IPCSchemaVersion: schema, RequestID: req.RequestID, Error: &ipc.Error{Code: "daemon_active_jobs", Message: fmt.Sprintf("daemon reports %d active job(s)", f.jobs), Details: map[string]any{}}}, 1<<20)
+			_ = ipc.Write(conn, ipc.Response{IPCSchemaVersion: schema, RequestID: req.RequestID, Error: &ipc.Error{Code: "daemon_active_jobs", Message: fmt.Sprintf("daemon reports %d active job(s)", f.jobs)}}, 1<<20)
 			return false
 		}
 		raw, _ := json.Marshal(map[string]any{"stopping": true})
 		_ = ipc.Write(conn, ipc.Response{IPCSchemaVersion: schema, RequestID: req.RequestID, Result: raw}, 1<<20)
 		return true
 	default:
-		_ = ipc.Write(conn, ipc.Response{IPCSchemaVersion: schema, RequestID: req.RequestID, Error: &ipc.Error{Code: "ipc_operation_unknown", Message: req.Operation, Details: map[string]any{}}}, 1<<20)
+		_ = ipc.Write(conn, ipc.Response{IPCSchemaVersion: schema, RequestID: req.RequestID, Error: &ipc.Error{Code: "ipc_operation_unknown", Message: req.Operation}}, 1<<20)
 		return false
 	}
 }

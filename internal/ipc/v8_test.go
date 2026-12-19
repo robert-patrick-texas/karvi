@@ -136,11 +136,23 @@ func TestSchema10ReceiptCarriesWarnings(t *testing.T) {
 // TestSchema14ErrorCarriesWarnings: an error answer's warnings, those of a
 // job refused after them, match the schema and are absent when none.
 func TestSchema14ErrorCarriesWarnings(t *testing.T) {
-	// No details: the check refuses an object whose schema names no keys.
 	refusal := Error{Code: "capacity_root_unusable", Message: "capacity_root_unusable: /dev/null: permission denied", Warnings: []string{"host_key_policy_insecure: unknown and changed keys accepted"}}
 	canarytest.SchemaParityAt(t, ipcSchema, "#/$defs/error", refusal)
 	refusal.Warnings = nil
 	if b, _ := json.Marshal(refusal); strings.Contains(string(b), "warnings") {
 		t.Fatalf("no warnings, no field: %s", b)
+	}
+}
+
+// TestSchema15ErrorHasNoDetails: a whole error answer matches the schema
+// and holds no details.
+func TestSchema15ErrorHasNoUnreadFields(t *testing.T) {
+	refusal := Error{Code: "job_unknown", Message: "the daemon holds no job " + plantest.JobID}
+	canarytest.SchemaParityAt(t, ipcSchema, "#/$defs/response", Response{IPCSchemaVersion: SchemaVersion, RequestID: "r1", Error: &refusal})
+	b, _ := json.Marshal(refusal)
+	for _, unread := range []string{"details", "retryable"} {
+		if strings.Contains(string(b), unread) {
+			t.Fatalf("%s in the error answer: %s", unread, b)
+		}
 	}
 }

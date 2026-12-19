@@ -96,10 +96,7 @@ func runAs(t *testing.T, opts Options, uid int, dry bool) ([]string, Result) {
 	opts.UID = uid
 	opts.DryRun = dry
 	var out bytes.Buffer
-	res, err := Run(opts, &out)
-	if err != nil {
-		t.Fatal(err)
-	}
+	res := Run(opts, &out)
 	return strings.Split(strings.TrimSpace(out.String()), "\n"), res
 }
 
@@ -828,10 +825,7 @@ func TestDayFoldersInTheirZone(t *testing.T) {
 		t.Fatal(err)
 	}
 	var out bytes.Buffer
-	res, err := Run(Options{PrivateRoots: []string{base}, Days: 1, DryRun: true, UID: os.Getuid(), Now: time.Date(2026, 10, 31, 19, 30, 0, 0, chicago), Location: chicago}, &out)
-	if err != nil {
-		t.Fatal(err)
-	}
+	res := Run(Options{PrivateRoots: []string{base}, Days: 1, DryRun: true, UID: os.Getuid(), Now: time.Date(2026, 10, 31, 19, 30, 0, 0, chicago), Location: chicago}, &out)
 	lines := strings.Split(strings.TrimSpace(out.String()), "\n")
 	if !has(lines, before) {
 		t.Errorf("the folder of two days back is not a candidate:\n%s", out.String())
@@ -967,19 +961,15 @@ func runBounded(t *testing.T, opts Options, fifos ...string) (string, Result) {
 	type outcome struct {
 		out string
 		res Result
-		err error
 	}
 	done := make(chan outcome, 1)
 	go func() {
 		var out bytes.Buffer
-		res, err := Run(opts, &out)
-		done <- outcome{out.String(), res, err}
+		res := Run(opts, &out)
+		done <- outcome{out.String(), res}
 	}()
 	select {
 	case got := <-done:
-		if got.err != nil {
-			t.Fatal(got.err)
-		}
 		return got.out, got.res
 	case <-time.After(30 * time.Second):
 		for _, fifo := range fifos {

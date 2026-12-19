@@ -400,7 +400,7 @@ func startCLILifecycleFixture(t *testing.T, socket string, schema int, version s
 				continue
 			}
 			if req.IPCSchemaVersion != schema {
-				_ = ipc.Write(conn, ipc.Response{IPCSchemaVersion: schema, RequestID: req.RequestID, Error: &ipc.Error{Code: "ipc_schema_incompatible", Message: fmt.Sprintf("client schema %d, daemon schema %d", req.IPCSchemaVersion, schema), Details: map[string]any{}}}, 1<<20)
+				_ = ipc.Write(conn, ipc.Response{IPCSchemaVersion: schema, RequestID: req.RequestID, Error: &ipc.Error{Code: "ipc_schema_incompatible", Message: fmt.Sprintf("client schema %d, daemon schema %d", req.IPCSchemaVersion, schema)}}, 1<<20)
 				conn.Close()
 				continue
 			}
@@ -411,7 +411,7 @@ func startCLILifecycleFixture(t *testing.T, socket string, schema int, version s
 				var stop daemon.StopRequest
 				_ = json.Unmarshal(req.Payload, &stop)
 				if stop.Mode != daemon.StopForce && activeJobs > 0 {
-					_ = ipc.Write(conn, ipc.Response{IPCSchemaVersion: schema, RequestID: req.RequestID, Error: &ipc.Error{Code: "daemon_active_jobs", Message: fmt.Sprintf("daemon reports %d active job(s)", activeJobs), Details: map[string]any{}}}, 1<<20)
+					_ = ipc.Write(conn, ipc.Response{IPCSchemaVersion: schema, RequestID: req.RequestID, Error: &ipc.Error{Code: "daemon_active_jobs", Message: fmt.Sprintf("daemon reports %d active job(s)", activeJobs)}}, 1<<20)
 					conn.Close()
 					continue
 				}
