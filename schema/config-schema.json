@@ -506,7 +506,7 @@
       "reload_class": "next-job",
       "environment": "KARVI__SSH_ALGORITHMS__CIPHERS",
       "cli_flags": null,
-      "documentation": "Ciphers, strongest first. Each SSH transport offers the names here that it implements, in this order, then its own other defaults except `aes256-cbc`. A name that neither `native` nor any configured OpenSSH implements is refused. `aes192-cbc` and `aes128-cbc` are in no default list, so only a list that names them offers them. Prohibited: `3des-cbc`, non-AES CBC, `arcfour`, and `none`."
+      "documentation": "Ciphers, strongest first. Each SSH transport offers the names here that it implements, in this order, then its own other defaults except `aes256-cbc`. A name that neither `native` nor any configured OpenSSH implements is refused. `aes192-cbc` and `aes128-cbc` are in no default list, so only a list that names them offers them. Prohibited: `3des-cbc`, `blowfish-cbc`, `cast128-cbc`, `rijndael-cbc@lysator.liu.se`, the `arcfour` ciphers, and `none`."
     },
     {
       "path": "ssh-algorithms.macs",

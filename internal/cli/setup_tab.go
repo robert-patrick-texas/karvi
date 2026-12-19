@@ -115,8 +115,10 @@ func setupTab(inv *Invocation, streams app.IO) int {
 		if !inv.Global.quiet {
 			fmt.Fprintf(streams.Stdout, "%-8s %s  mode %04o\n", "created", completionDir, completionDirMode)
 		}
-	} else if err != nil || !fi.IsDir() {
+	} else if err != nil {
 		return inv.Global.usageError(streams.Stderr, "setup_completion_dir_missing", "the completions directory %s is not present: install the bash-completion package, which reads it, then run sudo karvi setup tab again", completionDir)
+	} else if !fi.IsDir() {
+		return inv.Global.usageError(streams.Stderr, "setup_completion_dir_missing", "%s exists and is not a folder", completionDir)
 	}
 	state := "created"
 	if data, err := os.ReadFile(path); err == nil {

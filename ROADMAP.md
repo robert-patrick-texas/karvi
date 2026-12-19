@@ -40,10 +40,11 @@ No item is next yet.
   templates stay a tool's ([`docs/DESIGN.md`, section
   7](docs/DESIGN.md#7-the-plan-the-daemon-and-the-credential-channel)). A
   value that differs per target makes the list per target, the command file
-  per target ([Next](#next)). A macro file may also define a secret or link a
-  reference to a credential; a secret is the exception to the expansion
-  before the plan, a reference until the session (secrets in statements,
-  below).
+  per target ([`docs/EXAMPLES.md`, chapter
+  79](docs/EXAMPLES.md#79-a-command-file-per-target-2026-10-25)). A macro
+  file may also define a secret or link a reference to a credential; a secret
+  is the exception to the expansion before the plan, a reference until the
+  session (secrets in statements, below).
 - **Secrets in statements.** A statement names a secret instead of holding it
   (`snmp-server community %secret:snmp-ro% RO`, the spelling open): the client
   resolves the reference as it resolves a login's password, or from a macro

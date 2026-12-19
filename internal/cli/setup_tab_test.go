@@ -18,7 +18,8 @@ import (
 // reports exists, an older karvi script is replaced and reported updated, a
 // site's own file is reported and left, and a missing completions directory
 // is refused with the package named, or made when the package is installed.
-// The script's first line is the marker.
+// A link or a file at its name is refused as not a folder and left. The
+// script's first line is the marker.
 func TestSetupTab(t *testing.T) {
 	dir := filepath.Join(t.TempDir(), "bash_completion.d")
 	savedDir, savedLibrary, savedRoot := completionDir, completionLibrary, setupIsRoot
@@ -52,16 +53,34 @@ func TestSetupTab(t *testing.T) {
 	if err := os.RemoveAll(dir); err != nil {
 		t.Fatal(err)
 	}
-	// A link at the directory's name is left as it is, where it leads too.
-	if err := os.Symlink(dir+"-elsewhere", dir); err != nil {
-		t.Fatal(err)
+	// A link or a file at the directory's name is named as not a folder, and
+	// it, and where the link leads, are left as they are.
+	for name, place := range map[string]func() error{
+		"link": func() error { return os.Symlink(dir+"-elsewhere", dir) },
+		"file": func() error { return os.WriteFile(dir, []byte("the site's own\n"), 0o644) },
+	} {
+		if err := place(); err != nil {
+			t.Fatal(err)
+		}
+		if code, out, errText := run("setup", "tab"); code != exitcode.ExitDependencyError || out != "" || !strings.Contains(errText, "setup_completion_dir_missing") || !strings.Contains(errText, dir+" exists and is not a folder") || strings.Contains(errText, "install") {
+			t.Fatalf("a %s at the directory's name: %d %q %q", name, code, out, errText)
+		}
+		target, _ := os.Readlink(dir)
+		data, _ := os.ReadFile(dir)
+		if _, err := os.Lstat(dir + "-elsewhere"); !os.IsNotExist(err) || name == "link" && target != dir+"-elsewhere" || name == "file" && string(data) != "the site's own\n" {
+			t.Fatalf("the %s was changed: %q %q %v", name, target, data, err)
+		}
+		if err := os.Remove(dir); err != nil {
+			t.Fatal(err)
+		}
 	}
+	// A directory that cannot be looked at (its parent is a file) is refused
+	// too.
+	completionDir = filepath.Join(completionLibrary, "bash_completion.d")
 	if code, out, errText := run("setup", "tab"); code != exitcode.ExitDependencyError || out != "" || !strings.Contains(errText, "setup_completion_dir_missing") {
-		t.Fatalf("a link at the directory's name: %d %q %q", code, out, errText)
+		t.Fatalf("a parent that is a file: %d %q %q", code, out, errText)
 	}
-	if err := os.Remove(dir); err != nil {
-		t.Fatalf("the link was not left: %v", err)
-	}
+	completionDir = dir
 	umask := syscall.Umask(0o077)
 	code, out, errText := run("setup", "tab")
 	syscall.Umask(umask)

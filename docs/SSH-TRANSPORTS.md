@@ -183,11 +183,12 @@ A transport with nothing left to offer for a list fails with
   `diffie-hellman-group1-sha1` among them. A list in `[ssh-algorithms]` or a
   profile turns one on.
 - **Prohibited.** karvi prohibits `ssh-dss`, certificate, security-key
-  (`sk-`), and `webauthn-` host keys, non-AES CBC ciphers, `arcfour`, `none`,
-  and the MD5, truncated, and 64-bit MACs. `ssh-algorithms.prohibit` adds a
-  site's names, of any list. A list that names a prohibited name is refused
-  (`config_ssh_algorithm_forbidden`); a profile cannot lift one. On `native`,
-  prohibiting `curve25519-sha256@libssh.org` also removes
+  (`sk-`), and `webauthn-` host keys, the ciphers `3des-cbc`, `blowfish-cbc`,
+  `cast128-cbc`, `rijndael-cbc@lysator.liu.se`, the `arcfour` ciphers, and
+  `none`, and the MD5, truncated, and 64-bit MACs. `ssh-algorithms.prohibit`
+  adds a site's names, of any list. A list that names a prohibited name is
+  refused (`config_ssh_algorithm_forbidden`); a profile cannot lift one. On
+  `native`, prohibiting `curve25519-sha256@libssh.org` also removes
   `curve25519-sha256`: x/crypto sends the two together.
 - **Checked at load.** A command checks every configured name as it loads
   the configuration, `config validate` and `config show` among them.

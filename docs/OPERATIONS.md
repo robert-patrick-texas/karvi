@@ -2847,9 +2847,9 @@ The line's keys, in this order:
   another account, the person behind `sudo`;
 - `outcome`, which a `start` and a `cancel` leave out: a `command` event's is
   its record's `status` (`job list --target`'s OUTCOME), an `end`'s the
-  summary's `final_status` (`job list`'s STATUS), a login's `complete` or
-  `error`, `crun.after`'s `success` or `fail`, and an `ssh.*` event's
-  `success`;
+  summary's `final_status` (`job list`'s STATUS), an exercise's as above, a
+  login's `complete` or `error`, `crun.after`'s `success` or `fail`, and an
+  `ssh.*` event's `success`;
 - `job` or `login`, the ID;
 - `device`, the device's canonical name, on a `command` event, a login's, and
   an `ssh.*` event;

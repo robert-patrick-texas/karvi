@@ -228,7 +228,7 @@ Active failure causes.
 | `config_set_value` | config | 2 | no | A `--set` value cannot be parsed. |
 | `config_show_format_conflict` | usage | 4 | no | `config show` is given `--format` beside keys or `--explain`; `--format` encodes the full view alone, and the view of keys is text. |
 | `config_ssh_algorithm_duplicate` | config | 2 | no | An SSH algorithm list names an algorithm twice, or a profile appends one already in the global list. |
-| `config_ssh_algorithm_forbidden` | config | 2 | no | An SSH algorithm list names a prohibited algorithm: `ssh-dss`, a certificate, security-key, or `webauthn-` host-key algorithm, `3des-cbc`, a non-AES CBC cipher, `arcfour`, `none`, an MD5, truncated, or 64-bit MAC, or a name in `ssh-algorithms.prohibit`, which the message names. |
+| `config_ssh_algorithm_forbidden` | config | 2 | no | An SSH algorithm list names a prohibited algorithm: `ssh-dss`, a certificate, security-key, or `webauthn-` host-key algorithm, `3des-cbc`, `blowfish-cbc`, `cast128-cbc`, `rijndael-cbc@lysator.liu.se`, the `arcfour` ciphers, `none`, an MD5, truncated, or 64-bit MAC, or a name in `ssh-algorithms.prohibit`, which the message names. |
 | `config_ssh_algorithm_list_empty` | config | 2 | no | An SSH algorithm list is empty. |
 | `config_ssh_algorithm_unknown` | config | 2 | no | An SSH algorithm list names an algorithm that no SSH transport implements for that list: not `native` (x/crypto), nor the OpenSSH of `ssh.transports.system` or of an `exec:` slot (`ssh -Q`). `ssh-algorithms.prohibit` is refused the same way for a name none implements for any list. |
 | `config_ssh_algorithms_map_catch_all` | config | 2 | no | An `ssh-algorithms-map` rule matches every device; fleet-wide lists belong in `[ssh-algorithms]`. |
@@ -388,11 +388,11 @@ Active failure causes.
 | `host_key_directory_owner` | permission | 109 | no | The trust-store directory is owned by another user. |
 | `host_key_directory_permission` | permission | 109 | no | The trust-store directory can be written by its group or by others; group or others must not write it. |
 | `host_key_enrollment_empty` | connection | 109 | no | Host-key acceptance was requested with no presented keys. |
-| `host_key_enrollment_lock_failed` | permission | 109 | no | The trust store cannot be locked for enrollment. |
-| `host_key_enrollment_open_failed` | permission | 109 | no | The trust store cannot be opened for enrollment. |
-| `host_key_enrollment_read_failed` | permission | 109 | no | The trust store cannot be read during enrollment. |
-| `host_key_enrollment_sync_failed` | output | 109 | no | The enrolled key cannot be flushed to disk. |
-| `host_key_enrollment_write_failed` | output | 109 | no | The enrolled key cannot be written to the trust store. |
+| `host_key_enrollment_lock_failed` | permission | 109 | no | The trust store cannot be locked to change it. |
+| `host_key_enrollment_open_failed` | permission | 109 | no | The trust store cannot be opened to change it. |
+| `host_key_enrollment_read_failed` | permission | 109 | no | The trust store cannot be read to change it. |
+| `host_key_enrollment_sync_failed` | output | 109 | no | A change to the trust store cannot be flushed to disk. |
+| `host_key_enrollment_write_failed` | output | 109 | no | A change cannot be written to the trust store. |
 | `host_key_home_unavailable` | dependency | 109 | no | The operator's home directory cannot be determined for the trust store. |
 | `host_key_identity_invalid` | inventory | 5 | no | A device's name would be misread by OpenSSH: it is empty, holds white space or a comma, holds a pattern character (`*`, `?`, `!`), a bracket (`[`, `]`) or `\`, or begins with a marker (`@`, `#`, or a bar). karvi writes no store line for it. Under `accept-new`, `system` refuses the device before it connects, and `native` before it stores a key; `ssh check --enroll` and `--replace` refuse it too. Under every policy, `system` refuses a name with white space, a quote or `\`, which OpenSSH would read as another name. Rename the device. |
 | `host_key_line_conflict` | connection | 109 | no | `ssh check --replace` would change a trust store line that it already changed for another device of the same command: one line names both devices. The message names the line. The later device's lines stay as they were. The two devices disagree on the line's key: find the right key, then split the line by hand. |
@@ -475,7 +475,7 @@ Active failure causes.
 | `output_file_name_collision` | inventory | 5 | no | Two devices of the target set would write one file: under `output.crop-to-dot` a device name's file name is its first label, and `core.example.net` beside `core.example.com` is one `output.core.txt`; refused at planning, before any device is contacted, naming both devices. Set `output.crop-to-dot = false`, or run the two apart. |
 | `output_job_limit_exceeded` | output | 111 | no | A record's line would take the job's output past `output.max-job-bytes`, which counts the `commands.jsonl` lines and the text blocks of every `output.TARGET.txt`: the record is not written, its device is listed in `failed-devices.txt`, and the job ends as an output failure. A text block past the limit is `output_text_write_failed` instead, and the job continues. |
 | `output_limit_exceeded` | output | 111 | no | Command output exceeds `output.max-command-bytes`. |
-| `output_manifest_write_failed` | output | 111 | no | Unclassified. The job manifest cannot be written. |
+| `output_manifest_write_failed` | output | 111 | no | Unclassified. The job manifest or `exercise.json` cannot be written. |
 | `output_metrics_write_failed` | output | 111 | no | Unclassified. The job metrics file cannot be written. |
 | `output_options_conflict` | usage | 4 | no | `command` is given both `--of` and `--nof`; the one says output files on, the other off. |
 | `output_preflight_space` | output | 111 | yes | A volume an activity writes lacks the free space asked of it at admission, before any device is contacted: under `freecheck = "auto"` the sum of the estimates of the places on it (the output root's finished size, a `crun`'s collection copy, the spool's width × `output.max-command-bytes` when not even one command fits) plus `output.min-free-bytes-after-job`; under `always` the floor alone. The message names the volume's paths, the bytes needed, and the bytes free; a read free space of exactly zero refuses as any shortfall does. |
@@ -557,7 +557,7 @@ Active failure causes.
 | `session_init_map_unmatched` | config | 2 | no | No `session-init-map` rule matches a target at planning. |
 | `session_init_prefix_ambiguous` | config | 2 | no | Two address-cidr `session-init-map` rules match a target with the same prefix length; the message names the rules and their sources. |
 | `session_keepalive_timeout` | connection | 110 | yes | The device answers none of the SSH keepalive requests of an open session (`ssh.server-alive-*` on the system transport, `native-ssh.keepalive-*` on the native transport); the session ends. |
-| `setup_completion_dir_missing` | dependency | 8 | no | `karvi setup tab` found no `/etc/bash_completion.d`: the bash-completion package, which reads that directory, is not installed; nothing was created. |
+| `setup_completion_dir_missing` | dependency | 8 | no | `karvi setup tab` found no `/etc/bash_completion.d` folder: the bash-completion package, which reads it, is not installed, or the path is a link or a file; nothing was changed. |
 | `setup_completion_mismatch` | permission | 9 | no | `/etc/bash_completion.d/karvi` exists and is not a script karvi wrote (its first line is not karvi's marker); nothing was changed, since karvi never changes what a site made. |
 | `setup_completion_write_failed` | permission | 9 | no | `karvi setup tab` could not make `/etc/bash_completion.d`, or could not read or write `/etc/bash_completion.d/karvi`; the message names the path and the system error. |
 | `setup_directory_create_failed` | permission | 9 | no | `karvi setup shared` could not create the shared root, one of its trees, the `users` directory beside it, or the scratch root or one of its directories, or could not set a directory's group or mode; the message names the path and the system error. |

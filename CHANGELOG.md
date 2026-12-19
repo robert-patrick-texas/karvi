@@ -15,6 +15,36 @@ block headed Unreleased takes its table, and "None." under an empty heading,
 when the release is made. The blocks before the first table keep the form
 they were published in.
 
+## Unreleased
+
+### New features
+
+None.
+
+### Bugs fixed
+
+- **`setup tab` says when `/etc/bash_completion.d` is not a folder.** Where a
+  link or a file had that name, `sudo karvi setup tab` said to install the
+  bash-completion package, also where it was installed. Now it says the path
+  exists and is not a folder. The code (`setup_completion_dir_missing`), exit 8,
+  and the files on disk stay as they were.
+- **Wrong text corrected.** `docs/OPERATIONS.md` no longer gives a `not_ready`
+  exercise's audit `end` the summary's `final_status`. The error-code texts are
+  fixed:
+  - `output_manifest_write_failed` names `exercise.json` too.
+  - The five `host_key_enrollment_*_failed` texts name a change to the trust
+    store, which `ssh check --enroll` and `--replace` make too.
+  - The prohibited ciphers are named (`3des-cbc`, `blowfish-cbc`,
+    `cast128-cbc`, `rijndael-cbc@lysator.liu.se`) in place of "non-AES CBC":
+    `rijndael-cbc@lysator.liu.se` is AES. This text is also in
+    `ssh-algorithms.ciphers` and `docs/SSH-TRANSPORTS.md`.
+  - `ROADMAP.md`'s link to an item no longer under Next now points at
+    `docs/EXAMPLES.md` chapter 79.
+
+### Breaking changes
+
+None.
+
 ## 0.46.10 - 2026-12-18
 
 ### New features
