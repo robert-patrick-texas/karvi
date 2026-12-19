@@ -23,6 +23,21 @@ None.
 
 ### Bugs fixed
 
+- **More values from outside karvi show a control character as text.** These
+  lines wrote such a value as it was: a `--debug` line, the ping lines that
+  `--debug` adds, a host-key line's key type and cause, and the daemon's
+  version, commit and build in `daemon status` and in the lines that name them.
+  So did `config show --show-sources`, `config validate`'s `sources:` line, a
+  configuration file's name and key in an error, which includes an include loop
+  and the cause of a read error, and the warning for a missing optional include.
+  So did the job's folder in the `accepted`, `ended`, `cancelled`,
+  `continues` and `interrupted` lines and in the text receipt of `--detach`,
+  and a cancel's reason. A forged record that a `--gather` display or a
+  read-back refuses did too. An escape there could change the terminal. A line
+  break with two spaces could start a line that looked like karvi's own. Now
+  each shows such a character as text (`\x1b`, `\n`). A `--debug` line shows
+  a line break and a tab as `\n` and `\t`, not as a space. The job's files,
+  the JSON forms and the trust store are as they were.
 - **A job the daemon refuses shows its warnings.** A job refused at its start
   through the daemon showed the refusal alone. The warnings raised before it,
   such as the `insecure` host-key policy's or a narrowed width, were in the

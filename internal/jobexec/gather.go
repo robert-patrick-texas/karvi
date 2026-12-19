@@ -598,12 +598,13 @@ func (g *gatherer) check(name string, group *gatherGroup, rec *records.CommandRe
 		return nil
 	}
 	return errorcodes.Errorf("run_output_records_unreadable", "%s line %d is not the record the job's stream carried\n  carried  record %d, %s command %d, %s\n  read     record %d, %s command %d, %s",
-		name, group.first, group.first, g.names[group.device], group.index, group.key.stacked(read), rec.Sequence, recordDevice(rec), rec.CommandIndex, read.stacked(group.key))
+		name, group.first, group.first, termtext.Visible(g.names[group.device]), group.index, group.key.stacked(read), rec.Sequence, termtext.Visible(recordDevice(rec)), rec.CommandIndex, read.stacked(group.key))
 }
 
 // stacked is k for a message beside other: its output digest and status,
 // then each of the rest either one has (error code, exit, signal, stderr
-// digest), so the two lines name the same fields.
+// digest), so the two lines name the same fields; a value read back is shown
+// as text (termtext.Visible).
 func (k answerKey) stacked(other answerKey) string {
 	text := "output " + k.output + ", status " + k.status
 	for _, f := range []struct{ name, mine, theirs string }{
@@ -613,5 +614,5 @@ func (k answerKey) stacked(other answerKey) string {
 			text += ", " + f.name + " " + cmp.Or(f.mine, "none")
 		}
 	}
-	return text
+	return termtext.Visible(text)
 }

@@ -11,6 +11,8 @@ import (
 	"strconv"
 	"strings"
 	"time"
+
+	"github.com/robert-patrick-texas/karvi/internal/termtext"
 )
 
 // SourceRef identifies the exact origin of a configuration write.
@@ -20,12 +22,15 @@ type SourceRef struct {
 	Line  int    `json:"line,omitempty"`
 }
 
+// String is the source as karvi shows it, its path as text
+// (termtext.Visible): a file's name in a configuration folder can hold
+// anything.
 func (s SourceRef) String() string {
 	if s.Line > 0 {
-		return fmt.Sprintf("%s:%d", s.Path, s.Line)
+		return fmt.Sprintf("%s:%d", termtext.Visible(s.Path), s.Line)
 	}
 	if s.Path != "" {
-		return s.Path
+		return termtext.Visible(s.Path)
 	}
 	return s.Layer
 }
@@ -104,11 +109,11 @@ func (e *Error) Error() string {
 	}
 	key := ""
 	if e.Key != "" {
-		key = " for " + e.Key
+		key = " for " + termtext.Visible(e.Key)
 	}
 	message := e.Message + key + where
 	if e.Cause != nil {
-		message = fmt.Sprintf("%s: %v", message, e.Cause)
+		message = fmt.Sprintf("%s: %s", message, termtext.Visible(e.Cause.Error()))
 	}
 	// The stable code is part of the operator-facing error contract. Keeping it
 	// in Error() makes text CLI output as actionable as structured callers that

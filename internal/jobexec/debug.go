@@ -10,6 +10,7 @@ import (
 
 	"github.com/robert-patrick-texas/karvi/internal/configload"
 	"github.com/robert-patrick-texas/karvi/internal/display"
+	"github.com/robert-patrick-texas/karvi/internal/termtext"
 )
 
 const maxDebugLineBytes = 4096
@@ -27,11 +28,10 @@ func DebugLogger(enabled bool, cfg configload.Snapshot, out io.Writer) func(stri
 		return func(string) {}
 	}
 	var mu sync.Mutex
-	lineBreaks := strings.NewReplacer("\r\n", " ", "\n", " ", "\r", " ", "\t", " ")
 	return func(message string) {
-		// One line per event: line breaks and tabs become spaces, but runs of
-		// spaces stay, so a quoted command keeps its spacing.
-		message = strings.TrimSpace(lineBreaks.Replace(message))
+		// One line per event: every control shows as text (termtext.Visible),
+		// but runs of spaces stay, so a quoted command keeps its spacing.
+		message = strings.TrimSpace(termtext.Visible(message))
 		prefix := formatter.Timestamp(time.Now()) + " DEBUG "
 		available := maxDebugLineBytes - len(prefix) - 1 // Reserve the newline.
 		if available < 0 {

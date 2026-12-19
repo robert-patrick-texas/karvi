@@ -177,7 +177,8 @@ func (r *recordRenderer) sayTo(w io.Writer, cfg configload.Snapshot) {
 // device: "! " and the notice's phrase (hostkey) around the device's name,
 // the name in the target colour as the headers draw it and the rest in the
 // warning colour, a key accepted though it differs from the stored one in
-// the error colour. They are shown under --quiet, which suppresses the
+// the error colour; the key type and the cause show as text
+// (termtext.Visible). They are shown under --quiet, which suppresses the
 // display's other "!" lines: a key trusted unchecked is not narration.
 func HostKeyLines(device string, notices []records.Notice, style display.LineStyle) []string {
 	var lines []string
@@ -197,7 +198,7 @@ func HostKeyLines(device string, notices []records.Notice, style display.LineSty
 		}
 		lines = append(lines, display.ANSIStyle("! "+phrase.Before, colour, style.Enabled, true)+
 			display.ANSIStyle(termtext.Visible(device), style.Target, style.Enabled, display.RoleBold("target"))+
-			display.ANSIStyle(phrase.After, colour, style.Enabled, true))
+			display.ANSIStyle(termtext.Visible(phrase.After), colour, style.Enabled, true))
 	}
 	return lines
 }
@@ -1163,21 +1164,22 @@ func PingValues(target, address string, p *records.PingReport) display.Values {
 
 // PingDebugLines are the lines --debug adds after PingLine: one per ICMP
 // error answer with its detail and source, then each notice on the record
-// (the packet-loss notice), all prefixed "karvi:".
+// (the packet-loss notice), all prefixed "karvi:", the values from the
+// record shown as text (termtext.Visible).
 func PingDebugLines(p *records.PingReport, notices []records.Notice) []string {
 	lines := []string{}
 	for _, o := range p.Outcomes {
 		if o.Status != records.PingError {
 			continue
 		}
-		line := fmt.Sprintf("karvi: ping(%d) error: %s", o.Sequence, o.Detail)
+		line := fmt.Sprintf("karvi: ping(%d) error: %s", o.Sequence, termtext.Visible(o.Detail))
 		if o.From != "" {
-			line += ", from " + o.From
+			line += ", from " + termtext.Visible(o.From)
 		}
 		lines = append(lines, line)
 	}
 	for _, n := range notices {
-		lines = append(lines, "karvi: "+n.Message)
+		lines = append(lines, "karvi: "+termtext.Visible(n.Message))
 	}
 	return lines
 }

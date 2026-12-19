@@ -25,6 +25,7 @@ import (
 	"github.com/robert-patrick-texas/karvi/internal/errorcodes"
 	"github.com/robert-patrick-texas/karvi/internal/ipc"
 	"github.com/robert-patrick-texas/karvi/internal/osutil"
+	"github.com/robert-patrick-texas/karvi/internal/termtext"
 )
 
 // runtime is the daemon's runtime from the invocation's one read, under the
@@ -150,16 +151,16 @@ func (v daemonStatusView) render(w io.Writer, style display.LineStyle, remedy st
 		if equal {
 			color = style.Success
 		}
-		return display.ANSIStyle(value, color, style.Enabled, false)
+		return display.ANSIStyle(termtext.Visible(value), color, style.Enabled, false)
 	}
 	pair := func(key, daemonValue, clientValue string, equal bool) {
 		line("daemon_"+key, paint(daemonValue, equal))
 		line("client_"+key, paint(clientValue, equal))
 	}
-	line("status", v.Status)
+	line("status", termtext.Visible(v.Status))
 	line("pid", strconv.Itoa(v.PID))
 	line("uid", strconv.Itoa(v.UID))
-	line("socket", v.Socket)
+	line("socket", termtext.Visible(v.Socket))
 	pair("version", v.DaemonVersion, v.ClientVersion, v.DaemonVersion == v.ClientVersion)
 	pair("commit", v.DaemonCommit, v.ClientCommit, v.DaemonCommit == v.ClientCommit)
 	pair("ipc_schema", strconv.Itoa(v.DaemonIPCSchema), strconv.Itoa(v.ClientIPCSchema), v.DaemonIPCSchema == v.ClientIPCSchema)
@@ -740,7 +741,7 @@ func displayUnknown(value string) string {
 	if value == "" {
 		return "unknown"
 	}
-	return value
+	return termtext.Visible(value)
 }
 
 // displayNone is a build as karvi version names a missing one.
@@ -748,7 +749,7 @@ func displayNone(build string) string {
 	if build == "" {
 		return "none"
 	}
-	return build
+	return termtext.Visible(build)
 }
 
 func globalArgs(g globalOptions) []string {

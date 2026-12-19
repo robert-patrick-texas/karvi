@@ -80,7 +80,7 @@ func winningLock(locks []LockDecl, key string) (*LockDecl, error) {
 			winner = candidate
 			ws = cs
 		} else if cmp == 0 {
-			return nil, fmt.Errorf("%q at %s:%d and %q at %s:%d both match %q", winner.Pattern, winner.Source.Path, winner.Source.Line, candidate.Pattern, candidate.Source.Path, candidate.Source.Line, key)
+			return nil, fmt.Errorf("%q at %s and %q at %s both match %q", winner.Pattern, winner.Source, candidate.Pattern, candidate.Source, key)
 		}
 	}
 	return &winner, nil

@@ -38,7 +38,7 @@ func TestDebugLoggerIsOneLineBoundedAndConcurrencySafe(t *testing.T) {
 		if len(line)+1 > maxDebugLineBytes {
 			t.Fatalf("debug line is %d bytes, limit %d", len(line)+1, maxDebugLineBytes)
 		}
-		if !strings.Contains(line, " DEBUG message with tabs ") || !strings.HasSuffix(line, "...") {
+		if !strings.Contains(line, ` DEBUG message\nwith\ttabs `) || !strings.HasSuffix(line, "...") {
 			t.Fatalf("unexpected debug line: %q", line)
 		}
 	}

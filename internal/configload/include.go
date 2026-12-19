@@ -11,6 +11,7 @@ import (
 	"github.com/robert-patrick-texas/karvi/configschema"
 	"github.com/robert-patrick-texas/karvi/internal/configload/tomlmini"
 	"github.com/robert-patrick-texas/karvi/internal/errorcodes"
+	"github.com/robert-patrick-texas/karvi/internal/termtext"
 )
 
 type directive struct {
@@ -228,7 +229,7 @@ func (l *loader) processFile(path, layer string, authority bool, includeDepth, d
 	}
 	for _, p := range l.inc.active {
 		if p == canonical {
-			return newError("config_include_cycle", "circular include: "+strings.Join(append(append([]string(nil), l.inc.active...), canonical), " -> "), "", reached, nil)
+			return newError("config_include_cycle", "circular include: "+termtext.Visible(strings.Join(append(append([]string(nil), l.inc.active...), canonical), " -> ")), "", reached, nil)
 		}
 	}
 	if first, ok := l.inc.seen[canonical]; ok {
@@ -304,7 +305,7 @@ func (l *loader) processFile(path, layer string, authority bool, includeDepth, d
 		st, e := os.Lstat(resolved)
 		if e != nil {
 			if os.IsNotExist(e) && d.Optional {
-				l.warn(fmt.Sprintf("optional include missing: %s:%d -> %s", canonical, d.Line, resolved))
+				l.warn(fmt.Sprintf("optional include missing: %s:%d -> %s", termtext.Visible(canonical), d.Line, termtext.Visible(resolved)))
 				continue
 			}
 			return newError("config_include_missing", "include target unavailable", "", SourceRef{Layer: layer, Path: canonical, Line: d.Line}, e)

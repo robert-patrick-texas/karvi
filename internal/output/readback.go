@@ -17,6 +17,7 @@ import (
 	"unicode/utf8"
 
 	"github.com/robert-patrick-texas/karvi/internal/errorcodes"
+	"github.com/robert-patrick-texas/karvi/internal/termtext"
 	"github.com/robert-patrick-texas/karvi/records"
 )
 
@@ -177,9 +178,10 @@ func checkRecordDigest(src Source, digest, name string, line int64, field string
 
 // digestMismatch is a string read back whose bytes do not match the
 // record's digest: the file changed, or a bit flipped, since the job wrote
-// the line.
+// the line. The record's digest is shown as text (termtext.Visible): a
+// forged one can hold anything.
 func digestMismatch(name string, line int64, field, want, got string) error {
-	return errorcodes.Errorf("run_output_digest_mismatch", "%s line %d's %s does not match the record's digest\n  record  %s\n  read    %s", name, line, field, want, got)
+	return errorcodes.Errorf("run_output_digest_mismatch", "%s line %d's %s does not match the record's digest\n  record  %s\n  read    %s", name, line, field, termtext.Visible(want), got)
 }
 
 // stringAt is a JSON string's content in the file: the offset of its first

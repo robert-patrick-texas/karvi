@@ -21,6 +21,7 @@ import (
 	"github.com/robert-patrick-texas/karvi/internal/ipc"
 	"github.com/robert-patrick-texas/karvi/internal/jobexec"
 	"github.com/robert-patrick-texas/karvi/internal/planner"
+	"github.com/robert-patrick-texas/karvi/internal/termtext"
 )
 
 // clientDraft is the first half of every daemon-backed run, shared by the
@@ -337,12 +338,13 @@ func RunViaDaemon(ctx context.Context, opts RunOptions, socket string, maxFrame 
 // "none" for a job that keeps none (`--nof`),
 // so that no line ends in a bare "artifacts=" that reads as a fault. The
 // one rule for the daemon path's lines, as jobexec's footer has it for the
-// in-process paths.
+// in-process paths. The folder is shown as text (termtext.Visible); the
+// footer's own pass over it changes nothing, as the text holds no control.
 func ArtifactsLabel(artifactDir string) string {
 	if artifactDir == "" {
 		return "none"
 	}
-	return artifactDir
+	return termtext.Visible(artifactDir)
 }
 
 // InterruptedLine is the line of an interrupted follow: the job continues,
@@ -365,7 +367,8 @@ func InterruptedLine(jobID, artifactDir, state string, cfg configload.Snapshot, 
 	if artifactDir == "" {
 		return fmt.Sprintf("interrupted: job %s %s; run \"%s\" again or read its summary.json when it ends", jobID, state, again)
 	}
-	return fmt.Sprintf("interrupted: job %s %s; artifacts %s; run \"%s\" again or read %s/summary.json when it ends", jobID, state, artifactDir, again, artifactDir)
+	shown := termtext.Visible(artifactDir)
+	return fmt.Sprintf("interrupted: job %s %s; artifacts %s; run \"%s\" again or read %s/summary.json when it ends", jobID, state, shown, again, shown)
 }
 
 // CancelledLine is the line a client prints for a job cancelled through
@@ -379,7 +382,7 @@ func cancelledLine(jobID, reason, artifactDir string) string {
 	if reason == "" {
 		return fmt.Sprintf("job %s cancelled; artifacts %s", jobID, ArtifactsLabel(artifactDir))
 	}
-	return fmt.Sprintf("job %s cancelled: %s; artifacts %s", jobID, reason, ArtifactsLabel(artifactDir))
+	return fmt.Sprintf("job %s cancelled: %s; artifacts %s", jobID, termtext.Visible(reason), ArtifactsLabel(artifactDir))
 }
 
 // The stages of a submission, written after the code in an abort's
@@ -451,7 +454,7 @@ func renderReceipt(out io.Writer, format string, r ipc.JobReceipt) error {
 		_, err = fmt.Fprintf(out, "%s\n", b)
 		return err
 	}
-	_, err := fmt.Fprintf(out, "job_id: %s\nartifact_dir: %s\n", r.JobID, r.ArtifactDir)
+	_, err := fmt.Fprintf(out, "job_id: %s\nartifact_dir: %s\n", r.JobID, termtext.Visible(r.ArtifactDir))
 	return err
 }
 

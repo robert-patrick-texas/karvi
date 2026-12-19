@@ -314,7 +314,7 @@ func jobFollow(ctx context.Context, inv *Invocation, streams app.IO) int {
 			case line != "":
 				fmt.Fprintln(streams.Stderr, line)
 			case artifactDir != "":
-				fmt.Fprintf(streams.Stderr, "job %s continues in the daemon; artifacts %s\n", jobID, artifactDir)
+				fmt.Fprintf(streams.Stderr, "job %s continues in the daemon; artifacts %s\n", jobID, app.ArtifactsLabel(artifactDir))
 			default:
 				fmt.Fprintf(streams.Stderr, "job %s continues in the daemon\n", jobID)
 			}

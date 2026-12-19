@@ -16,6 +16,7 @@ import (
 	"github.com/robert-patrick-texas/karvi/internal/errorcodes"
 	"github.com/robert-patrick-texas/karvi/internal/jobexec"
 	"github.com/robert-patrick-texas/karvi/internal/osutil"
+	"github.com/robert-patrick-texas/karvi/internal/termtext"
 	"github.com/robert-patrick-texas/karvi/internal/transportselect"
 )
 
@@ -82,7 +83,7 @@ func configValidate(inv *Invocation, streams app.IO) int {
 	if format == "json" {
 		_ = json.NewEncoder(streams.Stdout).Encode(map[string]any{"valid": true, "digest": snap.Digest, "sources": snap.Sources, "warnings": snap.Warnings})
 	} else {
-		fmt.Fprintf(streams.Stdout, "valid: true\ndigest: %s\nsources: %s\nwarnings: %d\n", snap.Digest, strings.Join(snap.Sources, ", "), len(snap.Warnings))
+		fmt.Fprintf(streams.Stdout, "valid: true\ndigest: %s\nsources: %s\nwarnings: %d\n", snap.Digest, termtext.Visible(strings.Join(snap.Sources, ", ")), len(snap.Warnings))
 	}
 	return 0
 }
@@ -184,7 +185,7 @@ func configShow(inv *Invocation, streams app.IO) int {
 	}
 	if inv.Flag(optShowSources) {
 		for _, s := range snap.Sources {
-			fmt.Fprintf(streams.Stderr, "source: %s\n", s)
+			fmt.Fprintf(streams.Stderr, "source: %s\n", termtext.Visible(s))
 		}
 	}
 	if explain {
