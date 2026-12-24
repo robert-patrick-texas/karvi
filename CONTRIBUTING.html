@@ -56,8 +56,8 @@
 <li><a href="docs/BUILD-QUALIFICATION.html">Build qualification</a></li>
 <li><a href="docs/CISCO-IOSXE-QUALIFICATION.html">Cisco IOS XE qualification</a></li>
 <li><a href="docs/DEVICE-QUALIFICATION-RUNBOOK.html">Device qualification runbook</a></li>
-<li><a href="release/BUILD-RESULT.html">karvi v0.49.0 build and qualification result</a></li>
-<li><a href="release/DOWNLOADS.html">karvi v0.49.0 artifact index</a></li>
+<li><a href="release/BUILD-RESULT.html">karvi v0.50.0 build and qualification result</a></li>
+<li><a href="release/DOWNLOADS.html">karvi v0.50.0 artifact index</a></li>
 </ul>
 <p class="group">The project</p>
 <ul>
@@ -121,8 +121,8 @@
 <li><a href="docs/BUILD-QUALIFICATION.html">Build qualification</a></li>
 <li><a href="docs/CISCO-IOSXE-QUALIFICATION.html">Cisco IOS XE qualification</a></li>
 <li><a href="docs/DEVICE-QUALIFICATION-RUNBOOK.html">Device qualification runbook</a></li>
-<li><a href="release/BUILD-RESULT.html">karvi v0.49.0 build and qualification result</a></li>
-<li><a href="release/DOWNLOADS.html">karvi v0.49.0 artifact index</a></li>
+<li><a href="release/BUILD-RESULT.html">karvi v0.50.0 build and qualification result</a></li>
+<li><a href="release/DOWNLOADS.html">karvi v0.50.0 artifact index</a></li>
 </ul>
 <p class="group">The project</p>
 <ul>
@@ -223,13 +223,14 @@ fake through <code>fake_stop</code>,
 and reads its daemon's pid through <code>daemon_pid</code>; it builds its helpers
 through <code>lab_build</code>, starts its fake through <code>fake_start</code>, finds its newest
 job through <code>newest_job</code>, and writes its places (the private and shared
-roots, the spool, the scoreboards, the capacity root, the audit file, the
-floor) through <code>lab_places</code> into a file it passes first, <code>--config</code>, a row
-whose subject is another root or floor saying so on its line (&quot;the row's
-own&quot;); <code>scripts/lib/lab-test.sh</code> fails on a <code>daemon stop</code> whose status is
-ignored, on one in a cleanup, on a daemon's pid read elsewhere, on a copy of
-<code>absent</code>, on a bare negated pipeline, and on a build, a fake's start, a
-newest-job lookup, or a place key outside lab.sh. A suite whose rows go on
+roots, the scratch, the control sockets, the spool, the scoreboards, the
+capacity root, the audit file, the floor) through <code>lab_places</code> into a file
+it passes first, <code>--config</code>, a row whose subject is another root or floor, or
+whose scratch needs a shorter path, saying so on its line (&quot;the row's own&quot;); <code>scripts/lib/lab-test.sh</code> fails on
+a <code>daemon stop</code> whose status is ignored, on one in a cleanup, on a daemon's
+pid read elsewhere, on a copy of <code>absent</code>, on a bare negated pipeline, and
+on a build, a fake's start, a newest-job lookup, or a place key outside
+lab.sh. A suite whose rows go on
 past a failure runs them through <code>row</code>, <code>row_open</code>, <code>fail</code>, and <code>finish</code> in
 <code>scripts/lib/rows.sh</code>; <code>scripts/lib/rows-test.sh</code> fails on a copy of them
 or a counted <code>fail</code> of a suite's own.
@@ -268,7 +269,7 @@ refuse a tree that holds anything git does not track. The one exception is
 renamed option or removed key is not aliased, and every build replaces the
 daemon. <a href="ROADMAP.html"><code>ROADMAP.md</code></a> lists what is open, in order.</p>
 
-<footer>Generated from <code>CONTRIBUTING.md</code> at <code>karvi-v0.49.0</code>.</footer>
+<footer>Generated from <code>CONTRIBUTING.md</code> at <code>karvi-v0.50.0</code>.</footer>
 </main>
 </body>
 </html>

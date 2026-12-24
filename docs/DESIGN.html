@@ -75,8 +75,8 @@
 <li><a href="BUILD-QUALIFICATION.html">Build qualification</a></li>
 <li><a href="CISCO-IOSXE-QUALIFICATION.html">Cisco IOS XE qualification</a></li>
 <li><a href="DEVICE-QUALIFICATION-RUNBOOK.html">Device qualification runbook</a></li>
-<li><a href="../release/BUILD-RESULT.html">karvi v0.49.0 build and qualification result</a></li>
-<li><a href="../release/DOWNLOADS.html">karvi v0.49.0 artifact index</a></li>
+<li><a href="../release/BUILD-RESULT.html">karvi v0.50.0 build and qualification result</a></li>
+<li><a href="../release/DOWNLOADS.html">karvi v0.50.0 artifact index</a></li>
 </ul>
 <p class="group">The project</p>
 <ul>
@@ -153,8 +153,8 @@
 <li><a href="BUILD-QUALIFICATION.html">Build qualification</a></li>
 <li><a href="CISCO-IOSXE-QUALIFICATION.html">Cisco IOS XE qualification</a></li>
 <li><a href="DEVICE-QUALIFICATION-RUNBOOK.html">Device qualification runbook</a></li>
-<li><a href="../release/BUILD-RESULT.html">karvi v0.49.0 build and qualification result</a></li>
-<li><a href="../release/DOWNLOADS.html">karvi v0.49.0 artifact index</a></li>
+<li><a href="../release/BUILD-RESULT.html">karvi v0.50.0 build and qualification result</a></li>
+<li><a href="../release/DOWNLOADS.html">karvi v0.50.0 artifact index</a></li>
 </ul>
 <p class="group">The project</p>
 <ul>
@@ -592,13 +592,13 @@ under the count, after ten &quot;and N more&quot;, ahead of <code>inventory_empt
 a range or glob creates nothing and selects the inventory's devices among its
 names, in inventory order, at any size, the limit not applied and missing
 numbers absent. Each <code>=FILE</code> adds a file in command-line order, and together
-they are the run's whole inventory, the configured sources unread: a CSV read
-with the loader's defaults, <code>~</code> and a glob resolved by karvi as for a
-configured path, a missing file or a glob matching none <code>inventory_missing</code>, a
-file reached twice read once under its first value, a device in two files one
-device, with the loader's coalesce warning, when its rows agree and
-<code>inventory_conflict</code> when they differ. Each
-value is a source named as typed (<code>--inv='pods/*.csv'</code> is the source
+they are the run's whole inventory, the configured sources unread: a CSV, or a
+hirdir bundle, read with the loader's defaults, <code>~</code> and a glob resolved by
+karvi as for a configured path, a missing file or a glob matching none
+<code>inventory_missing</code>, a file reached twice read once under its first value, a
+device in two files one device, with the loader's coalesce warning, when its
+rows agree and <code>inventory_conflict</code> when they differ. Each value is a source
+named as typed (<code>--inv='pods/*.csv'</code> is the source
 <code>pods/*.csv</code>), the name the plan's provenance and the notices carry; the
 inventory selectors draw from the files and add up as everywhere. The value
 attaches with <code>=</code> alone (<code>cli_option_value_detached</code>), and an empty <code>--inv=</code>
@@ -794,7 +794,30 @@ row, and each mapping, an attribute's too, is a column number from 1; under
 <code>header</code> it is a header name or a list of them. A mapping of the other kind is
 <code>config_type_error</code> when the configuration loads, in an inventory source as in
 a credential CSV. <em>Why:</em> such a mapping can find no column, and the devices ran
-without the field and without a word.</p>
+without the field and without a word. An inventory source also refuses every
+other value of the wrong kind (<code>config_type_error</code>), and an unknown <code>mode</code>
+(<code>config_enum_value_invalid</code>). <em>Why:</em> <code>mode = 5</code> was read as <code>header</code>, and
+<code>required = &quot;no&quot;</code> as true.</p>
+<p><strong>A hirdir bundle is an inventory source.</strong> <code>type = &quot;bundle&quot;</code> reads the file
+that <a href="https://github.com/robert-patrick-texas/hirdir">hirdir</a> writes for other
+tools, in the format <code>netops/exchange/1</code> of
+<a href="https://github.com/robert-patrick-texas/netops-contract">netops-contract</a>.
+<code>--inventory=FILE</code> tells one by its first character, <code>{</code>; a configured source
+goes by its type alone. Its devices are those of that project's
+<code>contract.py devices</code>: active, not removed from the bundle's audience, and with a
+management address. A bundle is read as a table whose header is the text fields of its
+devices, so the rules for mappings, defaults, and conflicts are the CSV's. The
+secret-name rule holds only for a field that is read. A device's group is its
+<code>admin_state</code> unless <code>mappings.groups</code> says otherwise. Messages name a bundle's
+device by its ID or name, since it has no line. <em>Why:</em> a site had to turn the
+bundle into CSV first, on each host and after each change; with the state as the
+group, a device in maintenance is left out with no setting. <em>Not taken:</em>
+hirdir's API (a token among the credentials, and no run while the API is down,
+where a scheduled copy needs neither); a list of the fields a mapping may name
+(it would go stale at each new field of the format); the whole schema checked
+(karvi reads a few fields, and the format asks a reader to pass over what it
+does not know); the file's age checked (the site's schedule decides what is
+old).</p>
 <p><strong>An inventory file holds no secret column.</strong> A header that is or ends with
 <code>password</code>, <code>passwd</code>, <code>secret</code>, <code>token</code>, <code>private_key</code>, or <code>passphrase</code> is
 refused, naming the column number and the word and never the header text; an
@@ -814,7 +837,7 @@ order.</p>
 its name transform. Two devices with one full name, case ignored, and different
 IDs are refused at load, <code>inventory_name_conflict</code> (inventory, exit 5), in one
 source or across every source loaded together. The message names the full name,
-then each device's ID, file, and line. Rows of one ID, case ignored, merge or
+then each device's ID, file, and CSV line. Rows of one ID, case ignored, merge or
 conflict as above. A device whose ID is another device's name as written or
 full name, case ignored, is refused the same way, the message naming the ID.
 An ID may be its own device's name. <em>Why:</em> the target set, the trust store,
@@ -4890,7 +4913,7 @@ requirement identifiers, decision numbers, and worked sessions behind these
 entries are in the operator's private archive; a reader who needs a rule's
 evidence finds it in the code and its tests, which are the reference.</p>
 
-<footer>Generated from <code>docs/DESIGN.md</code> at <code>karvi-v0.49.0</code>.</footer>
+<footer>Generated from <code>docs/DESIGN.md</code> at <code>karvi-v0.50.0</code>.</footer>
 </main>
 </body>
 </html>

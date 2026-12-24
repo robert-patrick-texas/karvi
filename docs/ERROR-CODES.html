@@ -64,8 +64,8 @@
 <li><a href="BUILD-QUALIFICATION.html">Build qualification</a></li>
 <li><a href="CISCO-IOSXE-QUALIFICATION.html">Cisco IOS XE qualification</a></li>
 <li><a href="DEVICE-QUALIFICATION-RUNBOOK.html">Device qualification runbook</a></li>
-<li><a href="../release/BUILD-RESULT.html">karvi v0.49.0 build and qualification result</a></li>
-<li><a href="../release/DOWNLOADS.html">karvi v0.49.0 artifact index</a></li>
+<li><a href="../release/BUILD-RESULT.html">karvi v0.50.0 build and qualification result</a></li>
+<li><a href="../release/DOWNLOADS.html">karvi v0.50.0 artifact index</a></li>
 </ul>
 <p class="group">The project</p>
 <ul>
@@ -131,8 +131,8 @@
 <li><a href="BUILD-QUALIFICATION.html">Build qualification</a></li>
 <li><a href="CISCO-IOSXE-QUALIFICATION.html">Cisco IOS XE qualification</a></li>
 <li><a href="DEVICE-QUALIFICATION-RUNBOOK.html">Device qualification runbook</a></li>
-<li><a href="../release/BUILD-RESULT.html">karvi v0.49.0 build and qualification result</a></li>
-<li><a href="../release/DOWNLOADS.html">karvi v0.49.0 artifact index</a></li>
+<li><a href="../release/BUILD-RESULT.html">karvi v0.50.0 build and qualification result</a></li>
+<li><a href="../release/DOWNLOADS.html">karvi v0.50.0 artifact index</a></li>
 </ul>
 <p class="group">The project</p>
 <ul>
@@ -1166,6 +1166,13 @@ of 111, 106, 113, 114, 102, 103, 104, and 105 is the exit.</p>
 <td>An inventory source <code>delimiter</code> is not exactly one character.</td>
 </tr>
 <tr>
+<td><code>config_inventory_source_key_unsupported</code></td>
+<td>config</td>
+<td style="text-align:right">2</td>
+<td style="text-align:center">no</td>
+<td>A key that only a CSV has (<code>mode</code>, <code>delimiter</code>, <code>mandatory-fields</code>) is set on an inventory source of type <code>bundle</code>.</td>
+</tr>
+<tr>
 <td><code>config_inventory_source_name_duplicate</code></td>
 <td>config</td>
 <td style="text-align:right">2</td>
@@ -1205,7 +1212,7 @@ of 111, 106, 113, 114, 102, 103, 104, and 105 is the exit.</p>
 <td>config</td>
 <td style="text-align:right">2</td>
 <td style="text-align:center">no</td>
-<td>An inventory source <code>type</code> is not <code>csv</code>.</td>
+<td>An inventory source <code>type</code> is not <code>csv</code> or <code>bundle</code>.</td>
 </tr>
 <tr>
 <td><code>config_key_blank</code></td>
@@ -2860,6 +2867,13 @@ of 111, 106, 113, 114, 102, 103, 104, and 105 is the exit.</p>
 <td>An inventory row lists alternate addresses without a <code>management_address</code>.</td>
 </tr>
 <tr>
+<td><code>inventory_bundle_invalid</code></td>
+<td>inventory</td>
+<td style="text-align:right">5</td>
+<td style="text-align:center">no</td>
+<td>An inventory file read as a hirdir bundle is not one: it is not JSON, its <code>contract</code> is not <code>netops/exchange/1</code>, its <code>mode</code> is not <code>full</code> (a bundle of changes is not a whole inventory), or a device has no <code>id</code> or no <code>name</code>. The message names the file and the cause.</td>
+</tr>
+<tr>
 <td><code>inventory_conflict</code></td>
 <td>inventory</td>
 <td style="text-align:right">5</td>
@@ -2871,7 +2885,7 @@ of 111, 106, 113, 114, 102, 103, 104, and 105 is the exit.</p>
 <td>inventory</td>
 <td style="text-align:right">5</td>
 <td style="text-align:center">no</td>
-<td>An inventory row's <code>credkeyref</code> is not a legal key: it holds a pattern character (<code>*</code>, <code>?</code>, <code>[</code>, <code>\</code>) or begins with <code>!</code>; the message names the file, the line, and the column and never the cell.</td>
+<td>An inventory row's <code>credkeyref</code> is not a legal key: it holds a pattern character (<code>*</code>, <code>?</code>, <code>[</code>, <code>\</code>) or begins with <code>!</code>; the message names the file, the line (a bundle's device by its name), and the column and never the cell.</td>
 </tr>
 <tr>
 <td><code>inventory_empty_selection</code></td>
@@ -2906,7 +2920,7 @@ of 111, 106, 113, 114, 102, 103, 104, and 105 is the exit.</p>
 <td>inventory</td>
 <td style="text-align:right">5</td>
 <td style="text-align:center">no</td>
-<td>Two inventory devices with different IDs have one full name (the name after its name transform), or a device's ID is another device's name as written or full name, case ignored, in one source or across the sources loaded together. The message names the full name or the ID, then each device's ID, file, and line.</td>
+<td>Two inventory devices with different IDs have one full name (the name after its name transform), or a device's ID is another device's name as written or full name, case ignored, in one source or across the sources loaded together. The message names the full name or the ID, then each device's ID and file, and a CSV row's line.</td>
 </tr>
 <tr>
 <td><code>inventory_name_transform_unknown</code></td>
@@ -2934,7 +2948,7 @@ of 111, 106, 113, 114, 102, 103, 104, and 105 is the exit.</p>
 <td>inventory</td>
 <td style="text-align:right">5</td>
 <td style="text-align:center">no</td>
-<td>An inventory file has a header, mapped or not, that names a secret: it equals or ends with <code>password</code>, <code>passwd</code>, <code>secret</code>, <code>token</code>, <code>private_key</code>, or <code>passphrase</code> (case ignored, a hyphen read as an underscore). An inventory file holds no secret column and there is no override; move the secrets to a credential CSV and delete the column. The message names the source, the file, the column's number, and the word, and never a cell.</td>
+<td>An inventory file has a header, mapped or not, that names a secret: it equals or ends with <code>password</code>, <code>passwd</code>, <code>secret</code>, <code>token</code>, <code>private_key</code>, or <code>passphrase</code> (case ignored, a hyphen read as an underscore). An inventory file holds no secret column and there is no override; move the secrets to a credential CSV and delete the column. The message names the source, the file, the column's number, and the word, and never a cell. In a hirdir bundle, only a field that is read is refused, and the message names the file, the field, and the word.</td>
 </tr>
 <tr>
 <td><code>inventory_session_cap_invalid</code></td>
@@ -5550,7 +5564,7 @@ of 111, 106, 113, 114, 102, 103, 104, and 105 is the exit.</p>
 </tbody>
 </table>
 
-<footer>Generated from <code>docs/ERROR-CODES.md</code> at <code>karvi-v0.49.0</code>.</footer>
+<footer>Generated from <code>docs/ERROR-CODES.md</code> at <code>karvi-v0.50.0</code>.</footer>
 </main>
 </body>
 </html>

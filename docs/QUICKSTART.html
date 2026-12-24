@@ -65,8 +65,8 @@
 <li><a href="BUILD-QUALIFICATION.html">Build qualification</a></li>
 <li><a href="CISCO-IOSXE-QUALIFICATION.html">Cisco IOS XE qualification</a></li>
 <li><a href="DEVICE-QUALIFICATION-RUNBOOK.html">Device qualification runbook</a></li>
-<li><a href="../release/BUILD-RESULT.html">karvi v0.49.0 build and qualification result</a></li>
-<li><a href="../release/DOWNLOADS.html">karvi v0.49.0 artifact index</a></li>
+<li><a href="../release/BUILD-RESULT.html">karvi v0.50.0 build and qualification result</a></li>
+<li><a href="../release/DOWNLOADS.html">karvi v0.50.0 artifact index</a></li>
 </ul>
 <p class="group">The project</p>
 <ul>
@@ -133,8 +133,8 @@
 <li><a href="BUILD-QUALIFICATION.html">Build qualification</a></li>
 <li><a href="CISCO-IOSXE-QUALIFICATION.html">Cisco IOS XE qualification</a></li>
 <li><a href="DEVICE-QUALIFICATION-RUNBOOK.html">Device qualification runbook</a></li>
-<li><a href="../release/BUILD-RESULT.html">karvi v0.49.0 build and qualification result</a></li>
-<li><a href="../release/DOWNLOADS.html">karvi v0.49.0 artifact index</a></li>
+<li><a href="../release/BUILD-RESULT.html">karvi v0.50.0 build and qualification result</a></li>
+<li><a href="../release/DOWNLOADS.html">karvi v0.50.0 artifact index</a></li>
 </ul>
 <p class="group">The project</p>
 <ul>
@@ -173,9 +173,11 @@ transport = &quot;system&quot;
 </code></pre>
 <p>Use <code>NETUSER</code>, <code>NETPASS</code>, and when required <code>NETENABLE</code> for the built-in
 zero-configuration credential fallback of the network platforms; at a
-terminal, karvi asks for what they do not give, and Ctrl-C at the prompt
-returns to the shell (<a href="OPERATIONS.html#the-credential-prompts"><code>docs/OPERATIONS.md</code> &quot;The credential
-prompts&quot;</a>). A <code>linux</code> server takes the
+terminal, karvi asks for a missing username or password, and Ctrl-C at the
+prompt returns to the shell (<a href="OPERATIONS.html#the-credential-prompts"><code>docs/OPERATIONS.md</code> &quot;The credential
+prompts&quot;</a>). It asks for a missing enable
+secret only where the platform's table sets <code>requires-enable = true</code>, which no
+built-in does. A <code>linux</code> server takes the
 operator's own keys instead (<a href="OPERATIONS.html#the-platforms-fallback-and-the-operators-keys"><code>docs/OPERATIONS.md</code>, &quot;The platform's fallback
 and the operator's
 keys&quot;</a>), and
@@ -220,7 +222,7 @@ karvi command --host router1 --format jsonl --cmd 'show clock'
 karvi command --host router1 --format json --cmd 'show clock'
 </code></pre>
 
-<footer>Generated from <code>docs/QUICKSTART.md</code> at <code>karvi-v0.49.0</code>.</footer>
+<footer>Generated from <code>docs/QUICKSTART.md</code> at <code>karvi-v0.50.0</code>.</footer>
 </main>
 </body>
 </html>

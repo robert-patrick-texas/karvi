@@ -68,8 +68,8 @@
 <li><a href="BUILD-QUALIFICATION.html">Build qualification</a></li>
 <li><a href="CISCO-IOSXE-QUALIFICATION.html">Cisco IOS XE qualification</a></li>
 <li><a href="DEVICE-QUALIFICATION-RUNBOOK.html">Device qualification runbook</a></li>
-<li><a href="../release/BUILD-RESULT.html">karvi v0.49.0 build and qualification result</a></li>
-<li><a href="../release/DOWNLOADS.html">karvi v0.49.0 artifact index</a></li>
+<li><a href="../release/BUILD-RESULT.html">karvi v0.50.0 build and qualification result</a></li>
+<li><a href="../release/DOWNLOADS.html">karvi v0.50.0 artifact index</a></li>
 </ul>
 <p class="group">The project</p>
 <ul>
@@ -139,8 +139,8 @@
 <li><a href="BUILD-QUALIFICATION.html">Build qualification</a></li>
 <li><a href="CISCO-IOSXE-QUALIFICATION.html">Cisco IOS XE qualification</a></li>
 <li><a href="DEVICE-QUALIFICATION-RUNBOOK.html">Device qualification runbook</a></li>
-<li><a href="../release/BUILD-RESULT.html">karvi v0.49.0 build and qualification result</a></li>
-<li><a href="../release/DOWNLOADS.html">karvi v0.49.0 artifact index</a></li>
+<li><a href="../release/BUILD-RESULT.html">karvi v0.50.0 build and qualification result</a></li>
+<li><a href="../release/DOWNLOADS.html">karvi v0.50.0 artifact index</a></li>
 </ul>
 <p class="group">The project</p>
 <ul>
@@ -708,11 +708,12 @@ a header-mode file, mapped or not, before the columns are mapped, and whose
 error is returned unchanged; the reader itself knows nothing of secrets and
 the credential CSV, whose headers are <em>meant</em> to say <code>password</code>, does not
 set it. <code>inventoryload</code> sets it (<code>secretColumn</code>,
-<code>inventory_secret_column</code>). <code>configload</code>'s inventory-source validation asks
+<code>inventory_secret_column</code>), and asks it itself of each field that it reads
+from a hirdir bundle. <code>configload</code>'s inventory-source validation asks
 the same function of every <code>mappings.attributes.NAME</code>
 (<code>config_inventory_source_secret_mapping</code>), in both modes, since an
 attribute is copied into the plan and the records. Neither message prints
-the header's text or a cell.</p>
+a CSV header's text or a cell.</p>
 <p>Match evidence is <code>credentials.Match</code>, a comparable struct the planner compares
 whole when it merges grants; it gained <code>CredKey</code> (<code>credkey</code>, omitted when
 blank), which travels in the plan report, the grant, and the package's wire form
@@ -838,7 +839,7 @@ rehearsals detect the capability without probing and report it as
 device from the <code>display.ping.header</code> template, with details and the notice
 under <code>--debug</code>.</p>
 
-<footer>Generated from <code>docs/ARCHITECTURE.md</code> at <code>karvi-v0.49.0</code>.</footer>
+<footer>Generated from <code>docs/ARCHITECTURE.md</code> at <code>karvi-v0.50.0</code>.</footer>
 </main>
 </body>
 </html>

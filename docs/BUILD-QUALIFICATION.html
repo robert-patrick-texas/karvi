@@ -62,8 +62,8 @@
 </ul></li>
 <li><a href="CISCO-IOSXE-QUALIFICATION.html">Cisco IOS XE qualification</a></li>
 <li><a href="DEVICE-QUALIFICATION-RUNBOOK.html">Device qualification runbook</a></li>
-<li><a href="../release/BUILD-RESULT.html">karvi v0.49.0 build and qualification result</a></li>
-<li><a href="../release/DOWNLOADS.html">karvi v0.49.0 artifact index</a></li>
+<li><a href="../release/BUILD-RESULT.html">karvi v0.50.0 build and qualification result</a></li>
+<li><a href="../release/DOWNLOADS.html">karvi v0.50.0 artifact index</a></li>
 </ul>
 <p class="group">The project</p>
 <ul>
@@ -127,8 +127,8 @@
 </ul></li>
 <li><a href="CISCO-IOSXE-QUALIFICATION.html">Cisco IOS XE qualification</a></li>
 <li><a href="DEVICE-QUALIFICATION-RUNBOOK.html">Device qualification runbook</a></li>
-<li><a href="../release/BUILD-RESULT.html">karvi v0.49.0 build and qualification result</a></li>
-<li><a href="../release/DOWNLOADS.html">karvi v0.49.0 artifact index</a></li>
+<li><a href="../release/BUILD-RESULT.html">karvi v0.50.0 build and qualification result</a></li>
+<li><a href="../release/DOWNLOADS.html">karvi v0.50.0 artifact index</a></li>
 </ul>
 <p class="group">The project</p>
 <ul>
@@ -178,7 +178,9 @@ named on its own line (<code>host_config_clean</code> in <code>scripts/lib/host.
 takes the files from the <code>sources</code> of <code>karvi config show --format json</code>). A
 suite asserts karvi's defaults and passes its own settings by <code>--config</code> and
 <code>--set</code>; a site's file changes the defaults and its <code>[config-lock]</code> refuses
-the settings, and a variable outranks both. On a configured host, verify the
+the settings, and a variable outranks both. A host where karvi is installed
+passes: the package, <code>karvi setup shared</code>, and <code>karvi-sysutil daemon install</code>
+give an operator no configuration. On a configured host, verify the
 bundle on a build host or in a container with an init (<code>docker run --init</code>), then install it: under a PID 1 that reaps nothing, as <code>sleep</code> or a
 shell, the processes a suite ends stay as zombies, and
 <code>scripts/lib/suites-test.sh</code>'s signal rows see their groups still there.</p>
@@ -232,16 +234,22 @@ exercise to 192.0.2.1 that drains the idle older daemon and starts its own,
 last two draining first. Release engineering keeps its output with the
 release's evidence; while no such release exists the replay is skipped and
 the evidence says why.</li>
-<li>The Go tests and the suites MUST leave the host's shared places and
-karvi's places under the operator's home as they were: both verifiers list
-the shared scoreboard directory and the shared trees under <code>/opt/karvi</code> and
-<code>/var/lib/karvi</code>, and whether <code>/tmp/karvi-&lt;uid&gt;</code>, <code>/var/tmp/karvi-&lt;uid&gt;</code>,
-and the passwd home's <code>.local/share/karvi</code> and <code>.config/karvi</code> exist,
-before the tests and fail after the suites when the list changed
-(<code>scripts/lib/host.sh</code>). <code>scripts/verify-release.sh</code> refuses to start
-when one of these places is there already, or <code>/etc/karvi</code>, <code>/opt/karvi</code>,
-<code>/var/lib/karvi</code> or a <code>/dev/shm/karvi</code> name. Such a place hides a test
-that would make it.</li>
+<li>The Go tests and the suites MUST leave karvi's places on the host as they
+were. Both verifiers list the places before the tests, and fail after the
+suites when the list changed (<code>scripts/lib/host.sh</code>):
+<ul>
+<li>the shared places of an installed karvi, entry by entry: <code>/dev/shm/karvi</code>,
+<code>/etc/karvi</code>, <code>/opt/karvi</code>, and <code>/var/lib/karvi</code>. Let nothing else run
+karvi on the host meanwhile, and stop your own daemon first: a job, or a
+daemon that ends, changes the list too;</li>
+<li>the operator's own places, each by its existence alone:
+<code>/tmp/karvi-&lt;uid&gt;</code>, <code>/var/tmp/karvi-&lt;uid&gt;</code>, and the passwd home's
+<code>.local/share/karvi</code> and <code>.config/karvi</code>. One that is there already hides
+a test that would make it, so <code>scripts/verify-release.sh</code> refuses to
+start and names it. An operator's job leaves <code>/tmp/karvi-&lt;uid&gt;</code> empty:
+remove it with <code>rmdir</code>.</li>
+</ul>
+</li>
 </ul>
 <h2 id="daemon-upgrade-gates">Daemon upgrade gates <a class="anchor" href="#daemon-upgrade-gates" aria-label="Link to this section">#</a></h2>
 <p><code>scripts/daemon-upgrade-smoke-test.sh</code> runs each step beside a lifecycle-only
@@ -346,7 +354,7 @@ claimed from a host with a method.</li>
 <a href="CISCO-IOSXE-QUALIFICATION.html"><code>docs/CISCO-IOSXE-QUALIFICATION.md</code></a> holds the
 laboratory matrix and <a href="../ROADMAP.html"><code>ROADMAP.md</code></a> the open production gates.</p>
 
-<footer>Generated from <code>docs/BUILD-QUALIFICATION.md</code> at <code>karvi-v0.49.0</code>.</footer>
+<footer>Generated from <code>docs/BUILD-QUALIFICATION.md</code> at <code>karvi-v0.50.0</code>.</footer>
 </main>
 </body>
 </html>

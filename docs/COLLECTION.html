@@ -66,8 +66,8 @@
 <li><a href="BUILD-QUALIFICATION.html">Build qualification</a></li>
 <li><a href="CISCO-IOSXE-QUALIFICATION.html">Cisco IOS XE qualification</a></li>
 <li><a href="DEVICE-QUALIFICATION-RUNBOOK.html">Device qualification runbook</a></li>
-<li><a href="../release/BUILD-RESULT.html">karvi v0.49.0 build and qualification result</a></li>
-<li><a href="../release/DOWNLOADS.html">karvi v0.49.0 artifact index</a></li>
+<li><a href="../release/BUILD-RESULT.html">karvi v0.50.0 build and qualification result</a></li>
+<li><a href="../release/DOWNLOADS.html">karvi v0.50.0 artifact index</a></li>
 </ul>
 <p class="group">The project</p>
 <ul>
@@ -135,8 +135,8 @@
 <li><a href="BUILD-QUALIFICATION.html">Build qualification</a></li>
 <li><a href="CISCO-IOSXE-QUALIFICATION.html">Cisco IOS XE qualification</a></li>
 <li><a href="DEVICE-QUALIFICATION-RUNBOOK.html">Device qualification runbook</a></li>
-<li><a href="../release/BUILD-RESULT.html">karvi v0.49.0 build and qualification result</a></li>
-<li><a href="../release/DOWNLOADS.html">karvi v0.49.0 artifact index</a></li>
+<li><a href="../release/BUILD-RESULT.html">karvi v0.50.0 build and qualification result</a></li>
+<li><a href="../release/DOWNLOADS.html">karvi v0.50.0 artifact index</a></li>
 </ul>
 <p class="group">The project</p>
 <ul>
@@ -647,13 +647,13 @@ model's table names its whole list. A command only some models answer
 belongs on the model's table, not on a base table that other models share,
 so that no device collects an error block every day.</p>
 <h2 id="5-the-commit-and-the-diff-mail-the-hook">5. The commit and the diff mail: the hook <a class="anchor" href="#5-the-commit-and-the-diff-mail-the-hook" aria-label="Link to this section">#</a></h2>
-<p><code>crun.after</code> names one executable the client runs once a <code>crun</code> has ended
-and its display is printed, on the in-process path and through the
-daemon alike, never for <code>--detach</code> (a detached run has no client at its
-end; a cron does not detach) nor after an interrupt (one before the hook
-starts runs none, with no warning and no audit event; one while it runs
-ends it, below). The hook runs in the collection directory, reads the
-replaced files' names on standard input, one per line, sorted (empty when
+<p><code>crun.after</code> names one executable (<code>~/</code> at its start is the operator's home)
+the client runs once a <code>crun</code> has ended and its display is printed, on the
+in-process path and through the daemon alike, never for <code>--detach</code> (a detached
+run has no client at its end; a cron does not detach) nor after an interrupt
+(one before the hook starts runs none, with no warning and no audit event; one
+while it runs ends it, below). The hook runs in the collection directory, reads
+the replaced files' names on standard input, one per line, sorted (empty when
 nothing was replaced), and finds the job in its environment:</p>
 <table>
 <thead>
@@ -709,7 +709,10 @@ device.</li>
 <li><code>crun-diff-mail.example</code>: the same commit, then <code>git show --stat -p</code> of it
 to <code>sendmail</code>, one mail per collection with the subject in <code>rancid-run</code>'s
 form (<code>HOST config diffs</code>), the devices kept listed first from the job
-folder's <code>failed-devices.txt</code>; <code>KARVI_CRUN_MAIL_TO</code> names the recipient.</li>
+folder's <code>failed-devices.txt</code>; <code>KARVI_CRUN_MAIL_TO</code> names the recipient.
+With a device kept and no file changed, there is no commit, and the mail,
+<code>HOST devices not collected</code>, holds that list alone. With no device kept
+and no file changed, there is no mail.</li>
 </ul>
 <pre><code class="language-toml">[crun]
 after = &quot;/etc/karvi/crun-diff-mail&quot;     # copied without .example, mode 0755
@@ -924,7 +927,7 @@ change to one changes both.</li>
 <code>/usr/share/karvi/cron/karvi-crun</code>: the schedule's two forms.</li>
 </ul>
 
-<footer>Generated from <code>docs/COLLECTION.md</code> at <code>karvi-v0.49.0</code>.</footer>
+<footer>Generated from <code>docs/COLLECTION.md</code> at <code>karvi-v0.50.0</code>.</footer>
 </main>
 </body>
 </html>

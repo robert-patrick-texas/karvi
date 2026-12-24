@@ -62,8 +62,8 @@
 <li><a href="docs/BUILD-QUALIFICATION.html">Build qualification</a></li>
 <li><a href="docs/CISCO-IOSXE-QUALIFICATION.html">Cisco IOS XE qualification</a></li>
 <li><a href="docs/DEVICE-QUALIFICATION-RUNBOOK.html">Device qualification runbook</a></li>
-<li><a href="release/BUILD-RESULT.html">karvi v0.49.0 build and qualification result</a></li>
-<li><a href="release/DOWNLOADS.html">karvi v0.49.0 artifact index</a></li>
+<li><a href="release/BUILD-RESULT.html">karvi v0.50.0 build and qualification result</a></li>
+<li><a href="release/DOWNLOADS.html">karvi v0.50.0 artifact index</a></li>
 </ul>
 <p class="group">The project</p>
 <ul>
@@ -127,8 +127,8 @@
 <li><a href="docs/BUILD-QUALIFICATION.html">Build qualification</a></li>
 <li><a href="docs/CISCO-IOSXE-QUALIFICATION.html">Cisco IOS XE qualification</a></li>
 <li><a href="docs/DEVICE-QUALIFICATION-RUNBOOK.html">Device qualification runbook</a></li>
-<li><a href="release/BUILD-RESULT.html">karvi v0.49.0 build and qualification result</a></li>
-<li><a href="release/DOWNLOADS.html">karvi v0.49.0 artifact index</a></li>
+<li><a href="release/BUILD-RESULT.html">karvi v0.50.0 build and qualification result</a></li>
+<li><a href="release/DOWNLOADS.html">karvi v0.50.0 artifact index</a></li>
 </ul>
 <p class="group">The project</p>
 <ul>
@@ -773,15 +773,15 @@ section
 macro files (<code>--mf</code>, under <a href="#later">Later</a>) are the planned middle ground,
 plain substitution from the inventory row. The item would reopen that
 decision. It waits on <code>--mf</code>, and on a change a second job cannot serve.</li>
-<li><strong>Inventory from a source of truth.</strong> Nornir's and Ansible's inventory
-plugins read NetBox or Nautobot. karvi's inventory sources are CSV files
-(<a href="docs/DESIGN.html#3-targets-inventory-and-platforms"><code>docs/DESIGN.md</code>, section
-3</a>). What it gains: one
-list of devices, kept where the site keeps it, with no export between. The
-plainest form needs nothing of karvi: the site's scheduled export to CSV;
-the item is a source type that reads the API. The questions: the API's
-token among the credentials, a run while the API is down, and the mapping
-of its fields onto karvi's columns. It waits on a site that runs one.</li>
+<li><strong>Inventory from a source of truth.</strong> karvi reads a hirdir bundle and a CSV
+file (<a href="docs/DESIGN.html#3-targets-inventory-and-platforms"><code>docs/DESIGN.md</code>, section
+3</a>). Nornir's and
+Ansible's inventory plugins read NetBox or Nautobot. What is left: a source
+type that reads the API of one of these. What it gains: no export between.
+Until then, a site's scheduled export to CSV does the work. The questions:
+the API's token among the credentials, a run while the API is down, and the
+mapping of its fields onto karvi's columns. It waits on a site that runs
+one.</li>
 <li><strong>RESTCONF, gNMI, telemetry, and SNMP.</strong> IOS XE answers RESTCONF (YANG
 over HTTPS), gNMI, and SNMP, and streams model-driven telemetry. karvi
 speaks SSH and Telnet, NETCONF being an item under <a href="#later">Later</a>. What it
@@ -897,7 +897,7 @@ for it.</li>
 2,500-device accounting gate waits on that run and on review by the network
 operations and security owners.</p>
 
-<footer>Generated from <code>ROADMAP.md</code> at <code>karvi-v0.49.0</code>.</footer>
+<footer>Generated from <code>ROADMAP.md</code> at <code>karvi-v0.50.0</code>.</footer>
 </main>
 </body>
 </html>

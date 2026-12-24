@@ -67,8 +67,8 @@
 <li><a href="BUILD-QUALIFICATION.html">Build qualification</a></li>
 <li><a href="CISCO-IOSXE-QUALIFICATION.html">Cisco IOS XE qualification</a></li>
 <li><a href="DEVICE-QUALIFICATION-RUNBOOK.html">Device qualification runbook</a></li>
-<li><a href="../release/BUILD-RESULT.html">karvi v0.49.0 build and qualification result</a></li>
-<li><a href="../release/DOWNLOADS.html">karvi v0.49.0 artifact index</a></li>
+<li><a href="../release/BUILD-RESULT.html">karvi v0.50.0 build and qualification result</a></li>
+<li><a href="../release/DOWNLOADS.html">karvi v0.50.0 artifact index</a></li>
 </ul>
 <p class="group">The project</p>
 <ul>
@@ -137,8 +137,8 @@
 <li><a href="BUILD-QUALIFICATION.html">Build qualification</a></li>
 <li><a href="CISCO-IOSXE-QUALIFICATION.html">Cisco IOS XE qualification</a></li>
 <li><a href="DEVICE-QUALIFICATION-RUNBOOK.html">Device qualification runbook</a></li>
-<li><a href="../release/BUILD-RESULT.html">karvi v0.49.0 build and qualification result</a></li>
-<li><a href="../release/DOWNLOADS.html">karvi v0.49.0 artifact index</a></li>
+<li><a href="../release/BUILD-RESULT.html">karvi v0.50.0 build and qualification result</a></li>
+<li><a href="../release/DOWNLOADS.html">karvi v0.50.0 artifact index</a></li>
 </ul>
 <p class="group">The project</p>
 <ul>
@@ -154,7 +154,8 @@
 prints, how to check the result, and what to do if it fails. Do <a href="#before-you-start">Before you start</a> once. Then go
 to the recipe you need:</p>
 <ul>
-<li><a href="#the-basics">The basics</a>: one device, many devices, a rehearsal, where the output is, the exit codes.</li>
+<li><a href="#the-basics">The basics</a>: one device, many devices, a rehearsal, where the output is, devices from hirdir, the exit
+codes.</li>
 <li><a href="#collect-show-output">Collect show output</a>: a whole site, a CSV of versions, before and after a change.</li>
 <li><a href="#collect-configurations-as-rancid-does">Collect configurations as RANCID does</a>: git, mail, every night.</li>
 <li><a href="#change-a-configuration">Change a configuration</a>: one device first, then in waves.</li>
@@ -244,9 +245,9 @@ removes what it matches. So look at the list before you run. <code>--dry-run</co
 device_contacted: false
 ...
 targets: 2 (client 2, daemon 0)
-- name:nyc-sw1: planned
+- nyc-sw1: planned
 ...
-- name:nyc-sw2: planned
+- nyc-sw2: planned
 ...
 </code></pre>
 <p>karvi works on one device at a time unless you say more: <code>--dispatch parallel --workers 20</code> works on 20 at a time
@@ -259,6 +260,34 @@ karvi job list --last 5
 folder, <code>artifacts=</code>, holds <code>output.NAME.txt</code> for each device, <code>failed-devices.txt</code> for the devices to run again, and
 <code>commands.jsonl</code> for programs. These files hold what the device sent, secrets included
 (<a href="OPERATIONS.html#the-jobs-output-files">The job's output files</a>).</p>
+<h3 id="take-the-device-list-from-hirdir">Take the device list from hirdir <a class="anchor" href="#take-the-device-list-from-hirdir" aria-label="Link to this section">#</a></h3>
+<p><a href="https://github.com/robert-patrick-texas/hirdir">hirdir</a> keeps the record of a site's devices, and gives them to other
+tools as one JSON file, a bundle. An hourly job can fetch the file and keep your device list current. In hirdir, ask an
+administrator for a service account with the role View-only and its token. Save the token in a file that you alone can
+read:</p>
+<pre><code class="language-bash">touch ~/karvi-work/hirdir.header &amp;&amp; chmod 600 ~/karvi-work/hirdir.header
+read -rsp 'Token: ' TOKEN; echo
+printf 'Authorization: Bearer %s\n' &quot;$TOKEN&quot; &gt;~/karvi-work/hirdir.header; unset TOKEN
+</code></pre>
+<p>Add this as one line with <code>crontab -e</code>, with your own server's name. It writes to a second name first, so a failed fetch
+leaves the last good list in place, and its error is in <code>fetch-devices.err</code>. To try it now, run the part from <code>cd</code> by
+hand:</p>
+<pre><code class="language-text">5 * * * * cd $HOME/karvi-work &amp;&amp; curl -fsS -H @hirdir.header -o devices.json.new https://inventory.example.net/hirdir/api/v1/exports/netops 2&gt;&gt;fetch-devices.err &amp;&amp; mv devices.json.new devices.json
+</code></pre>
+<p>In <code>~/.config/karvi/config.toml</code>, put this source in the place of the CSV file's. <code>defaults.platform</code> is for a device
+whose platform hirdir does not know:</p>
+<pre><code class="language-toml">[[inventory-source]]
+name = &quot;hirdir&quot;
+type = &quot;bundle&quot;
+path = &quot;~/karvi-work/devices.json&quot;
+defaults.platform = &quot;generic&quot;
+</code></pre>
+<p>Then look at the list. <code>enabled</code> is hirdir's word for a device that should be online, so a device in maintenance is not
+in it:</p>
+<pre><code class="language-bash">karvi run --device-group enabled --dry-run --cmd 'show clock'
+</code></pre>
+<p>karvi leaves out each device that has no management address in hirdir. One warning gives their number and the first ten
+names. The rules are in <a href="OPERATIONS.html#target-ranges-and-the-inventory">Target ranges and the inventory</a>.</p>
 <h3 id="read-the-exit-code">Read the exit code <a class="anchor" href="#read-the-exit-code" aria-label="Link to this section">#</a></h3>
 <ul>
 <li><strong>0:</strong> every device took every command.</li>
@@ -324,12 +353,11 @@ For a stack, this takes the first serial number.</p>
 replaces a file only when that device answered every command. <a href="COLLECTION.html">Collection</a> has the detail: the commands
 for each platform, the lines left out, and how to set your own.</p>
 <h3 id="collect-and-keep-the-history-in-git">Collect, and keep the history in git <a class="anchor" href="#collect-and-keep-the-history-in-git" aria-label="Link to this section">#</a></h3>
-<p><strong>1. Say where the files go.</strong> Add this to <code>~/.config/karvi/config.toml</code>, with your own home folder in the last line. That
-line needs the full path: <code>~</code> does not work there.</p>
+<p><strong>1. Say where the files go.</strong> Add this to <code>~/.config/karvi/config.toml</code>:</p>
 <pre><code class="language-toml">[crun]
 directory = &quot;~/karvi-work/configs&quot;
 mask = true
-after = &quot;/home/neteng/karvi-work/crun-hook&quot;
+after = &quot;~/karvi-work/crun-hook&quot;
 </code></pre>
 <ul>
 <li><strong><code>mask = true</code></strong> writes <code>&lt;removed&gt;</code> in place of passwords, keys and SNMP communities. A masked file is safer in git and
@@ -352,9 +380,9 @@ git -C configs log --stat --format=%s
 <pre><code class="language-text">crun 261222-182512-00: 6 replaced, 0 kept, exit 0
 ...
 </code></pre>
-<p>Later commits hold only what changed. If nothing changed, there is no commit and no mail. If a device failed, its old
-file stays and the exit is 101. The mail names that device, but only when another one changed: so look at
-<code>karvi job list --failed</code> too. One device's history: <code>git -C configs log -p -- nyc-sw1</code>.</p>
+<p>Later commits hold only what changed. If nothing changed, there is no commit, and no mail unless a device failed. If a
+device failed, its old file stays and the exit is 101. The mail names that device, and <code>karvi job list --failed</code> lists the
+job. One device's history: <code>git -C configs log -p -- nyc-sw1</code>.</p>
 <h3 id="collect-every-night">Collect every night <a class="anchor" href="#collect-every-night" aria-label="Link to this section">#</a></h3>
 <p>At night no one can type a password, so the night's job gets a credential file. Use an account that can only read, if your
 login server allows it. Your own commands go on with your own login. karvi refuses the file unless you alone can read it. So
@@ -411,14 +439,14 @@ nyc-sw1(config-if)#end
 </code></pre>
 <p><code>--echo</code> shows the prompt and each command. Look for the change in the running configuration. Do not save yet: a change that
 is not saved is gone after a reload, and that is a way back. Now read the list of the others, and change them:</p>
-<pre><code class="language-bash">karvi run --device-group access --exclude nyc-sw1 --dry-run --cf loopback.txt | grep -e '^targets:' -e '^- name:'
+<pre><code class="language-bash">karvi run --device-group access --exclude nyc-sw1 --dry-run --cf loopback.txt | grep -e '^targets:' -e '^- '
 karvi run --device-group access --exclude nyc-sw1 --dispatch wave --start-width 1 --max-width 4 \
   --halt-on-error-count 1 --cf loopback.txt
 </code></pre>
 <pre><code class="language-text">targets: 3 (client 3, daemon 0)
-- name:nyc-sw2: planned
-- name:iad-sw1: planned
-- name:iad-sw2: planned
+- nyc-sw2: planned
+- iad-sw1: planned
+- iad-sw2: planned
 ...
 </code></pre>
 <ul>
@@ -752,7 +780,7 @@ job that did not use a folder of files, give the job's own list of commands: <co
 hold an <code>--expect</code> or a <code>--timeout</code>. For a job that had one, write its line again, with <code>--tf &quot;$job/failed-devices.txt&quot;</code> in
 place of the devices.</p>
 
-<footer>Generated from <code>docs/COOKBOOK.md</code> at <code>karvi-v0.49.0</code>.</footer>
+<footer>Generated from <code>docs/COOKBOOK.md</code> at <code>karvi-v0.50.0</code>.</footer>
 </main>
 </body>
 </html>
