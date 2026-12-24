@@ -779,24 +779,18 @@ func TestApplyFailedWriteLeavesTheStore(t *testing.T) {
 func TestApplyOpensAgainAfterARename(t *testing.T) {
 	ed, other := sshKey("ssh-ed25519", 1), sshKey("ssh-ed25519", 2)
 	file := store(t, "# first\n")
-	holder, err := os.Open(file)
-	if err != nil {
-		t.Fatal(err)
-	}
-	defer holder.Close()
-	if err := syscall.Flock(int(holder.Fd()), syscall.LOCK_EX); err != nil {
-		t.Fatal(err)
-	}
+	letGo := holdLock(t, file)
 	type result struct {
 		outcomes []Outcome
 		err      error
 	}
+	blocked := watchLock(t)
 	done := make(chan result, 1)
 	go func() {
 		outcomes, err := Apply(Policy{KnownHostsFile: file}, []Update{{Host: "router1", Presented: []Presented{ed}}})
 		done <- result{outcomes, err}
 	}()
-	waitBlocked(t, inodeOf(t, file), func() bool { return len(done) > 0 })
+	blocked(func() bool { return len(done) > 0 })
 	second := line("router2", other) + "\n"
 	next := file + ".next"
 	if err := os.WriteFile(next, []byte(second), 0o600); err != nil {
@@ -805,9 +799,7 @@ func TestApplyOpensAgainAfterARename(t *testing.T) {
 	if err := os.Rename(next, file); err != nil {
 		t.Fatal(err)
 	}
-	if err := syscall.Flock(int(holder.Fd()), syscall.LOCK_UN); err != nil {
-		t.Fatal(err)
-	}
+	letGo()
 	if r := <-done; r.err != nil || len(r.outcomes) != 1 || r.outcomes[0].Err != nil {
 		t.Fatalf("Apply: %+v", r)
 	}
@@ -815,23 +807,23 @@ func TestApplyOpensAgainAfterARename(t *testing.T) {
 	assertContent(t, file+".old", second)
 }
 
-// TestEnrollWaitsThroughApply: an Enroll blocked on the lock while Apply
-// renames its new store into place stores its key in the new store, not in
-// the file Apply replaced.
+// TestEnrollWaitsThroughApply: another process's Enroll that waits on the
+// lock while Apply renames its new store into place stores its key in the
+// new store, not in the file Apply replaced.
 func TestEnrollWaitsThroughApply(t *testing.T) {
 	ed, other := sshKey("ssh-ed25519", 1), sshKey("ssh-ed25519", 2)
 	file := store(t, "# first\n")
-	inode := inodeOf(t, file)
+	blocked := watchLock(t)
 	enrolled := make(chan error, 1)
 	rename := renameFile
 	t.Cleanup(func() { renameFile = rename })
 	renameFile = func(oldpath, newpath string) error {
 		if newpath == file {
 			go func() {
-				_, err := Enroll(Policy{KnownHostsFile: file}, "router2", 22, []keyRecord{{Type: other.Type, Blob: blobOf(other)}})
+				_, err := Enroll(Policy{KnownHostsFile: asAnotherProcess(file)}, "router2", 22, []keyRecord{{Type: other.Type, Blob: blobOf(other)}})
 				enrolled <- err
 			}()
-			waitBlocked(t, inode, func() bool { return len(enrolled) > 0 })
+			blocked(func() bool { return len(enrolled) > 0 })
 		}
 		return os.Rename(oldpath, newpath)
 	}
@@ -891,21 +883,22 @@ func openFlags(t *testing.T, file string) []string {
 }
 
 // TestEnrollWaitsThroughAnUndo: Apply holds the new store's lock from
-// before its rename until after the folder sync and any undo. An Enroll
-// that opens the new store in that window waits, and after the undo
-// stores its key in the store put back, not in the file taken away.
+// before its rename until after the folder sync and any undo. Another
+// process's Enroll that opens the new store in that window waits, and after
+// the undo stores its key in the store put back, not in the file taken away.
 func TestEnrollWaitsThroughAnUndo(t *testing.T) {
 	ed, other := sshKey("ssh-ed25519", 1), sshKey("ssh-ed25519", 2)
 	file := store(t, "# first\n")
+	blocked := watchLock(t)
 	enrolled := make(chan error, 1)
 	sync := syncDir
 	t.Cleanup(func() { syncDir = sync })
 	syncDir = func(string) error {
 		go func() {
-			_, err := Enroll(Policy{KnownHostsFile: file}, "router2", 22, []keyRecord{{Type: other.Type, Blob: blobOf(other)}})
+			_, err := Enroll(Policy{KnownHostsFile: asAnotherProcess(file)}, "router2", 22, []keyRecord{{Type: other.Type, Blob: blobOf(other)}})
 			enrolled <- err
 		}()
-		waitBlocked(t, inodeOf(t, file), func() bool { return len(enrolled) > 0 })
+		blocked(func() bool { return len(enrolled) > 0 })
 		return syscall.EIO
 	}
 	outcomes, err := Apply(Policy{KnownHostsFile: file}, []Update{{Host: "router1", Presented: []Presented{ed}}})

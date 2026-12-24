@@ -283,7 +283,7 @@ var entries = []Entry{
 	failure("host_key_changed_during_enrollment", "connection", exitHost, false, "Another process enrolled a different key for the host while karvi was accepting a new key."),
 	failure("host_key_directory_invalid", "permission", exitHost, false, "The trust-store directory cannot be created or inspected."),
 	failure("host_key_enrollment_empty", "connection", exitHost, false, "Host-key acceptance was requested with no presented keys."),
-	failure("host_key_enrollment_lock_failed", "permission", exitHost, false, "The trust store cannot be locked to change it."),
+	failure("host_key_enrollment_lock_failed", "permission", exitHost, false, "The trust store cannot be locked to change it: another process, such as a stopped karvi, held its lock for 5 seconds, or the lock call failed. The message says which. Nothing is stored. Find the holder, end it if it is stopped, then run again."),
 	failure("host_key_enrollment_open_failed", "permission", exitHost, false, "The trust store cannot be opened to change it."),
 	failure("host_key_enrollment_read_failed", "permission", exitHost, false, "The trust store cannot be read to change it."),
 	failure("host_key_enrollment_sync_failed", "output", exitHost, false, "A change to the trust store cannot be flushed to disk."),

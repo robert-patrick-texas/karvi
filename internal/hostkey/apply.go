@@ -97,11 +97,11 @@ func Apply(p Policy, updates []Update) ([]Outcome, error) {
 	}
 	// Open for writing too: on NFS, Linux emulates flock with fcntl locks,
 	// which need it.
-	f, err := openLocked(file, "", os.O_RDWR|syscall.O_NOFOLLOW)
+	f, release, err := openLocked(file, "", os.O_RDWR|syscall.O_NOFOLLOW)
 	if err != nil {
 		return nil, err
 	}
-	defer f.Close()
+	defer release()
 	for redo := 0; ; redo++ {
 		read, previous, lines, err := readLocked(f, file)
 		if err != nil {

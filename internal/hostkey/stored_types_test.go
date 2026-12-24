@@ -1,16 +1,12 @@
 package hostkey
 
 import (
-	"bufio"
-	"fmt"
 	"os"
 	"path/filepath"
 	"reflect"
 	"slices"
 	"strings"
-	"syscall"
 	"testing"
-	"time"
 
 	"github.com/robert-patrick-texas/karvi/internal/errorcodes"
 )
@@ -255,19 +251,12 @@ func TestEnrollReadsAsTheTransport(t *testing.T) {
 }
 
 // TestEnrollHoldsTheLock: Enroll reads and writes the store under its
-// exclusive lock. While another holder keeps the lock, Enroll waits (the
-// kernel lists it as a blocked waiter) and writes nothing; once released,
-// it writes the key.
+// exclusive lock. While another holder keeps the lock, Enroll waits and writes
+// nothing; once released, it writes the key.
 func TestEnrollHoldsTheLock(t *testing.T) {
 	file := store(t, "")
-	holder, err := os.OpenFile(file, os.O_RDWR, 0)
-	if err != nil {
-		t.Fatal(err)
-	}
-	defer holder.Close()
-	if err := syscall.Flock(int(holder.Fd()), syscall.LOCK_EX); err != nil {
-		t.Fatal(err)
-	}
+	letGo := holdLock(t, file)
+	blocked := watchLock(t)
 	type result struct {
 		wrote bool
 		err   error
@@ -277,54 +266,17 @@ func TestEnrollHoldsTheLock(t *testing.T) {
 		wrote, err := Enroll(Policy{KnownHostsFile: file}, "router1", 22, []keyRecord{{Type: "ssh-ed25519", Blob: fakeKey(2)}})
 		done <- result{wrote, err}
 	}()
-	waitBlocked(t, inodeOf(t, file), func() bool { return len(done) > 0 })
+	blocked(func() bool { return len(done) > 0 })
 	if after, _ := os.ReadFile(file); len(after) != 0 {
 		t.Fatalf("written under another's lock: %q", after)
 	}
-	if err := syscall.Flock(int(holder.Fd()), syscall.LOCK_UN); err != nil {
-		t.Fatal(err)
-	}
+	letGo()
 	if r := <-done; r.err != nil || !r.wrote {
 		t.Fatalf("after the release: %+v", r)
 	}
 	if after, _ := os.ReadFile(file); string(after) != "router1 ssh-ed25519 "+fakeKey(2)+" karvi-auto-enrolled\n" {
 		t.Fatalf("store %q", after)
 	}
-}
-
-// waitBlocked waits until a flock waiter is blocked on the file of inode;
-// ended says the waiter returned early.
-func waitBlocked(t *testing.T, inode uint64, ended func() bool) {
-	t.Helper()
-	deadline := time.Now().Add(10 * time.Second)
-	for !blockedOn(t, inode) {
-		if ended() {
-			t.Fatal("ended while the lock was held")
-		}
-		if time.Now().After(deadline) {
-			t.Fatal("never waited on the lock")
-		}
-		time.Sleep(5 * time.Millisecond)
-	}
-}
-
-// blockedOn says whether /proc/locks lists a blocked flock waiter on the
-// file of inode: a line "N: -> FLOCK ADVISORY WRITE PID MAJ:MIN:INODE ...".
-func blockedOn(t *testing.T, inode uint64) bool {
-	t.Helper()
-	f, err := os.Open("/proc/locks")
-	if err != nil {
-		t.Skipf("no /proc/locks: %v", err)
-	}
-	defer f.Close()
-	scanner := bufio.NewScanner(f)
-	for scanner.Scan() {
-		fields := strings.Fields(scanner.Text())
-		if len(fields) >= 7 && fields[1] == "->" && fields[2] == "FLOCK" && strings.HasSuffix(fields[6], fmt.Sprintf(":%d", inode)) {
-			return true
-		}
-	}
-	return false
 }
 
 // TestTypesNotOfferedNamesTheReadKeys: the failure of a device that offers

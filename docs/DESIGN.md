@@ -1935,6 +1935,21 @@ one); the home under `auto` whatever `basedir` is, which leaves the store alone
 in the home on a shared host; a `<user>` placeholder in the key, which would
 leave each site to write the rule `basedir` already applies.
 
+**A writer waits 5 seconds for the trust store's lock.** A karvi that adds or
+replaces a key takes an exclusive `flock` on the store. When another process
+holds it for 5 seconds, the writer gives up with
+`host_key_enrollment_lock_failed` and changes nothing. The writers of one
+process queue among themselves, and that wait does not count: only the first in
+the queue waits on the file, and when it gives up, so does every writer behind
+it. A process whose writers take the lock one after another leaves it free for
+20 ms after each 250 ms. *Why:* a stopped process that held the lock stopped
+every later first contact for good, with no word why, and only SIGKILL ended
+them; a run of 1,000 new devices on a slow disk is no fault. Without the free
+20 ms, two processes of 500 new devices each, 20 ms a device, refused 484 of
+one's: its tries, 10 ms apart, missed the moments between two holds.
+*Not taken:* a wait with no limit; a configuration key; a blocking `flock` ended
+by a timer, whose thread waits on and can take the lock after the refusal.
+
 **`config show --explain` names the resolved path of every place.** Every key
 whose value is a place karvi writes or reads has a `resolved: PATH` line, the
 path the operator's next activity would use: `basedir`, the trust store, the

@@ -15,6 +15,30 @@ block headed Unreleased takes its table, and "None." under an empty heading,
 when the release is made. The blocks before the first table keep the form
 they were published in.
 
+## Unreleased
+
+### New features
+
+None.
+
+### Bugs fixed
+
+- **A held trust store lock no longer stops karvi for good.** karvi locks the
+  trust store to add or replace a host key. When another process held that lock
+  and did not let go, such as a karvi stopped with Ctrl-Z, a first contact over
+  `native`, `ssh check --enroll` and `ssh check --replace` waited with no limit
+  and no message. Now karvi gives up after 5 seconds with
+  `host_key_enrollment_lock_failed` (exit 109; 101 for a run, or for an `ssh
+  check` of more than one device), and the store is unchanged. The message names
+  the store and says that another process holds its lock. All devices that wait
+  give up together. The wait behind other devices of the same karvi does not
+  count, and two karvi processes that both store many keys take turns.
+  `docs/SSH-TROUBLE.md` says how to find and end the holder.
+
+### Breaking changes
+
+None.
+
 ## 0.48.0 - 2026-12-19
 
 ### New features

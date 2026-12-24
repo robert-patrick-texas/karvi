@@ -95,6 +95,11 @@ client's load has checked every key's range.
   attempted. The context's end gives the peer 0.5 s, for an opening in
   flight to be answered and for the stopped command's channel to close, and
   closes the connection then, or as soon as the channel closes.
+- **The trust store's lock** has a limit of its own, 5 s, with no key. It
+  counts while another process holds the lock, for the first writer in this
+  karvi's queue. The devices behind that writer do not count their turn, and
+  they give up with it. In a serial run each new device waits the 5 s again. A karvi that stores many keys leaves the lock free for
+  20 ms after each 250 ms, so that another karvi gets its turn.
 - **The blind wait is not a timeout.** The operator declared the send blind,
   so the prompt's absence at the end of the wait is recorded as a success
   with the notice `prompt_not_observed_after_blind_send`, and the same when
@@ -124,6 +129,7 @@ client's load has checked every key's range.
 | `execution.device-timeout` | `device_timeout` | timeout; `timeout` | yes | 107 | `not_attempted_prior_command_failure`; the requested records are `not_attempted_session_init_failure` when a profile command was cut |
 | Keepalives unanswered | `session_keepalive_timeout` | connection; `connection_error` | yes | 110 | not attempted |
 | `native`'s dial or handshake | `native_session_open_failed` | connection; `connection_error` | yes | 110 | not attempted |
+| The trust store's lock (5 s) | `host_key_enrollment_lock_failed` | permission; `connection_error` | no | 109 | not attempted ([`docs/SSH-TROUBLE.md`](SSH-TROUBLE.md#6-the-trust-stores-lock)) |
 | `execution.blind-wait` (the prompt absent after a blind command: `--blind`, a count, or the escape; its declared prompts answered as they appeared) | none; the notice `prompt_not_observed_after_blind_send` (`reason` `blind_wait_expired`, or `session_ended` when the stream ended first) | `success`, all bytes read as the output, `prompt_observed` false | — | 0 | `not_attempted_prior_command_failure` naming the blind send, the device `command_session_lost`; as the last command the device succeeds |
 
 - A failed `run` exits 101 whatever the code.
@@ -159,7 +165,7 @@ client's load has checked every key's range.
 | `native` keepalive | `DialRequest.KeepaliveInterval`, `DialRequest.KeepaliveCountMax`; `connection.keepalive`, `connection.lastRead`, `connection.lost`; the constant `keepaliveRequest` | `internal/transport/native/dial.go` |
 | `system` keepalive | `processStream.aliveInterval`, `processStream.aliveCountMax`; `classify`'s "not responding" case | `internal/transport/systemssh/stream.go`, `systemssh.go` |
 | The keepalive timeout's wording | `devsession.KeepaliveTimeout(count, interval, detail)` | `internal/devsession/session.go` |
-| Fixed waits, not configurable | `promptSettleDelay` (100ms, a prompt-shaped last line must stay unchanged); `shellEndGrace` (2s, the shell's end after the exit commands, none once the job is stopped or cancelled); `endWait` (500ms, the connection's end once a channel has shown one, one wait a connection); `execEndGrace` (2s, the device's close of an exec channel whose command was given up at its timeout or the limit); `execCutGrace` (500ms, at the context's end: the answer to an exec channel's opening in flight, and the device's close of the stopped command's channel); `abortWait` (500ms, a killed OpenSSH's end, and a master's after SIGTERM once the job is stopped or cancelled) | `internal/devsession/session.go`, `exec.go`; `internal/transport/native/dial.go`; `internal/transport/systemssh/stream.go`, `exec.go` |
+| Fixed waits, not configurable | `promptSettleDelay` (100ms, a prompt-shaped last line must stay unchanged); `shellEndGrace` (2s, the shell's end after the exit commands, none once the job is stopped or cancelled); `endWait` (500ms, the connection's end once a channel has shown one, one wait a connection); `execEndGrace` (2s, the device's close of an exec channel whose command was given up at its timeout or the limit); `execCutGrace` (500ms, at the context's end: the answer to an exec channel's opening in flight, and the device's close of the stopped command's channel); `abortWait` (500ms, a killed OpenSSH's end, and a master's after SIGTERM once the job is stopped or cancelled); `lockLimit` (5s, the trust store's lock while another process holds it) | `internal/devsession/session.go`, `exec.go`; `internal/transport/native/dial.go`; `internal/transport/systemssh/stream.go`, `exec.go`; `internal/hostkey/lock.go` |
 
 ## 5. Test and fixture labels
 

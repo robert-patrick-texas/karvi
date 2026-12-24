@@ -16,7 +16,6 @@ import (
 	"sort"
 	"strconv"
 	"strings"
-	"syscall"
 	"time"
 	"unicode"
 
@@ -563,12 +562,11 @@ func Enroll(p Policy, host string, port int, presented []keyRecord) (wrote bool,
 		}
 		lines.WriteString(text)
 	}
-	f, err := openLocked(file, host, os.O_CREATE|os.O_RDWR|os.O_APPEND)
+	f, release, err := openLocked(file, host, os.O_CREATE|os.O_RDWR|os.O_APPEND)
 	if err != nil {
 		return false, err
 	}
-	defer f.Close()
-	defer syscall.Flock(int(f.Fd()), syscall.LOCK_UN)
+	defer release()
 
 	keys, revoked, err := storeKeys(file, []string{Identity(host, port)})
 	if err != nil {
@@ -659,35 +657,6 @@ func portFormName(token string) string {
 		}
 	}
 	return token
-}
-
-// openLocked opens the store with flag and takes its exclusive lock. Then it
-// checks that the open file is still the one at the path (device and
-// inode): while this process waited on the lock, Apply may have renamed a
-// new store over the file it opened. If so, it opens the path again.
-// Closing the file releases the lock.
-func openLocked(file, host string, flag int) (*os.File, error) {
-	for {
-		f, err := os.OpenFile(file, flag, 0o600)
-		if err != nil {
-			return nil, &Error{Code: "host_key_enrollment_open_failed", Host: host, Path: file, Err: err}
-		}
-		if err := syscall.Flock(int(f.Fd()), syscall.LOCK_EX); err != nil {
-			f.Close()
-			return nil, &Error{Code: "host_key_enrollment_lock_failed", Host: host, Path: file, Err: err}
-		}
-		opened, err := f.Stat()
-		if err == nil {
-			var current os.FileInfo
-			if current, err = os.Stat(file); err == nil && os.SameFile(opened, current) {
-				return f, nil
-			}
-		}
-		f.Close()
-		if err != nil && !errors.Is(err, os.ErrNotExist) {
-			return nil, &Error{Code: "host_key_enrollment_open_failed", Host: host, Path: file, Err: err}
-		}
-	}
 }
 
 // endsInNewline says whether f is empty or its last byte is a newline, so

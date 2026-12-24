@@ -41,7 +41,11 @@ GlobalKnownHostsFile "/dev/null"
 On `native`, karvi's callback in the SSH handshake reads the same
 file: a key found under the device's identity must match; a device new to
 `native` is enrolled as one line under the file lock (re-read while locked, so
-two concurrent connections enrol once). No `ssh-keyscan` runs.
+two concurrent connections enrol once). No `ssh-keyscan` runs. When another
+process holds that lock for 5 seconds, the device fails as
+`host_key_enrollment_lock_failed` and nothing is stored
+([`docs/SSH-TROUBLE.md`](SSH-TROUBLE.md#6-the-trust-stores-lock)). The wait
+behind other devices of the same karvi does not count.
 
 A session that stores a key says so on either transport, in the client and
 through the daemon, on standard error, `--quiet` included, the device's name in
@@ -233,7 +237,8 @@ Both options:
 - Read every device first. A device not read in full keeps its lines.
 - Then rewrite the store once, under its lock. The previous file stays as
   the store's name plus `.old` (`known_hosts.old`). With no change, nothing
-  is written.
+  is written. When another process holds the lock for 5 seconds, no device's
+  lines change (`host_key_enrollment_lock_failed`).
 - Keep `@revoked` lines. A presented key the store marks revoked refuses the
   device (`host_key_revoked`); a revoked key is never added.
 - Never add a prohibited key type, or one `native` cannot read. `--replace`

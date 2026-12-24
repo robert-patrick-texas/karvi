@@ -388,7 +388,7 @@ Active failure causes.
 | `host_key_directory_owner` | permission | 109 | no | The trust-store directory is owned by another user. |
 | `host_key_directory_permission` | permission | 109 | no | The trust-store directory can be written by its group or by others; group or others must not write it. |
 | `host_key_enrollment_empty` | connection | 109 | no | Host-key acceptance was requested with no presented keys. |
-| `host_key_enrollment_lock_failed` | permission | 109 | no | The trust store cannot be locked to change it. |
+| `host_key_enrollment_lock_failed` | permission | 109 | no | The trust store cannot be locked to change it: another process, such as a stopped karvi, held its lock for 5 seconds, or the lock call failed. The message says which. Nothing is stored. Find the holder, end it if it is stopped, then run again. |
 | `host_key_enrollment_open_failed` | permission | 109 | no | The trust store cannot be opened to change it. |
 | `host_key_enrollment_read_failed` | permission | 109 | no | The trust store cannot be read to change it. |
 | `host_key_enrollment_sync_failed` | output | 109 | no | A change to the trust store cannot be flushed to disk. |

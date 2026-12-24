@@ -225,3 +225,31 @@ The exit:
 - **An audit event not written:** 111.
 - **A refusal before any device is read** exits with its code's exit
   (`--keys` with two devices: 4).
+
+## 6. The trust store's lock
+
+karvi locks the trust store to add or replace a key. When another process holds
+the lock for 5 seconds, karvi stores nothing and gives up:
+
+```text
+host_key_enrollment_lock_failed: known_hosts=/home/jsmith/.local/share/karvi/known_hosts: another process holds the trust store's lock; gave up after 5s
+```
+
+`command`, and `ssh check` of one device, exit 109. A `run`, and `ssh check` of
+more devices, exit 101. A `command` or a `run` needs no lock for a device whose
+key is stored: that device goes on. `ssh check --enroll` and `--replace` always
+take the lock. A serial `run` waits 5 seconds again for each new device: stop it,
+free the lock, and run it again.
+
+1. Find the holder: `lslocks` names it (`fuser` also names each process that
+   has the store open). Then look at its state:
+
+   ```bash
+   lslocks -o PID,COMMAND,PATH | grep known_hosts
+   ps -o pid,stat,lstart,cmd -p PID
+   ```
+
+2. Look at `STAT`. `T` is a stopped process, such as a karvi stopped with Ctrl-Z:
+   `kill -CONT PID` lets it finish, and `kill -KILL PID` ends it. Any other
+   process is at work: let it finish.
+3. Run the same karvi command again.
