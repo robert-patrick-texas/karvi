@@ -52,7 +52,7 @@ another build. Holding no job, it exits at once, and the client starts one of
 its own build in the same invocation:
 
 ```
-daemon drained version=0.48.0 build=GveB5JEDuh00s5aiVHc6
+daemon drained version=0.49.0 build=IsxA_GCAs9PznuKEIhmr
 daemon started socket=/home/neteng/.local/share/karvi/socket/d.sock
 ```
 
@@ -62,8 +62,8 @@ over the client's:
 
 ```
 daemon_draining: 1 job running; none submitted; retry when it exits, or --no-daemon
-  daemon build GveB5JEDuh00s5aiVHc6 0.48.0
-  client build IsxA_GCAs9PznuKEIhmr 0.49.0
+  daemon build IsxA_GCAs9PznuKEIhmr 0.49.0
+  client build adiD6RNRDQKG2nimqQzR 0.50.0
 ```
 
 Meanwhile `karvi run --no-daemon` runs in the foreground, and `karvi job
