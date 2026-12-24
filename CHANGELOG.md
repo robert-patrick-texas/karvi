@@ -88,6 +88,10 @@ they were published in.
 - **`karvi-sysutil` removes only paths written out in it.** The same files go
   as before. `package update` now makes its work folder in `/tmp`, whatever
   `TMPDIR` says.
+- **The newest goldmark.** `github.com/yuin/goldmark/v2` moves to v2.2.1, which
+  parses and writes faster. It is vendored for `tools/md-to-html` alone, no
+  executable holds it, and `make html` builds the same 41 pages, byte for byte.
+  Go 1.27.5 and the other modules were the newest already.
 
 ## 0.48.0 - 2026-12-19
 

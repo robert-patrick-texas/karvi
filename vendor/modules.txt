@@ -1,4 +1,4 @@
-# github.com/yuin/goldmark/v2 v2.2.0
+# github.com/yuin/goldmark/v2 v2.2.1
 ## explicit; go 1.25
 github.com/yuin/goldmark/v2/ast
 github.com/yuin/goldmark/v2/extension
