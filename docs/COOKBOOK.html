@@ -1,0 +1,758 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>karvi cookbook — karvi</title>
+<link rel="stylesheet" href="../style.css">
+</head>
+<body>
+<details class="nav-narrow">
+<summary>Documents</summary>
+<nav aria-label="Documents">
+<p class="home"><a href="../index.html">karvi</a></p>
+<p class="repo"><a href="https://github.com/robert-patrick-texas/karvi">GitHub repository</a></p>
+<p class="group">Start here</p>
+<ul>
+<li><a href="../README.html">karvi</a></li>
+<li><a href="QUICKSTART.html">Quick start</a></li>
+<li><a href="COOKBOOK.html" aria-current="page">karvi cookbook</a>
+<ul class="sections">
+<li><a href="#before-you-start">Before you start</a></li>
+<li><a href="#the-basics">The basics</a></li>
+<li><a href="#collect-show-output">Collect show output</a></li>
+<li><a href="#collect-configurations-as-rancid-does">Collect configurations as RANCID does</a></li>
+<li><a href="#change-a-configuration">Change a configuration</a></li>
+<li><a href="#upgrade-a-catalyst-switch">Upgrade a Catalyst switch</a></li>
+<li><a href="#call-karvi-from-a-script">Call karvi from a script</a></li>
+<li><a href="#pipes">Pipes</a></li>
+<li><a href="#when-something-fails">When something fails</a></li>
+</ul></li>
+<li><a href="../examples/README.html">examples</a></li>
+</ul>
+<p class="group">Operating karvi</p>
+<ul>
+<li><a href="OPERATIONS.html">Operations guide</a></li>
+<li><a href="COLLECTION.html">The collection run: karvi crun</a></li>
+<li><a href="CREDENTIAL-CSV.html">The credential CSV</a></li>
+<li><a href="COMMAND-SESSION.html">Command-session behavior</a></li>
+<li><a href="COMMAND-TROUBLESHOOTING.html">Command-mode troubleshooting</a></li>
+<li><a href="SSH-TROUBLE.html">SSH troubleshooting</a></li>
+<li><a href="DISPLAY-CONFIGURATION.html">Display configuration</a></li>
+<li><a href="LOGIN-TRANSCRIPTS.html">Login transcript behavior</a></li>
+<li><a href="PRUNE.html">karvi-prune: retention</a></li>
+<li><a href="SCALE.html">Scaling karvi up</a></li>
+<li><a href="SSH-HOST-KEY-POLICY.html">SSH host-key policy</a></li>
+<li><a href="SSH-TRANSPORTS.html">SSH transports and selection</a></li>
+<li><a href="TIMEOUTS.html">Timeouts and keepalives</a></li>
+</ul>
+<p class="group">Reference</p>
+<ul>
+<li><a href="FILES.html">Files and directories</a></li>
+<li><a href="ERROR-CODES.html">karvi error codes</a></li>
+</ul>
+<p class="group">Design and records</p>
+<ul>
+<li><a href="ARCHITECTURE.html">Architecture of the karvi implementation</a></li>
+<li><a href="DESIGN.html">karvi design: why it does what it does</a></li>
+<li><a href="TRANSPORT-DRIVER-ARCHITECTURE.html">Transport and driver architecture</a></li>
+<li><a href="EXAMPLES.html">karvi worked examples</a></li>
+<li><a href="../CHANGELOG.html">Changelog</a></li>
+<li><a href="../ROADMAP.html">Roadmap</a></li>
+</ul>
+<p class="group">Building, qualification, and release</p>
+<ul>
+<li><a href="../BUILDING.html">Building karvi</a></li>
+<li><a href="../BUILD-HOWTO.html">BUILD-HOWTO</a></li>
+<li><a href="BUILD-QUALIFICATION.html">Build qualification</a></li>
+<li><a href="CISCO-IOSXE-QUALIFICATION.html">Cisco IOS XE qualification</a></li>
+<li><a href="DEVICE-QUALIFICATION-RUNBOOK.html">Device qualification runbook</a></li>
+<li><a href="../release/BUILD-RESULT.html">karvi v0.49.0 build and qualification result</a></li>
+<li><a href="../release/DOWNLOADS.html">karvi v0.49.0 artifact index</a></li>
+</ul>
+<p class="group">The project</p>
+<ul>
+<li><a href="../CONTRIBUTING.html">Contributing</a></li>
+<li><a href="../SECURITY.html">karvi security</a></li>
+<li><a href="../LICENSE.html">MIT License</a></li>
+<li><a href="../NOTICE.html">Notice</a></li>
+</ul>
+</nav>
+</details>
+<nav class="nav-wide" aria-label="Documents">
+<p class="home"><a href="../index.html">karvi</a></p>
+<p class="repo"><a href="https://github.com/robert-patrick-texas/karvi">GitHub repository</a></p>
+<p class="group">Start here</p>
+<ul>
+<li><a href="../README.html">karvi</a></li>
+<li><a href="QUICKSTART.html">Quick start</a></li>
+<li><a href="COOKBOOK.html" aria-current="page">karvi cookbook</a>
+<ul class="sections">
+<li><a href="#before-you-start">Before you start</a></li>
+<li><a href="#the-basics">The basics</a></li>
+<li><a href="#collect-show-output">Collect show output</a></li>
+<li><a href="#collect-configurations-as-rancid-does">Collect configurations as RANCID does</a></li>
+<li><a href="#change-a-configuration">Change a configuration</a></li>
+<li><a href="#upgrade-a-catalyst-switch">Upgrade a Catalyst switch</a></li>
+<li><a href="#call-karvi-from-a-script">Call karvi from a script</a></li>
+<li><a href="#pipes">Pipes</a></li>
+<li><a href="#when-something-fails">When something fails</a></li>
+</ul></li>
+<li><a href="../examples/README.html">examples</a></li>
+</ul>
+<p class="group">Operating karvi</p>
+<ul>
+<li><a href="OPERATIONS.html">Operations guide</a></li>
+<li><a href="COLLECTION.html">The collection run: karvi crun</a></li>
+<li><a href="CREDENTIAL-CSV.html">The credential CSV</a></li>
+<li><a href="COMMAND-SESSION.html">Command-session behavior</a></li>
+<li><a href="COMMAND-TROUBLESHOOTING.html">Command-mode troubleshooting</a></li>
+<li><a href="SSH-TROUBLE.html">SSH troubleshooting</a></li>
+<li><a href="DISPLAY-CONFIGURATION.html">Display configuration</a></li>
+<li><a href="LOGIN-TRANSCRIPTS.html">Login transcript behavior</a></li>
+<li><a href="PRUNE.html">karvi-prune: retention</a></li>
+<li><a href="SCALE.html">Scaling karvi up</a></li>
+<li><a href="SSH-HOST-KEY-POLICY.html">SSH host-key policy</a></li>
+<li><a href="SSH-TRANSPORTS.html">SSH transports and selection</a></li>
+<li><a href="TIMEOUTS.html">Timeouts and keepalives</a></li>
+</ul>
+<p class="group">Reference</p>
+<ul>
+<li><a href="FILES.html">Files and directories</a></li>
+<li><a href="ERROR-CODES.html">karvi error codes</a></li>
+</ul>
+<p class="group">Design and records</p>
+<ul>
+<li><a href="ARCHITECTURE.html">Architecture of the karvi implementation</a></li>
+<li><a href="DESIGN.html">karvi design: why it does what it does</a></li>
+<li><a href="TRANSPORT-DRIVER-ARCHITECTURE.html">Transport and driver architecture</a></li>
+<li><a href="EXAMPLES.html">karvi worked examples</a></li>
+<li><a href="../CHANGELOG.html">Changelog</a></li>
+<li><a href="../ROADMAP.html">Roadmap</a></li>
+</ul>
+<p class="group">Building, qualification, and release</p>
+<ul>
+<li><a href="../BUILDING.html">Building karvi</a></li>
+<li><a href="../BUILD-HOWTO.html">BUILD-HOWTO</a></li>
+<li><a href="BUILD-QUALIFICATION.html">Build qualification</a></li>
+<li><a href="CISCO-IOSXE-QUALIFICATION.html">Cisco IOS XE qualification</a></li>
+<li><a href="DEVICE-QUALIFICATION-RUNBOOK.html">Device qualification runbook</a></li>
+<li><a href="../release/BUILD-RESULT.html">karvi v0.49.0 build and qualification result</a></li>
+<li><a href="../release/DOWNLOADS.html">karvi v0.49.0 artifact index</a></li>
+</ul>
+<p class="group">The project</p>
+<ul>
+<li><a href="../CONTRIBUTING.html">Contributing</a></li>
+<li><a href="../SECURITY.html">karvi security</a></li>
+<li><a href="../LICENSE.html">MIT License</a></li>
+<li><a href="../NOTICE.html">Notice</a></li>
+</ul>
+</nav>
+<main>
+<h1 id="karvi-cookbook">karvi cookbook <a class="anchor" href="#karvi-cookbook" aria-label="Link to this section">#</a></h1>
+<p>This page shows how to do common network operations work with karvi. Each recipe gives the command, what it
+prints, how to check the result, and what to do if it fails. Do <a href="#before-you-start">Before you start</a> once. Then go
+to the recipe you need:</p>
+<ul>
+<li><a href="#the-basics">The basics</a>: one device, many devices, a rehearsal, where the output is, the exit codes.</li>
+<li><a href="#collect-show-output">Collect show output</a>: a whole site, a CSV of versions, before and after a change.</li>
+<li><a href="#collect-configurations-as-rancid-does">Collect configurations as RANCID does</a>: git, mail, every night.</li>
+<li><a href="#change-a-configuration">Change a configuration</a>: one device first, then in waves.</li>
+<li><a href="#upgrade-a-catalyst-switch">Upgrade a Catalyst switch</a>: copy, verify, install, activate, commit. Nexus too.</li>
+<li><a href="#call-karvi-from-a-script">Call karvi from a script</a>: shell, Python, cron, long jobs.</li>
+<li><a href="#pipes">Pipes</a>: other programs into karvi, and karvi into other programs.</li>
+<li><a href="#when-something-fails">When something fails</a>.</li>
+</ul>
+<p><strong>The output on this page</strong> is karvi's own. A line of <code>...</code> shows where it is cut. The commands ran against karvi's
+practice device (<code>cmd/karvi-fake-device</code>), not a real switch. It knows only a few commands, so your switches say more.</p>
+<h2 id="before-you-start">Before you start <a class="anchor" href="#before-you-start" aria-label="Link to this section">#</a></h2>
+<p>The recipes use two access switches and one core switch at each of two sites, <code>nyc</code> and <code>iad</code>. Put your own names and
+addresses in their place.</p>
+<p><strong>1. Make a work folder.</strong> Every recipe runs from it. Some recipes also need <code>git</code>, <code>jq</code> and <code>python3</code>.</p>
+<pre><code class="language-bash">mkdir -p ~/karvi-work ~/.config/karvi
+cd ~/karvi-work
+</code></pre>
+<p><strong>2. List your devices.</strong> Save this as <code>~/karvi-work/inventory.csv</code>. Put no password in it. The platform <code>cisco_ios</code> is IOS and
+IOS XE, and <code>cisco_nxos</code> is Nexus. The words under <code>site</code> and <code>groups</code> are your own.</p>
+<pre><code class="language-csv">name,management_address,platform,site,groups
+nyc-sw1,192.0.2.11,cisco_ios,nyc,access
+nyc-sw2,192.0.2.12,cisco_ios,nyc,access
+nyc-core1,192.0.2.13,cisco_nxos,nyc,core
+iad-sw1,198.51.100.11,cisco_ios,iad,access
+iad-sw2,198.51.100.12,cisco_ios,iad,access
+iad-core1,198.51.100.13,cisco_nxos,iad,core
+</code></pre>
+<p><strong>3. Tell karvi where the list is.</strong> Save this as <code>~/.config/karvi/config.toml</code>:</p>
+<pre><code class="language-toml">[config]
+schema-version = 6
+
+[[inventory-source]]
+name = &quot;devices&quot;
+type = &quot;csv&quot;
+path = &quot;~/karvi-work/inventory.csv&quot;
+required = true
+</code></pre>
+<p><strong>4. Give karvi your login,</strong> for this shell only. <code>read</code> keeps it out of the shell's history and out of every file.</p>
+<pre><code class="language-bash">read -rp 'User name: ' NETUSER
+read -rsp 'Password: ' NETPASS; echo
+read -rsp 'Enable secret (Enter for none): ' NETENABLE; echo
+export NETUSER NETPASS NETENABLE
+</code></pre>
+<p>Without these variables karvi asks for the user name and the password at each command. It does not ask for the enable
+secret. A job with no terminal needs a <a href="#collect-every-night">credential file</a> instead.</p>
+<p><strong>5. Try it.</strong></p>
+<pre><code class="language-bash">karvi config validate
+karvi command nyc-sw1 show clock
+</code></pre>
+<pre><code class="language-text">...
+! ssh accepted new host-key nyc-sw1 (ED25519)
+! nyc-sw1 [192.0.2.11] platform=cisco_ios user=netops backend=builtin-env-fallback transport=native
+*10:00:00.000 UTC Tue Sep 15 2026
+! exit=0 elapsed=616ms artifacts=/home/neteng/.local/share/karvi/jobs/261222/261222-181508-00
+</code></pre>
+<ul>
+<li><strong><code>accepted new host-key</code></strong> comes once for each device. karvi stores the key at the first contact, and refuses the
+device later if its key changes. To compare the key with the device's own first, run <code>karvi ssh check nyc-sw1</code>: it
+shows the key and stores nothing (<a href="SSH-HOST-KEY-POLICY.html">SSH host-key policy</a>).</li>
+<li><strong>The last line</strong> ends every job. <code>exit=0</code> means that the device answered. <code>artifacts=</code> is the folder with the output.</li>
+</ul>
+<h2 id="the-basics">The basics <a class="anchor" href="#the-basics" aria-label="Link to this section">#</a></h2>
+<h3 id="run-commands-on-one-device">Run commands on one device <a class="anchor" href="#run-commands-on-one-device" aria-label="Link to this section">#</a></h3>
+<p>Give <code>--cmd</code> once for each command, in order. Put the command in single quotes, so that the shell does not take a <code>|</code> or a
+<code>$</code> in it. For a longer list, put one command on each line of a file, and give the file with <code>--cf</code>.</p>
+<pre><code class="language-bash">karvi command nyc-sw1 --cmd 'show clock' --cmd 'show version'
+printf '%s\n' 'show clock' 'show version' 'show users' &gt;checks.txt
+karvi command nyc-sw1 --cf checks.txt
+karvi login --record nyc-sw1
+</code></pre>
+<p>The last line is a login by hand with a recording. Its line <code>! transcript=</code> names the file
+(<a href="LOGIN-TRANSCRIPTS.html">Login transcripts</a>).</p>
+<h3 id="run-commands-on-many-devices">Run commands on many devices <a class="anchor" href="#run-commands-on-many-devices" aria-label="Link to this section">#</a></h3>
+<p><code>karvi run</code> takes devices by name, from a file, by site, by group, by platform, or all of them:</p>
+<pre><code class="language-bash">karvi run --tl 'nyc-sw[1-2],iad-sw1' --cmd 'show clock'
+printf '%s\n' nyc-sw1 iad-sw1 &gt;devices.txt
+karvi run --tf devices.txt --cmd 'show clock'
+karvi run --device-group access --cmd 'show clock'
+karvi run --all --exclude 'iad-*' --cmd 'show clock'
+</code></pre>
+<p><strong>Selectors add up.</strong> <code>--site nyc --select-platform cisco_ios</code> is every device at <code>nyc</code>, <strong>and</strong> every <code>cisco_ios</code> device
+at every other site. To narrow a set, take devices away: <code>--exclude</code> removes names, and a value that begins with <code>!</code>
+removes what it matches. So look at the list before you run. <code>--dry-run</code> shows it, and contacts no device:</p>
+<pre><code class="language-bash">karvi run --site nyc --select-platform '!cisco_nxos' --dry-run --cmd 'show clock'
+</code></pre>
+<pre><code class="language-text">...
+device_contacted: false
+...
+targets: 2 (client 2, daemon 0)
+- name:nyc-sw1: planned
+...
+- name:nyc-sw2: planned
+...
+</code></pre>
+<p>karvi works on one device at a time unless you say more: <code>--dispatch parallel --workers 20</code> works on 20 at a time
+(<a href="OPERATIONS.html#dispatch-serial-parallel-and-wave">Dispatch</a>). <code>--gather</code> shows alike answers once, so that the device
+that differs stands out:</p>
+<pre><code class="language-bash">karvi run --all --dispatch parallel --workers 20 --gather --cmd 'show version'
+karvi job list --last 5
+</code></pre>
+<p><strong>To find the output again,</strong> take the job ID from <code>karvi job list</code>: <code>karvi job follow JOB-ID</code> shows it once more. The job's
+folder, <code>artifacts=</code>, holds <code>output.NAME.txt</code> for each device, <code>failed-devices.txt</code> for the devices to run again, and
+<code>commands.jsonl</code> for programs. These files hold what the device sent, secrets included
+(<a href="OPERATIONS.html#the-jobs-output-files">The job's output files</a>).</p>
+<h3 id="read-the-exit-code">Read the exit code <a class="anchor" href="#read-the-exit-code" aria-label="Link to this section">#</a></h3>
+<ul>
+<li><strong>0:</strong> every device took every command.</li>
+<li><strong>101:</strong> one or more devices of a run failed. The others are done.</li>
+<li><strong>102 to 105:</strong> the run stopped at a failure limit that you set. Some devices were not started.</li>
+<li><strong>107 to 110,</strong> from <code>command</code> and <code>login</code>: the device refused a command or timed out (107), refused the login (108),
+showed a wrong host key (109), or could not be reached (110).</li>
+<li><strong>2 to 7:</strong> nothing was sent. The configuration (2, 3), the command line (4), the device list (5), the credential (6) or
+a name (7) is wrong.</li>
+</ul>
+<p><strong>An exit of 0 does not prove that the work is done.</strong> It says that the switch took the command. karvi knows an answer
+like <code>% Invalid input</code> as a failure. It does not know that a copy ran out of space. So check the result with a second
+command. All codes are in <a href="ERROR-CODES.html">Error codes</a>.</p>
+<h2 id="collect-show-output">Collect show output <a class="anchor" href="#collect-show-output" aria-label="Link to this section">#</a></h2>
+<h3 id="collect-from-a-whole-site-before-and-after-a-change">Collect from a whole site, before and after a change <a class="anchor" href="#collect-from-a-whole-site-before-and-after-a-change" aria-label="Link to this section">#</a></h3>
+<p><code>--cd=FOLDER</code> (with the <code>=</code>) also writes one file for each device, named as the device. A device that fails keeps its old
+file.</p>
+<pre><code class="language-bash">printf '%s\n' 'show vlan brief' 'show interface status' &gt;state.txt
+karvi run --site nyc --cd=before --cf state.txt
+# make the change, then:
+karvi run --site nyc --cd=after --cf state.txt
+diff -r before after &amp;&amp; echo 'no difference'
+</code></pre>
+<p>Each run ends with a line <code>! collection=</code>, and its <code>replace=3</code> counts the files written. If it counts fewer than the devices,
+the comparison is not whole. <code>diff</code> prints the lines that differ, below the device's name. Clocks, counters and uptimes always
+differ, so choose commands whose answer stays the same while nothing changes.</p>
+<h3 id="make-a-csv-of-versions-and-serial-numbers">Make a CSV of versions and serial numbers <a class="anchor" href="#make-a-csv-of-versions-and-serial-numbers" aria-label="Link to this section">#</a></h3>
+<p>This needs only Python's standard library. Save this as <code>~/karvi-work/versions.py</code>:</p>
+<pre><code class="language-python">&quot;&quot;&quot;Print a CSV of the version and serial number of every device in the inventory.&quot;&quot;&quot;
+import json
+import re
+import subprocess
+import sys
+
+command = [&quot;karvi&quot;, &quot;run&quot;, &quot;--all&quot;, &quot;--dispatch&quot;, &quot;parallel&quot;, &quot;--continue-device-on-error&quot;,
+           &quot;--format&quot;, &quot;jsonl&quot;, &quot;--cmd&quot;, &quot;show version&quot;, &quot;--cmd&quot;, &quot;show inventory&quot;]
+run = subprocess.run(command, stdout=subprocess.PIPE, text=True, check=False)
+if run.returncode not in (0, 101):  # 101: some devices failed, the others have answers
+    sys.exit(f&quot;karvi ended with exit {run.returncode}&quot;)
+patterns = {&quot;show version&quot;: r&quot;(?:NXOS: version|, Version) ([^ ,\n]+)&quot;, &quot;show inventory&quot;: r&quot;SN: *([A-Z0-9]+)&quot;}
+rows = {}
+for line in run.stdout.splitlines():
+    record = json.loads(line)
+    if &quot;command&quot; in record:  # the last line is the job's summary
+        found = re.search(patterns[record[&quot;command&quot;]], record[&quot;output&quot;] or &quot;&quot;)
+        rows.setdefault(record[&quot;device&quot;][&quot;name&quot;], []).append(found[1] if found else &quot;unknown&quot;)
+print(&quot;device,version,serial&quot;)
+for name in sorted(rows):
+    print(name, *rows[name], sep=&quot;,&quot;)
+sys.exit(run.returncode)
+</code></pre>
+<pre><code class="language-bash">python3 versions.py | tee versions.csv
+</code></pre>
+<pre><code class="language-text">device,version,serial
+iad-core1,17.09.04a,unknown
+...
+</code></pre>
+<p><code>--format jsonl</code> prints one JSON object for each command on each device. <code>--continue-device-on-error</code> goes on when a device
+refuses one of the commands. <code>unknown</code> means that there was no answer to read: the practice device has no <code>show inventory</code>.
+For a stack, this takes the first serial number.</p>
+<h2 id="collect-configurations-as-rancid-does">Collect configurations as RANCID does <a class="anchor" href="#collect-configurations-as-rancid-does" aria-label="Link to this section">#</a></h2>
+<p><code>karvi crun</code> collects the configuration and the version of each device into one folder, one file for each device. It
+replaces a file only when that device answered every command. <a href="COLLECTION.html">Collection</a> has the detail: the commands
+for each platform, the lines left out, and how to set your own.</p>
+<h3 id="collect-and-keep-the-history-in-git">Collect, and keep the history in git <a class="anchor" href="#collect-and-keep-the-history-in-git" aria-label="Link to this section">#</a></h3>
+<p><strong>1. Say where the files go.</strong> Add this to <code>~/.config/karvi/config.toml</code>, with your own home folder in the last line. That
+line needs the full path: <code>~</code> does not work there.</p>
+<pre><code class="language-toml">[crun]
+directory = &quot;~/karvi-work/configs&quot;
+mask = true
+after = &quot;/home/neteng/karvi-work/crun-hook&quot;
+</code></pre>
+<ul>
+<li><strong><code>mask = true</code></strong> writes <code>&lt;removed&gt;</code> in place of passwords, keys and SNMP communities. A masked file is safer in git and
+in mail. But it is not a full backup: after a restore you must type the secrets again.</li>
+<li><strong><code>after</code></strong> names a program that karvi runs after each collection. The next step makes it.</li>
+</ul>
+<p><strong>2. Make the git repository and the program.</strong> The package has two examples. This one commits what changed and mails the
+difference, through the host's own <code>sendmail</code>. The other, <code>crun-git-commit.example</code>, only commits.</p>
+<pre><code class="language-bash">install -m 755 /usr/share/karvi/crun/crun-diff-mail.example crun-hook
+mkdir -p configs
+git -C configs init -q
+git -C configs config user.name 'karvi collection'
+git -C configs config user.email 'noc@example.net'
+export KARVI_CRUN_MAIL_TO=noc@example.net
+</code></pre>
+<p><strong>3. Collect.</strong> Without <code>&gt;/dev/null</code> you see each configuration on the screen too.</p>
+<pre><code class="language-bash">karvi crun --all --dispatch parallel &gt;/dev/null
+git -C configs log --stat --format=%s
+</code></pre>
+<pre><code class="language-text">crun 261222-182512-00: 6 replaced, 0 kept, exit 0
+...
+</code></pre>
+<p>Later commits hold only what changed. If nothing changed, there is no commit and no mail. If a device failed, its old
+file stays and the exit is 101. The mail names that device, but only when another one changed: so look at
+<code>karvi job list --failed</code> too. One device's history: <code>git -C configs log -p -- nyc-sw1</code>.</p>
+<h3 id="collect-every-night">Collect every night <a class="anchor" href="#collect-every-night" aria-label="Link to this section">#</a></h3>
+<p>At night no one can type a password, so the night's job gets a credential file. Use an account that can only read, if your
+login server allows it. Your own commands go on with your own login. karvi refuses the file unless you alone can read it. So
+make it, empty, before you write the password in it:</p>
+<pre><code class="language-bash">mkdir -p -m 700 ~/.karvi
+touch ~/.karvi/credentials.csv &amp;&amp; chmod 600 ~/.karvi/credentials.csv
+</code></pre>
+<p>Then save this as <code>~/.karvi/credentials.csv</code>, with your own values for the three words in capitals:</p>
+<pre><code class="language-csv">device_name,username,password,enable_password
+*,USERNAME,PASSWORD,ENABLE-SECRET
+</code></pre>
+<p>Save this as <code>~/karvi-work/nightly.toml</code>:</p>
+<pre><code class="language-toml">[credential-backend.nightly]
+type = &quot;csv&quot;
+scope = &quot;user&quot;
+path = &quot;~/.karvi/credentials.csv&quot;
+
+[credential-policy.default]
+backend-sequence = [&quot;nightly&quot;]
+
+[[credential-policy-map]]
+policy = &quot;default&quot;
+name = &quot;*&quot;
+</code></pre>
+<p><code>--config</code>, before the command word, adds a configuration file for this job alone. Run the job once by hand:</p>
+<pre><code class="language-bash">karvi --config ~/karvi-work/nightly.toml crun --all --no-daemon --dispatch parallel &gt;/dev/null; echo &quot;exit $?&quot;
+</code></pre>
+<p>If it says <code>exit 0</code>, add this as one line with <code>crontab -e</code>:</p>
+<pre><code class="language-text">15 2 * * * KARVI_CRUN_MAIL_TO=noc@example.net flock -n $HOME/karvi-work/nightly.lock /usr/bin/karvi --config $HOME/karvi-work/nightly.toml crun --all --no-daemon --dispatch parallel &gt;/dev/null 2&gt;&gt;$HOME/karvi-work/nightly.err
+</code></pre>
+<p><code>--no-daemon</code> keeps the job inside cron's own process. <code>flock -n</code> skips a night when the last collection still runs. Keep
+the standard output out of files: it holds each configuration whole, not masked. The job folders hold it too. The package
+also has a systemd timer (<a href="COLLECTION.html#7-the-schedule">The schedule</a>).</p>
+<h2 id="change-a-configuration">Change a configuration <a class="anchor" href="#change-a-configuration" aria-label="Link to this section">#</a></h2>
+<p>The safe order is always the same: read the list of devices, change one, check it, change the others a few at a time,
+check them, save. The example adds an empty loopback interface, which carries no traffic. Save this as
+<code>~/karvi-work/loopback.txt</code>:</p>
+<pre><code class="language-text">configure terminal
+interface Loopback100
+end
+</code></pre>
+<h3 id="one-device-first-then-the-others">One device first, then the others <a class="anchor" href="#one-device-first-then-the-others" aria-label="Link to this section">#</a></h3>
+<pre><code class="language-bash">karvi command nyc-sw1 --echo --cf loopback.txt
+karvi command nyc-sw1 --cmd 'show running-config'
+</code></pre>
+<pre><code class="language-text">...
+nyc-sw1#configure terminal
+Enter configuration commands, one per line.  End with CNTL/Z.
+
+nyc-sw1(config)#interface Loopback100
+
+nyc-sw1(config-if)#end
+...
+</code></pre>
+<p><code>--echo</code> shows the prompt and each command. Look for the change in the running configuration. Do not save yet: a change that
+is not saved is gone after a reload, and that is a way back. Now read the list of the others, and change them:</p>
+<pre><code class="language-bash">karvi run --device-group access --exclude nyc-sw1 --dry-run --cf loopback.txt | grep -e '^targets:' -e '^- name:'
+karvi run --device-group access --exclude nyc-sw1 --dispatch wave --start-width 1 --max-width 4 \
+  --halt-on-error-count 1 --cf loopback.txt
+</code></pre>
+<pre><code class="language-text">targets: 3 (client 3, daemon 0)
+- name:nyc-sw2: planned
+- name:iad-sw1: planned
+- name:iad-sw2: planned
+...
+</code></pre>
+<ul>
+<li><strong><code>--dispatch wave</code></strong> begins with <code>--start-width</code> devices at a time, and grows to <code>--max-width</code> at most. Always give
+<code>--max-width</code> for a change: without it, a large host works on many devices at once.</li>
+<li><strong><code>--halt-on-error-count 1</code></strong> starts no more devices once one has failed. Those in progress finish.</li>
+</ul>
+<p>Check the result on every device. Then save it: each answer must hold <code>[OK]</code>. <code>--expect 'QUESTION=ANSWER'</code> types the answer if
+the device asks. Here the empty answer is Enter, for <code>Destination filename [startup-config]?</code>. The question is a regular
+expression: put <code>\</code> before a <code>?</code> or a <code>[</code>. <strong>Never put a password in an answer:</strong> karvi records it in clear.</p>
+<pre><code class="language-bash">karvi run --device-group access --gather --cmd 'show running-config | include Loopback100'
+karvi run --device-group access --cmd 'copy running-config startup-config' --expect 'Destination filename.*\?='
+</code></pre>
+<h3 id="a-different-file-for-each-device-and-a-device-that-fails">A different file for each device, and a device that fails <a class="anchor" href="#a-different-file-for-each-device-and-a-device-that-fails" aria-label="Link to this section">#</a></h3>
+<p>Give <code>--cf</code> a folder with one file for each device, named as the device. A template tool can write it, or a loop. Here the
+file for <code>iad-sw1</code> gets a typing error, to show what a failure looks like:</p>
+<pre><code class="language-bash">mkdir -p rendered
+number=101
+for switch in nyc-sw2 iad-sw1 iad-sw2; do
+  printf '%s\n' 'configure terminal' &quot;interface Loopback$number&quot; 'end' &gt;&quot;rendered/$switch&quot;
+  number=$((number + 1))
+done
+sed -i 's/^interface/interfce/' rendered/iad-sw1
+karvi run --tl 'nyc-sw2,iad-sw1,iad-sw2' --halt-on-error-count 1 --echo --cf rendered
+</code></pre>
+<pre><code class="language-text">...
+iad-sw1(config)#interfce Loopback102
+     ^
+% Invalid input detected at '^' marker.
+karvi: target=iad-sw1 status=device_error error=device_command_error: device reported a command error
+karvi: target=iad-sw1 status=not_attempted_prior_command_failure command=3/3
+...
+</code></pre>
+<p>karvi stops at the first command that a device refuses. <strong>The lines before it are in the running configuration,</strong> not
+saved. Correct the file. Then run only the devices that failed or did not start. Take the folder from <code>artifacts=</code>, or ask
+for your last failed job:</p>
+<pre><code class="language-bash">sed -i 's/^interfce/interface/' rendered/iad-sw1
+job=$(karvi job list --failed --operator &quot;$USER&quot; --last 1 --format json | jq -r '.[0].path')
+cat &quot;$job/failed-devices.txt&quot;
+karvi run --tf &quot;$job/failed-devices.txt&quot; --cf rendered
+</code></pre>
+<p><code>--dry-run</code> with a folder shows the commands that each device would get.</p>
+<h2 id="upgrade-a-catalyst-switch">Upgrade a Catalyst switch <a class="anchor" href="#upgrade-a-catalyst-switch" aria-label="Link to this section">#</a></h2>
+<p>For a Catalyst 9000 switch or stack with IOS XE in install mode.</p>
+<blockquote>
+<p><strong>The switch reloads, and its traffic stops.</strong> All members of a stack reload. Use a change window. Have console access.
+Try the whole recipe on one lab switch first.</p>
+</blockquote>
+<p><strong>None of this ran on a real switch.</strong> karvi sent the commands for the Catalyst switch to the practice device, which refused
+the install commands, since it does not know them. The Nexus <code>install all</code> and the commands that only the text names were
+not sent. The switch commands and answers are from Cisco's
+<a href="https://www.cisco.com/c/en/us/support/docs/switches/catalyst-9300-series-switches/216231-upgrade-guide-for-cisco-catalyst-9000-sw.html">upgrade guide</a>,
+<a href="https://www.cisco.com/c/en/us/td/docs/switches/lan/catalyst9300/software/release/17-12/command_reference/b_1712_9300_cr/system_management_commands.html">command reference</a>
+and <a href="https://www.cisco.com/c/en/us/td/docs/switches/lan/catalyst9300/software/release/17-12/release_notes/ol-17-12-9300/upgrading_the_switch_software.html">release notes</a>
+for IOS XE 17.12. Read the release notes of your own release too: they say what is different.</p>
+<h3 id="one-switch">One switch <a class="anchor" href="#one-switch" aria-label="Link to this section">#</a></h3>
+<p>Take the checksum from Cisco's download page. <code>SERVER</code> is a web server of yours that holds the image and that the switch
+can reach.</p>
+<pre><code class="language-bash">SW=nyc-sw1
+IMAGE=cat9k_iosxe.17.12.04.SPA.bin
+VERSION=17.12.04
+SHA512='PASTE-THE-SHA512-CHECKSUM-HERE'
+SERVER=http://192.0.2.200/images
+printf '%s\n' 'show version' 'show boot' 'show switch' 'show install summary' 'dir flash:' &gt;upgrade-checks.txt
+</code></pre>
+<p><strong>1. Look at the switch,</strong> and keep what it says. Add your site's own checks to the file: uplinks, neighbors, routes.</p>
+<pre><code class="language-bash">karvi run --target &quot;$SW&quot; --continue-device-on-error --cd=upgrade-before --cf upgrade-checks.txt
+</code></pre>
+<p>Stop if one of these is not so:</p>
+<ul>
+<li><code>show version</code>: the release is 16.6.2 or later. Older releases use other commands.</li>
+<li><code>show boot</code>: the BOOT variable names <code>packages.conf</code>. If it names a <code>.bin</code> file, the switch is not in install mode.
+<strong>And <code>Manual Boot = no</code>.</strong> With <code>yes</code>, the switch stops at the ROMMON prompt after the reload, and the timer of step 5
+cannot bring it back. Correct it first: <code>no boot manual</code> in configuration mode, then save.</li>
+<li><code>show switch</code>: every member of the stack is there, and is <code>Ready</code>.</li>
+<li><code>dir flash:</code>: there is room for the image, and 1.5 GB more to unpack it. If not, look again after step 2. In a stack, look at
+each member: add <code>dir flash-2:</code>, and so on, to the file.</li>
+</ul>
+<p><strong>2. Make room.</strong> Do this <strong>before</strong> the copy, and never between the copy and the commit: it deletes every image file and
+package that is not in use, a new one too. The switch cannot go back to a release whose files are gone.</p>
+<pre><code class="language-bash">karvi command &quot;$SW&quot; --cmd 'install remove inactive' \
+  --expect 'Do you want to remove the above files\? \[y/n\]=y' --timeout 10m
+</code></pre>
+<p><code>--expect</code> answers the switch's question, as in <a href="#one-device-first-then-the-others">the save</a>: never with a password.
+<code>--timeout</code> gives the command before it more than the usual two minutes.</p>
+<p><strong>3. Copy the image, and verify it.</strong> The switch fetches the file. This does not stop traffic. The empty answer after <code>=</code> is
+Enter, for the file name that the switch offers.</p>
+<pre><code class="language-bash">karvi command &quot;$SW&quot; --cmd &quot;copy $SERVER/$IMAGE flash:&quot; --expect 'Destination filename.*\?=' --timeout 45m \
+  --cmd &quot;verify /sha512 flash:$IMAGE $SHA512&quot; --timeout 15m
+</code></pre>
+<p><strong>Go on only if the switch answers <code>Verified</code>.</strong> If it answers <code>%Error verifying</code>, do steps 2 and 3 again. karvi ends with
+<code>exit=0</code> in both cases, because the switch took the commands. So read the answer.</p>
+<p>From IOS XE 17.15.1a the address must hold the full path on the server. If not, the switch says <code>No such file or directory</code>.
+<code>ip http client source-interface</code> sets the interface that the switch fetches from.</p>
+<p><strong>4. Save the configuration, and add the image.</strong> This unpacks the image on every member, and does not reload. Go on only
+if the answer holds <code>[OK]</code> and <code>SUCCESS: install_add</code>.</p>
+<pre><code class="language-bash">karvi command &quot;$SW&quot; --cmd 'copy running-config startup-config' --expect 'Destination filename.*\?=' \
+  --cmd &quot;install add file flash:$IMAGE&quot; --timeout 30m
+</code></pre>
+<p><strong>5. Activate it. THE SWITCH RELOADS.</strong> The timer is your way back: without a commit within 120 minutes, the switch reloads
+again, on the old software. So a switch that you can no longer reach comes back by itself, if it has <code>Manual Boot = no</code>.</p>
+<pre><code class="language-bash">karvi command &quot;$SW&quot; --cmd 'install activate auto-abort-timer 120' \
+  --expect 'Do you want to proceed\? \[y/n\]=y' --timeout 30m
+</code></pre>
+<p>As the switch goes down, karvi loses its session and ends with <code>exit=110</code>, mostly with <code>command_session_lost</code>. That is the
+normal end of this step.</p>
+<p><strong>6. Wait, then check.</strong> This tries for about 30 minutes, and stops when the new version answers:</p>
+<pre><code class="language-bash">for try in $(seq 30); do
+  sleep 60
+  karvi command &quot;$SW&quot; --cmd 'show version' &gt;now.txt 2&gt;&amp;1
+  grep &quot;Version $VERSION&quot; now.txt &amp;&amp; break
+done
+karvi run --target &quot;$SW&quot; --continue-device-on-error --cd=upgrade-after --cf upgrade-checks.txt
+diff -r upgrade-before upgrade-after
+</code></pre>
+<p><code>show install summary</code> gives the new version the state <code>U</code>: activated, not committed. Every member of a stack must be <code>Ready</code>
+again. Check the traffic too.</p>
+<p><strong>7. Commit, if all is well.</strong> This stops the timer. The state becomes <code>C</code>, committed.</p>
+<pre><code class="language-bash">karvi command &quot;$SW&quot; --cmd 'install commit' --timeout 10m --cmd 'show install summary'
+</code></pre>
+<p><strong>Or go back.</strong> Before the commit, this reloads the switch on the old software at once:</p>
+<pre><code class="language-bash">karvi command &quot;$SW&quot; --cmd 'install abort' --expect 'Do you want to proceed\? \[y/n\]=y' --timeout 30m
+</code></pre>
+<p>After the commit, <code>show install rollback</code> lists the releases still on flash, and <code>install rollback to id NUMBER</code> goes back to
+one. Plan that as a new change window. So do step 2 again only some days later, when you are sure.</p>
+<h3 id="a-site-in-waves">A site, in waves <a class="anchor" href="#a-site-in-waves" aria-label="Link to this section">#</a></h3>
+<p>Do one switch by hand first, as above. Then list the others, and <strong>read the list.</strong> Check every switch in it as in step 1, and
+take one that fails a check out of <code>upgrade-iad.txt</code>:</p>
+<pre><code class="language-bash">awk -F, '$4 == &quot;iad&quot; &amp;&amp; $3 == &quot;cisco_ios&quot; {print $1}' inventory.csv | tee upgrade-iad.txt
+karvi run --tf upgrade-iad.txt --continue-device-on-error --cd=upgrade-before --cf upgrade-checks.txt
+</code></pre>
+<p><strong>Copy the image to all of them, some hours before.</strong> No switch reloads. The two numbers at the end must be the same:</p>
+<pre><code class="language-bash">karvi run --tf upgrade-iad.txt --dispatch parallel --workers 4 --prefix \
+  --cmd 'install remove inactive' --expect 'Do you want to remove the above files\? \[y/n\]=y' --timeout 10m \
+  --cmd &quot;copy $SERVER/$IMAGE flash:&quot; --expect 'Destination filename.*\?=' --timeout 45m \
+  --cmd &quot;verify /sha512 flash:$IMAGE $SHA512&quot; --timeout 15m &gt;staged.txt
+grep -c 'Verified (' staged.txt
+wc -l &lt;upgrade-iad.txt
+</code></pre>
+<p><strong>Then activate in waves.</strong> karvi's own waves cannot see that a switch came back after its reload. This script does one
+wave: it verifies, saves, adds, activates, waits, checks the version and the stack members, and commits. It stops at the
+first thing that is wrong. Save this as <code>~/karvi-work/upgrade-wave.sh</code>:</p>
+<pre><code class="language-bash">#!/bin/bash
+# upgrade-wave.sh LIST IMAGE SHA512 VERSION: install an image that is on flash
+# already, on all the switches in LIST at the same time. THE SWITCHES RELOAD.
+# Without a commit, a switch goes back to its old software by itself.
+set -u
+list=$1 image=$2 sha512=$3 version=$4
+want=$(grep -c '^[[:alnum:]]' &quot;$list&quot;)
+# answered TEXT OPTIONS...: how many switches have TEXT in their answer.
+answered() {
+  text=$1
+  shift
+  karvi run --tf &quot;$list&quot; --dispatch parallel --format jsonl &quot;$@&quot; |
+    jq -r --arg text &quot;$text&quot; 'select(.command and ((.output // &quot;&quot;) | contains($text))) | .device.name' |
+    sort -u | wc -l
+}
+# must TEXT OPTIONS...: stop here unless every switch has TEXT in its answer.
+must() {
+  got=$(answered &quot;$@&quot;)
+  [ &quot;$want&quot; -gt 0 ] &amp;&amp; [ &quot;$got&quot; -eq &quot;$want&quot; ] &amp;&amp; return
+  echo &quot;$list: STOPPED: $got of $want switches answered \&quot;$1\&quot;&quot; &gt;&amp;2
+  exit 1
+}
+# members: each switch, and how many members of its stack are Ready.
+members() {
+  karvi run --tf &quot;$list&quot; --dispatch parallel --format jsonl --cmd 'show switch' |
+    jq -r 'select(.command) | &quot;\(.device.name) \([(.output // &quot;&quot;) | scan(&quot;Ready&quot;)] | length)&quot;' | sort
+}
+
+before=$(members)
+must 'Verified (' --cmd &quot;verify /sha512 flash:$image $sha512&quot; --timeout 15m
+must '[OK]' --cmd 'copy running-config startup-config' --expect 'Destination filename.*\?='
+must 'SUCCESS: install_add' --cmd &quot;install add file flash:$image&quot; --timeout 30m
+# Each session ends as its switch reloads, so this exit code says nothing.
+karvi run --tf &quot;$list&quot; --dispatch parallel --cmd 'install activate auto-abort-timer 120' \
+  --expect 'Do you want to proceed\? \[y/n\]=y' --timeout 30m
+for try in $(seq 30); do
+  sleep 60
+  [ &quot;$(answered &quot;Version $version&quot; --cmd 'show version')&quot; -eq &quot;$want&quot; ] &amp;&amp; [ &quot;$(members)&quot; = &quot;$before&quot; ] &amp;&amp; break
+done
+must &quot;Version $version&quot; --cmd 'show version'
+[ &quot;$(members)&quot; = &quot;$before&quot; ] || { echo &quot;$list: STOPPED: a stack member is not Ready&quot; &gt;&amp;2; exit 1; }
+# Put your site's own checks here, before the commit: uplinks, neighbors, routes.
+must 'SUCCESS: install_commit' --cmd 'install commit' --timeout 10m
+echo &quot;$list: $want switches run $version, committed&quot;
+</code></pre>
+<p>Cut the list into waves, here of one switch each, and read them. Two switches that back each other up must not be in the same
+wave. Give the folder a new name for each upgrade, here and in the loop: <code>mkdir</code> refuses an old one.</p>
+<pre><code class="language-bash">chmod 755 upgrade-wave.sh
+mkdir waves-iad &amp;&amp; split -d -l 1 upgrade-iad.txt waves-iad/wave. &amp;&amp; grep -H . waves-iad/wave.*
+</code></pre>
+<p><strong>The next loop reloads the switches.</strong> Run it inside <code>tmux</code> or <code>screen</code>, so that it goes on if your connection drops. A new
+<code>tmux</code> window may not have your variables: set <code>IMAGE</code>, <code>SHA512</code>, <code>VERSION</code> and <a href="#before-you-start">your login</a> in it first.</p>
+<pre><code class="language-bash">for wave in waves-iad/wave.*; do
+  ./upgrade-wave.sh &quot;$wave&quot; &quot;$IMAGE&quot; &quot;$SHA512&quot; &quot;$VERSION&quot; || break
+  mv &quot;$wave&quot; &quot;waves-iad/done.${wave##*/}&quot;
+done
+</code></pre>
+<p>After <code>STOPPED</code>, look at the switches of that wave with <code>show install summary</code>. One in the state <code>U</code> goes back when its timer
+ends, unless you commit it. Take a switch that has the new version in the state <code>C</code> out of the wave's file. After you correct
+the fault, and with no switch in the state <code>U</code>, run the loop again: it begins at the wave that stopped.</p>
+<h3 id="if-the-switch-cannot-fetch-the-image">If the switch cannot fetch the image <a class="anchor" href="#if-the-switch-cannot-fetch-the-image" aria-label="Link to this section">#</a></h3>
+<p><strong>Prefer the fetch above.</strong> The image comes from a server near the switch, and needs no password. karvi gives each copy a
+time limit and a record, and can run it again. The checksum finds a damaged file, so plain HTTP will do.</p>
+<p>The other way is to push the image from your own host with <code>scp</code>, to each address that karvi names. The switch needs
+<code>ip scp server enable</code>, and your account needs privilege 15
+(<a href="https://www.cisco.com/c/en/us/td/docs/switches/lan/catalyst9300/software/release/17-15/configuration_guide/sys_mgmt/b_1715_sys_mgmt_9300_cg/secure_copy.html">Cisco: Secure Copy</a>).
+<code>-O</code> asks for the SCP protocol in place of SFTP. <code>scp</code> asks for each password, and keeps host keys of its own, not karvi's.</p>
+<pre><code class="language-bash">karvi run --tf upgrade-iad.txt --dry-run --format json --cmd 'show clock' |
+  jq -r '.targets[].address.selected' |
+  while read -r address; do
+    scp -O &quot;$IMAGE&quot; &quot;$NETUSER@$address:flash:$IMAGE&quot; &lt;/dev/null || echo &quot;$address: copy failed&quot;
+  done
+</code></pre>
+<h3 id="what-differs-on-nexus">What differs on Nexus <a class="anchor" href="#what-differs-on-nexus" aria-label="Link to this section">#</a></h3>
+<p>On NX-OS one command, <code>install all</code>, does the work: it asks once, installs and reloads. Cisco's
+<a href="https://www.cisco.com/c/en/us/td/docs/dcn/nx-os/nexus9000/106x/upgrade/cisco-nexus-9000-series-nx-os-software-upgrade-and-downgrade-guide-106x/upgrade-or-downgrade-the-n9000-series-nx-os-software/upgrade-the-nx-os-software.html">NX-OS upgrade guide</a>
+has no timer and no commit for it, so nothing goes back by itself. Its copy command, <code>copy scp://...</code>, asks for a password: do
+that step by hand in a <code>karvi login</code>. Then compare the checksum with Cisco's, and read what the upgrade would do:</p>
+<pre><code class="language-bash">NXIMAGE=nxos64-cs.10.4.3.F.bin
+karvi command nyc-core1 --cmd &quot;show file bootflash:$NXIMAGE sha512sum&quot; --timeout 15m
+karvi command nyc-core1 --cmd &quot;show install all impact nxos bootflash:$NXIMAGE&quot; --timeout 30m
+</code></pre>
+<p><strong>The next command reloads the switch:</strong></p>
+<pre><code class="language-bash">karvi command nyc-core1 --cmd 'copy running-config startup-config' \
+  --cmd &quot;install all nxos bootflash:$NXIMAGE&quot; --expect 'continue with the installation.*=y' --timeout 60m
+</code></pre>
+<p>Afterwards, check <code>show install all status</code> and <code>show version</code>. In a vPC pair, do one switch, wait until <code>show vpc</code> is good
+again, then do the other. Do not use the option <code>non-interruptive</code>: it skips the error checks too. To go back,
+first run <code>show incompatibility-all nxos bootflash:OLD-IMAGE</code>, and turn off each feature that it names. Then save, and run
+<code>install all</code> with the old image. It reloads the switch.</p>
+<h2 id="call-karvi-from-a-script">Call karvi from a script <a class="anchor" href="#call-karvi-from-a-script" aria-label="Link to this section">#</a></h2>
+<p>Answers go to standard output. Warnings and failures go to standard error. Give a script its login in the three variables
+or in a <a href="#collect-every-night">credential file</a>, never on a command line.</p>
+<pre><code class="language-bash">karvi command nyc-sw1 --cmd 'show clock' &gt;clock.txt || echo &quot;nyc-sw1 failed, exit $?&quot;
+</code></pre>
+<h3 id="read-the-answers-as-data">Read the answers as data <a class="anchor" href="#read-the-answers-as-data" aria-label="Link to this section">#</a></h3>
+<p><code>--format jsonl</code> prints a record on one line for each command on each device, then the job's summary on the last line. Only a
+record has a <code>command</code>. A failed record has its reason in <code>.error.code</code>. <code>--format json</code> prints the same, indented for a person.</p>
+<pre><code class="language-bash">karvi run --all --dispatch parallel --format jsonl --cmd 'show clock' &gt;clock.jsonl
+jq -r 'select(.command) | &quot;\(.device.name) \(.status) \(.output | rtrimstr(&quot;\n&quot;))&quot;' clock.jsonl
+jq -r 'select(.final_status) | &quot;exit \(.primary_exit_code), failed \(.device_counts.fail)&quot;' clock.jsonl
+</code></pre>
+<pre><code class="language-text">nyc-sw1 success *10:00:00.000 UTC Tue Sep 15 2026
+...
+exit 0, failed 0
+</code></pre>
+<h3 id="check-act-check-again">Check, act, check again <a class="anchor" href="#check-act-check-again" aria-label="Link to this section">#</a></h3>
+<p>A script that anyone can run twice looks first, changes only what is missing, and proves the result before it saves. Save
+this as <code>~/karvi-work/ensure-loopback.sh</code>:</p>
+<pre><code class="language-bash">#!/bin/bash
+# ensure-loopback.sh DEVICE: add interface Loopback100 where it is missing.
+set -u
+device=$1
+has_it() {
+  answer=$(karvi command &quot;$device&quot; --nof --cmd 'show running-config') || exit
+  grep -qx 'interface Loopback100' &lt;&lt;&lt;&quot;$answer&quot;
+}
+has_it &amp;&amp; { echo &quot;$device: nothing to do&quot;; exit 0; }
+karvi command &quot;$device&quot; --cf loopback.txt || exit
+has_it || { echo &quot;$device: the interface is still missing; not saved&quot; &gt;&amp;2; exit 1; }
+saved=$(karvi command &quot;$device&quot; --cmd 'copy running-config startup-config' --expect 'Destination filename.*\?=') || exit
+[[ $saved == *'[OK]'* ]] || { echo &quot;$device: changed, but not saved&quot; &gt;&amp;2; exit 1; }
+echo &quot;$device: changed and saved&quot;
+</code></pre>
+<p><code>bash ensure-loopback.sh iad-sw1</code> runs it. On the practice device, which takes the interface and forgets it, the second
+check finds the fault and the script ends with <code>exit 1</code>. A bare <code>exit</code> after <code>||</code> ends the script with karvi's own code.
+<code>--nof</code> keeps no job folder.</p>
+<p><strong>From Python,</strong> run karvi with <code>subprocess</code> and read its JSON lines, as <code>versions.py</code> does
+<a href="#make-a-csv-of-versions-and-serial-numbers">above</a>.</p>
+<p><strong>From cron,</strong> use a <a href="#collect-every-night">credential file</a> and the full path of <code>karvi</code> and of each file. Add <code>--no-daemon</code>
+to <code>run</code> and <code>crun</code>. Tell someone when the exit code is not 0.</p>
+<h3 id="start-a-long-job-leave-and-come-back">Start a long job, leave, and come back <a class="anchor" href="#start-a-long-job-leave-and-come-back" aria-label="Link to this section">#</a></h3>
+<p><code>--detach</code> hands the job to karvi's own background process, the daemon, and returns at once. The job goes on when you close
+the terminal.</p>
+<pre><code class="language-bash">job=$(karvi run --all --detach --format json --cmd 'show slow' | jq -r '.job_id')
+karvi watch --once --format table --filter &quot;$job&quot;
+karvi job follow &quot;$job&quot;
+</code></pre>
+<p><code>job follow</code> shows the job from its start, and ends with the job's exit code. Ctrl-C stops the display, not the job.
+<code>karvi watch</code> alone shows all jobs on a live screen. <code>karvi job cancel JOB-ID --reason 'wrong change window'</code> stops a job.
+What a device has done already stays done.</p>
+<h2 id="pipes">Pipes <a class="anchor" href="#pipes" aria-label="Link to this section">#</a></h2>
+<p><strong>Devices from another command.</strong> <code>--tf -</code> reads names from standard input, one on each line. If no name comes, karvi
+refuses the run (exit 5). It never takes &quot;no names&quot; as &quot;every device&quot;.</p>
+<pre><code class="language-bash">awk -F, '$4 == &quot;nyc&quot; &amp;&amp; $5 == &quot;access&quot; {print $1}' inventory.csv | karvi run --tf - --cmd 'show clock'
+</code></pre>
+<p><strong>Commands from another command.</strong> <code>--cf -</code> reads commands from standard input. One line can use it for the names or for the
+commands, not both.</p>
+<pre><code class="language-bash">{ echo 'configure terminal'; seq -f 'interface Loopback%g' 101 102; echo 'end'; } | karvi run --target nyc-sw1 --cf -
+</code></pre>
+<p><strong>Many jobs from one program.</strong> <code>karvi stream</code> reads devices, options and commands line by line, and runs them at each
+<code>--go</code>. <code>--purge-targets</code> empties the list of devices, which otherwise stays for the next job
+(<a href="OPERATIONS.html#stream-mode">Stream mode</a>). Here each line of a work list becomes a job:</p>
+<pre><code class="language-bash">printf '%s\n' 'nyc-sw1,show clock' 'iad-sw1,show users' &gt;work.csv
+while IFS=, read -r device command; do
+  printf '%s\n' '--purge-targets' &quot;--target $device&quot; &quot;$command&quot; '--go'
+done &lt;work.csv | karvi stream
+</code></pre>
+<p><strong>Output into grep and awk.</strong> <code>--prefix</code> puts the device's name before each line, so a filter does not lose it. <strong>In a script,
+do not pipe karvi into <code>grep -q</code>.</strong> It ends at its first match and closes the pipe while karvi still writes. karvi is then
+stopped, and under <code>set -o pipefail</code> the line fails although the text is there. Write to a file first, as the last line does:</p>
+<pre><code class="language-bash">karvi run --select-platform cisco_ios --prefix --cmd 'show version' | grep 'IOS XE Software, Version'
+karvi run --select-platform cisco_ios --prefix --cmd 'show version' |
+  awk '/IOS XE Software, Version/ {count[$NF]++} END {for (v in count) print count[v], v}'
+karvi command nyc-sw1 --cmd 'show version' &gt;version.txt &amp;&amp; grep -q 'Version 17' version.txt &amp;&amp; echo 'runs 17'
+</code></pre>
+<h2 id="when-something-fails">When something fails <a class="anchor" href="#when-something-fails" aria-label="Link to this section">#</a></h2>
+<p>The line that begins with <code>karvi: target=</code> names the device and the reason. The word after <code>error=</code> is a code from
+<a href="ERROR-CODES.html">Error codes</a>.</p>
+<ul>
+<li><strong><code>host_key_changed</code>:</strong> the device shows another key than the one karvi stored. Find out why first: a replaced switch, a
+new key, or someone between you and the device. Compare the key that <code>karvi ssh check nyc-sw2</code> shows with the device's own.
+Only then store it, with <code>karvi ssh check --replace nyc-sw2</code>
+(<a href="SSH-HOST-KEY-POLICY.html#enroll-and-replace-with-karvi-ssh-check">Enroll and replace</a>).</li>
+<li><strong><code>authentication_failed</code>:</strong> the user name or the password is wrong. Try one device before you run on many: a wrong
+password sent to a whole site can lock the account. <code>karvi run --target nyc-sw1 --dry-run --cmd 'show clock'</code> shows the user
+name, and where the login came from (<a href="OPERATIONS.html#the-credential-prompts">The credential prompts</a>).</li>
+<li><strong><code>privilege_failed</code>:</strong> the enable secret is wrong or missing. Set <code>NETENABLE</code>, or <code>enable_password</code> in the credential file.</li>
+<li><strong><code>native_session_open_failed</code>:</strong> there is no connection. The text after it says why, such as <code>connection refused</code>. The same
+dry run shows the address that karvi uses (<a href="SSH-TROUBLE.html">SSH troubleshooting</a>).</li>
+<li><strong><code>device_command_error</code>:</strong> the device refused the command. <code>karvi command nyc-sw1 --echo --cmd 'show inventory'</code> shows the
+prompt and the command above the answer (<a href="COMMAND-TROUBLESHOOTING.html">Command-mode troubleshooting</a>).</li>
+<li><strong><code>command_timeout</code>:</strong> the prompt did not come back in time. The device was slow, or it asked a question that no <code>--expect</code>
+answered: look at the last line of the output. Add <code>--expect</code> or a longer <code>--timeout</code> after that <code>--cmd</code>
+(<a href="TIMEOUTS.html">Timeouts</a>).</li>
+</ul>
+<p><strong>Run the failed devices again</strong> as in <a href="#a-different-file-for-each-device-and-a-device-that-fails">A device that fails</a>. For a
+job that did not use a folder of files, give the job's own list of commands: <code>--cf &quot;$job/commands.txt&quot;</code>. That list does not
+hold an <code>--expect</code> or a <code>--timeout</code>. For a job that had one, write its line again, with <code>--tf &quot;$job/failed-devices.txt&quot;</code> in
+place of the devices.</p>
+
+<footer>Generated from <code>docs/COOKBOOK.md</code> at <code>karvi-v0.49.0</code>.</footer>
+</main>
+</body>
+</html>

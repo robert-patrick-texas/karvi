@@ -16,6 +16,7 @@
 <ul>
 <li><a href="../README.html">karvi</a></li>
 <li><a href="QUICKSTART.html">Quick start</a></li>
+<li><a href="COOKBOOK.html">karvi cookbook</a></li>
 <li><a href="../examples/README.html">examples</a></li>
 </ul>
 <p class="group">Operating karvi</p>
@@ -65,8 +66,8 @@
 <li><a href="BUILD-QUALIFICATION.html">Build qualification</a></li>
 <li><a href="CISCO-IOSXE-QUALIFICATION.html">Cisco IOS XE qualification</a></li>
 <li><a href="DEVICE-QUALIFICATION-RUNBOOK.html">Device qualification runbook</a></li>
-<li><a href="../release/BUILD-RESULT.html">karvi v0.48.0 build and qualification result</a></li>
-<li><a href="../release/DOWNLOADS.html">karvi v0.48.0 artifact index</a></li>
+<li><a href="../release/BUILD-RESULT.html">karvi v0.49.0 build and qualification result</a></li>
+<li><a href="../release/DOWNLOADS.html">karvi v0.49.0 artifact index</a></li>
 </ul>
 <p class="group">The project</p>
 <ul>
@@ -84,6 +85,7 @@
 <ul>
 <li><a href="../README.html">karvi</a></li>
 <li><a href="QUICKSTART.html">Quick start</a></li>
+<li><a href="COOKBOOK.html">karvi cookbook</a></li>
 <li><a href="../examples/README.html">examples</a></li>
 </ul>
 <p class="group">Operating karvi</p>
@@ -133,8 +135,8 @@
 <li><a href="BUILD-QUALIFICATION.html">Build qualification</a></li>
 <li><a href="CISCO-IOSXE-QUALIFICATION.html">Cisco IOS XE qualification</a></li>
 <li><a href="DEVICE-QUALIFICATION-RUNBOOK.html">Device qualification runbook</a></li>
-<li><a href="../release/BUILD-RESULT.html">karvi v0.48.0 build and qualification result</a></li>
-<li><a href="../release/DOWNLOADS.html">karvi v0.48.0 artifact index</a></li>
+<li><a href="../release/BUILD-RESULT.html">karvi v0.49.0 build and qualification result</a></li>
+<li><a href="../release/DOWNLOADS.html">karvi v0.49.0 artifact index</a></li>
 </ul>
 <p class="group">The project</p>
 <ul>
@@ -622,7 +624,8 @@ column can map that column as the platform field
 (<code>[inventory-source.mappings] platform = [&quot;model&quot;]</code>) and name the alias
 tables after the model values, provided each value is a valid platform
 name (compared without regard to case, no glob character, not
-beginning with <code>!</code>).</li>
+beginning with <code>!</code>). The mapped column is read even when the file also has
+a <code>platform</code> column.</li>
 <li><strong><code>--platform NAME</code> on the line</strong> runs one device or one invocation as
 a sub-platform without touching the inventory (<code>karvi crun --target sw-lab-01 --platform c9300</code>); <code>--select-platform 'c9*'</code> selects every
 device of the 9000-series aliases for one collection.</li>
@@ -921,7 +924,7 @@ change to one changes both.</li>
 <code>/usr/share/karvi/cron/karvi-crun</code>: the schedule's two forms.</li>
 </ul>
 
-<footer>Generated from <code>docs/COLLECTION.md</code> at <code>karvi-v0.48.0</code>.</footer>
+<footer>Generated from <code>docs/COLLECTION.md</code> at <code>karvi-v0.49.0</code>.</footer>
 </main>
 </body>
 </html>

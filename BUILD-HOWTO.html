@@ -16,6 +16,7 @@
 <ul>
 <li><a href="README.html">karvi</a></li>
 <li><a href="docs/QUICKSTART.html">Quick start</a></li>
+<li><a href="docs/COOKBOOK.html">karvi cookbook</a></li>
 <li><a href="examples/README.html">examples</a></li>
 </ul>
 <p class="group">Operating karvi</p>
@@ -68,8 +69,8 @@
 <li><a href="docs/BUILD-QUALIFICATION.html">Build qualification</a></li>
 <li><a href="docs/CISCO-IOSXE-QUALIFICATION.html">Cisco IOS XE qualification</a></li>
 <li><a href="docs/DEVICE-QUALIFICATION-RUNBOOK.html">Device qualification runbook</a></li>
-<li><a href="release/BUILD-RESULT.html">karvi v0.48.0 build and qualification result</a></li>
-<li><a href="release/DOWNLOADS.html">karvi v0.48.0 artifact index</a></li>
+<li><a href="release/BUILD-RESULT.html">karvi v0.49.0 build and qualification result</a></li>
+<li><a href="release/DOWNLOADS.html">karvi v0.49.0 artifact index</a></li>
 </ul>
 <p class="group">The project</p>
 <ul>
@@ -87,6 +88,7 @@
 <ul>
 <li><a href="README.html">karvi</a></li>
 <li><a href="docs/QUICKSTART.html">Quick start</a></li>
+<li><a href="docs/COOKBOOK.html">karvi cookbook</a></li>
 <li><a href="examples/README.html">examples</a></li>
 </ul>
 <p class="group">Operating karvi</p>
@@ -139,8 +141,8 @@
 <li><a href="docs/BUILD-QUALIFICATION.html">Build qualification</a></li>
 <li><a href="docs/CISCO-IOSXE-QUALIFICATION.html">Cisco IOS XE qualification</a></li>
 <li><a href="docs/DEVICE-QUALIFICATION-RUNBOOK.html">Device qualification runbook</a></li>
-<li><a href="release/BUILD-RESULT.html">karvi v0.48.0 build and qualification result</a></li>
-<li><a href="release/DOWNLOADS.html">karvi v0.48.0 artifact index</a></li>
+<li><a href="release/BUILD-RESULT.html">karvi v0.49.0 build and qualification result</a></li>
+<li><a href="release/DOWNLOADS.html">karvi v0.49.0 artifact index</a></li>
 </ul>
 <p class="group">The project</p>
 <ul>
@@ -221,10 +223,10 @@ go version
 instead of automatically selecting the newest one. The authoritative minimum
 is the <code>go</code> directive in karvi's <code>go.mod</code>.</p>
 <h2 id="3-verify-and-extract-the-full-source-bundle">3. Verify and extract the full source bundle <a class="anchor" href="#3-verify-and-extract-the-full-source-bundle" aria-label="Link to this section">#</a></h2>
-<pre><code class="language-bash">sha256sum -c karvi-v0.48.0-source-linux-amd64.tar.gz.sha256
-tar -tzf karvi-v0.48.0-source-linux-amd64.tar.gz &gt;/dev/null
-tar -xzf karvi-v0.48.0-source-linux-amd64.tar.gz
-cd karvi-v0.48.0
+<pre><code class="language-bash">sha256sum -c karvi-v0.49.0-source-linux-amd64.tar.gz.sha256
+tar -tzf karvi-v0.49.0-source-linux-amd64.tar.gz &gt;/dev/null
+tar -xzf karvi-v0.49.0-source-linux-amd64.tar.gz
+cd karvi-v0.49.0
 </code></pre>
 <p>Review the release boundary before building:</p>
 <pre><code class="language-bash">cat VERSION
@@ -264,6 +266,7 @@ unchanged.
 <a href="docs/BUILD-QUALIFICATION.html"><code>docs/BUILD-QUALIFICATION.md</code></a> states the gates.</p>
 <p>The scripts and the Go tests name each folder they make under <code>TMPDIR</code>,
 <code>/tmp</code>, or <code>/dev/shm</code>: the test prefix, a short name, and a random part.
+The scripts refuse a <code>TMPDIR</code> that is not <code>/tmp</code> or a folder below it.
 The prefix is a setting, <code>KARVI_TEST_PREFIX</code>; unset or empty, it is
 <code>karvitest.</code>. A prefix is two or more of a-z and 0-9, then a dot, no longer
 than the default: <code>kt.</code>, for example. Every script and Go test refuses
@@ -564,7 +567,7 @@ and the <code>go version -m</code> output together as the local release record.<
 <li>a statement of all remaining production gates.</li>
 </ul>
 
-<footer>Generated from <code>BUILD-HOWTO.md</code> at <code>karvi-v0.48.0</code>.</footer>
+<footer>Generated from <code>BUILD-HOWTO.md</code> at <code>karvi-v0.49.0</code>.</footer>
 </main>
 </body>
 </html>

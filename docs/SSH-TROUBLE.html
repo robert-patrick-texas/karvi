@@ -16,6 +16,7 @@
 <ul>
 <li><a href="../README.html">karvi</a></li>
 <li><a href="QUICKSTART.html">Quick start</a></li>
+<li><a href="COOKBOOK.html">karvi cookbook</a></li>
 <li><a href="../examples/README.html">examples</a></li>
 </ul>
 <p class="group">Operating karvi</p>
@@ -32,6 +33,7 @@
 <li><a href="#3-command-beside-the-login">3. command beside the login</a></li>
 <li><a href="#4-on-the-device">4. On the device</a></li>
 <li><a href="#5-karvi-ssh-check">5. karvi ssh check</a></li>
+<li><a href="#6-the-trust-stores-lock">6. The trust store&#39;s lock</a></li>
 </ul></li>
 <li><a href="DISPLAY-CONFIGURATION.html">Display configuration</a></li>
 <li><a href="LOGIN-TRANSCRIPTS.html">Login transcript behavior</a></li>
@@ -62,8 +64,8 @@
 <li><a href="BUILD-QUALIFICATION.html">Build qualification</a></li>
 <li><a href="CISCO-IOSXE-QUALIFICATION.html">Cisco IOS XE qualification</a></li>
 <li><a href="DEVICE-QUALIFICATION-RUNBOOK.html">Device qualification runbook</a></li>
-<li><a href="../release/BUILD-RESULT.html">karvi v0.48.0 build and qualification result</a></li>
-<li><a href="../release/DOWNLOADS.html">karvi v0.48.0 artifact index</a></li>
+<li><a href="../release/BUILD-RESULT.html">karvi v0.49.0 build and qualification result</a></li>
+<li><a href="../release/DOWNLOADS.html">karvi v0.49.0 artifact index</a></li>
 </ul>
 <p class="group">The project</p>
 <ul>
@@ -81,6 +83,7 @@
 <ul>
 <li><a href="../README.html">karvi</a></li>
 <li><a href="QUICKSTART.html">Quick start</a></li>
+<li><a href="COOKBOOK.html">karvi cookbook</a></li>
 <li><a href="../examples/README.html">examples</a></li>
 </ul>
 <p class="group">Operating karvi</p>
@@ -97,6 +100,7 @@
 <li><a href="#3-command-beside-the-login">3. command beside the login</a></li>
 <li><a href="#4-on-the-device">4. On the device</a></li>
 <li><a href="#5-karvi-ssh-check">5. karvi ssh check</a></li>
+<li><a href="#6-the-trust-stores-lock">6. The trust store&#39;s lock</a></li>
 </ul></li>
 <li><a href="DISPLAY-CONFIGURATION.html">Display configuration</a></li>
 <li><a href="LOGIN-TRANSCRIPTS.html">Login transcript behavior</a></li>
@@ -127,8 +131,8 @@
 <li><a href="BUILD-QUALIFICATION.html">Build qualification</a></li>
 <li><a href="CISCO-IOSXE-QUALIFICATION.html">Cisco IOS XE qualification</a></li>
 <li><a href="DEVICE-QUALIFICATION-RUNBOOK.html">Device qualification runbook</a></li>
-<li><a href="../release/BUILD-RESULT.html">karvi v0.48.0 build and qualification result</a></li>
-<li><a href="../release/DOWNLOADS.html">karvi v0.48.0 artifact index</a></li>
+<li><a href="../release/BUILD-RESULT.html">karvi v0.49.0 build and qualification result</a></li>
+<li><a href="../release/DOWNLOADS.html">karvi v0.49.0 artifact index</a></li>
 </ul>
 <p class="group">The project</p>
 <ul>
@@ -360,8 +364,35 @@ type not read, and 5 for <code>host_key_identity_invalid</code>.</li>
 <li><strong>A refusal before any device is read</strong> exits with its code's exit
 (<code>--keys</code> with two devices: 4).</li>
 </ul>
+<h2 id="6-the-trust-stores-lock">6. The trust store's lock <a class="anchor" href="#6-the-trust-stores-lock" aria-label="Link to this section">#</a></h2>
+<p>karvi locks the trust store to add or replace a key. When another process holds
+the lock for 5 seconds, karvi stores nothing and gives up:</p>
+<pre><code class="language-text">host_key_enrollment_lock_failed: known_hosts=/home/jsmith/.local/share/karvi/known_hosts: another process holds the trust store's lock; gave up after 5s
+</code></pre>
+<p><code>command</code>, and <code>ssh check</code> of one device, exit 109. A <code>run</code>, and <code>ssh check</code> of
+more devices, exit 101. A <code>command</code> or a <code>run</code> needs no lock for a device whose
+key is stored: that device goes on. <code>ssh check --enroll</code> and <code>--replace</code> always
+take the lock. A serial <code>run</code> waits 5 seconds again for each new device: stop it,
+free the lock, and run it again.</p>
+<ol>
+<li>
+<p>Find the holder: <code>lslocks</code> names it (<code>fuser</code> also names each process that
+has the store open). Then look at its state:</p>
+<pre><code class="language-bash">lslocks -o PID,COMMAND,PATH | grep known_hosts
+ps -o pid,stat,lstart,cmd -p PID
+</code></pre>
+</li>
+<li>
+<p>Look at <code>STAT</code>. <code>T</code> is a stopped process, such as a karvi stopped with Ctrl-Z:
+<code>kill -CONT PID</code> lets it finish, and <code>kill -KILL PID</code> ends it. Any other
+process is at work: let it finish.</p>
+</li>
+<li>
+<p>Run the same karvi command again.</p>
+</li>
+</ol>
 
-<footer>Generated from <code>docs/SSH-TROUBLE.md</code> at <code>karvi-v0.48.0</code>.</footer>
+<footer>Generated from <code>docs/SSH-TROUBLE.md</code> at <code>karvi-v0.49.0</code>.</footer>
 </main>
 </body>
 </html>

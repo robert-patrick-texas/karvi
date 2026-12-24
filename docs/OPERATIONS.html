@@ -16,6 +16,7 @@
 <ul>
 <li><a href="../README.html">karvi</a></li>
 <li><a href="QUICKSTART.html">Quick start</a></li>
+<li><a href="COOKBOOK.html">karvi cookbook</a></li>
 <li><a href="../examples/README.html">examples</a></li>
 </ul>
 <p class="group">Operating karvi</p>
@@ -97,8 +98,8 @@
 <li><a href="BUILD-QUALIFICATION.html">Build qualification</a></li>
 <li><a href="CISCO-IOSXE-QUALIFICATION.html">Cisco IOS XE qualification</a></li>
 <li><a href="DEVICE-QUALIFICATION-RUNBOOK.html">Device qualification runbook</a></li>
-<li><a href="../release/BUILD-RESULT.html">karvi v0.48.0 build and qualification result</a></li>
-<li><a href="../release/DOWNLOADS.html">karvi v0.48.0 artifact index</a></li>
+<li><a href="../release/BUILD-RESULT.html">karvi v0.49.0 build and qualification result</a></li>
+<li><a href="../release/DOWNLOADS.html">karvi v0.49.0 artifact index</a></li>
 </ul>
 <p class="group">The project</p>
 <ul>
@@ -116,6 +117,7 @@
 <ul>
 <li><a href="../README.html">karvi</a></li>
 <li><a href="QUICKSTART.html">Quick start</a></li>
+<li><a href="COOKBOOK.html">karvi cookbook</a></li>
 <li><a href="../examples/README.html">examples</a></li>
 </ul>
 <p class="group">Operating karvi</p>
@@ -197,8 +199,8 @@
 <li><a href="BUILD-QUALIFICATION.html">Build qualification</a></li>
 <li><a href="CISCO-IOSXE-QUALIFICATION.html">Cisco IOS XE qualification</a></li>
 <li><a href="DEVICE-QUALIFICATION-RUNBOOK.html">Device qualification runbook</a></li>
-<li><a href="../release/BUILD-RESULT.html">karvi v0.48.0 build and qualification result</a></li>
-<li><a href="../release/DOWNLOADS.html">karvi v0.48.0 artifact index</a></li>
+<li><a href="../release/BUILD-RESULT.html">karvi v0.49.0 build and qualification result</a></li>
+<li><a href="../release/DOWNLOADS.html">karvi v0.49.0 artifact index</a></li>
 </ul>
 <p class="group">The project</p>
 <ul>
@@ -249,15 +251,15 @@ of its executable, equal the client's. The next submission (<code>run</code>, <c
 <code>--exercise</code>, <code>--detach</code>, a stream's job, or <code>daemon start</code>) drains a daemon of
 another build. Holding no job, it exits at once, and the client starts one of
 its own build in the same invocation:</p>
-<pre><code>daemon drained version=0.47.0 build=GioEzRwxGFbtF8S6eAhA
+<pre><code>daemon drained version=0.48.0 build=GveB5JEDuh00s5aiVHc6
 daemon started socket=/home/neteng/.local/share/karvi/socket/d.sock
 </code></pre>
 <p>Holding jobs, the drained daemon finishes them and exits after the last,
 killing nothing. Until then every submission is refused, the daemon's build
 over the client's:</p>
 <pre><code>daemon_draining: 1 job running; none submitted; retry when it exits, or --no-daemon
-  daemon build GioEzRwxGFbtF8S6eAhA 0.47.0
-  client build GveB5JEDuh00s5aiVHc6 0.48.0
+  daemon build GveB5JEDuh00s5aiVHc6 0.48.0
+  client build IsxA_GCAs9PznuKEIhmr 0.49.0
 </code></pre>
 <p>Meanwhile <code>karvi run --no-daemon</code> runs in the foreground, and <code>karvi job follow</code> and <code>karvi job cancel</code> reach the draining daemon's jobs, as a client of
 any build does at the same IPC schema. <code>karvi daemon status</code> stacks each of the
@@ -326,9 +328,10 @@ job's end and exits with the job's exit. A job that already ended is reported
 with its outcome, an unknown job ID is <code>job_unknown</code>, and the command never
 launches a daemon. In text, each cause in the job's summary
 (<code>terminal_causes</code>) that carries its own message (<code>code: message</code>) then
-follows on standard error, one to a line, as a failed run shows its own. Other
-jobs are untouched; a foreground <code>run</code> whose job is cancelled from elsewhere
-prints the cancelled line and exits 113.
+follows on standard error, one to a line, as a failed run shows its own.
+<code>--quiet</code> leaves out the lines about the job, and keeps the causes. Other jobs
+are untouched; a foreground <code>run</code> whose job is cancelled from elsewhere prints
+the cancelled line and exits 113.
 A cancel that arrives too late changes nothing: a job whose work had
 finished keeps its result and its exit, and an exercise (<code>run --exercise</code>)
 always finishes its checks and never ends <code>cancel</code>.
@@ -344,9 +347,9 @@ until the job ends or at once for a job that has ended, ends the display as a
 run's ends (the footer from the job's summary in text, the summary document as
 the last line under <code>jsonl</code>, a collection's line after the footer in text; no
 result line; in text, each cause of the summary that carries its own message,
-<code>code: message</code>, follows on standard error, one to a line), and exits with the
-job's own exit (0 for <code>complete</code>, 113 for <code>cancel</code>, 106 for <code>incomplete</code>).
-Under <code>jsonl</code> the output is
+<code>code: message</code>, follows on standard error, one to a line, under <code>--quiet</code>
+too), and exits with the job's own exit (0 for <code>complete</code>, 113 for <code>cancel</code>,
+106 for <code>incomplete</code>). Under <code>jsonl</code> the output is
 the job's <code>commands.jsonl</code> byte for byte, then its summary. The operator's
 daemon serves the job while it holds it. Any other job is followed from its
 directory, found by the job ID under <code>output.root</code>: a finished job the daemon no
@@ -3022,7 +3025,7 @@ journald's and the forwarder's; <code>karvi-prune</code> never touches it (&quot
 records, and scoreboards as authoritative. Human headers, borders, and footers
 are projections only.</p>
 
-<footer>Generated from <code>docs/OPERATIONS.md</code> at <code>karvi-v0.48.0</code>.</footer>
+<footer>Generated from <code>docs/OPERATIONS.md</code> at <code>karvi-v0.49.0</code>.</footer>
 </main>
 </body>
 </html>

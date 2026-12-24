@@ -16,6 +16,7 @@
 <ul>
 <li><a href="README.html">karvi</a></li>
 <li><a href="docs/QUICKSTART.html">Quick start</a></li>
+<li><a href="docs/COOKBOOK.html">karvi cookbook</a></li>
 <li><a href="examples/README.html">examples</a></li>
 </ul>
 <p class="group">Operating karvi</p>
@@ -55,8 +56,8 @@
 <li><a href="docs/BUILD-QUALIFICATION.html">Build qualification</a></li>
 <li><a href="docs/CISCO-IOSXE-QUALIFICATION.html">Cisco IOS XE qualification</a></li>
 <li><a href="docs/DEVICE-QUALIFICATION-RUNBOOK.html">Device qualification runbook</a></li>
-<li><a href="release/BUILD-RESULT.html">karvi v0.48.0 build and qualification result</a></li>
-<li><a href="release/DOWNLOADS.html">karvi v0.48.0 artifact index</a></li>
+<li><a href="release/BUILD-RESULT.html">karvi v0.49.0 build and qualification result</a></li>
+<li><a href="release/DOWNLOADS.html">karvi v0.49.0 artifact index</a></li>
 </ul>
 <p class="group">The project</p>
 <ul>
@@ -80,6 +81,7 @@
 <ul>
 <li><a href="README.html">karvi</a></li>
 <li><a href="docs/QUICKSTART.html">Quick start</a></li>
+<li><a href="docs/COOKBOOK.html">karvi cookbook</a></li>
 <li><a href="examples/README.html">examples</a></li>
 </ul>
 <p class="group">Operating karvi</p>
@@ -119,8 +121,8 @@
 <li><a href="docs/BUILD-QUALIFICATION.html">Build qualification</a></li>
 <li><a href="docs/CISCO-IOSXE-QUALIFICATION.html">Cisco IOS XE qualification</a></li>
 <li><a href="docs/DEVICE-QUALIFICATION-RUNBOOK.html">Device qualification runbook</a></li>
-<li><a href="release/BUILD-RESULT.html">karvi v0.48.0 build and qualification result</a></li>
-<li><a href="release/DOWNLOADS.html">karvi v0.48.0 artifact index</a></li>
+<li><a href="release/BUILD-RESULT.html">karvi v0.49.0 build and qualification result</a></li>
+<li><a href="release/DOWNLOADS.html">karvi v0.49.0 artifact index</a></li>
 </ul>
 <p class="group">The project</p>
 <ul>
@@ -202,14 +204,22 @@ through <code>on_exit</code> in <code>scripts/lib/exit.sh</code>, which runs it 
 ends the script at a signal; <code>scripts/lib/exit-test.sh</code> fails on a trap of
 its own on EXIT. A script makes its folder under the temp root through
 <code>test_tmp NAME</code> there: the test prefix, <code>NAME.</code>, and a random part. The
-prefix is <code>KARVI_TEST_PREFIX</code>, by default <code>karvitest.</code>; <code>test_prefix</code>
-returns it, or refuses it. <code>exit-test.sh</code> fails on another <code>mktemp</code>, on a
-temp path written by hand, or on the default written in a shell file other
-than <code>exit.sh</code>. A Go test names such a folder through <code>testdir.Pattern</code>, and
+temp root is <code>TMPDIR</code>: <code>/tmp</code>, or a folder below it; <code>test_tmp</code> refuses any
+other. <code>test_tmp NAME /dev/shm</code> makes the folder there. The prefix is
+<code>KARVI_TEST_PREFIX</code>, by default <code>karvitest.</code>; <code>test_prefix</code> returns it, or
+refuses it. Each remove in a script, the <code>Makefile</code>, or <code>packaging/</code> begins
+with its fixed folder, written out, and guards each variable after it:
+<code>T=${TMP#/tmp/}</code>, then <code>rm -rf &quot;/tmp/${T:?}/base&quot;</code>. A blank variable then
+stops the command: <code>&quot;$TMP/base&quot;</code> with <code>TMP</code> empty is <code>/base</code>.
+<code>scripts/lib/lab-test.sh</code> fails on any other remove, but the few it lists
+with their reason. <code>exit-test.sh</code> fails on another <code>mktemp</code>, on a temp path
+written by hand, or on the default written in a shell file other than
+<code>exit.sh</code>. A Go test names such a folder through <code>testdir.Pattern</code>, and
 <code>TestTempRootNames</code> fails on a literal name, or on the default written
-outside <code>internal/testdir/testdir.go</code>. A suite or lab stops its daemon through <code>daemon_stop_force</code>
-in <code>scripts/lib/lab.sh</code> (<code>daemon stop --force</code>, then the socket's wait; a
-status the caller acts on, never an exit) and its fake through <code>fake_stop</code>,
+outside <code>internal/testdir/testdir.go</code>. A suite or lab stops its daemon
+through <code>daemon_stop_force</code> in <code>scripts/lib/lab.sh</code> (<code>daemon stop --force</code>,
+then the socket's wait; a status the caller acts on, never an exit) and its
+fake through <code>fake_stop</code>,
 and reads its daemon's pid through <code>daemon_pid</code>; it builds its helpers
 through <code>lab_build</code>, starts its fake through <code>fake_start</code>, finds its newest
 job through <code>newest_job</code>, and writes its places (the private and shared
@@ -238,11 +248,7 @@ hold at its root that git ignores and no release publishes (a tool's
 <code>local-notes/</code>). <code>scripts/check-deb.sh</code> skips the same names at the root
 through <code>tree_kept</code> there. <code>scripts/lib/tree-test.sh</code> bundles a model tree
 that holds each, checks <code>tree_kept</code> against the bundle, and fails on a
-script's own <code>.git</code> exclude or a <code>check-deb.sh</code> without <code>tree_kept</code>.
-A script writes each variable in a recursive <code>rm</code>'s paths as <code>${name:?}</code>.
-Then an empty or unset value stops the command: <code>&quot;$TMP/base&quot;</code> with <code>TMP</code>
-empty is <code>/base</code>. <code>scripts/lib/lab-test.sh</code> fails on a bare variable there,
-in a script, the <code>Makefile</code>, or <code>packaging/</code>.</p>
+script's own <code>.git</code> exclude or a <code>check-deb.sh</code> without <code>tree_kept</code>.</p>
 <p>A new command that ships lives in <code>cmd/NAME</code>. Its name goes in the
 Makefile's <code>CMDS</code>; the build, the package, and the release read it. Four
 files keep their own lists of the commands: <code>scripts/verify-shipped.sh</code>,
@@ -262,7 +268,7 @@ refuse a tree that holds anything git does not track. The one exception is
 renamed option or removed key is not aliased, and every build replaces the
 daemon. <a href="ROADMAP.html"><code>ROADMAP.md</code></a> lists what is open, in order.</p>
 
-<footer>Generated from <code>CONTRIBUTING.md</code> at <code>karvi-v0.48.0</code>.</footer>
+<footer>Generated from <code>CONTRIBUTING.md</code> at <code>karvi-v0.49.0</code>.</footer>
 </main>
 </body>
 </html>

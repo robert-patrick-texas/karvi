@@ -16,6 +16,7 @@
 <ul>
 <li><a href="../README.html">karvi</a></li>
 <li><a href="QUICKSTART.html">Quick start</a></li>
+<li><a href="COOKBOOK.html">karvi cookbook</a></li>
 <li><a href="../examples/README.html">examples</a></li>
 </ul>
 <p class="group">Operating karvi</p>
@@ -74,8 +75,8 @@
 <li><a href="BUILD-QUALIFICATION.html">Build qualification</a></li>
 <li><a href="CISCO-IOSXE-QUALIFICATION.html">Cisco IOS XE qualification</a></li>
 <li><a href="DEVICE-QUALIFICATION-RUNBOOK.html">Device qualification runbook</a></li>
-<li><a href="../release/BUILD-RESULT.html">karvi v0.48.0 build and qualification result</a></li>
-<li><a href="../release/DOWNLOADS.html">karvi v0.48.0 artifact index</a></li>
+<li><a href="../release/BUILD-RESULT.html">karvi v0.49.0 build and qualification result</a></li>
+<li><a href="../release/DOWNLOADS.html">karvi v0.49.0 artifact index</a></li>
 </ul>
 <p class="group">The project</p>
 <ul>
@@ -93,6 +94,7 @@
 <ul>
 <li><a href="../README.html">karvi</a></li>
 <li><a href="QUICKSTART.html">Quick start</a></li>
+<li><a href="COOKBOOK.html">karvi cookbook</a></li>
 <li><a href="../examples/README.html">examples</a></li>
 </ul>
 <p class="group">Operating karvi</p>
@@ -151,8 +153,8 @@
 <li><a href="BUILD-QUALIFICATION.html">Build qualification</a></li>
 <li><a href="CISCO-IOSXE-QUALIFICATION.html">Cisco IOS XE qualification</a></li>
 <li><a href="DEVICE-QUALIFICATION-RUNBOOK.html">Device qualification runbook</a></li>
-<li><a href="../release/BUILD-RESULT.html">karvi v0.48.0 build and qualification result</a></li>
-<li><a href="../release/DOWNLOADS.html">karvi v0.48.0 artifact index</a></li>
+<li><a href="../release/BUILD-RESULT.html">karvi v0.49.0 build and qualification result</a></li>
+<li><a href="../release/DOWNLOADS.html">karvi v0.49.0 artifact index</a></li>
 </ul>
 <p class="group">The project</p>
 <ul>
@@ -778,6 +780,21 @@ and refuse an unknown one before any connection. <em>Why:</em> the lookup answer
 unknown name with <code>generic</code>'s definition under that name, so without the refusal
 a daemon whose configuration lacks the client's alias table would run the alias
 as <code>generic</code> under the alias's name.</p>
+<p><strong>An inventory mapping wins over the field's own header.</strong> A field reads the
+first header of its <code>mappings.&lt;field&gt;</code> that the file has, then its own name,
+then its shipped aliases. <em>Why:</em> the operator named the column, and a file from
+another system often holds both (<code>name</code> and <code>fqdn</code>): the mapping was ignored
+without a word, and the devices ran under the other column's names. <em>Not taken:</em>
+a warning that both are there; refusing a file with no mapped header, since one
+source can match files of several shapes. The credential CSV reads the field's
+own header first, as its guide says
+(<a href="CREDENTIAL-CSV.html#3-the-file"><code>docs/CREDENTIAL-CSV.md</code>, section 3</a>).</p>
+<p><strong>A mapping fits its mode.</strong> Under <code>mode = &quot;numeric&quot;</code> the file has no header
+row, and each mapping, an attribute's too, is a column number from 1; under
+<code>header</code> it is a header name or a list of them. A mapping of the other kind is
+<code>config_type_error</code> when the configuration loads, in an inventory source as in
+a credential CSV. <em>Why:</em> such a mapping can find no column, and the devices ran
+without the field and without a word.</p>
 <p><strong>An inventory file holds no secret column.</strong> A header that is or ends with
 <code>password</code>, <code>passwd</code>, <code>secret</code>, <code>token</code>, <code>private_key</code>, or <code>passphrase</code> is
 refused, naming the column number and the word and never the header text; an
@@ -1949,6 +1966,20 @@ taken:</em> repairing with a warning; a shared trust store (the owner checks ref
 one); the home under <code>auto</code> whatever <code>basedir</code> is, which leaves the store alone
 in the home on a shared host; a <code>&lt;user&gt;</code> placeholder in the key, which would
 leave each site to write the rule <code>basedir</code> already applies.</p>
+<p><strong>A writer waits 5 seconds for the trust store's lock.</strong> A karvi that adds or
+replaces a key takes an exclusive <code>flock</code> on the store. When another process
+holds it for 5 seconds, the writer gives up with
+<code>host_key_enrollment_lock_failed</code> and changes nothing. The writers of one
+process queue among themselves, and that wait does not count: only the first in
+the queue waits on the file, and when it gives up, so does every writer behind
+it. A process whose writers take the lock one after another leaves it free for
+20 ms after each 250 ms. <em>Why:</em> a stopped process that held the lock stopped
+every later first contact for good, with no word why, and only SIGKILL ended
+them; a run of 1,000 new devices on a slow disk is no fault. Without the free
+20 ms, two processes of 500 new devices each, 20 ms a device, refused 484 of
+one's: its tries, 10 ms apart, missed the moments between two holds.
+<em>Not taken:</em> a wait with no limit; a configuration key; a blocking <code>flock</code> ended
+by a timer, whose thread waits on and can take the lock after the refusal.</p>
 <p><strong><code>config show --explain</code> names the resolved path of every place.</strong> Every key
 whose value is a place karvi writes or reads has a <code>resolved: PATH</code> line, the
 path the operator's next activity would use: <code>basedir</code>, the trust store, the
@@ -4859,7 +4890,7 @@ requirement identifiers, decision numbers, and worked sessions behind these
 entries are in the operator's private archive; a reader who needs a rule's
 evidence finds it in the code and its tests, which are the reference.</p>
 
-<footer>Generated from <code>docs/DESIGN.md</code> at <code>karvi-v0.48.0</code>.</footer>
+<footer>Generated from <code>docs/DESIGN.md</code> at <code>karvi-v0.49.0</code>.</footer>
 </main>
 </body>
 </html>

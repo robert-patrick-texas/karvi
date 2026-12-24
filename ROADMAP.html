@@ -16,6 +16,7 @@
 <ul>
 <li><a href="README.html">karvi</a></li>
 <li><a href="docs/QUICKSTART.html">Quick start</a></li>
+<li><a href="docs/COOKBOOK.html">karvi cookbook</a></li>
 <li><a href="examples/README.html">examples</a></li>
 </ul>
 <p class="group">Operating karvi</p>
@@ -61,8 +62,8 @@
 <li><a href="docs/BUILD-QUALIFICATION.html">Build qualification</a></li>
 <li><a href="docs/CISCO-IOSXE-QUALIFICATION.html">Cisco IOS XE qualification</a></li>
 <li><a href="docs/DEVICE-QUALIFICATION-RUNBOOK.html">Device qualification runbook</a></li>
-<li><a href="release/BUILD-RESULT.html">karvi v0.48.0 build and qualification result</a></li>
-<li><a href="release/DOWNLOADS.html">karvi v0.48.0 artifact index</a></li>
+<li><a href="release/BUILD-RESULT.html">karvi v0.49.0 build and qualification result</a></li>
+<li><a href="release/DOWNLOADS.html">karvi v0.49.0 artifact index</a></li>
 </ul>
 <p class="group">The project</p>
 <ul>
@@ -80,6 +81,7 @@
 <ul>
 <li><a href="README.html">karvi</a></li>
 <li><a href="docs/QUICKSTART.html">Quick start</a></li>
+<li><a href="docs/COOKBOOK.html">karvi cookbook</a></li>
 <li><a href="examples/README.html">examples</a></li>
 </ul>
 <p class="group">Operating karvi</p>
@@ -125,8 +127,8 @@
 <li><a href="docs/BUILD-QUALIFICATION.html">Build qualification</a></li>
 <li><a href="docs/CISCO-IOSXE-QUALIFICATION.html">Cisco IOS XE qualification</a></li>
 <li><a href="docs/DEVICE-QUALIFICATION-RUNBOOK.html">Device qualification runbook</a></li>
-<li><a href="release/BUILD-RESULT.html">karvi v0.48.0 build and qualification result</a></li>
-<li><a href="release/DOWNLOADS.html">karvi v0.48.0 artifact index</a></li>
+<li><a href="release/BUILD-RESULT.html">karvi v0.49.0 build and qualification result</a></li>
+<li><a href="release/DOWNLOADS.html">karvi v0.49.0 artifact index</a></li>
 </ul>
 <p class="group">The project</p>
 <ul>
@@ -229,8 +231,8 @@ decided.</li>
 line, and key; a command-line option to pin a direct target to a key;
 further backends, each with its own type, keys, and driver: a SQLite store
 holding device or operator data or both, and a JSON store, a device-keyed
-one honouring a pin through the keyed capability; in the shared tabular
-reader, an explicit mapping outranking a field's own header.</li>
+one honouring a pin through the keyed capability; in the credential CSV, an
+explicit mapping outranking a field's own header, as in an inventory file.</li>
 <li><strong>karvi's statements in session-init profiles.</strong> A <code>[session-init.NAME]</code>
 profile's commands are device text: an entry <code>--sudo …</code> or <code>--sleep …</code>
 reaches the device as written and fails there under the profile's
@@ -895,7 +897,7 @@ for it.</li>
 2,500-device accounting gate waits on that run and on review by the network
 operations and security owners.</p>
 
-<footer>Generated from <code>ROADMAP.md</code> at <code>karvi-v0.48.0</code>.</footer>
+<footer>Generated from <code>ROADMAP.md</code> at <code>karvi-v0.49.0</code>.</footer>
 </main>
 </body>
 </html>

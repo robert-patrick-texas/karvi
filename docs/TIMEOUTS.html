@@ -16,6 +16,7 @@
 <ul>
 <li><a href="../README.html">karvi</a></li>
 <li><a href="QUICKSTART.html">Quick start</a></li>
+<li><a href="COOKBOOK.html">karvi cookbook</a></li>
 <li><a href="../examples/README.html">examples</a></li>
 </ul>
 <p class="group">Operating karvi</p>
@@ -62,8 +63,8 @@
 <li><a href="BUILD-QUALIFICATION.html">Build qualification</a></li>
 <li><a href="CISCO-IOSXE-QUALIFICATION.html">Cisco IOS XE qualification</a></li>
 <li><a href="DEVICE-QUALIFICATION-RUNBOOK.html">Device qualification runbook</a></li>
-<li><a href="../release/BUILD-RESULT.html">karvi v0.48.0 build and qualification result</a></li>
-<li><a href="../release/DOWNLOADS.html">karvi v0.48.0 artifact index</a></li>
+<li><a href="../release/BUILD-RESULT.html">karvi v0.49.0 build and qualification result</a></li>
+<li><a href="../release/DOWNLOADS.html">karvi v0.49.0 artifact index</a></li>
 </ul>
 <p class="group">The project</p>
 <ul>
@@ -81,6 +82,7 @@
 <ul>
 <li><a href="../README.html">karvi</a></li>
 <li><a href="QUICKSTART.html">Quick start</a></li>
+<li><a href="COOKBOOK.html">karvi cookbook</a></li>
 <li><a href="../examples/README.html">examples</a></li>
 </ul>
 <p class="group">Operating karvi</p>
@@ -127,8 +129,8 @@
 <li><a href="BUILD-QUALIFICATION.html">Build qualification</a></li>
 <li><a href="CISCO-IOSXE-QUALIFICATION.html">Cisco IOS XE qualification</a></li>
 <li><a href="DEVICE-QUALIFICATION-RUNBOOK.html">Device qualification runbook</a></li>
-<li><a href="../release/BUILD-RESULT.html">karvi v0.48.0 build and qualification result</a></li>
-<li><a href="../release/DOWNLOADS.html">karvi v0.48.0 artifact index</a></li>
+<li><a href="../release/BUILD-RESULT.html">karvi v0.49.0 build and qualification result</a></li>
+<li><a href="../release/DOWNLOADS.html">karvi v0.49.0 artifact index</a></li>
 </ul>
 <p class="group">The project</p>
 <ul>
@@ -366,6 +368,11 @@ connection is closed (<code>…; the device did not close the channel in 2s and 
 attempted. The context's end gives the peer 0.5 s, for an opening in
 flight to be answered and for the stopped command's channel to close, and
 closes the connection then, or as soon as the channel closes.</li>
+<li><strong>The trust store's lock</strong> has a limit of its own, 5 s, with no key. It
+counts while another process holds the lock, for the first writer in this
+karvi's queue. The devices behind that writer do not count their turn, and
+they give up with it. In a serial run each new device waits the 5 s again. A karvi that stores many keys leaves the lock free for
+20 ms after each 250 ms, so that another karvi gets its turn.</li>
 <li><strong>The blind wait is not a timeout.</strong> The operator declared the send blind,
 so the prompt's absence at the end of the wait is recorded as a success
 with the notice <code>prompt_not_observed_after_blind_send</code>, and the same when
@@ -452,6 +459,14 @@ name is not configurable.</li>
 <td>yes</td>
 <td>110</td>
 <td>not attempted</td>
+</tr>
+<tr>
+<td>The trust store's lock (5 s)</td>
+<td><code>host_key_enrollment_lock_failed</code></td>
+<td>permission; <code>connection_error</code></td>
+<td>no</td>
+<td>109</td>
+<td>not attempted (<a href="SSH-TROUBLE.html#6-the-trust-stores-lock"><code>docs/SSH-TROUBLE.md</code></a>)</td>
 </tr>
 <tr>
 <td><code>execution.blind-wait</code> (the prompt absent after a blind command: <code>--blind</code>, a count, or the escape; its declared prompts answered as they appeared)</td>
@@ -552,8 +567,8 @@ shell being out of step.</li>
 </tr>
 <tr>
 <td>Fixed waits, not configurable</td>
-<td><code>promptSettleDelay</code> (100ms, a prompt-shaped last line must stay unchanged); <code>shellEndGrace</code> (2s, the shell's end after the exit commands, none once the job is stopped or cancelled); <code>endWait</code> (500ms, the connection's end once a channel has shown one, one wait a connection); <code>execEndGrace</code> (2s, the device's close of an exec channel whose command was given up at its timeout or the limit); <code>execCutGrace</code> (500ms, at the context's end: the answer to an exec channel's opening in flight, and the device's close of the stopped command's channel); <code>abortWait</code> (500ms, a killed OpenSSH's end, and a master's after SIGTERM once the job is stopped or cancelled)</td>
-<td><code>internal/devsession/session.go</code>, <code>exec.go</code>; <code>internal/transport/native/dial.go</code>; <code>internal/transport/systemssh/stream.go</code>, <code>exec.go</code></td>
+<td><code>promptSettleDelay</code> (100ms, a prompt-shaped last line must stay unchanged); <code>shellEndGrace</code> (2s, the shell's end after the exit commands, none once the job is stopped or cancelled); <code>endWait</code> (500ms, the connection's end once a channel has shown one, one wait a connection); <code>execEndGrace</code> (2s, the device's close of an exec channel whose command was given up at its timeout or the limit); <code>execCutGrace</code> (500ms, at the context's end: the answer to an exec channel's opening in flight, and the device's close of the stopped command's channel); <code>abortWait</code> (500ms, a killed OpenSSH's end, and a master's after SIGTERM once the job is stopped or cancelled); <code>lockLimit</code> (5s, the trust store's lock while another process holds it)</td>
+<td><code>internal/devsession/session.go</code>, <code>exec.go</code>; <code>internal/transport/native/dial.go</code>; <code>internal/transport/systemssh/stream.go</code>, <code>exec.go</code>; <code>internal/hostkey/lock.go</code></td>
 </tr>
 </tbody>
 </table>
@@ -605,7 +620,7 @@ shell being out of step.</li>
 </tbody>
 </table>
 
-<footer>Generated from <code>docs/TIMEOUTS.md</code> at <code>karvi-v0.48.0</code>.</footer>
+<footer>Generated from <code>docs/TIMEOUTS.md</code> at <code>karvi-v0.49.0</code>.</footer>
 </main>
 </body>
 </html>
