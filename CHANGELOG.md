@@ -42,6 +42,21 @@ they were published in.
   last line of a failed `command` did the same. Now each shows the device's full
   name alone: `- router1: planned`. The JSON forms still hold the ID in
   `target_id`. A script that looks for `- name:` in the text looks for `- ` now.
+- **`crun.after` takes a path under `~/`.** `after = "~/bin/hook"` did not
+  start: karvi looked for a folder named `~`. Now `~/` at the start is the
+  operator's home. A bare name is still looked up on `PATH`, and a relative path
+  is still taken from the collection directory. `crun_after_failed` and the
+  audit event name the path in full.
+- **The example mail hook reports a device that was not collected.**
+  `crun-diff-mail.example` sent nothing when a device failed and no file
+  changed. Now it sends `HOST devices not collected` with the devices' names,
+  and makes no commit. When no file changed and no device was kept, there is
+  still no mail. A site that copied the example must copy it again.
+- **The quick start says what karvi asks for.** `docs/QUICKSTART.md` said that
+  karvi asks at a terminal for whatever `NETUSER`, `NETPASS` and `NETENABLE` do
+  not give. karvi asks for a missing username or password. It asks for the
+  enable secret only where the platform's table sets `requires-enable = true`,
+  which no built-in does.
 
 ### Breaking changes
 

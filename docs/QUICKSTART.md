@@ -40,9 +40,11 @@ transport = "system"
 
 Use `NETUSER`, `NETPASS`, and when required `NETENABLE` for the built-in
 zero-configuration credential fallback of the network platforms; at a
-terminal, karvi asks for what they do not give, and Ctrl-C at the prompt
-returns to the shell ([`docs/OPERATIONS.md` "The credential
-prompts"](OPERATIONS.md#the-credential-prompts)). A `linux` server takes the
+terminal, karvi asks for a missing username or password, and Ctrl-C at the
+prompt returns to the shell ([`docs/OPERATIONS.md` "The credential
+prompts"](OPERATIONS.md#the-credential-prompts)). It asks for a missing enable
+secret only where the platform's table sets `requires-enable = true`, which no
+built-in does. A `linux` server takes the
 operator's own keys instead ([`docs/OPERATIONS.md`, "The platform's fallback
 and the operator's
 keys"](OPERATIONS.md#the-platforms-fallback-and-the-operators-keys)), and

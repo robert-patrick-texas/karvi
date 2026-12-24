@@ -516,13 +516,13 @@ so that no device collects an error block every day.
 
 ## 5. The commit and the diff mail: the hook
 
-`crun.after` names one executable the client runs once a `crun` has ended
-and its display is printed, on the in-process path and through the
-daemon alike, never for `--detach` (a detached run has no client at its
-end; a cron does not detach) nor after an interrupt (one before the hook
-starts runs none, with no warning and no audit event; one while it runs
-ends it, below). The hook runs in the collection directory, reads the
-replaced files' names on standard input, one per line, sorted (empty when
+`crun.after` names one executable (`~/` at its start is the operator's home)
+the client runs once a `crun` has ended and its display is printed, on the
+in-process path and through the daemon alike, never for `--detach` (a detached
+run has no client at its end; a cron does not detach) nor after an interrupt
+(one before the hook starts runs none, with no warning and no audit event; one
+while it runs ends it, below). The hook runs in the collection directory, reads
+the replaced files' names on standard input, one per line, sorted (empty when
 nothing was replaced), and finds the job in its environment:
 
 | Variable | Value |
@@ -560,6 +560,9 @@ operators' group able to write `.git`):
   to `sendmail`, one mail per collection with the subject in `rancid-run`'s
   form (`HOST config diffs`), the devices kept listed first from the job
   folder's `failed-devices.txt`; `KARVI_CRUN_MAIL_TO` names the recipient.
+  With a device kept and no file changed, there is no commit, and the mail,
+  `HOST devices not collected`, holds that list alone. With no device kept
+  and no file changed, there is no mail.
 
 ```toml
 [crun]

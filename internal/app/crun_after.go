@@ -41,7 +41,7 @@ import (
 // summary, starts none: no warning, no audit event, as through the daemon.
 // One while the hook runs ends it, the warning and the event saying so.
 
-// collectionHook is one run of crun.after: the configured path and bound, and
+// collectionHook is one run of crun.after: the path, the configured bound, and
 // what the hook is told about the job.
 type collectionHook struct {
 	Path    string
@@ -84,6 +84,14 @@ func RunCollectionHook(ctx context.Context, common CommonOptions, result Activit
 	path := cfg.String("crun.after")
 	if path == "" {
 		return
+	}
+	// `~/` is the operator's home. Any other value is exec's to find: a bare
+	// name on PATH, a relative path from the collection directory. With no
+	// home known the value stays as written, and the hook cannot start.
+	if strings.HasPrefix(path, "~/") {
+		if p, err := osutil.ResolvePath(path, operator.Home); err == nil {
+			path = p
+		}
 	}
 	h := collectionHook{Path: path, Timeout: cfg.Duration("crun.after-timeout"), JobID: result.JobID, JobDir: result.ArtifactDir, Exit: result.ExitCode, Summary: c}
 	o := h.run(ctx, stderr)

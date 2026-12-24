@@ -206,6 +206,51 @@ func TestCollectionHookUnderTheInterrupt(t *testing.T) {
 	})
 }
 
+// TestCollectionHookPath covers where the hook is found: `~/` is the
+// operator's home, and every other value is exec's, a bare name from PATH and
+// a relative path from the collection directory, a `~` inside it included.
+// The warning names the path that ran.
+func TestCollectionHookPath(t *testing.T) {
+	operator, err := osutil.CurrentOperator()
+	if err != nil {
+		t.Fatal(err)
+	}
+	dir := t.TempDir()
+	operator.Home = filepath.Join(dir, "home")
+	collection := filepath.Join(dir, "collection")
+	if err := os.Mkdir(collection, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	t.Setenv("PATH", filepath.Join(dir, "path")+":"+os.Getenv("PATH"))
+	for _, c := range []struct{ value, ran string }{
+		{"~/bin/hook", filepath.Join(operator.Home, "bin", "hook")},
+		{"karvi-test-hook", filepath.Join(dir, "path", "karvi-test-hook")},
+		{"./hook", filepath.Join(collection, "hook")},
+		{"~jsmith/hook", filepath.Join(collection, "~jsmith", "hook")},
+		{"hooks/~/hook", filepath.Join(collection, "hooks", "~", "hook")},
+	} {
+		if err := os.MkdirAll(filepath.Dir(c.ran), 0o755); err != nil {
+			t.Fatal(err)
+		}
+		if err := os.WriteFile(c.ran, []byte("#!/bin/sh\necho \"ran $(realpath \"$0\")\"\nexit 3\n"), 0o755); err != nil {
+			t.Fatal(err)
+		}
+		cfg, err := configload.Load(configload.Options{SkipAuto: true, HomeDir: operator.Home, Environment: []string{}, Sets: []string{"audit.journald-required=false", fmt.Sprintf("audit.file=%q", filepath.Join(dir, "audit.jsonl")), fmt.Sprintf("crun.after=%q", c.value)}})
+		if err != nil {
+			t.Fatal(err)
+		}
+		named := c.value
+		if strings.HasPrefix(c.value, "~/") {
+			named = c.ran
+		}
+		var stderr bytes.Buffer
+		RunCollectionHook(context.Background(), CommonOptions{Config: cfg, Operator: operator}, ActivityResult{Summary: records.Summary{Collection: &records.CollectionSummary{Directory: collection}}}, &stderr)
+		if got, want := stderr.String(), "ran "+c.ran+"\nwarning: crun_after_failed: "+named+" exited 3\n"; got != want {
+			t.Errorf("crun.after = %q:\n%s\nwant:\n%s", c.value, got, want)
+		}
+	}
+}
+
 // TestCollectionHookHoldsNoDeviceCredentials: the hook has the operator's
 // shell environment and the job's variables, without NETUSER, NETPASS,
 // NETENABLE, and NETSUDO.

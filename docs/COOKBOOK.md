@@ -275,14 +275,13 @@ for each platform, the lines left out, and how to set your own.
 
 ### Collect, and keep the history in git
 
-**1. Say where the files go.** Add this to `~/.config/karvi/config.toml`, with your own home folder in the last line. That
-line needs the full path: `~` does not work there.
+**1. Say where the files go.** Add this to `~/.config/karvi/config.toml`:
 
 ```toml
 [crun]
 directory = "~/karvi-work/configs"
 mask = true
-after = "/home/neteng/karvi-work/crun-hook"
+after = "~/karvi-work/crun-hook"
 ```
 
 - **`mask = true`** writes `<removed>` in place of passwords, keys and SNMP communities. A masked file is safer in git and
@@ -313,9 +312,9 @@ crun 261222-182512-00: 6 replaced, 0 kept, exit 0
 ...
 ```
 
-Later commits hold only what changed. If nothing changed, there is no commit and no mail. If a device failed, its old
-file stays and the exit is 101. The mail names that device, but only when another one changed: so look at
-`karvi job list --failed` too. One device's history: `git -C configs log -p -- nyc-sw1`.
+Later commits hold only what changed. If nothing changed, there is no commit, and no mail unless a device failed. If a
+device failed, its old file stays and the exit is 101. The mail names that device, and `karvi job list --failed` lists the
+job. One device's history: `git -C configs log -p -- nyc-sw1`.
 
 ### Collect every night
 
