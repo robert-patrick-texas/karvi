@@ -563,6 +563,9 @@ Operator guides:
   SYNOPSIS and DESCRIPTION are its `--help`, generated (`make generate`).
 - [`docs/QUICKSTART.md`](docs/QUICKSTART.md): inspect the executable, first
   configuration, first commands.
+- [`docs/COOKBOOK.md`](docs/COOKBOOK.md): recipes for common network operations
+  tasks: collect show output and configurations, change a configuration, upgrade
+  a switch, call karvi from a script.
 - [`docs/OPERATIONS.md`](docs/OPERATIONS.md): upgrade, the daemon, retention,
   configuration macros, the credential backends and files, the credential
   helper, the audit trail and `karvi-audit`.

@@ -19,7 +19,11 @@ they were published in.
 
 ### New features
 
-None.
+- **A cookbook for network operations.** `docs/COOKBOOK.md` has recipes for
+  common tasks: collect show output, collect configurations each night into git
+  as RANCID does, change a configuration in waves, upgrade a Catalyst switch, and
+  call karvi from scripts and pipes. Its commands ran against karvi's practice
+  device, not a real switch.
 
 ### Bugs fixed
 

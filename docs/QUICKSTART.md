@@ -2,6 +2,9 @@
 
 # Quick start
 
+For whole tasks step by step, such as a nightly collection or a switch upgrade,
+see the [cookbook](COOKBOOK.md).
+
 ## Inspect the executable
 
 ```bash
