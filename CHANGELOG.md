@@ -57,13 +57,24 @@ they were published in.
   file has, and the field's own only when none of them is there. An inventory
   source whose mapping was ignored now reads the column that the mapping names:
   `--dry-run` shows its devices. The credential CSV is as it was.
+- **An attribute takes a column number.** In an inventory file with no header
+  row (`mode = "numeric"`), `mappings.attributes.owner = 5` was ignored without
+  a word, and a mandatory attribute was refused as having no mapping. Now column
+  5 is the device's `owner`, as a column number works for any other field. A row
+  without that column is skipped with a warning, as for any mapped column.
 - **The help of `--platform` names what a direct target runs as.** It said
   `generic` for a device in no inventory. The device runs as
   `platform-resolution.default`, and as `generic` only when that is empty.
 
 ### Breaking changes
 
-None.
+- **An inventory mapping of the wrong kind for its mode is refused.** Under
+  `mode = "numeric"` a mapping is a column number from 1. Under `mode =
+  "header"`, the default, it is a header name or a list of them, neither empty
+  nor blank. karvi ignored any other mapping, or the blank part of a list. Now
+  the configuration does not load: `config_type_error` (exit 2), which names the
+  key and its file, as for a credential CSV. `karvi config validate` shows it. To
+  correct it, write the mapping in the form of the source's mode, or delete it.
 
 ### Other notes
 

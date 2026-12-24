@@ -693,6 +693,13 @@ source can match files of several shapes. The credential CSV reads the field's
 own header first, as its guide says
 ([`docs/CREDENTIAL-CSV.md`, section 3](CREDENTIAL-CSV.md#3-the-file)).
 
+**A mapping fits its mode.** Under `mode = "numeric"` the file has no header
+row, and each mapping, an attribute's too, is a column number from 1; under
+`header` it is a header name or a list of them. A mapping of the other kind is
+`config_type_error` when the configuration loads, in an inventory source as in
+a credential CSV. *Why:* such a mapping can find no column, and the devices ran
+without the field and without a word.
+
 **An inventory file holds no secret column.** A header that is or ends with
 `password`, `passwd`, `secret`, `token`, `private_key`, or `passphrase` is
 refused, naming the column number and the word and never the header text; an

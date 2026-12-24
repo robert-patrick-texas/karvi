@@ -21,6 +21,13 @@ import (
 // loads it through the configured loader.
 func loadCSV(t *testing.T, csv string, sourceKeys ...string) ([]inventory.Device, error) {
 	t.Helper()
+	devices, _, err := loadCSVWarned(t, csv, sourceKeys...)
+	return devices, err
+}
+
+// loadCSVWarned is loadCSV with the loader's warnings.
+func loadCSVWarned(t *testing.T, csv string, sourceKeys ...string) (devices []inventory.Device, warnings []string, err error) {
+	t.Helper()
 	dir := t.TempDir()
 	if err := os.WriteFile(filepath.Join(dir, "inv.csv"), []byte(csv), 0o600); err != nil {
 		t.Fatal(err)
@@ -34,8 +41,8 @@ func loadCSV(t *testing.T, csv string, sourceKeys ...string) ([]inventory.Device
 	if err != nil {
 		t.Fatal(err)
 	}
-	devices, _, err := Loader{Config: cfg, Home: dir}.Load(context.Background())
-	return devices, err
+	devices, _, err = Loader{Config: cfg, Home: dir, Warn: func(s string) { warnings = append(warnings, s) }}.Load(context.Background())
+	return devices, warnings, err
 }
 
 func addrs(list ...string) []netip.Addr {
@@ -317,6 +324,25 @@ func TestMappedHeaderWins(t *testing.T) {
 		devices, err := loadCSV(t, "name,"+header+"\nr1,core,edge\n", `mappings.attributes.role = ["function"]`)
 		if err != nil || devices[0].Attributes["role"] != want {
 			t.Errorf("an attribute under %s: %v %+v, want %s", header, err, devices, want)
+		}
+	}
+}
+
+// TestAttributeColumnNumbers: in a file with no header row, an attribute's
+// mapping is a column number as any field's is, and a mandatory attribute has
+// its column. A row without that column is skipped with a warning.
+func TestAttributeColumnNumbers(t *testing.T) {
+	keys := []string{`mode = "numeric"`, `mandatory-fields = ["name", "attributes.owner"]`, `mappings.name = 1`, `mappings.site = 3`, `mappings.attributes.owner = 4`, `mappings.attributes.rack = 2`}
+	devices, warnings, err := loadCSVWarned(t, "r1,b12,nyc,team-a\nr2,b14,iad, team-b \nr3,b15,iad\n", keys...)
+	if err != nil || len(devices) != 2 {
+		t.Fatalf("%v %+v", err, devices)
+	}
+	if len(warnings) != 1 || !strings.Contains(warnings[0], "inv.csv: short CSV row at line 3") {
+		t.Errorf("warnings: %q", warnings)
+	}
+	for i, want := range []map[string]string{{"owner": "team-a", "rack": "b12"}, {"owner": "team-b", "rack": "b14"}} {
+		if got := devices[i].Attributes; got["owner"] != want["owner"] || got["rack"] != want["rack"] {
+			t.Errorf("%s: %v, want %v", devices[i].Name, got, want)
 		}
 	}
 }

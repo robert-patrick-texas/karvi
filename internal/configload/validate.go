@@ -404,6 +404,19 @@ func (l *loader) validateDynamic() error {
 				return l.dynamicErr("config_inventory_source_secret_mapping", fmt.Sprintf("inventory-source.%d.%s", i, k), fmt.Sprintf("inventory source %s: attribute %q names a secret (ends with %q); keep secrets in a credential CSV", name, attribute, word))
 			}
 		}
+		// Each mapping fits the mode. An unknown mode is refused when the file
+		// is read (tabular_mode_invalid).
+		mode, _ := s["mode"].(string)
+		if mode != "" && mode != "header" && mode != "numeric" {
+			continue
+		}
+		for _, k := range keys {
+			if strings.HasPrefix(k, "mappings.") {
+				if err := l.validateMapping(fmt.Sprintf("inventory-source.%d.%s", i, k), mode, s[k]); err != nil {
+					return err
+				}
+			}
+		}
 	}
 	if err := l.validatePlatformTables(); err != nil {
 		return err
@@ -446,33 +459,8 @@ func (l *loader) validateCredentialCSV(name string, b map[string]any) error {
 		if !ok {
 			continue
 		}
-		k := key("mappings." + field)
-		if mode == "numeric" {
-			col, isInt := raw.(int64)
-			if !isInt {
-				return l.dynamicErr("config_type_error", k, "under mode = \"numeric\" a mapping is a column number")
-			}
-			if col < 1 {
-				return l.dynamicErr("config_type_error", k, "a column number starts at 1")
-			}
-			continue
-		}
-		switch x := raw.(type) {
-		case string:
-			if strings.TrimSpace(x) == "" {
-				return l.dynamicErr("config_type_error", k, "a header name must not be blank")
-			}
-		case []any:
-			if len(x) == 0 {
-				return l.dynamicErr("config_type_error", k, "a list of header names must not be empty")
-			}
-			for _, e := range x {
-				if h, isString := e.(string); !isString || strings.TrimSpace(h) == "" {
-					return l.dynamicErr("config_type_error", k, "must be a header name or a list of header names")
-				}
-			}
-		default:
-			return l.dynamicErr("config_type_error", k, "under mode = \"header\" a mapping is a header name or a list of header names")
+		if err := l.validateMapping(key("mappings."+field), mode, raw); err != nil {
+			return err
 		}
 	}
 	if raw, ok := b["mandatory-fields"]; ok {
@@ -489,6 +477,40 @@ func (l *loader) validateCredentialCSV(name string, b map[string]any) error {
 				return l.dynamicErr("config_enum_value_invalid", key("mandatory-fields"), fmt.Sprintf("%q is not a credential CSV field (fields: %s)", field, strings.Join(fields, ", ")))
 			}
 		}
+	}
+	return nil
+}
+
+// validateMapping checks that a CSV mapping, raw at key, fits its table's
+// mode: a one-based column number under numeric, a header name or a list of
+// them under header. A credential CSV and an inventory source share the rule.
+func (l *loader) validateMapping(key, mode string, raw any) error {
+	if mode == "numeric" {
+		col, isInt := raw.(int64)
+		if !isInt {
+			return l.dynamicErr("config_type_error", key, "under mode = \"numeric\" a mapping is a column number")
+		}
+		if col < 1 {
+			return l.dynamicErr("config_type_error", key, "a column number starts at 1")
+		}
+		return nil
+	}
+	switch x := raw.(type) {
+	case string:
+		if strings.TrimSpace(x) == "" {
+			return l.dynamicErr("config_type_error", key, "a header name must not be blank")
+		}
+	case []any:
+		if len(x) == 0 {
+			return l.dynamicErr("config_type_error", key, "a list of header names must not be empty")
+		}
+		for _, e := range x {
+			if h, isString := e.(string); !isString || strings.TrimSpace(h) == "" {
+				return l.dynamicErr("config_type_error", key, "must be a header name or a list of header names")
+			}
+		}
+	default:
+		return l.dynamicErr("config_type_error", key, "under mode = \"header\" a mapping is a header name or a list of header names")
 	}
 	return nil
 }

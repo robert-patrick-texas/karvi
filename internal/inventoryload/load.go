@@ -200,6 +200,11 @@ func (l Loader) readFile(ctx context.Context, index int, sourceName, path string
 	aliases := map[string][]string{}
 	numeric := map[string]int{}
 	fields := append([]string(nil), logicalFields...)
+	for k := range src {
+		if field, ok := strings.CutPrefix(k, "mappings."); ok && strings.HasPrefix(field, "attributes.") {
+			fields = append(fields, field)
+		}
+	}
 	for _, field := range fields {
 		// The mapped headers come first, in their order, then the field's own
 		// name, then its shipped aliases: a mapping wins over a column of the
@@ -210,19 +215,11 @@ func (l Loader) readFile(ctx context.Context, index int, sourceName, path string
 		}
 		aliases[field] = append(append(toStrings(mapped), field), defaultAliases[field]...)
 	}
-	for k, v := range src {
-		if strings.HasPrefix(k, "mappings.attributes.") {
-			logical := "attributes." + strings.TrimPrefix(k, "mappings.attributes.")
-			aliases[logical] = append(toStrings(v), logical)
-			fields = appendUnique(fields, logical)
-		}
-	}
 	mandatory := toStrings(src["mandatory-fields"])
 	if len(mandatory) == 0 {
 		mandatory = []string{"name"}
 	}
-	requested := append([]string(nil), fields...)
-	it, err := (tabular.CSVReader{}).Read(ctx, bytes.NewReader(data), tabular.Spec{Delimiter: delim, Mode: mode, CommentPrefix: '#', Requested: requested, Aliases: aliases, Mandatory: mandatory, NumericMappings: numeric, Trim: true, MaxPhysicalLineBytes: l.Config.Int("tabular.max-physical-line-bytes"), Warn: func(s string) { l.warning(path + ": " + s) }, CheckHeader: func(column int, header string) error { return secretColumn(path, column, header) }})
+	it, err := (tabular.CSVReader{}).Read(ctx, bytes.NewReader(data), tabular.Spec{Delimiter: delim, Mode: mode, CommentPrefix: '#', Requested: fields, Aliases: aliases, Mandatory: mandatory, NumericMappings: numeric, Trim: true, MaxPhysicalLineBytes: l.Config.Int("tabular.max-physical-line-bytes"), Warn: func(s string) { l.warning(path + ": " + s) }, CheckHeader: func(column int, header string) error { return secretColumn(path, column, header) }})
 	if err != nil {
 		return nil, ref, fmt.Errorf("inventory source %s: %w", sourceName, err)
 	}
@@ -409,12 +406,4 @@ func toStrings(v any) []string {
 		return out
 	}
 	return nil
-}
-func appendUnique(a []string, s string) []string {
-	for _, x := range a {
-		if x == s {
-			return a
-		}
-	}
-	return append(a, s)
 }

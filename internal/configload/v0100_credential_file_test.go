@@ -153,6 +153,63 @@ func TestCredentialCSVKeyUnsupportedNamesOneKey(t *testing.T) {
 	}
 }
 
+// TestInventorySourceMappingKind: an inventory source's mapping, an
+// attribute's too, fits its mode, by the credential CSV's rule: a column
+// number from 1 under numeric, a header name or a list of them under header,
+// the default. The refusal names the key. An unknown mode is the read's to
+// refuse (tabular_mode_invalid), and a secret's name is refused first.
+func TestInventorySourceMappingKind(t *testing.T) {
+	const numeric, header = "under mode = \"numeric\" a mapping is a column number", "under mode = \"header\" a mapping is a header name or a list of header names"
+	for _, tc := range []struct {
+		mode, mapping, want string // want "" when the configuration is valid
+	}{
+		{"numeric", `name=1`, ""},
+		{"numeric", `attributes.owner=5`, ""},
+		{"numeric", `groups="x"`, numeric},
+		{"numeric", `attributes.owner="owner"`, numeric},
+		{"numeric", `attributes.owner=["owner"]`, numeric},
+		{"numeric", `site=0`, "a column number starts at 1"},
+		{"header", `name="fqdn"`, ""},
+		{"header", `attributes.owner=["owner", "team"]`, ""},
+		{"header", `name=1`, header},
+		{"header", `attributes.owner=5`, header},
+		{"", `attributes.owner=5`, header},
+		{"", `site=" "`, "a header name must not be blank"},
+		{"", `site=[]`, "a list of header names must not be empty"},
+		{"", `site=["site", 4]`, "must be a header name or a list of header names"},
+		{"", `site=["site", ""]`, "must be a header name or a list of header names"},
+		{"sniff", `name=1`, ""},
+	} {
+		sets := []string{`inventory-source.0.name="inv"`, `inventory-source.0.type="csv"`, `inventory-source.0.path="/tmp/inv.csv"`, "inventory-source.0.mappings." + tc.mapping}
+		if tc.mode != "" {
+			sets = append(sets, `inventory-source.0.mode="`+tc.mode+`"`)
+		}
+		_, err := Load(Options{HomeDir: t.TempDir(), SkipAuto: true, Environment: []string{}, Sets: sets})
+		key, _, _ := strings.Cut(tc.mapping, "=")
+		switch {
+		case tc.want == "" && err != nil:
+			t.Errorf("%s %s: %v", tc.mode, tc.mapping, err)
+		case tc.want != "" && (errorcodes.Of(err) != "config_type_error" || !strings.Contains(err.Error(), tc.want) || !strings.Contains(err.Error(), "inventory-source.0.mappings."+key)):
+			t.Errorf("%s %s: %v, want config_type_error, %s", tc.mode, tc.mapping, err, tc.want)
+		}
+	}
+	// Every source is checked, also one after a source of an unknown mode.
+	_, err := Load(Options{HomeDir: t.TempDir(), SkipAuto: true, Environment: []string{}, Sets: []string{
+		`inventory-source.0.name="a"`, `inventory-source.0.type="csv"`, `inventory-source.0.path="/tmp/a.csv"`, `inventory-source.0.mode="sniff"`,
+		`inventory-source.1.name="b"`, `inventory-source.1.type="csv"`, `inventory-source.1.path="/tmp/b.csv"`, `inventory-source.1.mappings.site=4`,
+	}})
+	if errorcodes.Of(err) != "config_type_error" || !strings.Contains(err.Error(), "inventory-source.1.mappings.site") {
+		t.Errorf("a second source's mapping: %v", err)
+	}
+	// The secret's name first, whatever the other mappings.
+	_, err = Load(Options{HomeDir: t.TempDir(), SkipAuto: true, Environment: []string{}, Sets: []string{
+		`inventory-source.0.name="inv"`, `inventory-source.0.type="csv"`, `inventory-source.0.path="/tmp/inv.csv"`, `inventory-source.0.mappings.addresses=2`, `inventory-source.0.mappings.attributes.password="pw"`,
+	}})
+	if errorcodes.Of(err) != "config_inventory_source_secret_mapping" {
+		t.Errorf("a secret's name beside a mapping of the wrong kind: %v", err)
+	}
+}
+
 // TestInventorySourceSecretMapping: an attribute
 // mapping whose name marks a secret is config_inventory_source_secret_mapping
 // at config validate, in numeric mode (the one name such a file has) and in

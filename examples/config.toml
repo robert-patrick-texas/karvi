@@ -22,7 +22,8 @@ type = "csv"
 path = "examples/inventory.csv"
 required = true
 # header: the first data line names the columns; numeric: no header row and
-# every mapping is a 1-based column number.
+# every mapping is a 1-based column number (name = 1, attributes.owner = 9). A
+# mapping of the other kind is refused.
 mode = "header"
 delimiter = ","
 # A field must have a column before any row is read.
