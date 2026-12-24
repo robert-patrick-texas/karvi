@@ -15,7 +15,7 @@ block headed Unreleased takes its table, and "None." under an empty heading,
 when the release is made. The blocks before the first table keep the form
 they were published in.
 
-## Unreleased
+## 0.50.0 - 2026-12-24
 
 ### New features
 
@@ -90,6 +90,13 @@ they were published in.
   the libraries' tests at once, and three suites' work moved between its six
   lanes. The package's container test packs its made-up releases with no
   compression, and its image ends an operator's session 1 s after the logout.
+
+|                      | 0.49.0  | 0.50.0  |
+| -------------------- | ------- | ------- |
+| Lines of Code: Go    | 170,592 | 171,338 |
+| Lines of Code: Other | 11,722  | 11,774  |
+
+Every other value is 0.49.0's.
 
 ## 0.49.0 - 2026-12-24
 
