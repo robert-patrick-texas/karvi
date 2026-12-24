@@ -15,7 +15,7 @@ block headed Unreleased takes its table, and "None." under an empty heading,
 when the release is made. The blocks before the first table keep the form
 they were published in.
 
-## Unreleased
+## 0.49.0 - 2026-12-24
 
 ### New features
 
@@ -92,6 +92,14 @@ they were published in.
   parses and writes faster. It is vendored for `tools/md-to-html` alone, no
   executable holds it, and `make html` builds the same 41 pages, byte for byte.
   Go 1.27.5 and the other modules were the newest already.
+
+|                               | 0.48.0  | 0.49.0  |
+| ----------------------------- | ------- | ------- |
+| `github.com/yuin/goldmark/v2` | v2.2.0  | v2.2.1  |
+| Lines of Code: Go             | 169,914 | 170,592 |
+| Lines of Code: Other          | 11,498  | 11,722  |
+
+Every other value is 0.48.0's.
 
 ## 0.48.0 - 2026-12-19
 
