@@ -660,6 +660,7 @@ func TestJobFollowGatheredSummaryUnreadable(t *testing.T) {
 	}
 	base, _, socket := daemonTestRuntime(t)
 	sets := append(gatherSets(t, base), "--set", "display.run.gather=true")
+	release, _ := holdCommand(t, base)
 	ctx, cancel := context.WithTimeout(context.Background(), 15*time.Second)
 	defer cancel()
 	var launch bytes.Buffer
@@ -669,7 +670,7 @@ func TestJobFollowGatheredSummaryUnreadable(t *testing.T) {
 	}
 	defer stopTestDaemon(t, socket, rt.MaxFrame)
 	var stdout, stderr bytes.Buffer
-	detach := append(append([]string{}, sets...), "run", "--detach", "--format", "text", "--target", "127.0.0.1", "--target", "127.0.0.2", "--transport", "system", "--cmd", "show version", "--sleep", "3s", "--cmd", "show clock")
+	detach := append(append([]string{}, sets...), "run", "--detach", "--format", "text", "--target", "127.0.0.1", "--target", "127.0.0.2", "--transport", "system", "--cmd", "show version", "--cmd", "show held")
 	if code := Main(detach, strings.NewReader(""), &stdout, &stderr); code != 0 {
 		t.Fatalf("run --detach: exit=%d stderr=%q", code, stderr.String())
 	}
@@ -691,11 +692,14 @@ func TestJobFollowGatheredSummaryUnreadable(t *testing.T) {
 	if code != exitcode.ExitOutputFailure || stdout.String() != "" || !strings.HasSuffix(stderr.String(), want) {
 		t.Fatalf("job follow, no line: exit=%d stdout=%q\nstderr=%q\nwant the lines %q", code, stdout.String(), stderr.String(), want)
 	}
+	if err := os.WriteFile(release, nil, 0o600); err != nil {
+		t.Fatal(err)
+	}
 	waitSummary(t, base, summary.JobID)
 	stdout.Reset()
 	stderr.Reset()
 	code = Main(append(append([]string{}, sets...), "job", "follow", summary.JobID), strings.NewReader(""), &stdout, &stderr)
-	want = gatheredOK("show version") + "\n" + gatheredOK("show clock")
+	want = gatheredOK("show version") + "\n" + gatheredOK("show held")
 	if code != 0 || stdout.String() != want {
 		t.Fatalf("job follow after the job's end: exit=%d stderr=%q\nstdout:\n%s\nwant:\n%s", code, stderr.String(), stdout.String(), want)
 	}

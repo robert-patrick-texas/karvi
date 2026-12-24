@@ -84,6 +84,12 @@ they were published in.
   `/dev/shm/karvi`. Now `osutiltest.Isolate` moves the system roots too, and
   `lab_places` in `scripts/lib/lab.sh` names the scratch and the control
   sockets.
+- **The verifiers take less time.** A test's own child process no longer waits a
+  second at its exit under the race detector (`osutiltest.RaceChild`). Five
+  tests of the command line run their cases beside each other. `run_suites` runs
+  the libraries' tests at once, and three suites' work moved between its six
+  lanes. The package's container test packs its made-up releases with no
+  compression, and its image ends an operator's session 1 s after the logout.
 
 ## 0.49.0 - 2026-12-24
 

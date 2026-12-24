@@ -1,4 +1,6 @@
 #!/bin/sh
+# suites-test.sh [SHELL...]: under sh and bash, or each SHELL alone, as
+# run_suites calls it, for its rows wait on signals and cleanups.
 # The check of scripts/lib/suites.sh's lanes: a model verifier under sh and
 # bash runs run_suites over model suites in as many lanes as suites.sh runs
 # (a; b then c; then one model suite a lane: d, e, ...), in a scratch root
@@ -12,7 +14,8 @@
 # the verifier ended with 129, 130, or 143, its cleanup run once. A second
 # Ctrl-C while the suites' cleanups run: ignored, each cleanup completed. A
 # host whose configuration reaches karvi (a model karvi naming a file):
-# refused, the file named, no suite run. A verifier that has not sourced
+# refused, the file named, no suite run. A failing library test: named, no
+# suite run. A verifier that has not sourced
 # exit.sh: refused, no suite run. A suite in parts: each part's cases
 # (ONLY), the rest (SKIP), and under KARVI_SUITE_LANES=1 the suite whole,
 # once. A verifier whose own lanes (run_lanes) hold run_suites beside a
@@ -40,6 +43,7 @@
 set -eu
 ROOT=$(CDPATH='' cd -- "$(dirname -- "$0")/../.." && pwd)
 . "$ROOT/scripts/lib/exit.sh"
+SHELLS=${*:-sh bash}
 TMP=$(test_tmp suites-test); T=${TMP#/tmp/}
 P=$(test_prefix)
 # shellcheck disable=SC2016 # the shell it starts expands it
@@ -65,9 +69,9 @@ MODEL_LANES=$(printf 'model-a\nmodel-b model-c\n'; for m in $SINGLES; do echo "m
 words() { wd_f=$1; shift; for wd_m in "$@"; do printf '%s\n' "$wd_f" | sed "s/%s/$wd_m/g"; done | tr '\n' ' ' | sed 's/ $//'; }
 
 # The scratch root: the library under test, exit.sh, json.sh and host.sh, a
-# passing stub for each library test run_suites runs first, a model karvi
-# whose configuration names CONFIGURED's file or none, the model suites, and
-# the verifiers.
+# stub for each library test run_suites runs first, which fails when the row
+# names it, a model karvi whose configuration names CONFIGURED's file or
+# none, the model suites, and the verifiers.
 mkdir -p "$TMP/root/scripts/lib" "$TMP/root/bin"
 ln -s "$ROOT/scripts/lib/suites.sh" "$ROOT/scripts/lib/exit.sh" "$ROOT/scripts/lib/json.sh" "$ROOT/scripts/lib/host.sh" "$TMP/root/scripts/lib/"
 cat >"$TMP/root/bin/karvi-linux-amd64" <<'EOF'
@@ -76,7 +80,8 @@ if [ -n "${CONFIGURED:-}" ]; then printf '{"sources":["%s"]}\n' "$CONFIGURED"; e
 EOF
 chmod +x "$TMP/root/bin/karvi-linux-amd64"
 for t in "$ROOT"/scripts/lib/*-test.sh; do
-  printf '#!/bin/sh\n' >"$TMP/root/scripts/lib/${t##*/}"
+  # shellcheck disable=SC2016 # the stub's shell expands them
+  printf '#!/bin/sh\n[ "$FAIL" != "${0##*/}" ]\n' >"$TMP/root/scripts/lib/${t##*/}"
   chmod +x "$TMP/root/scripts/lib/${t##*/}"
 done
 # The model suite: its output, its group's id and a mark that it runs, then
@@ -327,7 +332,7 @@ row() {
 mkdir -p "$TMP/stale/${P}old.ab12CD"
 STALE="warning: test folders already exist:   $TMP/stale/${P}old.ab12CD An earlier test left them, or another test is running. When no test runs, remove them:   rm -rf /tmp/${T:?}/stale/${P:?}*"
 check "the model runs as many lanes as suites.sh" "$LANES" "$(printf '%s\n' "$MODEL_LANES" | grep -c .)"
-for sh in sh bash; do
+for sh in $SHELLS; do
   run "$sh" none
   check "$sh their end: status" 0 "$status"
   check "$sh their end: output lane by lane" "$end_out" "$(lines "$D/out")"
@@ -358,6 +363,11 @@ for sh in sh bash; do
   check "$sh a TMPDIR that test_tmp refuses: run_lanes fails, no step run" 'run_lanes 1 verifier cleanup' "$(lines "$D/marks")"
   check "$sh a TMPDIR that test_tmp refuses: its one line" 'TMPDIR="/srv" refused: not /tmp or a folder below it' "$(lines "$D/err")"
   check "$sh a TMPDIR that test_tmp refuses: the traps after as before" "$(cat "$D/traps.before")" "$(cat "$D/traps.after")"
+
+  row "$sh" verifier.sh FAIL=lab-test.sh
+  check "$sh a failing library test: status" 1 "$status"
+  check "$sh a failing library test: named" 'lab-test.sh failed' "$(lines "$D/err")"
+  check "$sh a failing library test: no suite run, the verifier's cleanup" 'verifier cleanup' "$(lines "$D/marks")"
 
   D=$(mktemp -d "$TMP/row.XXXXXX")
   mkdir "$D/tmp"

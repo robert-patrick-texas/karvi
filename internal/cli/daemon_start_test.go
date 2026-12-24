@@ -24,7 +24,7 @@ import (
 // now, 0 when none was seen.
 func startBound(t *testing.T) (g globalOptions, socket string, release func(), launched func() int) {
 	t.Helper()
-	base, g, socket := daemonTestRuntime(t)
+	base, g, socket := parallelTestRuntime(t)
 	g.sets = append(g.sets, `daemon.start-timeout="1s"`)
 	if err := os.MkdirAll(filepath.Dir(socket), 0o700); err != nil {
 		t.Fatal(err)
@@ -112,8 +112,10 @@ func answers(socket string, maxFrame int64) bool {
 // log. Freed about where the daemon's count ends, the start succeeds if and
 // only if a daemon then answers, and a failed start has left no daemon.
 func TestAStartWaitsByItsDaemonsClock(t *testing.T) {
+	t.Setenv("HOME", t.TempDir())
 	t.Run("freed in time", func(t *testing.T) {
 		g, socket, release, _ := startBound(t)
+		t.Parallel()
 		time.AfterFunc(500*time.Millisecond, release)
 		var stderr bytes.Buffer
 		rt, err := ensureTestDaemon(context.Background(), g, &stderr)
@@ -127,6 +129,7 @@ func TestAStartWaitsByItsDaemonsClock(t *testing.T) {
 	})
 	t.Run("never freed", func(t *testing.T) {
 		g, socket, _, launched := startBound(t)
+		t.Parallel()
 		var stderr bytes.Buffer
 		rt, err := ensureTestDaemon(context.Background(), g, &stderr)
 		defer stopTestDaemon(t, socket, rt.MaxFrame)
@@ -148,6 +151,7 @@ func TestAStartWaitsByItsDaemonsClock(t *testing.T) {
 	for _, past := range []time.Duration{0, 20 * time.Millisecond, 40 * time.Millisecond, 60 * time.Millisecond, 100 * time.Millisecond} {
 		t.Run("freed at the bound, "+past.String(), func(t *testing.T) {
 			g, socket, release, launched := startBound(t)
+			t.Parallel()
 			var stderr bytes.Buffer
 			began := time.Now()
 			time.AfterFunc(time.Second+past, release)
@@ -191,6 +195,7 @@ func hangingDaemon(t *testing.T) {
 // daemon.start-timeout the launched daemon is killed and waited for, and
 // the start fails saying so.
 func TestAStartKillsADaemonThatNeitherAnswersNorEnds(t *testing.T) {
+	t.Setenv("HOME", t.TempDir())
 	g, _, release, launched := startBound(t)
 	release()
 	hangingDaemon(t)
@@ -210,6 +215,7 @@ func TestAStartKillsADaemonThatNeitherAnswersNorEnds(t *testing.T) {
 // the killed daemon ends that wait, and the start still fails as killed,
 // not as a daemon left to start.
 func TestAnInterruptAfterTheKillReportsTheKill(t *testing.T) {
+	t.Setenv("HOME", t.TempDir())
 	g, _, release, launched := startBound(t)
 	release()
 	hangingDaemon(t)
@@ -240,6 +246,7 @@ func TestAnInterruptAfterTheKillReportsTheKill(t *testing.T) {
 // the start at once and leaves the launched daemon, which goes on to start
 // once the lock is free.
 func TestAnInterruptedStartLeavesItsDaemon(t *testing.T) {
+	t.Setenv("HOME", t.TempDir())
 	g, socket, release, launched := startBound(t)
 	ctx, cancel := context.WithCancel(context.Background())
 	time.AfterFunc(300*time.Millisecond, cancel)

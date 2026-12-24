@@ -27,8 +27,10 @@ import (
 func TestMain(m *testing.M) {
 	switch filepath.Base(os.Args[0]) {
 	case "fake-ssh":
+		osutiltest.RaceChild()
 		os.Exit(fakeSSHMain())
 	case "karvi-askpass":
+		osutiltest.RaceChild()
 		os.Exit(askpass.HelperMain(os.Args[1:]))
 	case "daemon-lock-holder":
 		os.Exit(lockHolderMain())

@@ -347,16 +347,18 @@ func TestDaemonRestartStartsADaemonOverAStaleSocket(t *testing.T) {
 
 func daemonTestRuntime(t *testing.T) (string, globalOptions, string) {
 	t.Helper()
-	tmp := testsocket.Dir(t)
-	home := filepath.Join(tmp, "home")
-	base := filepath.Join(tmp, "state")
-	if err := os.MkdirAll(home, 0700); err != nil {
-		t.Fatal(err)
-	}
+	t.Setenv("HOME", testsocket.Dir(t))
+	return parallelTestRuntime(t)
+}
+
+// parallelTestRuntime is daemonTestRuntime for a parallel subtest, which
+// may set no variable: its parent sets HOME.
+func parallelTestRuntime(t *testing.T) (string, globalOptions, string) {
+	t.Helper()
+	base := filepath.Join(testsocket.Dir(t), "state")
 	if err := os.MkdirAll(base, 0700); err != nil {
 		t.Fatal(err)
 	}
-	t.Setenv("HOME", home)
 	g := globalOptions{sets: []string{fmt.Sprintf("basedir=%q", base)}}
 	rt, err := testRuntime(g)
 	if err != nil {

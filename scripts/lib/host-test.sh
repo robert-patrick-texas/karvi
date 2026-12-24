@@ -212,7 +212,7 @@ config_late=$(cd "$ROOT" && { grep -l '^[^#]*\. .*scripts/lib/host\.sh' scripts/
     END { if (!c) print f ": no host_config_clean"; else if (m && m < c) print f ":" m ": makes or exports before host_config_clean (:" c ")" }' "$f"
 done)
 check "every script sourcing host.sh, and every suite, calls host_config_clean first" "" "$config_late"
-check "run_suites calls host_config_clean before its lanes" "" "$(awk '/^run_suites\(\)/ { b = 1 } b && !c && /host_config_clean/ { c = NR } b && !l && /rs_run|run_lanes/ { l = NR } END { if (!c || c > l) print "run_suites: no host_config_clean before its lanes" }' "$ROOT/scripts/lib/suites.sh")"
+check "run_suites calls host_config_clean before its lanes" "" "$(awk '/^run_suites\(\)/ { b = 1 } b && !c && /host_config_clean/ { c = NR } b && !l && /rs_run/ { l = NR } END { if (!c || c > l) print "run_suites: no host_config_clean before its lanes" }' "$ROOT/scripts/lib/suites.sh")"
 
 # Over the tree: the stateless check, the completion suite's hidden words,
 # and the bundle and release verifiers around the Go tests and the suites

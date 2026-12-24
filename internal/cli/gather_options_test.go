@@ -237,6 +237,7 @@ func TestCommandGatherAndPrefixAccepted(t *testing.T) {
 		{[]string{"--set", "display.command.prefix=true"}, []string{"--border"}},
 	} {
 		t.Run(strings.Join(append(append([]string{}, tc.pre...), tc.opts...), "_"), func(t *testing.T) {
+			t.Parallel()
 			code, stdout, stderr := mainOutputs(optionLine(sets, tc.pre, "command", tc.opts...), "")
 			if code != exitcode.ExitSuccess || stdout == "" || strings.Contains(stderr, "_conflict") {
 				t.Fatalf("exit=%d stdout=%q stderr=%q", code, stdout, stderr)
@@ -440,6 +441,13 @@ func TestRunAndCommandShownThroughTheOptions(t *testing.T) {
 	}
 	two := []string{"--format", "text", "--target", "127.0.0.1", "--target", "127.0.0.2", "--transport", "system", "--cmd", "show version"}
 	one := []string{"--format", "text", "--transport", "system", "127.0.0.1", "show", "version"}
+	t.Run("under a site's key", func(t *testing.T) {
+		t.Setenv("KARVI__DISPLAY__RUN__GATHER", "true")
+		code, stdout, stderr := main(append([]string{"run", "--no-daemon", "--gather=false"}, two...)...)
+		if code != 0 || strings.Count(stdout, "! 127.0.0.") != 2 || strings.Contains(stdout, "! show version") {
+			t.Fatalf("--gather=false: exit=%d stderr=%q\nstdout:\n%s", code, stderr, stdout)
+		}
+	})
 	crun := filepath.Join(base, "crun")
 	for _, tc := range []struct {
 		args []string
@@ -453,15 +461,11 @@ func TestRunAndCommandShownThroughTheOptions(t *testing.T) {
 		{append([]string{"command", "--prefix"}, one...), "127.0.0.1: ok\n"},
 	} {
 		t.Run(strings.Join(tc.args[:3], "_"), func(t *testing.T) {
+			t.Parallel()
 			if code, stdout, stderr := main(tc.args...); code != 0 || stdout != tc.want {
 				t.Fatalf("exit=%d stderr=%q\nstdout:\n%s\nwant:\n%s", code, stderr, stdout, tc.want)
 			}
 		})
-	}
-	t.Setenv("KARVI__DISPLAY__RUN__GATHER", "true")
-	code, stdout, stderr := main(append([]string{"run", "--no-daemon", "--gather=false"}, two...)...)
-	if code != 0 || strings.Count(stdout, "! 127.0.0.") != 2 || strings.Contains(stdout, "! show version") {
-		t.Fatalf("--gather=false under a site's key: exit=%d stderr=%q\nstdout:\n%s", code, stderr, stdout)
 	}
 }
 

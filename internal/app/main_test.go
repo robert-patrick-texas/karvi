@@ -16,6 +16,7 @@ import (
 // plays the real askpass helper (loginRouter1).
 func TestMain(m *testing.M) {
 	if filepath.Base(os.Args[0]) == "karvi-askpass" {
+		osutiltest.RaceChild()
 		os.Exit(askpass.HelperMain(os.Args[1:]))
 	}
 	done := osutiltest.Isolate()

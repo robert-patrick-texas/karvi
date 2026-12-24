@@ -416,6 +416,7 @@ func TestTheStopWaitEndsAtThePidsExit(t *testing.T) {
 // bound, start-timeout plus its forced-grace: at 0 it times out at 1 s, at
 // 2 it waits the 2 s out.
 func TestDaemonStopWaitsAsLongAsTheDaemonSays(t *testing.T) {
+	t.Setenv("HOME", t.TempDir())
 	for _, c := range []struct {
 		name  string
 		wait  int64
@@ -423,7 +424,8 @@ func TestDaemonStopWaitsAsLongAsTheDaemonSays(t *testing.T) {
 		exit  int
 	}{{"named", 1500, "0", 0}, {"none", 0, "0", exitcode.ExitShutdownIncomplete}, {"none-own-grace", 0, "2", 0}} {
 		t.Run(c.name, func(t *testing.T) {
-			_, g, socket := daemonTestRuntime(t)
+			t.Parallel()
+			_, g, socket := parallelTestRuntime(t)
 			g.sets = append(g.sets, `daemon.start-timeout="1s"`, "daemon.forced-grace-seconds="+c.grace)
 			f := startStopFixture(t, socket, 1, nil)
 			f.wait.Store(c.wait)

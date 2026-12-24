@@ -375,8 +375,9 @@ func TestJobFollowShownThroughTheOptions(t *testing.T) {
 
 // holdCommand gives gatherSets' fake device under base a command, `show
 // held`, that marks it started (the file started) and holds its answer
-// until the file release exists; the test's end writes release, so a held
-// job is let go however the test ends.
+// until the file release exists, 10 seconds at most: a follow that wrongly
+// waits for the job's end fails then, not at the command's own timeout. The
+// test's end writes release, so a held job is let go however the test ends.
 func holdCommand(t *testing.T, base string) (release, started string) {
 	t.Helper()
 	device := filepath.Join(base, "fake-device")
@@ -385,7 +386,7 @@ func holdCommand(t *testing.T, base string) (release, started string) {
 		t.Fatal(err)
 	}
 	release, started = filepath.Join(base, "release"), filepath.Join(base, "started")
-	held := "    'show held') : >\"" + started + "\"; while [ ! -e \"" + release + "\" ]; do sleep 0.05; done; printf '%s\\r\\nok\\r\\ndev#' \"$line\";;\n"
+	held := "    'show held') : >\"" + started + "\"; i=0; while [ ! -e \"" + release + "\" ] && [ $i -lt 200 ]; do i=$((i+1)); sleep 0.05; done; printf '%s\\r\\nok\\r\\ndev#' \"$line\";;\n"
 	if err := os.WriteFile(device, []byte(strings.Replace(string(raw), "    exit) exit 0;;\n", "    exit) exit 0;;\n"+held, 1)), 0o755); err != nil {
 		t.Fatal(err)
 	}
@@ -411,11 +412,6 @@ func TestJobFollowGatherThroughTheDaemon(t *testing.T) {
 	base, _, socket := daemonTestRuntime(t)
 	sets := gatherSets(t, base)
 	release, _ := holdCommand(t, base)
-	// A follow that is not refused while the job runs (it would wait for
-	// the job's end) fails after 10 seconds rather than at the session's
-	// own timeout; a refusal comes at once, never waiting.
-	watchdog := time.AfterFunc(10*time.Second, func() { _ = os.WriteFile(release, nil, 0o600) })
-	defer watchdog.Stop()
 	ctx, cancel := context.WithTimeout(context.Background(), 15*time.Second)
 	defer cancel()
 	var launch bytes.Buffer

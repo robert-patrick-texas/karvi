@@ -9,11 +9,11 @@
 # warns of test folders already under the temp root (test_tmp_check), unless
 # the verifier that runs it has, and refuses a TMPDIR too long for the
 # suites' longest scratch (suites_tmpdir_fits).
-# The libraries' own tests go first: the suites assert through the JSON
-# reader, clean up through on_exit, stop their daemons and fakes and assert
-# what must not appear through lab.sh, and compare the home's places through
-# host.sh, the bundle and the package copy the tree through tree.sh, and
-# run_suites's lanes are the subject of suites-test.sh, which runs them over
+# The libraries' own tests go first, all at once: the suites assert through
+# the JSON reader, clean up through on_exit, stop their daemons and fakes and
+# assert what must not appear through lab.sh, and compare the home's places
+# through host.sh, the bundle and the package copy the tree through tree.sh,
+# and run_suites's lanes are the subject of suites-test.sh, which runs them over
 # model suites. Then a host whose configuration reaches karvi
 # ($KARVI, or bin/'s) is refused once, before the lanes start
 # (host_config_clean in host.sh), rather than by each suite in its lane.
@@ -55,11 +55,11 @@
 # POSIX sh: no local; the functions' variables carry the rs_, rl_, re_,
 # rt_, and rw_ prefixes.
 RS_LANES='native-smoke-test:S15,S16,S17,S18,S33,S35,S38
-native-smoke-test:S13,S14,S19,S20,S21,S22,S23,S24,S25,S29
+native-smoke-test:S13,S14,S19,S20,S21,S22,S23,S24,S25,S28,S29
 native-smoke-test
-v0100-smoke-test display-smoke-test
+v0100-smoke-test display-smoke-test job-list-smoke-test audit-smoke-test
 smoke-test halt-smoke-test hostkey-smoke-test transcript-smoke-test v060-smoke-test v061-smoke-test v070-smoke-test v080-smoke-test v090-smoke-test completion-smoke-test daemon-upgrade-smoke-test
-k03-smoke-test canary-smoke-test spool-smoke-test job-list-smoke-test audit-smoke-test'
+k03-smoke-test canary-smoke-test spool-smoke-test'
 
 # rs_run WORD...: the suites in order, stopping at the first failure. A word
 # SUITE:S1,S2 runs the suite with ONLY='S1 S2', a word SUITE:-S1,S2 with
@@ -284,13 +284,11 @@ run_suites() {
   export KARVI_TEST_PREFIX
   test_tmp_check || return 1
   suites_tmpdir_fits || return 1
-  ./scripts/lib/json-test.sh >/dev/null || return 1
-  ./scripts/lib/exit-test.sh >/dev/null || return 1
-  ./scripts/lib/lab-test.sh >/dev/null || return 1
-  ./scripts/lib/rows-test.sh >/dev/null || return 1
-  ./scripts/lib/host-test.sh >/dev/null || return 1
-  ./scripts/lib/tree-test.sh >/dev/null || return 1
-  ./scripts/lib/suites-test.sh >/dev/null || return 1
+  set --
+  for rs_test in json-test.sh exit-test.sh lab-test.sh rows-test.sh host-test.sh tree-test.sh 'suites-test.sh sh' 'suites-test.sh bash'; do
+    set -- "$@" "$rs_test" "./scripts/lib/$rs_test >/dev/null"
+  done
+  run_lanes "$@" || return 1
   . ./scripts/lib/json.sh; . ./scripts/lib/host.sh
   host_config_clean "${KARVI:-./bin/karvi-linux-amd64}" || return 1
   if [ "${KARVI_SUITE_LANES:-}" = 1 ]; then

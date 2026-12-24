@@ -31,8 +31,30 @@ import (
 // (about 1.5 MB), a read-back of many pieces.
 
 // gatherSets are the sets of a run over the fake device under base, the
-// footer left out so a display is its blocks alone.
+// footer left out so a display is its blocks alone, and the variables of
+// the run (gatherEnv).
 func gatherSets(t *testing.T, base string) []string {
+	t.Helper()
+	gatherEnv(t)
+	return gatherDevice(t, base)
+}
+
+// gatherEnv sets a run's variables: an askpass helper, which the fake device
+// never asks and which only has to exist, and the credential.
+func gatherEnv(t *testing.T) {
+	t.Helper()
+	helper := filepath.Join(t.TempDir(), "karvi-askpass")
+	if err := os.WriteFile(helper, []byte("#!/bin/sh\nexit 1\n"), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	t.Setenv("KARVI_ASKPASS_PATH", helper)
+	t.Setenv("NETUSER", "u")
+	t.Setenv("NETPASS", "p")
+}
+
+// gatherDevice is gatherSets for a parallel subtest, which may set no
+// variable: its parent calls gatherEnv.
+func gatherDevice(t *testing.T, base string) []string {
 	t.Helper()
 	sets := dryRunSets(t, base)
 	device := filepath.Join(base, "fake-device")
@@ -49,13 +71,6 @@ func gatherSets(t *testing.T, base string) []string {
 	if err := os.WriteFile(device, []byte(body), 0o755); err != nil {
 		t.Fatal(err)
 	}
-	helper := filepath.Join(base, "karvi-askpass")
-	if err := os.WriteFile(helper, []byte("#!/bin/sh\nexit 1\n"), 0o755); err != nil {
-		t.Fatal(err)
-	}
-	t.Setenv("KARVI_ASKPASS_PATH", helper)
-	t.Setenv("NETUSER", "u")
-	t.Setenv("NETPASS", "p")
 	return append(sets,
 		"--set", fmt.Sprintf("ssh.transports.system=%q", device),
 		"--set", `ssh.host-key-policy="insecure"`,
@@ -103,50 +118,58 @@ func jobSummary(t *testing.T, base string) (records.Summary, string) {
 // run_output_records_unreadable, exit 111, nothing shown, and the job's
 // summary carries the exit.
 func TestRunNoDaemonGathered(t *testing.T) {
-	base, _, _ := daemonTestRuntime(t)
-	sets := gatherSets(t, base)
-	code, stdout, stderr := gatherRun(sets, "show version", "--no-daemon")
-	if code != 0 || stdout != gatheredOK("show version") {
-		t.Fatalf("gathered: exit=%d stderr=%q\nstdout:\n%s", code, stderr, stdout)
+	t.Setenv("HOME", t.TempDir())
+	gatherEnv(t)
+	// Each run has a fake device and a job folder of its own.
+	alone := func(name string, run func(t *testing.T, base string, sets []string)) {
+		t.Run(name, func(t *testing.T) {
+			base, _, _ := parallelTestRuntime(t)
+			sets := gatherDevice(t, base)
+			t.Parallel()
+			run(t, base, sets)
+		})
 	}
-	code, stdout, stderr = gatherRun(sets, "show version", "--no-daemon", "--nof")
-	if code != 0 || strings.Count(stdout, "! 127.0.0.") != 2 || strings.Contains(stdout, "! show version") {
-		t.Fatalf("--nof: exit=%d stderr=%q\nstdout:\n%s", code, stderr, stdout)
-	}
-	for _, tc := range []struct {
-		name        string
-		sets, extra []string
-	}{
-		{"--echo", sets, []string{"--no-daemon", "--echo"}},
-		{"display.run.echo", append(append([]string{}, sets...), "--set", "display.run.echo=true"), []string{"--no-daemon"}},
-	} {
-		code, stdout, stderr = gatherRun(tc.sets, "show version", tc.extra...)
-		if code != 0 || stdout != gatheredOK("show version") {
-			t.Fatalf("%s: exit=%d stderr=%q\nstdout:\n%s", tc.name, code, stderr, stdout)
+	alone("--nof", func(t *testing.T, base string, sets []string) {
+		code, stdout, stderr := gatherRun(sets, "show version", "--no-daemon", "--nof")
+		if code != 0 || strings.Count(stdout, "! 127.0.0.") != 2 || strings.Contains(stdout, "! show version") {
+			t.Fatalf("exit=%d stderr=%q\nstdout:\n%s", code, stderr, stdout)
 		}
+	})
+	for _, tc := range []struct {
+		name       string
+		set, extra []string
+	}{
+		{"gathered", nil, nil},
+		{"--echo", nil, []string{"--echo"}},
+		{"display.run.echo", []string{"--set", "display.run.echo=true"}, nil},
+	} {
+		alone(tc.name, func(t *testing.T, base string, sets []string) {
+			code, stdout, stderr := gatherRun(append(sets, tc.set...), "show version", append([]string{"--no-daemon"}, tc.extra...)...)
+			if code != 0 || stdout != gatheredOK("show version") {
+				t.Fatalf("exit=%d stderr=%q\nstdout:\n%s", code, stderr, stdout)
+			}
+		})
 	}
 	for _, command := range []string{"show gone", "show swap"} {
-		if err := os.RemoveAll(filepath.Join(base, "jobs")); err != nil {
-			t.Fatal(err)
+		alone(command, func(t *testing.T, base string, sets []string) {
+			code, stdout, stderr := gatherRun(sets, command, "--no-daemon")
+			summary, _ := jobSummary(t, base)
+			if code != 0 || stdout != gatheredOK(command) || summary.ExitCode != 0 {
+				t.Fatalf("exit=%d summary exit=%d stderr=%q\nstdout:\n%s", code, summary.ExitCode, stderr, stdout)
+			}
+		})
+	}
+	alone("show empty", func(t *testing.T, base string, sets []string) {
+		code, stdout, stderr := gatherRun(sets, "show empty", "--no-daemon", "--dispatch", "serial")
+		summary, dir := jobSummary(t, base)
+		want := "run_output_records_unreadable: " + filepath.Join(dir, "commands.jsonl") + " line 1 is not the record the job's stream carried\n  carried  record 1, 127.0.0.1 command 1"
+		if code != exitcode.ExitOutputFailure || stdout != "" || !strings.Contains(stderr, want) {
+			t.Fatalf("exit=%d stdout=%q\nstderr=%q\nwant %q", code, stdout, stderr, want)
 		}
-		code, stdout, stderr = gatherRun(sets, command, "--no-daemon")
-		summary, _ := jobSummary(t, base)
-		if code != 0 || stdout != gatheredOK(command) || summary.ExitCode != 0 {
-			t.Fatalf("%s: exit=%d summary exit=%d stderr=%q\nstdout:\n%s", command, code, summary.ExitCode, stderr, stdout)
+		if summary.ExitCode != exitcode.ExitOutputFailure {
+			t.Fatalf("the summary's exit %d, want %d", summary.ExitCode, exitcode.ExitOutputFailure)
 		}
-	}
-	if err := os.RemoveAll(filepath.Join(base, "jobs")); err != nil {
-		t.Fatal(err)
-	}
-	code, stdout, stderr = gatherRun(sets, "show empty", "--no-daemon", "--dispatch", "serial")
-	summary, dir := jobSummary(t, base)
-	want := "run_output_records_unreadable: " + filepath.Join(dir, "commands.jsonl") + " line 1 is not the record the job's stream carried\n  carried  record 1, 127.0.0.1 command 1"
-	if code != exitcode.ExitOutputFailure || stdout != "" || !strings.Contains(stderr, want) {
-		t.Fatalf("emptied: exit=%d stdout=%q\nstderr=%q\nwant %q", code, stdout, stderr, want)
-	}
-	if summary.ExitCode != exitcode.ExitOutputFailure {
-		t.Fatalf("emptied: the summary's exit %d, want %d", summary.ExitCode, exitcode.ExitOutputFailure)
-	}
+	})
 }
 
 // TestCommandGathered: command gathers under its own key,

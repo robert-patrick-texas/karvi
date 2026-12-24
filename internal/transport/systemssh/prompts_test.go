@@ -17,6 +17,7 @@ import (
 	"github.com/robert-patrick-texas/karvi/internal/configload"
 	"github.com/robert-patrick-texas/karvi/internal/errorcodes"
 	"github.com/robert-patrick-texas/karvi/internal/fakedevice"
+	"github.com/robert-patrick-texas/karvi/internal/osutil/osutiltest"
 	"github.com/robert-patrick-texas/karvi/internal/testprompts"
 	"github.com/robert-patrick-texas/karvi/internal/testpty"
 	"github.com/robert-patrick-texas/karvi/internal/testsocket"
@@ -25,9 +26,14 @@ import (
 )
 
 // TestMain lets the test binary play the real askpass helper, linked as
-// karvi-askpass (promptDriver).
+// karvi-askpass (promptDriver), and a login of its own
+// (TestOperatorLoginChild).
 func TestMain(m *testing.M) {
-	if filepath.Base(os.Args[0]) == "karvi-askpass" {
+	helper := filepath.Base(os.Args[0]) == "karvi-askpass"
+	if helper || os.Getenv("KARVI_TEST_LOGIN_DIR") != "" {
+		osutiltest.RaceChild()
+	}
+	if helper {
 		os.Exit(askpass.HelperMain(os.Args[1:]))
 	}
 	os.Exit(m.Run())

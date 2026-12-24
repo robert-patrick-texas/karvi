@@ -147,6 +147,7 @@ RUN apt-get update \
     systemd systemd-sysv dbus libpam-systemd adduser sudo \
     openssh-server openssh-client ca-certificates curl \
  && apt-get clean && rm -rf /var/lib/apt/lists/*
+RUN mkdir -p /etc/systemd/logind.conf.d && printf '[Login]\nUserStopDelaySec=1s\n' >/etc/systemd/logind.conf.d/test.conf
 STOPSIGNAL SIGRTMIN+3
 EOF
 { lab_build "$TMP/karvi-fake-device" ./cmd/karvi-fake-device && lab_build "$TMP/release-fixture" ./tools/release-fixture; } ||
@@ -303,8 +304,8 @@ xsh 'adduser --quiet --disabled-password --comment "" op1 >/dev/null 2>&1 && add
   install -d -m 0700 /root/.ssh /home/op1/.ssh && ssh-keygen -q -t ed25519 -N "" -f /root/.ssh/id_ed25519
   cp /root/.ssh/id_ed25519.pub /home/op1/.ssh/authorized_keys && chown -R op1:op1 /home/op1/.ssh'
 x ssh -q -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null op1@127.0.0.1 'touch /dev/shm/op1-file' || fail "the operator's login"  # in the container
-# logind removes it when the user's manager stops, UserStopDelaySec (10 s)
-# after the logout: up to 30 s allowed.
+# logind removes it when the user's manager stops, UserStopDelaySec after the
+# logout (1 s in this image, 10 s by default): up to 30 s allowed.
 t0=$(date +%s.%N)
 x timeout 30 sh -c 'while [ -e /dev/shm/op1-file ]; do sleep 0.1; done' ||  # in the container
   fail "logind kept the operator's file 30 s after the logout: RemoveIPC is not in force"
@@ -378,12 +379,13 @@ xsh 'for _ in $(seq 1 50); do (exec 3<>/dev/tcp/127.0.0.1/8445) 2>/dev/null && e
 update() { docker exec -w / -e KARVI_RELEASES=https://127.0.0.1:8443/releases "$TAG" karvi-sysutil --nocolor package update "$@"; }
 version() { x dpkg-query -W -f='${Version}' karvi; }
 # release VERSION [SUM]: the fixture's latest release VERSION, its package
-# the installed one's at that version, its checksum the package's or SUM.
+# the installed one's at that version, its checksum the package's or SUM. It
+# is packed with no compression, which would take 7 s and test nothing.
 release() {
   xsh "set -e; d=$REL/karvi-v$1; rm -rf /root/repack \"/root/releases/karvi-v${1:?}\"; mkdir -p \"\$d\"
     dpkg-deb -R /root/karvi.deb /root/repack
     sed -i 's/^Version: .*/Version: $1/' /root/repack/DEBIAN/control
-    dpkg-deb -b --root-owner-group /root/repack \"\$d/karvi_$1_amd64.deb\" >/dev/null
+    dpkg-deb -b -Znone --root-owner-group /root/repack \"\$d/karvi_$1_amd64.deb\" >/dev/null
     cd \"\$d\" && sha256sum karvi_$1_amd64.deb >karvi_$1_amd64.deb.sha256
     ${2:+sed -i 's/^[0-9a-f]*/$2/' karvi_$1_amd64.deb.sha256}
     echo karvi-v$1 >$REL/latest" || fail "the release $1"
