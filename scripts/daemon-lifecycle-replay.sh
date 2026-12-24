@@ -25,9 +25,10 @@ host_config_clean "$NEW"   # refused on a host whose configuration reaches karvi
 host_trust_store "$TMP"   # the trust store under the work directory, never the operator's
 install -d -m 700 "$BASE" "$H"
 # Both executables take the suite's places file (lab_places, written below):
-# their trees, spool, scoreboards, capacity root, and audit file under the
-# base (sharedroot none), so neither daemon's start reaches the host's shared
-# root or makes /tmp/karvi-<uid>, and both serve $BASE/socket/d.sock.
+# their trees, scratch, spool, scoreboards, capacity root, and audit file
+# under the base (sharedroot none), so neither daemon's start reaches the
+# host's shared root or makes /tmp/karvi-<uid>, and both serve
+# $BASE/socket/d.sock.
 A=(--config "$TMP/places.toml" --set 'platform-resolution.default=""')
 cleanup() {
   daemon_stop_force "$BASE/socket/d.sock" env HOME="$H" "$NEW" "${A[@]}" || :
@@ -65,11 +66,10 @@ HOME=$H "$NEW" "${A[@]}" daemon status >"$TMP/status" 2>&1 || fail "1: daemon st
 sed 's/^/    /' "$TMP/status" | grep -E '^    (status|daemon_version|client_version|daemon_ipc_schema|client_ipc_schema|compatible|active_jobs|remediation):'
 grep -q "^daemon_ipc_schema: $old_schema\$" "$TMP/status" && grep -q "^client_ipc_schema: $new_schema\$" "$TMP/status" && grep -q '^compatible: false$' "$TMP/status" && grep -q '^active_jobs: 0$' "$TMP/status" && grep -q '^remediation: karvi daemon restart$' "$TMP/status" || fail "1: status fields"
 
-# The new client's run is an exercise to 192.0.2.1, which reaches no device,
-# its scratch under the work directory.
+# The new client's run is an exercise to 192.0.2.1, which reaches no device.
 echo "[2] the new client's run drains the idle old daemon and starts its own"
 set +e
-HOME=$H NETUSER=u NETPASS=p "$NEW" "${A[@]}" --set "tempdir=\"$TMP\"" run --exercise --target 192.0.2.1 --transport system 'show clock' >"$TMP/run.out" 2>"$TMP/run.err"
+HOME=$H NETUSER=u NETPASS=p "$NEW" "${A[@]}" run --exercise --target 192.0.2.1 --transport system 'show clock' >"$TMP/run.out" 2>"$TMP/run.err"
 rc=$?
 set -e
 sed 's/^/    /' "$TMP/run.err"

@@ -1,18 +1,22 @@
 #!/bin/sh
-# The host's shared places and karvi's places under the operator's home, for
-# the verifiers' look that the Go tests and the suites left them as they
-# were (host_places, below): the shared scoreboard directory and
-# the shared directory under each of the two roots (the three trees inside
-# it); and the scratch's last two automatic candidates, /tmp/karvi-<uid> and
-# /var/tmp/karvi-<uid>, by their existence alone, since the operator's own
-# daemon keeps its spool in the first: a test whose basedir is too long for
-# the askpass socket's bound made it (docs/EXAMPLES.md chapter 44).
+# karvi's places on the host, for the verifiers' look that the Go tests and
+# the suites left them as they were (host_places, below). The shared places
+# of an installed karvi are compared entry by entry, so a run on such a host
+# still shows a leak. The operator's own places are compared by their
+# existence alone, since the operator's own daemon writes in them; one there
+# already hides a test that makes it, so a verifier refuses it first
+# (host_places_clean). A test whose basedir is too long for the askpass
+# socket's bound made /tmp/karvi-<uid> (docs/EXAMPLES.md chapter 44).
 # Source this file; POSIX sh, no local.
 #
 #   home=$(host_passwd_home)
+#   host_places_clean "$home" || exit 1
 #   before=$(host_places "$home")
 #   ... the tests and the suites ...
 #   host_places_unchanged "$home" "$before"
+#
+# host_root, when set, stands for / in front of the places outside the home;
+# the check, scripts/lib/host-test.sh, sets it.
 #
 # And the operator's own trust store: under ssh.known-hosts-file "auto" the
 # store is <basedir>/known_hosts, so a script that sets neither the store nor
@@ -26,22 +30,6 @@
 # its own settings by --config and --set, which a site's file changes or its
 # [config-lock] refuses; every suite, lab, and verifier calls
 # host_config_clean first, and run_suites before its lanes.
-
-# host_shared_entries prints one line per entry under the host's shared
-# places (a place that does not exist contributes nothing), sorted, so two
-# calls compare as text. The loop ends with status 0 whatever exists: an
-# `[ -d ] && find` list left the loop, and the pipeline under pipefail,
-# at 1 when the last place was absent (the v0.16.0 baseline's second run).
-host_shared_entries() {
-  hse_uid=$(id -u)
-  { for hse_dir in /dev/shm/karvi/scoreboards \
-        /opt/karvi/shared /var/lib/karvi/shared; do
-      if [ -d "$hse_dir" ]; then find "$hse_dir" -mindepth 1 2>/dev/null; fi
-    done
-    for hse_dir in "/tmp/karvi-$hse_uid" "/var/tmp/karvi-$hse_uid"; do
-      if [ -e "$hse_dir" ]; then printf '%s\n' "$hse_dir"; fi
-    done; } | sort
-}
 
 # host_entries_diff BEFORE AFTER prints on stderr the lines that went (<)
 # and came (>) between two listings. An empty listing is no line, not an
@@ -65,24 +53,31 @@ host_passwd_home() {
   printf '%s\n' "$hph_home"
 }
 
-# host_places HOME prints host_shared_entries' lines and karvi's two places
-# under HOME, each by its existence (a link counts): the private root's
-# automatic place HOME/.local/share/karvi and the operator's configuration
-# folder HOME/.config/karvi. By existence alone, as the scratch candidates,
-# since the operator's own daemon writes inside the first; on a host where
-# neither exists (the build host), a stateless command or a suite that
-# writes either is seen. HOME is the passwd entry's (host_passwd_home); a
-# test passes a folder of its own.
-#
-#   home=$(host_passwd_home)
-#   before=$(host_places "$home")
-#   ... HOME="$TMP/home" "$KARVI" --help ...
-#   host_places_unchanged "$home" "$before"
+# host_own_places HOME prints which of the operator's own places exist (a
+# link counts), a line each: the scratch's last two automatic candidates,
+# /tmp/karvi-<uid>, which the operator's own daemon also keeps its spool in,
+# and /var/tmp/karvi-<uid>; the private root's automatic place
+# HOME/.local/share/karvi; and the configuration folder HOME/.config/karvi.
+# HOME is the passwd entry's (host_passwd_home); a test passes a folder of
+# its own.
+host_own_places() {
+  for hop_p in "${host_root:-}/tmp/karvi-$(id -u)" "${host_root:-}/var/tmp/karvi-$(id -u)" \
+      "$1/.local/share/karvi" "$1/.config/karvi"; do
+    if [ -e "$hop_p" ] || [ -L "$hop_p" ]; then printf '%s\n' "$hop_p"; fi
+  done
+}
+
+# host_places HOME prints, sorted, so that two calls compare as text,
+# host_own_places' lines and each entry of the places that every operator of
+# an installed karvi shares, the place itself too: the scratch root with the
+# scoreboards and the session ledger, the global configuration, and the two
+# system roots with the shared trees and the operators' private roots. A
+# link at one of them is followed (-H). find ends with 1 where a place is
+# absent; that status must not reach a caller under pipefail.
 host_places() {
-  { host_shared_entries
-    for hp_dir in "$1/.local/share/karvi" "$1/.config/karvi"; do
-      if [ -e "$hp_dir" ] || [ -L "$hp_dir" ]; then printf '%s\n' "$hp_dir"; fi
-    done; } | sort
+  { find -H "${host_root:-}/dev/shm/karvi" "${host_root:-}/etc/karvi" \
+      "${host_root:-}/opt/karvi" "${host_root:-}/var/lib/karvi" 2>/dev/null || :
+    host_own_places "$1"; } | sort
 }
 
 # host_places_unchanged HOME BEFORE fails, naming what appeared or went,
@@ -96,16 +91,11 @@ host_places_unchanged() {
   return 1
 }
 
-# host_places_clean HOME fails, status 1, when one of karvi's places is
-# there already, and names each on its own line on stderr. The places: the
-# scratch candidates, the private root and the configuration folder under
-# HOME, and the host's own places. One there already hides a test that would
-# make it from host_places_unchanged.
+# host_places_clean HOME fails, status 1, when one of the operator's own
+# places (host_own_places) is there already, and names each on its own line
+# on stderr. An installed karvi passes.
 host_places_clean() {
-  hpc_left=$(for hpc_p in "/tmp/karvi-$(id -u)" "/var/tmp/karvi-$(id -u)" /dev/shm/karvi* \
-      "$1/.local/share/karvi" "$1/.config/karvi" /etc/karvi /opt/karvi /var/lib/karvi; do
-    if [ -e "$hpc_p" ] || [ -L "$hpc_p" ]; then printf '  %s\n' "$hpc_p"; fi
-  done)
+  hpc_left=$(host_own_places "$1" | sed 's/^/  /')
   [ -n "$hpc_left" ] || return 0
   printf '%s\n' "karvi's places on this host; look at each and remove it:" "$hpc_left" >&2
   return 1

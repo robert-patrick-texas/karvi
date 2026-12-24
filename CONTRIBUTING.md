@@ -94,13 +94,14 @@ fake through `fake_stop`,
 and reads its daemon's pid through `daemon_pid`; it builds its helpers
 through `lab_build`, starts its fake through `fake_start`, finds its newest
 job through `newest_job`, and writes its places (the private and shared
-roots, the spool, the scoreboards, the capacity root, the audit file, the
-floor) through `lab_places` into a file it passes first, `--config`, a row
-whose subject is another root or floor saying so on its line ("the row's
-own"); `scripts/lib/lab-test.sh` fails on a `daemon stop` whose status is
-ignored, on one in a cleanup, on a daemon's pid read elsewhere, on a copy of
-`absent`, on a bare negated pipeline, and on a build, a fake's start, a
-newest-job lookup, or a place key outside lab.sh. A suite whose rows go on
+roots, the scratch, the control sockets, the spool, the scoreboards, the
+capacity root, the audit file, the floor) through `lab_places` into a file
+it passes first, `--config`, a row whose subject is another root or floor, or
+whose scratch needs a shorter path, saying so on its line ("the row's own"); `scripts/lib/lab-test.sh` fails on
+a `daemon stop` whose status is ignored, on one in a cleanup, on a daemon's
+pid read elsewhere, on a copy of `absent`, on a bare negated pipeline, and
+on a build, a fake's start, a newest-job lookup, or a place key outside
+lab.sh. A suite whose rows go on
 past a failure runs them through `row`, `row_open`, `fail`, and `finish` in
 `scripts/lib/rows.sh`; `scripts/lib/rows-test.sh` fails on a copy of them
 or a counted `fail` of a suite's own.

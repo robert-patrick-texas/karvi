@@ -120,6 +120,7 @@ func TestEnsureStateTreeModes(t *testing.T) {
 // TestResolveBaseDirAcceptsSharedRoot: an explicit basedir is accepted
 // whatever its owner, group, and mode.
 func TestResolveBaseDirAcceptsSharedRoot(t *testing.T) {
+	withSetupPlaces(t, t.TempDir())
 	root := filepath.Join(t.TempDir(), "shared")
 	if err := os.Mkdir(root, 0o775); err != nil {
 		t.Fatal(err)

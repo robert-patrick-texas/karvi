@@ -183,7 +183,7 @@ logged() { sed "s|$LAB_W|W|g" "$LAB_W/log" 2>/dev/null | tr '\n' '|'; }
 # what lab_places writes for BASE, the same way.
 places_read() { python3 -I -c 'import json, sys, tomllib; print(json.dumps(tomllib.load(open(sys.argv[1], "rb")), sort_keys=True))' "$1" 2>&1; }
 places_want() {
-  python3 -I -c 'import json, sys; b = sys.argv[1]; print(json.dumps({"basedir": b, "sharedroot": "none", "spooldir": b + "/spool", "scoreboards": b + "/scoreboards", "audit": {"journald-required": False, "file": b + "/audit.jsonl"}, "sessions": {"shared-capacity-root": b + "/capacity"}, "output": {"min-free-bytes-after-job": 0}}, sort_keys=True))' "$1"
+  python3 -I -c 'import json, sys; b = sys.argv[1]; print(json.dumps({"basedir": b, "sharedroot": "none", "tempdir": b + "/tmp", "spooldir": b + "/spool", "scoreboards": b + "/scoreboards", "audit": {"journald-required": False, "file": b + "/audit.jsonl"}, "sessions": {"shared-capacity-root": b + "/capacity"}, "ssh": {"control-path-root": b + "/socket/ssh"}, "output": {"min-free-bytes-after-job": 0}}, sort_keys=True))' "$1"
 }
 
 for sh in sh bash; do
@@ -376,8 +376,9 @@ loose_removes() {
         gsub(/\$\(RM\)/, "rm -f", text)
         sub(/^\t[-@+]+/, "\t", text)
       }
-      # The \; of a find ends no command.
+      # The \; of a find ends no command, and its {} + holds no path.
       gsub(/\\;/, " ", text)
+      gsub(/\{\} \+/, "{}", text)
       # A space first, so that a command at the line start follows a blank.
       text = " " text
       # Each command in turn: its word and a blank, after a blank or one of
@@ -470,6 +471,7 @@ on_exit '%rm -rf -- "/srv/karvi-update.${X:?}"'
 docker %rm -f "$X" && git %rm "$X"
 %find "$X" -type f -exec sha256sum {} +
 %find "/srv/${X:?}" -name '*.old' -%delete
+%find "/srv/${X:?}" -type f -exec %rm -f {} +
 EOF_KEPT
 
 # Over the tree, each shell file and the make files: every remove begins
@@ -533,7 +535,7 @@ check "no fake started but through fake_start" "" "$starts"
 lookups=$(cd "$ROOT" && grep -nE '^[^#]*jobs"?/\*/\*.*(tail|do :; done)' scripts/*.sh || true)
 check "no newest job found but through newest_job" "" "$lookups"
 # shellcheck disable=SC2016
-keys=$(cd "$ROOT" && grep -nE '(^|[^A-Za-z0-9_-])(basedir|sharedroot|spooldir|scoreboards|shared-capacity-root|min-free-bytes-after-job|audit\.file) *=|^[[:space:]]*file *= *"[^"]*audit\.jsonl"|KARVI__(BASEDIR|SHAREDROOT|SPOOLDIR|SCOREBOARDS|SESSIONS__SHARED_CAPACITY_ROOT|AUDIT__FILE|OUTPUT__MIN_FREE_BYTES_AFTER_JOB)=' scripts/*.sh |
+keys=$(cd "$ROOT" && grep -nE '(^|[^A-Za-z0-9_-])(basedir|sharedroot|tempdir|control-path-root|spooldir|scoreboards|shared-capacity-root|min-free-bytes-after-job|audit\.file) *=|^[[:space:]]*file *= *"[^"]*audit\.jsonl"|KARVI__(BASEDIR|SHAREDROOT|TEMPDIR|SSH__CONTROL_PATH_ROOT|SPOOLDIR|SCOREBOARDS|SESSIONS__SHARED_CAPACITY_ROOT|AUDIT__FILE|OUTPUT__MIN_FREE_BYTES_AFTER_JOB)=' scripts/*.sh |
   grep -vE '^[^:]+:[0-9]+:[[:space:]]*#' | grep -v "# the row's own" || true)
 check "no place key but through lab_places" "" "$keys"
 

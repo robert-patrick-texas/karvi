@@ -1,11 +1,12 @@
 #!/bin/sh
-# The check of scripts/lib/host.sh's places under the home: under sh and
-# bash, host_places and host_places_unchanged over a scratch folder standing
-# for the passwd home, against a model executable that writes there whatever
-# HOME says, as karvi does (never the operator's real home); host_passwd_home
-# against getent; host_config_clean against a fake karvi; and over the
-# tree, the scripts whose karvi runs must leave the home alone compare its
-# places, and every suite, lab, and verifier calls host_config_clean first.
+# The check of scripts/lib/host.sh's places: under sh and bash, host_places,
+# host_places_unchanged, and host_places_clean over a scratch folder standing
+# for both / and the passwd home, against a model executable that writes
+# there whatever HOME says, as karvi does (never the host's places or the
+# operator's real home); host_passwd_home against getent; host_config_clean
+# against a fake karvi; and over the tree, the scripts whose karvi runs must
+# leave the home alone compare its places, and every suite, lab, and verifier
+# calls host_config_clean first.
 set -eu
 ROOT=$(CDPATH='' cd -- "$(dirname -- "$0")/../.." && pwd)
 . "$ROOT/scripts/lib/exit.sh"
@@ -17,8 +18,8 @@ check() { # check NAME WANT GOT
   if [ "$2" = "$3" ]; then echo "host lib: $1: pass"; else printf '%s\n' "host lib: $1: FAIL: want [$2] got [$3]" >&2; failures=$((failures + 1)); fi
 }
 
-# The model executable: what MODEL_DO names, under MODEL_HOME, the passwd
-# home it stands for, whatever HOME says.
+# The model executable: what MODEL_DO names, or a folder at each of the paths
+# in it, under MODEL_HOME, the passwd home it stands for, whatever HOME says.
 cat >"$TMP/model" <<'EOF'
 #!/bin/sh
 case $MODEL_DO in
@@ -27,20 +28,23 @@ case $MODEL_DO in
   config) mkdir -p "$MODEL_HOME/.config/karvi"; : >"$MODEL_HOME/.config/karvi/config.toml" ;;
   inside) : >"$MODEL_HOME/.local/share/karvi/jobs" ;;
   link) mkdir -p "$MODEL_HOME/.config"; ln -s /nonexistent "$MODEL_HOME/.config/karvi" ;;
+  /*) for p in $MODEL_DO; do mkdir -p "$MODEL_HOME$p"; done ;;
 esac
 EOF
 chmod 755 "$TMP/model"
 
-# The caller: sources exit.sh and host.sh under the shell that runs it; the
-# places of the home P before, the model run under another HOME, then the
-# comparison's status, its stderr in P.err. Its diff case: host_entries_diff
-# over two listings, its stderr's lines naming an entry, |-separated.
+# The caller: sources exit.sh and host.sh under the shell that runs it, P
+# standing for / and the home; the places before, the model run under
+# another HOME, then the comparison's status, its stderr in P.err. Its diff
+# case: host_entries_diff over two listings, its stderr's lines naming an
+# entry, |-separated.
 cat >"$TMP/caller.sh" <<'EOF'
 set -eu
-. "$1/exit.sh"; . "$1/host.sh"; P=$2
+[ -z "${BASH_VERSION:-}" ] || set -o pipefail
+. "$1/exit.sh"; . "$1/host.sh"; P=$2 host_root=$2
 case $3 in
-  shared)
-    if [ "$(host_places "$P")" = "$(host_shared_entries)" ]; then echo same; else echo differs; fi ;;
+  places)
+    host_places "$P" ;;
   passwd)
     host_passwd_home ;;
   clean)
@@ -57,8 +61,8 @@ case $3 in
 esac
 EOF
 
-# home [PRE]: a new folder standing for the passwd home, HOST_H, holding the
-# private root already when PRE is private.
+# home [PRE]: a new folder standing for / and the passwd home, HOST_H, holding
+# the private root already when PRE is private.
 home() {
   HOST_H=$(mktemp -d "$TMP/h.XXXXXX")
   [ "${1:-}" != private ] || mkdir -p "$HOST_H/.local/share/karvi"
@@ -67,6 +71,22 @@ home() {
 run() { "$1" "$TMP/caller.sh" "$ROOT/scripts/lib" "$HOST_H" "$2" "$TMP/model" | tr '\n' ' ' | sed 's/ $//'; }
 # named: the comparison's lines naming an entry, HOST_H as H, |-separated.
 named() { grep '^[<>] ' "$HOST_H.err" | sed "s|$HOST_H|H|" | tr '\n' '|'; }
+# clean_home SHELL: host_places_clean over HOST_H, its status, its first line,
+# and its places, sorted, HOST_H as H, |-separated.
+clean_home() { printf '%s|' "$(run "$1" clean)"; { sed 1q "$HOST_H.err"; sed "1d; s|$HOST_H|H|" "$HOST_H.err" | sort; } | tr '\n' '|'; }
+LEFT="karvi's places on this host; look at each and remove it:"
+# The operator's own places, the shared places, and the folders that setup
+# shared and the operators make in them (docs/FILES.md), a word each.
+OWN="/tmp/karvi-$(id -u) /var/tmp/karvi-$(id -u) /.local/share/karvi /.config/karvi"
+SHARED='/dev/shm/karvi /etc/karvi /opt/karvi /var/lib/karvi'
+FOLDERS='/dev/shm/karvi/scoreboards /dev/shm/karvi/capacity/devices /dev/shm/karvi/jsmith /opt/karvi/shared/jobs /opt/karvi/users/jsmith /var/lib/karvi/shared/jobs /var/lib/karvi/users/jsmith'
+# each FORMAT WORDS: every word of WORDS in FORMAT.
+# shellcheck disable=SC2059,SC2086 # the format, the words
+each() { printf "$1" $2; }
+# seen WORDS, refused WORDS: what run and named, and clean_home, give when the
+# places WORDS came, and when they are refused.
+seen() { printf 'status 1|'; each '> H%s\n' "$1" | sort | tr '\n' '|'; }
+refused() { printf 'status 1|%s|' "$LEFT"; each '  H%s\n' "$1" | sort | tr '\n' '|'; }
 
 for sh in sh bash; do
   check "$sh host_passwd_home is the passwd entry's" "$(getent passwd "$(id -u)" | cut -d: -f6)" "$("$sh" "$TMP/caller.sh" "$ROOT/scripts/lib" "$TMP" passwd)"
@@ -82,7 +102,7 @@ for sh in sh bash; do
     "status 1|karvi's places under $HOST_H or the host's shared places changed during the run:|TMPDIR=\"/srv\" refused: not /tmp or a folder below it|" \
     "$(TMPDIR=/srv "$sh" "$TMP/caller.sh" "$ROOT/scripts/lib" "$HOST_H" private "$TMP/model")|$(tr '\n' '|' <"$HOST_H.err")"
   home
-  check "$sh an empty home adds nothing to the shared places" "same" "$(run "$sh" shared)"
+  check "$sh a host without karvi has no place" "" "$(run "$sh" places)"
   home
   check "$sh the model writes nothing" "status 0" "$(run "$sh" nothing)"
   home
@@ -94,14 +114,31 @@ for sh in sh bash; do
   check "$sh a link at the configuration folder: seen" "status 1|> H/.config/karvi|" "$(run "$sh" link)|$(named)"
   home private
   check "$sh a private root there before, written inside: unchanged (by existence)" "status 0" "$(run "$sh" inside)"
-  # A clean home passes unless the host has a place of its own; then the
-  # refusal names that place, never one under the home.
+  # The operator's own places, compared by their existence alone: each seen
+  # when the model makes it, and refused when it is there, a folder or a
+  # dangling link.
   home
-  clean=$(run "$sh" clean)
-  if grep -q '^  /' "$HOST_H.err"; then want='status 1'; else want='status 0'; fi
-  check "$sh host_places_clean: a clean home: passes unless a host place is named" "$want|" "$clean|$(grep "^  $HOST_H/" "$HOST_H.err")"
-  home private
-  check "$sh host_places_clean: a private root there: refused, named" "status 1|karvi's places on this host; look at each and remove it:|  H/.local/share/karvi|" "$(run "$sh" clean)|$(head -1 "$HOST_H.err")|$(grep "^  $HOST_H/" "$HOST_H.err" | sed "s|$HOST_H|H|" | tr '\n' '|')"
+  check "$sh host_places_clean: a host without karvi: passed" "status 0|" "$(clean_home "$sh")"
+  check "$sh the model makes the operator's own places: each seen" "$(seen "$OWN")" "$(run "$sh" "$OWN")|$(named)"
+  check "$sh host_places_clean: the operator's own places there: each refused, named" "$(refused "$OWN")" "$(clean_home "$sh")"
+  home
+  mkdir -p "$HOST_H/tmp" "$HOST_H/var/tmp" "$HOST_H/.local/share" "$HOST_H/.config"
+  for p in $OWN; do ln -s /nonexistent "$HOST_H$p"; done
+  check "$sh host_places_clean: a dangling link at each: refused, named" "$(refused "$OWN")" "$(clean_home "$sh")"
+  # The places of an installed karvi: each seen when the model makes it;
+  # passed when they are there, and a new entry in each folder seen, behind
+  # a link at a place too.
+  home
+  check "$sh the model makes the shared places: each seen" "$(seen "$SHARED")" "$(run "$sh" "$SHARED")|$(named)"
+  for p in $FOLDERS; do mkdir -p "$HOST_H$p"; done
+  check "$sh host_places_clean: an installed karvi: passed" "status 0|" "$(clean_home "$sh")"
+  new=$(each '%s/new ' "$SHARED $FOLDERS")
+  check "$sh the model writes in each folder of an installed karvi: seen" "$(seen "$new")" "$(run "$sh" "$new")|$(named)"
+  home
+  mkdir -p "$HOST_H/dev/shm" "$HOST_H/etc" "$HOST_H/opt" "$HOST_H/var/lib"
+  for p in $SHARED; do mkdir -p "$HOST_H/site$p"; ln -s "$HOST_H/site$p" "$HOST_H$p"; done
+  new=$(each '%s/new ' "$SHARED")
+  check "$sh the model writes behind a link at each shared place: seen" "$(seen "$new")" "$(run "$sh" "$new")|$(named)"
 done
 
 # host_config_clean under sh and bash, against a fake karvi whose `config

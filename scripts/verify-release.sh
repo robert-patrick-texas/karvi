@@ -26,8 +26,9 @@ command -v go >/dev/null 2>&1 || { echo 'go is required' >&2; exit 1; }
 KARVI_TEST_PREFIX=$(test_prefix) || exit 1
 export KARVI_TEST_PREFIX
 suites_tmpdir_fits || exit 1
-# None of karvi's places may be on the host: one there already hides a test
-# that would make it (scripts/lib/host.sh).
+# One of karvi's places of the operator's own that is there already hides a
+# test that would make it, so the host is refused. The shared places of an
+# installed karvi are compared, below, and pass (scripts/lib/host.sh).
 . "$ROOT/scripts/lib/host.sh"
 home=$(host_passwd_home)
 host_places_clean "$home" || exit 1

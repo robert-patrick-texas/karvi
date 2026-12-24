@@ -70,6 +70,21 @@ they were published in.
   used it: a comment in a CSV begins with `#`, whatever the key said. Now it is
   `config_unknown_key` (exit 2). Delete it.
 
+### Other notes
+
+- **`scripts/verify-release.sh` runs on a host where karvi is installed.** It
+  refused a host with `/etc/karvi`, `/opt/karvi`, `/var/lib/karvi` or a
+  `/dev/shm/karvi` name. Now both verifiers compare these places entry by entry
+  before the tests and after the suites. `verify-release.sh` still refuses a
+  host whose configuration reaches karvi, and one that already has
+  `/tmp/karvi-<uid>`, `/var/tmp/karvi-<uid>`, or the passwd home's
+  `.local/share/karvi` or `.config/karvi`.
+- **The tests and the suites write nothing in an installed karvi's places.** Two
+  Go tests made a folder in `/opt/karvi/users`, and the suites made one in
+  `/dev/shm/karvi`. Now `osutiltest.Isolate` moves the system roots too, and
+  `lab_places` in `scripts/lib/lab.sh` names the scratch and the control
+  sockets.
+
 ## 0.49.0 - 2026-12-24
 
 ### New features

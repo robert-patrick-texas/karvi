@@ -61,10 +61,12 @@
 # line on stderr, so `JOB=$(newest_job "$BASE")` under set -e stops there.
 #
 # lab_places FILE BASE writes the suite's places into FILE (0600): basedir
-# BASE, sharedroot none, the spool, the scoreboards, the capacity root, and
-# the audit file under BASE (journald not required), and no floor. Every
-# suite passes FILE first, `--config FILE`, and its own file and --set rows
-# after: each --config is its own layer, a later one outranks it key by key,
+# BASE, sharedroot none, the scratch, the control sockets, the spool, the
+# scoreboards, the capacity root, and the audit file under BASE (journald
+# not required), and no floor. Without the scratch's and the sockets' lines
+# a suite would write in /dev/shm/karvi on a host where karvi is installed.
+# Every suite passes FILE first, `--config FILE`, and its own file and --set
+# rows after: each --config is its own layer, a later one outranks it key by key,
 # so a suite's own [output] table never meets a second header, and the
 # daemon a client launches inherits the list. A row that needs another root
 # writes a second file, passed after the first, or says --set on a line
@@ -160,6 +162,7 @@ lab_places() {
   (umask 077 && cat >"$lp_tmp" <<EOF_PLACES
 basedir = "$2"
 sharedroot = "none"
+tempdir = "$2/tmp"
 spooldir = "$2/spool"
 scoreboards = "$2/scoreboards"
 [audit]
@@ -167,6 +170,8 @@ journald-required = false
 file = "$2/audit.jsonl"
 [sessions]
 shared-capacity-root = "$2/capacity"
+[ssh]
+control-path-root = "$2/socket/ssh"
 [output]
 min-free-bytes-after-job = 0
 EOF_PLACES

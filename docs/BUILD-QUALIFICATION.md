@@ -45,7 +45,9 @@ named on its own line (`host_config_clean` in `scripts/lib/host.sh`, which
 takes the files from the `sources` of `karvi config show --format json`). A
 suite asserts karvi's defaults and passes its own settings by `--config` and
 `--set`; a site's file changes the defaults and its `[config-lock]` refuses
-the settings, and a variable outranks both. On a configured host, verify the
+the settings, and a variable outranks both. A host where karvi is installed
+passes: the package, `karvi setup shared`, and `karvi-sysutil daemon install`
+give an operator no configuration. On a configured host, verify the
 bundle on a build host or in a container with an init (`docker run
 --init`), then install it: under a PID 1 that reaps nothing, as `sleep` or a
 shell, the processes a suite ends stay as zombies, and
@@ -103,16 +105,19 @@ smoke suites use `absent PATTERN FILE` (`scripts/lib/lab.sh`) or
   last two draining first. Release engineering keeps its output with the
   release's evidence; while no such release exists the replay is skipped and
   the evidence says why.
-- The Go tests and the suites MUST leave the host's shared places and
-  karvi's places under the operator's home as they were: both verifiers list
-  the shared scoreboard directory and the shared trees under `/opt/karvi` and
-  `/var/lib/karvi`, and whether `/tmp/karvi-<uid>`, `/var/tmp/karvi-<uid>`,
-  and the passwd home's `.local/share/karvi` and `.config/karvi` exist,
-  before the tests and fail after the suites when the list changed
-  (`scripts/lib/host.sh`). `scripts/verify-release.sh` refuses to start
-  when one of these places is there already, or `/etc/karvi`, `/opt/karvi`,
-  `/var/lib/karvi` or a `/dev/shm/karvi` name. Such a place hides a test
-  that would make it.
+- The Go tests and the suites MUST leave karvi's places on the host as they
+  were. Both verifiers list the places before the tests, and fail after the
+  suites when the list changed (`scripts/lib/host.sh`):
+  - the shared places of an installed karvi, entry by entry: `/dev/shm/karvi`,
+    `/etc/karvi`, `/opt/karvi`, and `/var/lib/karvi`. Let nothing else run
+    karvi on the host meanwhile, and stop your own daemon first: a job, or a
+    daemon that ends, changes the list too;
+  - the operator's own places, each by its existence alone:
+    `/tmp/karvi-<uid>`, `/var/tmp/karvi-<uid>`, and the passwd home's
+    `.local/share/karvi` and `.config/karvi`. One that is there already hides
+    a test that would make it, so `scripts/verify-release.sh` refuses to
+    start and names it. An operator's job leaves `/tmp/karvi-<uid>` empty:
+    remove it with `rmdir`.
 
 ## Daemon upgrade gates
 

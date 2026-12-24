@@ -157,7 +157,7 @@ write_config() {  # policy, further tables; NAMES (inventory names, default DEVI
     for n in ${NAMES:-$DEVICE}; do printf '%s,%s,%s\n' "$n" "$ADDRESS" "$PLATFORM"; done
   } >"$WORK/inv.csv"
   cat >"$WORK/karvi.toml" <<EOF_CFG
-tempdir = "$SOCKDIR/tmp"
+tempdir = "$SOCKDIR/tmp"  # the row's own scratch
 [daemon]
 sockets = "$SOCKDIR"
 [ssh]

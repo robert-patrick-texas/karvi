@@ -415,8 +415,12 @@ func TestGatherStoreFileRules(t *testing.T) {
 		t.Fatal(err)
 	}
 	missing := filepath.Join(t.TempDir(), "absent", "known_hosts")
-	// A test's folder is 0775: accept-new would make the store there.
+	// Open to the group whatever the umask: accept-new would make the store
+	// there.
 	inOpen := filepath.Join(t.TempDir(), "known_hosts")
+	if err := os.Chmod(filepath.Dir(inOpen), 0o775); err != nil {
+		t.Fatal(err)
+	}
 	for _, tc := range []struct {
 		store string
 		mode  hostkey.Mode

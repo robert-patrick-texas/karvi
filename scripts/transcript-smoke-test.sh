@@ -40,7 +40,7 @@ chmod 755 "$FAKE_SSH"
 # own between the two. No floor, as in the other suites (the places file
 # says 0); the floor rows set their own, and a --set outranks the file.
 ENVS="HOME='$HOME_DIR' NETUSER=smoke NETPASS=not-a-real-secret KARVI_TRANSCRIPT_DIR='$TMP/ignored'"
-SETS="--config '$TMP/places.toml' --set 'tempdir=\"$BASE/tmp\"' --set 'platform-resolution.default=\"\"' --set 'ssh.transports.system=\"$FAKE_SSH\"' --set display.color=never"
+SETS="--config '$TMP/places.toml' --set 'platform-resolution.default=\"\"' --set 'ssh.transports.system=\"$FAKE_SSH\"' --set display.color=never"
 COMMON="$ENVS '$KARVI' $SETS"
 
 # recorded NAME EXTRA_GLOBALS LOGIN_ARGS: runs a recorded login under a pty.

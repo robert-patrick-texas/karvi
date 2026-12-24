@@ -2,9 +2,9 @@
 // whose dependencies reach osutil.ResolveSharedTree (through planner.draft,
 // app.reserve, app.jobdir, or cli.login_record: the app, cli, daemon, and
 // planner packages) calls Isolate from its TestMain, so that no test
-// consults the host's shared roots or its scratch root, and every activity
-// a test starts writes its scoreboard and its capacity leases under
-// directories of the run. A `sudo karvi setup shared`
+// consults the host's system and shared roots or its scratch root, and
+// every activity a test starts writes its scoreboard and its capacity
+// leases under directories of the run. A `sudo karvi setup shared`
 // on the development host must take no test's job: the first verifier run
 // after the operator's found the daemon package's jobs in /opt/karvi/jobs,
 // its TestMain being the one without the guard. Both verifiers now count
@@ -26,8 +26,9 @@ import (
 	"github.com/robert-patrick-texas/karvi/internal/testdir"
 )
 
-// Isolate points osutil.SharedRoots at a directory that does not exist,
-// osutil.ScratchRoot at a scratch root of this process (under /tmp and not
+// Isolate points osutil.SystemRoots, and osutil.SharedRoots under it, at a
+// directory that does not exist, osutil.ScratchRoot at a scratch root of
+// this process (under /tmp and not
 // TMPDIR, so an askpass or control socket in an operator's folder there
 // stays within the socket path limit however long TMPDIR is, as the release's
 // 145-byte TMPDIR run requires; a test whose configuration reads no
@@ -44,7 +45,8 @@ import (
 // returned function removes the directories this call made; a TestMain
 // calls it after m.Run.
 func Isolate() func() {
-	osutil.SharedRoots = []string{filepath.Join(os.TempDir(), "karvi-test-no-shared-root")}
+	system := filepath.Join(os.TempDir(), "karvi-test-no-system-root")
+	osutil.SystemRoots, osutil.SharedRoots = []string{system}, []string{filepath.Join(system, "shared")}
 	scratch, err := os.MkdirTemp("/tmp", testdir.Pattern("scratch"))
 	if err != nil {
 		panic(err)

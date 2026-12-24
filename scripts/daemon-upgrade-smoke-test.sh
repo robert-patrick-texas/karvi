@@ -23,7 +23,7 @@ FIXTURE_PID=
 # k ARGS: the executable under the suite's places.
 k() {
   "$KARVI" --config "$TMP/places.toml" \
-    --set "tempdir=\"$TMP/tmp\"" --set 'platform-resolution.default=""' "$@"
+    --set "tempdir=\"$TMP/tmp\"" --set 'platform-resolution.default=""' "$@"  # the row's own scratch: $BASE/tmp is too long under the longest TMPDIR
 }
 cleanup() {
   daemon_stop_force "$SOCKET" k --quiet || :
