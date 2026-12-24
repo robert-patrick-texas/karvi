@@ -9,7 +9,7 @@ ROOT=$(CDPATH= cd -- "$(dirname -- "$0")/.." && pwd)
 . "$ROOT/scripts/lib/json.sh"
 KARVI=${KARVI:-$ROOT/bin/karvi-linux-amd64}
 . "$ROOT/scripts/lib/host.sh"; host_config_clean "$KARVI"   # refused on a host whose configuration reaches karvi
-. "$ROOT/scripts/lib/exit.sh"; TMP=$(test_tmp hostkey)
+. "$ROOT/scripts/lib/exit.sh"; TMP=$(test_tmp hostkey); T=${TMP#/tmp/}
 host_trust_store "$TMP"   # the trust store under the work directory, never the operator's
 HOME_DIR=$TMP/home
 BASE=$TMP/state
@@ -18,7 +18,7 @@ CAPACITY=$BASE/capacity
 FAKE_SSH=$TMP/fake-ssh
 CAPTURE=$TMP/managed-ssh.conf
 
-cleanup() { rm -rf "${TMP:?}"; }
+cleanup() { rm -rf "/tmp/${T:?}"; }
 . "$ROOT/scripts/lib/lab.sh"; on_exit cleanup
 
 install -d -m 700 "$HOME_DIR" "$BASE" "$SCORE" "$CAPACITY" "$TMP/bin"
@@ -126,7 +126,7 @@ audit_events "$BASE/audit.jsonl" event_name details.host_key_enrolled details | 
 
 # Opt-in mismatch halt: the first changed key stops scheduling the second
 # target and returns the dedicated run outcome.
-rm -f "$FAKE_SSH.master"
+rm -f "/tmp/${T:?}/fake-ssh.master"
 set +e
 HOME="$HOME_DIR" NETUSER=smoke NETPASS=not-a-real-secret "$KARVI" $(common_args) \
   --set ssh.halt-run-on-host-key-mismatch=true \
@@ -148,7 +148,7 @@ jsonl_records "$TMP/halt.jsonl" error.code | grep -qx halt_host_key_mismatch
 # returns the stable direct-command host-key exit code.
 SECURE_HOME=$TMP/secure-home
 install -d -m 700 "$SECURE_HOME"
-rm -f "$CAPTURE"
+rm -f "/tmp/${T:?}/managed-ssh.conf"
 # shellcheck disable=SC2046
 set +e
 HOME="$SECURE_HOME" NETUSER=smoke NETPASS=not-a-real-secret "$KARVI" $(common_args) \

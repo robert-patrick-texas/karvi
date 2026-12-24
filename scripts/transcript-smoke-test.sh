@@ -14,7 +14,7 @@ ROOT=$(CDPATH= cd -- "$(dirname -- "$0")/.." && pwd)
 KARVI=${KARVI:-$ROOT/bin/karvi-linux-amd64}
 . "$ROOT/scripts/lib/json.sh"
 . "$ROOT/scripts/lib/host.sh"; host_config_clean "$KARVI"   # refused on a host whose configuration reaches karvi
-. "$ROOT/scripts/lib/exit.sh"; TMP=$(test_tmp transcript)
+. "$ROOT/scripts/lib/exit.sh"; TMP=$(test_tmp transcript); T=${TMP#/tmp/}
 host_trust_store "$TMP"   # the trust store under the work directory, never the operator's
 HOME_DIR=$TMP/home
 BASE=$TMP/state
@@ -22,7 +22,7 @@ FAKE_SSH=$TMP/fake-ssh
 MARKER=KARVI_TRANSCRIPT_SMOKE_MARKER
 DAY=$(date +%y%m%d)
 
-cleanup() { rm -rf "${TMP:?}"; }
+cleanup() { rm -rf "/tmp/${T:?}"; }
 . "$ROOT/scripts/lib/lab.sh"; on_exit cleanup
 
 install -d -m 700 "$HOME_DIR" "$BASE"
@@ -68,7 +68,7 @@ if [ "$FLOOR" -lt 1099511627776 ]; then
   absent '! transcript=' "$TMP/floor.out"                     # nothing recorded, nothing named
   recorded floornever "--set output.min-free-bytes-after-job=$FLOOR --set 'freecheck=\"never\"'" "--record --address 127.0.0.1 transcript-device"  # the row's own floor
   [ "$(ls "$BASE/transcripts/$DAY"/transcript-device-*.log | wc -l)" = 1 ]
-  rm -rf "${BASE:?}/transcripts"
+  rm -rf "/tmp/${T:?}/state/transcripts"
 fi
 
 # A pair is <device>-<HHMMSS>.log beside <device>-<HHMMSS>.meta.jsonl in the
@@ -239,7 +239,7 @@ EOF_INNER
   chmod 755 "$TMP/fake-ssh-contact-$prompt"
 done
 contact() {
-  rm -f "${KARVI__SSH__KNOWN_HOSTS_FILE:?}"
+  rm -f "/tmp/${T:?}/known_hosts"
   eval "$COMMON --set 'ssh.transports.system=\"$TMP/fake-ssh-contact-$1\"' login --address 127.0.0.1 transcript-device" >"$TMP/contact-$1.out" 2>&1
   audit_events "$BASE/audit.jsonl" event_name outcome details.host_key_enrolled | grep "^login\.end${TAB}complete${TAB}" | tail -1 >"$TMP/contact-$1.audit"
 }

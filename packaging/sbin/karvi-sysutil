@@ -24,6 +24,8 @@ set -u
 set -o pipefail
 
 ACCOUNT=karvi
+# Each remove below writes these paths out from their fixed folder, so that
+# an empty or overwritten variable never removes something else.
 HOME_DIR=/opt/karvi/users/$ACCOUNT
 CONFIG=$HOME_DIR/.config/karvi/config.toml
 RECORD_DIR=/etc/karvi
@@ -102,7 +104,7 @@ record_line() { [ -f "$RECORD" ] && awk -v p="$1" '$1 == p { print; exit }' "$RE
 record_field() { record_line "$1" | awk -v f="$2" '{ print $f }'; }
 record_write() { # BODY: the record, its lines BODY, replacing it; refused
   # (the script ends) when it cannot be written, its temporary file removed.
-  local body=$1 tmp global f
+  local body=$1 tmp name global f
   global=none
   for f in /etc/karvi/config.toml /opt/karvi/config.toml; do
     [ -f "$f" ] && { global=$f; break; }
@@ -120,7 +122,8 @@ record_write() { # BODY: the record, its lines BODY, replacing it; refused
   } >"$tmp" && chmod 0644 "$tmp" && mv "$tmp" "$RECORD"; then
     return 0
   fi
-  rm -f "$tmp"
+  name=${tmp#/etc/karvi/}
+  rm -f "/etc/karvi/${name:?}"
   refuse "cannot write $RECORD"
 }
 # record_body: the record's lines, its comments left out.
@@ -405,9 +408,9 @@ remove_daemon() {
   # The configuration and the directories made for it, when empty.
   if [ "$(record_field config 3)" = made ]; then
     if [ -e "$CONFIG" ]; then
-      as_account rm -f -- "$CONFIG" ||
+      as_account rm -f -- "/opt/karvi/users/${ACCOUNT:?}/.config/karvi/config.toml" ||
         refuse "cannot remove $CONFIG as $ACCOUNT; nothing more changed; karvi-sysutil daemon install takes the account back"
-      as_account rmdir --ignore-fail-on-non-empty "${CONFIG%/*}" "$HOME_DIR/.config" 2>/dev/null
+      as_account rmdir --ignore-fail-on-non-empty "/opt/karvi/users/${ACCOUNT:?}/.config/karvi" "/opt/karvi/users/${ACCOUNT:?}/.config" 2>/dev/null
       say removed "config $CONFIG"
     else
       say absent "config $CONFIG"
@@ -450,7 +453,7 @@ remove_daemon() {
   fi
   if [ "$(record_field home 3)" = made ]; then
     if [ -d "$HOME_DIR" ]; then
-      rm -rf "${HOME_DIR:?}" || refuse "cannot remove $HOME_DIR"
+      rm -rf "/opt/karvi/users/${ACCOUNT:?}" || refuse "cannot remove $HOME_DIR"
       say removed "home $HOME_DIR"
     else
       say absent "home $HOME_DIR"
@@ -475,9 +478,9 @@ remove_daemon() {
 remove_record() {
   local dir_made
   dir_made=$(record_field dir 3)
-  rm -f "$RECORD" || refuse "cannot remove $RECORD"
+  rm -f "/etc/karvi/service-${ACCOUNT:?}.installed" || refuse "cannot remove $RECORD"
   say removed "record $RECORD"
-  [ "$dir_made" = made ] && rmdir "$RECORD_DIR" 2>/dev/null && say removed "directory $RECORD_DIR"
+  [ "$dir_made" = made ] && rmdir /etc/karvi 2>/dev/null && say removed "directory $RECORD_DIR"
   return 0
 }
 
@@ -499,9 +502,11 @@ update_package() {
   installed=$(dpkg-query -W -f='${Version}' karvi)
   [ "$insecure" = yes ] && fetch+=(--insecure --proxy-insecure)
   [ -n "$proxy" ] && fetch+=(--proxy "$proxy")
-  # work is the script's own, which the trap removes at the exit.
-  work=$(mktemp -d -t karvi-update.XXXXXX) || refuse "cannot make a work directory"
-  trap 'rm -rf -- "${work:?}"' EXIT
+  # work and work_id are the script's own: the trap removes the directory at
+  # the exit. It is in /tmp, whatever TMPDIR.
+  work=$(mktemp -d /tmp/karvi-update.XXXXXX) || refuse "cannot make a work directory"
+  work_id=${work#/tmp/karvi-update.}
+  trap 'rm -rf -- "/tmp/karvi-update.${work_id:?}"' EXIT
 
   # The latest release, the tag its page redirects to.
   reply=$("${fetch[@]}" -o /dev/null -w '%{http_code} %{redirect_url}' "$RELEASES/latest" 2>"$work/err") ||

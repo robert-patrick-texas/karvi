@@ -15,7 +15,7 @@ ROOT=$(CDPATH= cd -- "$(dirname -- "$0")/.." && pwd)
 KARVI=${KARVI:-$ROOT/bin/karvi-linux-amd64}
 . "$ROOT/scripts/lib/json.sh"
 . "$ROOT/scripts/lib/host.sh"; host_config_clean "$KARVI"   # refused on a host whose configuration reaches karvi
-. "$ROOT/scripts/lib/exit.sh"; TMP=$(test_tmp job-list)
+. "$ROOT/scripts/lib/exit.sh"; TMP=$(test_tmp job-list); T=${TMP#/tmp/}
 host_trust_store "$TMP"   # the trust store under the work directory, never the operator's
 # shellcheck disable=SC2034 # set by fake_start, read by name: fake_stop FAKE_PID (scripts/lib/lab.sh)
 FAKE_PID=
@@ -26,7 +26,7 @@ cleanup() {
   daemon_stop_force "$TMP/base/socket/d.sock" env HOME="$TMP/home" "$KARVI" --config "$TMP/places.toml" --config "$TMP/karvi.toml" --quiet || :
   fake_stop FAKE_PID
   chmod -R u+rwX "$TMP" 2>/dev/null || true
-  rm -rf "${TMP:?}"
+  rm -rf "/tmp/${T:?}"
 }
 . "$ROOT/scripts/lib/lab.sh"; on_exit cleanup
 

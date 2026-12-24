@@ -6,12 +6,12 @@
 # bundle does, and as tar does under a model list with a wildcard and a bare
 # name; each script that tars the tree does so through TREE_EXCLUDES,
 # none with a .git exclude of its own; and check-deb.sh compares the root's
-# documents through tree_kept.
+# documents through tree_kept. tree_shells names a model's shell files.
 set -eu
 ROOT=$(CDPATH='' cd -- "$(dirname -- "$0")/../.." && pwd)
 . "$ROOT/scripts/lib/exit.sh"
-TMP=$(test_tmp tree-test)
-cleanup() { rm -rf "${TMP:?}"; }
+TMP=$(test_tmp tree-test); T=${TMP#/tmp/}
+cleanup() { rm -rf "/tmp/${T:?}"; }
 on_exit cleanup
 failures=0
 check() { # check NAME WANT GOT
@@ -51,6 +51,16 @@ check "tree_kept as the bundle" "$(tar -tzf "$TMP/bundle.tar.gz" | roots)" "$(ke
 TREE_EXCLUDES='--exclude=./READ*.md --exclude=VERSION'
 # shellcheck disable=SC2086 # TREE_EXCLUDES: one option a word
 check "tree_kept as tar, a wildcard and a bare name" "$(cd "$M" && tar $TREE_EXCLUDES -cf - . | tar -tf - | roots)" "$(kept)"
+
+# tree_shells names a shell file by its place, its name, or its first line,
+# and leaves out vendor/, bin/, and dot folders.
+mkdir "$M/examples" "$M/packaging" "$M/vendor"
+for f in Makefile packaging/page.8 vendor/v.sh bin/b.sh .claude/c.sh; do : >"$M/$f"; done
+printf '#!/bin/bash\n' >"$M/examples/hook"
+printf '#!/usr/bin/awk -f\n' >"$M/examples/table"
+check "tree_shells: the model's shell files" \
+  "Makefile examples/hook packaging/page.8 scripts/lib/exit.sh scripts/lib/tree.sh scripts/package-source-bundle.sh" \
+  "$(cd "$M" && tree_shells | LC_ALL=C sort | tr '\n' ' ' | sed 's/ $//')"
 
 # Each script that tars the tree takes the options, on one line of its own
 # text, and no script but the library excludes git's folder itself.

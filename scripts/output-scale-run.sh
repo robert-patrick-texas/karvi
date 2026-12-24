@@ -50,7 +50,7 @@ BIG_LINES=${BIG_LINES:-72000}
 INFLIGHT=${INFLIGHT:-$N}
 FORMAT=${FORMAT:-jsonl}
 GATHER=${GATHER:-0}
-. "$ROOT/scripts/lib/exit.sh"; TMP=$(test_tmp scale)
+. "$ROOT/scripts/lib/exit.sh"; TMP=$(test_tmp scale); T=${TMP#/tmp/}
 KH=$TMP/store/known_hosts
 # shellcheck disable=SC2034 # set by fake_start, read by name: fake_stop FAKE_PID (scripts/lib/lab.sh)
 FAKE_PID=
@@ -60,7 +60,7 @@ fail() { echo "output scale: FAIL: $*" >&2; exit 1; }
 cleanup() {
   daemon_stop_force "$TMP/base/socket/d.sock" env HOME="$TMP/home" "$KARVI" --config "$TMP/places.toml" --config "$TMP/karvi.toml" --quiet || :
   fake_stop FAKE_PID
-  rm -rf "${TMP:?}"
+  rm -rf "/tmp/${T:?}"
 }
 . "$ROOT/scripts/lib/lab.sh"; on_exit cleanup
 

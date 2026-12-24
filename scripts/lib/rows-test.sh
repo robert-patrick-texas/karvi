@@ -8,8 +8,8 @@
 set -eu
 ROOT=$(CDPATH='' cd -- "$(dirname -- "$0")/../.." && pwd)
 . "$ROOT/scripts/lib/exit.sh"
-TMP=$(test_tmp rows-test)
-cleanup() { rm -rf "${TMP:?}"; }
+TMP=$(test_tmp rows-test); T=${TMP#/tmp/}
+cleanup() { rm -rf "/tmp/${T:?}"; }
 on_exit cleanup
 failures=0
 check() { # check NAME WANT GOT

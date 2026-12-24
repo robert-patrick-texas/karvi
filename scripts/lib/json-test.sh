@@ -4,8 +4,8 @@
 set -eu
 ROOT=$(CDPATH= cd -- "$(dirname -- "$0")/../.." && pwd)
 . "$ROOT/scripts/lib/json.sh"
-. "$ROOT/scripts/lib/exit.sh"; TMP=$(test_tmp json-test)
-cleanup() { rm -rf "${TMP:?}"; }
+. "$ROOT/scripts/lib/exit.sh"; TMP=$(test_tmp json-test); T=${TMP#/tmp/}
+cleanup() { rm -rf "/tmp/${T:?}"; }
 on_exit cleanup
 failures=0
 check() { # check NAME WANT GOT

@@ -13,12 +13,12 @@ ROOT=$(CDPATH= cd -- "$(dirname -- "$0")/.." && pwd)
 NAME="karvi-v$(cat "$ROOT/VERSION")"
 OUT=${1:-$(dirname "$ROOT")/$NAME-source-linux-amd64.tar.gz}
 RELEASE_MTIME=${RELEASE_MTIME:-2026-09-25T00:00:00Z}
-. "$ROOT/scripts/lib/exit.sh"; psb_tmp=$(test_tmp bundle)
+. "$ROOT/scripts/lib/exit.sh"; psb_tmp=$(test_tmp bundle); psb_t=${psb_tmp#/tmp/}
 psb_tar=$psb_tmp/bundle.tar
-cleanup() { rm -rf "${psb_tmp:?}"; }
+cleanup() { rm -rf "/tmp/${psb_t:?}"; }
 on_exit cleanup
 . "$ROOT/scripts/lib/tree.sh"
-rm -f -- "$OUT"
+rm -f -- "${OUT:?}"
 cd "$ROOT"
 # shellcheck disable=SC2086  # TREE_EXCLUDES: one option a word
 tar --format=gnu --sort=name --mtime="$RELEASE_MTIME" --owner=0 --group=0 --numeric-owner \

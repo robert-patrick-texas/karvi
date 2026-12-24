@@ -16,7 +16,7 @@ KARVI=${KARVI:-$ROOT/bin/karvi-linux-amd64}
 SCAN=${SECRET_SCAN:-$ROOT/bin/secret-scan}
 [ -x "$SCAN" ] || { echo "canary-smoke: $SCAN is missing; run make tools-build" >&2; exit 2; }
 . "$ROOT/scripts/lib/host.sh"; host_config_clean "$KARVI"   # refused on a host whose configuration reaches karvi
-. "$ROOT/scripts/lib/exit.sh"; TMP=$(test_tmp canary)
+. "$ROOT/scripts/lib/exit.sh"; TMP=$(test_tmp canary); T=${TMP#/tmp/}
 host_trust_store "$TMP"   # the trust store under the work directory, never the operator's
 BASE=$TMP/state
 SCORE=$BASE/scoreboards
@@ -27,7 +27,7 @@ BASE_S1=$TMP/state-s1
 cleanup() {
   daemon_stop_force "$BASE/socket/d.sock" "$KARVI" --config "$TMP/places.toml" --set 'platform-resolution.default=""' --set "daemon.sockets=\"$BASE/socket\"" || :
   daemon_stop_force "$BASE_S1/socket/d.sock" "$KARVI" --config "$TMP/places.toml" --config "$TMP/places-s1.toml" || :
-  rm -rf "${TMP:?}"
+  rm -rf "/tmp/${T:?}"
 }
 . "$ROOT/scripts/lib/lab.sh"; on_exit cleanup
 install -d -m 700 "$BASE" "$BASE_S1" "$SCORE" "$CAP" "$HOME_DIR" "$TMP/streams"

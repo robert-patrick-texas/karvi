@@ -10,14 +10,14 @@ ROOT=$(CDPATH= cd -- "$(dirname -- "$0")/.." && pwd)
 KARVI=${KARVI:-$ROOT/bin/karvi-linux-amd64}
 . "$ROOT/scripts/lib/json.sh"; . "$ROOT/scripts/lib/host.sh"
 host_config_clean "$KARVI"   # refused on a host whose configuration reaches karvi
-. "$ROOT/scripts/lib/exit.sh"; TMP=$(test_tmp display)
+. "$ROOT/scripts/lib/exit.sh"; TMP=$(test_tmp display); T=${TMP#/tmp/}
 host_trust_store "$TMP"   # the trust store under the work directory, never the operator's
 HOME_DIR=$TMP/home
 BASE=$TMP/state
 SCORE=$BASE/scoreboards
 CAP=$BASE/capacity
 FAKE=$TMP/fake-ssh
-cleanup() { rm -rf "${TMP:?}"; }
+cleanup() { rm -rf "/tmp/${T:?}"; }
 . "$ROOT/scripts/lib/lab.sh"; on_exit cleanup
 install -d -m 700 "$HOME_DIR" "$BASE" "$SCORE" "$CAP"
 lab_places "$TMP/places.toml" "$BASE"
@@ -53,7 +53,7 @@ common_args() {
 }
 
 # Defaults: one requested header, one final footer, no border.
-rm -f "$FAKE.master" "$FAKE.log"
+rm -f "/tmp/${T:?}/fake-ssh.master" "/tmp/${T:?}/fake-ssh.log"
 # shellcheck disable=SC2046
 HOME="$HOME_DIR" NETUSER=smoke NETPASS=test "$KARVI" $(common_args) \
   command --management-address 127.0.0.1 --command 'show clock' display-device \
@@ -71,7 +71,7 @@ grep -Eq '^! exit=0 elapsed=[^ ]+ artifacts=.+$' "$TMP/default.out"
 # audit log still has the command.
 nof_folders() { find "$BASE/jobs" -mindepth 1 2>/dev/null | wc -l; }
 nof_before=$(nof_folders)
-rm -f "$FAKE.master" "$FAKE.log"
+rm -f "/tmp/${T:?}/fake-ssh.master" "/tmp/${T:?}/fake-ssh.log"
 # shellcheck disable=SC2046
 HOME="$HOME_DIR" NETUSER=smoke NETPASS=test "$KARVI" $(common_args) \
   command --management-address 127.0.0.1 --command 'show clock' --nof display-device \
@@ -85,14 +85,14 @@ grep -Eq '^! exit=0 elapsed=[^ ]+ artifacts=none$' "$TMP/nof.out"
 # so the word after a bare --of is the device and the files go to the
 # configured folder; with =PATH the job folder is created under PATH; --of
 # with --nof is refused before any device is planned.
-rm -f "$FAKE.master" "$FAKE.log"
+rm -f "/tmp/${T:?}/fake-ssh.master" "/tmp/${T:?}/fake-ssh.log"
 # shellcheck disable=SC2046
 HOME="$HOME_DIR" NETUSER=smoke NETPASS=test "$KARVI" $(common_args) \
   command --management-address 127.0.0.1 --command 'show clock' --of display-device \
   >"$TMP/of.out" 2>"$TMP/of.err"
 grep -Eq "^! exit=0 elapsed=[^ ]+ artifacts=$BASE/jobs/" "$TMP/of.out"
 [ "$(nof_folders)" -gt "$nof_before" ]
-rm -f "$FAKE.master" "$FAKE.log"
+rm -f "/tmp/${T:?}/fake-ssh.master" "/tmp/${T:?}/fake-ssh.log"
 # shellcheck disable=SC2046
 HOME="$HOME_DIR" NETUSER=smoke NETPASS=test "$KARVI" $(common_args) \
   command --management-address 127.0.0.1 --command 'show clock' "--of=$TMP/of-root" display-device \
@@ -108,7 +108,7 @@ HOME="$HOME_DIR" NETUSER=smoke NETPASS=test "$KARVI" $(common_args) \
 [ "$of_code" -eq 4 ]
 grep -q '^output_options_conflict: --of and --nof are mutually exclusive' "$TMP/ofnof.err"
 
-rm -f "$FAKE.master" "$FAKE.log"
+rm -f "/tmp/${T:?}/fake-ssh.master" "/tmp/${T:?}/fake-ssh.log"
 # shellcheck disable=SC2046
 HOME="$HOME_DIR" NETUSER=smoke NETPASS=test "$KARVI" $(common_args) \
   --set 'display.timestamp="dd/mm/yyyy hh:mm:ss.sss"' \
@@ -125,7 +125,7 @@ grep -q '^F .* ExitSuccess(0) ' "$TMP/decorated.out"
 [ "$(grep -c '^START:' "$FAKE.log")" -eq 1 ]
 [ "$(grep -c '^COMMAND:show ' "$FAKE.log")" -eq 2 ]
 
-rm -f "$FAKE.master"
+rm -f "/tmp/${T:?}/fake-ssh.master"
 # shellcheck disable=SC2046
 HOME="$HOME_DIR" NETUSER=smoke NETPASS=test "$KARVI" $(common_args) \
   --set 'display.command.header="SHOULD-NOT-APPEAR"' \
@@ -138,7 +138,7 @@ absent 'SHOULD-NOT-APPEAR' "$TMP/quiet.out"
 
 # Structured command records remain undecorated even when display templates
 # contain conspicuous values.
-rm -f "$FAKE.master" "$FAKE.log"
+rm -f "/tmp/${T:?}/fake-ssh.master" "/tmp/${T:?}/fake-ssh.log"
 # shellcheck disable=SC2046
 HOME="$HOME_DIR" NETUSER=smoke NETPASS=test "$KARVI" $(common_args) \
   --set 'display.command.header="SHOULD-NOT-APPEAR"' \

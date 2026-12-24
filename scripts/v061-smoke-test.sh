@@ -7,7 +7,7 @@ ROOT=$(CDPATH= cd -- "$(dirname -- "$0")/.." && pwd)
 KARVI=${KARVI:-$ROOT/bin/karvi-linux-amd64}
 . "$ROOT/scripts/lib/json.sh"; . "$ROOT/scripts/lib/host.sh"
 host_config_clean "$KARVI"   # refused on a host whose configuration reaches karvi
-. "$ROOT/scripts/lib/exit.sh"; TMP=$(test_tmp v061)
+. "$ROOT/scripts/lib/exit.sh"; TMP=$(test_tmp v061); T=${TMP#/tmp/}
 host_trust_store "$TMP"   # the trust store under the work directory, never the operator's
 HOME_DIR=$TMP/home
 BASE=$TMP/state
@@ -15,7 +15,7 @@ SCORE=$BASE/scoreboards
 CAP=$BASE/capacity
 FAKE=$TMP/fake-ssh
 LOG=$TMP/fake-ssh.log
-cleanup() { rm -rf "${TMP:?}"; }
+cleanup() { rm -rf "/tmp/${T:?}"; }
 . "$ROOT/scripts/lib/lab.sh"; on_exit cleanup
 install -d -m 700 "$HOME_DIR" "$BASE" "$SCORE" "$CAP"
 lab_places "$TMP/places.toml" "$BASE"
@@ -62,7 +62,7 @@ done
 
 # Command: --address may appear among explicit commands but does not supply the
 # required target.
-rm -f "$FAKE.master" "$LOG"
+rm -f "/tmp/${T:?}/fake-ssh.master" "/tmp/${T:?}/fake-ssh.log"
 # shellcheck disable=SC2046
 HOME="$HOME_DIR" NETUSER=smoke NETPASS=not-a-real-secret "$KARVI" $(common_args) \
   command --cmd 'show clock' --address 127.0.0.1 --host router1 --quiet \
@@ -82,7 +82,7 @@ grep -q '^cli_device_missing: ' "$TMP/command-missing-target.err"
 
 # Login: target and address are independent, with options accepted in either
 # order by the process-level transcript-aware normalizer.
-rm -f "$FAKE.master" "$LOG"
+rm -f "/tmp/${T:?}/fake-ssh.master" "/tmp/${T:?}/fake-ssh.log"
 # shellcheck disable=SC2046
 HOME="$HOME_DIR" NETUSER=smoke NETPASS=not-a-real-secret "$KARVI" $(common_args) \
   login --address 127.0.0.1 --quiet --host router1 \
@@ -102,7 +102,7 @@ grep -q '^cli_device_missing: ' "$TMP/login-missing-target.err"
 
 # Run: one selected target may receive a literal address override. The alias
 # cannot create target scope by itself and is rejected for multi-device scope.
-rm -f "$FAKE.master" "$LOG"
+rm -f "/tmp/${T:?}/fake-ssh.master" "/tmp/${T:?}/fake-ssh.log"
 # shellcheck disable=SC2046
 HOME="$HOME_DIR" NETUSER=smoke NETPASS=not-a-real-secret "$KARVI" $(common_args) \
   run --no-daemon --target router1 --address 127.0.0.1 --transport system \

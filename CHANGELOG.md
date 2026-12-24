@@ -52,6 +52,19 @@ None.
 
 None.
 
+### Other notes
+
+- **Each remove in the scripts begins with a fixed folder.** A script held the
+  whole path in a variable, so a wrong value could remove something else. Now
+  each `rm` and `rmdir` in `scripts/`, `packaging/` and the `Makefile` writes
+  its folder out and guards each variable: `rm -rf "/tmp/${T:?}/base"`.
+  `scripts/lib/lab-test.sh` fails on any other remove, and lists the four
+  exceptions with their reasons. The scripts now refuse a `TMPDIR` that is not
+  `/tmp` or a folder below it.
+- **`karvi-sysutil` removes only paths written out in it.** The same files go
+  as before. `package update` now makes its work folder in `/tmp`, whatever
+  `TMPDIR` says.
+
 ## 0.48.0 - 2026-12-19
 
 ### New features

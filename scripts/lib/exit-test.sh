@@ -2,7 +2,7 @@
 # The check of scripts/lib/exit.sh: a model script under sh and bash, ended
 # by each signal and by itself, runs its cleanup once and ends with the status
 # on_exit names; and every script sets its cleanup through on_exit. Then
-# test_tmp's folder, test_tmp_check's
+# test_tmp's folder, the TMPDIRs it refuses, test_tmp_check's
 # warning (none, an entry, twice, a lane after it, its own lab, two roots,
 # /dev/shm, many, a space, a quote, or a newline in a name, a stderr that
 # takes nothing), test_prefix's prefixes taken and refused, and every
@@ -11,9 +11,9 @@
 set -eu
 ROOT=$(CDPATH='' cd -- "$(dirname -- "$0")/../.." && pwd)
 . "$ROOT/scripts/lib/exit.sh"
-TMP=$(test_tmp exit-test)
+TMP=$(test_tmp exit-test); T=${TMP#/tmp/}
 P=$(test_prefix)
-cleanup() { rm -rf "${TMP:?}"; }
+cleanup() { rm -rf "/tmp/${T:?}"; }
 on_exit cleanup
 failures=0
 check() { # check NAME WANT GOT
@@ -79,6 +79,7 @@ set -eu
 case $1 in
   prefix) p=$(test_prefix); echo "$p status 0" ;;
   make) d=$(test_tmp unit); echo "$d $(stat -c %a "$d")" ;;
+  shm) d=$(test_tmp unit /dev/shm); echo "$d $(stat -c %a "$d")" ;;
   check) test_tmp_check; echo "status $?" ;;
   full) test_tmp_check 2>/dev/full; echo "status $?" ;;
   twice) test_tmp_check; test_tmp_check; echo "status $?" ;;
@@ -87,8 +88,8 @@ esac
 EOF
 LIB=$ROOT/scripts/lib/exit.sh
 export LIB
-# work: a new W with its three roots, as TT_W.
-work() { TT_W=$(mktemp -d "$TMP/tt.XXXXXX"); mkdir "$TT_W/root" "$TT_W/shm" "$TT_W/tmpdir"; }
+# work: a new W with its three roots, as TT_W, and as TT_T without /tmp/.
+work() { TT_W=$(mktemp -d "$TMP/tt.XXXXXX"); TT_T=${TT_W#/tmp/}; mkdir "$TT_W/root" "$TT_W/shm" "$TT_W/tmpdir"; }
 # tt SHELL CASE [DIR [VAR=VALUE...]]: the caller under SHELL, from DIR (W
 # when not given), TMPDIR W/tmpdir unless a VAR=VALUE sets it; its stdout
 # and stderr, W written W, |-separated, whatever its status (a caller
@@ -101,15 +102,38 @@ tt() {
 }
 WARN_HEAD="warning: test folders already exist:"
 WARN_TAIL="An earlier test left them, or another test is running.|When no test runs, remove them:|  rm -rf"
-TROOT=/tmp
+TROOT=/tmp SHM=/dev/shm
 for sh in sh bash; do
   work
   got=$(tt "$sh" make)
   case $got in "W/tmpdir/${P}unit."??????" 700|") got=ok ;; esac
   check "$sh test_tmp: under TMPDIR, ${P}NAME. and 6 random, 0700" ok "$got"
   got=$(cd "$TT_W" && env -u TMPDIR "$sh" "$TMP/tmpcheck.sh" "$LIB" make)
-  case ${got% *} in "$TROOT/${P}unit."??????) rmdir -- "${got% *}"; got=ok ;; esac
+  u=${got% *}; u=${u#/tmp/}
+  case ${got% *} in "$TROOT/${P}unit."??????) rmdir "/tmp/${u:?}"; got=ok ;; esac
   check "$sh test_tmp: under /tmp without TMPDIR" ok "$got"
+  got=$(tt "$sh" make "$TT_W" TMPDIR="$TROOT/"); got=${got%"|"}
+  u=${got% *}; u=${u#/tmp/}
+  case ${got% *} in "$TROOT/${P}unit."?????? | "$TROOT//${P}unit."??????) rmdir "/tmp/${u:?}"; got=ok ;; esac
+  check "$sh test_tmp: TMPDIR /tmp and a slash" ok "$got"
+  got=$(tt "$sh" make "$TT_W" TMPDIR="$TROOT//$TT_T/tmpdir")
+  case $got in "$TROOT//$TT_T/tmpdir/${P}unit."??????" 700|") got=ok ;; esac
+  check "$sh test_tmp: TMPDIR below /tmp, a slash twice" ok "$got"
+  got=$(tt "$sh" shm "$TT_W" TMPDIR=/srv); got=${got%"|"}
+  u=${got% *}; u=${u#/dev/shm/}
+  case $got in "$SHM/${P}unit."??????" 700") rmdir "/dev/shm/${u:?}"; got=ok ;; esac
+  check "$sh test_tmp NAME /dev/shm: there, whatever TMPDIR" ok "$got"
+  # Any other TMPDIR: refused on one line, its caller stopped. tmpdir is
+  # there, but not written from /tmp/; W/link leads out of /tmp, W/none is not
+  # there.
+  ln -s /var "$TT_W/link"
+  for d in /srv /dev/shm "$SHM/x" tmpdir "${TROOT}x" "$TROOT/.." "$TROOT/../srv" W/tmpdir/../tmpdir W/link W/none; do
+    check "$sh test_tmp: TMPDIR [$d]: refused, its caller stopped" "|TMPDIR=\"$d\" refused: not /tmp or a folder below it|" \
+      "$(tt "$sh" make "$TT_W" TMPDIR="$(printf '%s' "$d" | sed "s|^W/|$TT_W/|")")"
+  done
+  check "$sh test_tmp: TMPDIR with a newline: refused, shown as ?" "|TMPDIR=\"/srv/a?b\" refused: not /tmp or a folder below it|" \
+    "$(tt "$sh" make "$TT_W" TMPDIR="/srv/a
+b")"
 
   work
   check "$sh check: nothing there, no warning" "status 0|" "$(tt "$sh" check)"
@@ -149,7 +173,7 @@ for sh in sh bash; do
   mkdir "$TT_W/shm/${P}spool.ab12CD" "$TT_W/sp ace" "$TT_W/sp ace/${P}a.1" "$TT_W/it's" "$TT_W/it's/${P}b.1"
   check "$sh check: an entry in /dev/shm, its own command" \
     "status 0|$WARN_HEAD|  W/shm/${P}spool.ab12CD|$WARN_TAIL W/shm/${P}*|" "$(tt "$sh" check)"
-  rmdir "$TT_W/shm/${P}spool.ab12CD"
+  rmdir "/tmp/${TT_T:?}/shm/${P:?}spool.ab12CD"
   check "$sh check: TMPDIR with a space, in single quotes" \
     "status 0|$WARN_HEAD|  W/sp ace/${P}a.1|$WARN_TAIL 'W/sp ace'/${P}*|" "$(tt "$sh" check "$TT_W" TMPDIR="$TT_W/sp ace")"
   check "$sh check: TMPDIR with a quote, quoted as '\\''" \
@@ -234,8 +258,9 @@ done
 # /tmp/X, /var/tmp/X, /dev/shm/X), but karvi's own (/tmp/karvi-<uid>,
 # /var/tmp/karvi-<uid>, /dev/shm/karvi): a line may read or test those,
 # never make or remove them (mkdir, mktemp, rm, rmdir, touch, install, ln,
-# cp, mv, tee). packaging/'s files but debian/rules are what karvi installs:
-# they make karvi's own names at a site, and nothing else. Comment lines
+# cp, mv, tee). A remove may name a folder that test_tmp made:
+# /tmp/${VAR:?} or /dev/shm/${VAR:?}. packaging/'s files but debian/rules
+# are what karvi installs: they make karvi's own names at a site, and nothing else. Comment lines
 # aside, and a line that runs its command in the container (through the
 # suite's x or xsh, or docker exec) and says so, "# in the container" at
 # its end: its paths are the container's; exit.sh is the function's.
@@ -253,7 +278,12 @@ made=$(cd "$ROOT" && for f in scripts/*.sh scripts/lib/*.sh Makefile packaging/d
   awk -v f="$f" '/^[[:space:]]*#/ || (/^[[:space:]]*(x|xsh)[[:space:]]|docker exec/ && /# in the container$/) { next }
     { t = $0; if (f == "Makefile" || f == "packaging/debian/rules") gsub(/\$\$/, "$", t)
       site = f ~ /^packaging\// && f != "packaging/debian/rules"
-      makes = t ~ /(^|[^A-Za-z0-9_.-])(mkdir|mktemp|rm|rmdir|touch|install|ln|cp|mv|tee)([[:space:]]|$)/ }
+      makes = t ~ /(^|[^A-Za-z0-9_.-])(mkdir|mktemp|rm|rmdir|touch|install|ln|cp|mv|tee)([[:space:]]|$)/
+      n = split(t, part, /[;&|]/); t = ""
+      for (i = 1; i <= n; i++) {
+        if (part[i] ~ /(^|[^A-Za-z0-9_.-])(rm|rmdir)[[:space:]]/) gsub(/(\/tmp|\/dev\/shm)\/\$\{[A-Za-z_]+:\?\}/, "", part[i])
+        t = t (i == 1 ? "" : ";") part[i]
+      } }
     t ~ /(^|\$\(|[;&|])[[:space:]]*mktemp([[:space:]]|\)|$)/ &&
       (t !~ /mktemp( +-[a-z]+)* +"\$\{?[A-Za-z_][A-Za-z0-9_]*\}?\// || t ~ /mktemp( +-[a-z]+)* +"\$\{?TMPDIR/) &&
       !(site && t ~ /karvi-/) {
@@ -266,20 +296,12 @@ check "every folder under the temp root through test_tmp" "" "$made"
 # Over the tree: the default prefix is written in exit.sh alone, on its
 # one tp_default line, and the Go tests' default (Default in
 # internal/testdir) is the same. No other line of exit.sh but a comment, and
-# no line of another shell file writes it, not even a comment: a script, a
-# library, a library test, the Makefile, a file of packaging/, or any file
-# named *.sh or whose first line names a shell (vendor/, bin/, dist/, and
-# dot folders aside, such as examples/'s). Each takes the prefix through
-# test_prefix or test_tmp.
+# no line of another shell file (tree_shells) writes it, not even a comment.
+# Each takes the prefix through test_prefix or test_tmp.
 check "the default prefix: internal/testdir's (got) as exit.sh's (want)" "$DEF" \
   "$(sed -n 's/^const Default = "\(.*\)"$/\1/p' "$ROOT/internal/testdir/testdir.go")"
-literal=$(cd "$ROOT" && find . \( -name vendor -o -name bin -o -name dist -o -name '.?*' \) -prune -o -type f -print |
-  while IFS= read -r f; do
-    case $f in
-      ./Makefile | ./packaging/* | *.sh) echo "$f" ;;
-      *) case $(head -c 64 "$f" | head -n 1) in '#!'*sh*) echo "$f" ;; esac ;;
-    esac
-  done | sed 's|^\./||' | xargs -r -d '\n' grep -nF -- "${DEF%.}" |
+. "$ROOT/scripts/lib/tree.sh"
+literal=$(cd "$ROOT" && tree_shells | xargs -r -d '\n' grep -nF -- "${DEF%.}" |
   awk -v d="  tp_default=$DEF" '{ f = $0; sub(/:.*/, "", f); rest = $0; sub(/^[^:]*:[^:]*:/, "", rest) }
     f == "scripts/lib/exit.sh" && (rest ~ /^[[:space:]]*#/ || (rest == d && !seen++)) { next } { print }')
 check "the default prefix written in exit.sh alone" "" "$literal"

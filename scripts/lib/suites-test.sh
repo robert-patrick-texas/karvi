@@ -25,7 +25,8 @@
 # process's own. run_lanes under KARVI_SUITE_LANES=1: its steps in order,
 # the output live, stopped at the first failure, named. A TMPDIR over the
 # limit (31 bytes under the default prefix, 38 under kt.): refused before
-# any suite. A refused prefix: refused before any suite. A prefix the
+# any suite. A TMPDIR that test_tmp refuses: run_lanes fails, no step run. A
+# refused prefix: refused before any suite. A prefix the
 # verifier set without export: the suites take it. A test folder
 # already in the temp root:
 # one warning, from run_suites or from the verifier that runs it. Every run's environment
@@ -39,13 +40,13 @@
 set -eu
 ROOT=$(CDPATH='' cd -- "$(dirname -- "$0")/../.." && pwd)
 . "$ROOT/scripts/lib/exit.sh"
-TMP=$(test_tmp suites-test)
+TMP=$(test_tmp suites-test); T=${TMP#/tmp/}
 P=$(test_prefix)
 # shellcheck disable=SC2016 # the shell it starts expands it
 DEF=$(env -u KARVI_TEST_PREFIX sh -c '. "$1"; test_prefix' sh "$ROOT/scripts/lib/exit.sh")
 # A model suite ends once its row's folder is gone, so the removal ends any
 # the test leaves running.
-cleanup() { rm -rf "${TMP:?}"; }
+cleanup() { rm -rf "/tmp/${T:?}"; }
 on_exit cleanup
 failures=0
 check() { # check NAME WANT GOT
@@ -214,6 +215,17 @@ on_exit cleanup
 # shellcheck disable=SC2016 # the lane's shell expands them
 run_lanes 'the waiting step' 'i=0; while [ ! -e "$STATE/stop" ] && [ $i -lt 400 ]; do sleep 0.05; i=$((i + 1)); done'
 EOF
+# A caller that goes on after run_lanes fails, as one under || does: the
+# status, and the signal traps before and after.
+cat >"$TMP/root/verifier-refused.sh" <<'EOF'
+. ./scripts/lib/exit.sh; . ./scripts/lib/suites.sh
+cleanup() { echo "verifier cleanup" >>"$STATE/marks"; }
+on_exit cleanup
+trap >"$STATE/traps.before"
+rc=0; run_lanes 'the step' 'echo "the step ran" >>"$STATE/marks"' || rc=$?
+trap >"$STATE/traps.after"
+echo "run_lanes $rc" >>"$STATE/marks"
+EOF
 # A caller of rl_signal: a process that runs, signalled under a start that
 # is not its own, then under its own.
 cat >"$TMP/root/signal.sh" <<'EOF'
@@ -313,7 +325,7 @@ row() {
   again_marks="$(words 'model-%s cleanup model-%s cleanup start' a b $SINGLES) verifier cleanup"
 }
 mkdir -p "$TMP/stale/${P}old.ab12CD"
-STALE="warning: test folders already exist:   $TMP/stale/${P}old.ab12CD An earlier test left them, or another test is running. When no test runs, remove them:   rm -rf ${TMP:?}/stale/${P:?}*"
+STALE="warning: test folders already exist:   $TMP/stale/${P}old.ab12CD An earlier test left them, or another test is running. When no test runs, remove them:   rm -rf /tmp/${T:?}/stale/${P:?}*"
 check "the model runs as many lanes as suites.sh" "$LANES" "$(printf '%s\n' "$MODEL_LANES" | grep -c .)"
 for sh in sh bash; do
   run "$sh" none
@@ -341,6 +353,11 @@ for sh in sh bash; do
     check "$name: output printed" "$stopped_out" "$(suite_lines "$D/out")"
     check "$name: no lane folder" '' "$(ls -A "$D/tmp")"
   done
+
+  row "$sh" verifier-refused.sh TMPDIR=/srv
+  check "$sh a TMPDIR that test_tmp refuses: run_lanes fails, no step run" 'run_lanes 1 verifier cleanup' "$(lines "$D/marks")"
+  check "$sh a TMPDIR that test_tmp refuses: its one line" 'TMPDIR="/srv" refused: not /tmp or a folder below it' "$(lines "$D/err")"
+  check "$sh a TMPDIR that test_tmp refuses: the traps after as before" "$(cat "$D/traps.before")" "$(cat "$D/traps.after")"
 
   D=$(mktemp -d "$TMP/row.XXXXXX")
   mkdir "$D/tmp"

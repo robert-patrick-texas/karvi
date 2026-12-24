@@ -9,8 +9,8 @@
 set -eu
 ROOT=$(CDPATH='' cd -- "$(dirname -- "$0")/../.." && pwd)
 . "$ROOT/scripts/lib/exit.sh"
-TMP=$(test_tmp host-test)
-cleanup() { rm -rf "${TMP:?}"; }
+TMP=$(test_tmp host-test); T=${TMP#/tmp/}
+cleanup() { rm -rf "/tmp/${T:?}"; }
 on_exit cleanup
 failures=0
 check() { # check NAME WANT GOT
@@ -76,6 +76,11 @@ for sh in sh bash; do
   check "$sh the diff of two empty listings names nothing" "" "$("$sh" "$TMP/caller.sh" "$ROOT/scripts/lib" "$TMP" diff "" "")"
   mkdir "$TMP/t.$sh"
   check "$sh the diff leaves nothing in TMPDIR" "> /tmp/karvi-1001||" "$(TMPDIR="$TMP/t.$sh" "$sh" "$TMP/caller.sh" "$ROOT/scripts/lib" "$TMP" diff "" /tmp/karvi-1001)|$(ls -A "$TMP/t.$sh")"
+  # A TMPDIR that test_tmp refuses: no diff, no folder, the change named still.
+  home
+  check "$sh a refused TMPDIR: status 1, the change named, no diff" \
+    "status 1|karvi's places under $HOST_H or the host's shared places changed during the run:|TMPDIR=\"/srv\" refused: not /tmp or a folder below it|" \
+    "$(TMPDIR=/srv "$sh" "$TMP/caller.sh" "$ROOT/scripts/lib" "$HOST_H" private "$TMP/model")|$(tr '\n' '|' <"$HOST_H.err")"
   home
   check "$sh an empty home adds nothing to the shared places" "same" "$(run "$sh" shared)"
   home

@@ -13,19 +13,20 @@ ROOT=$(CDPATH= cd -- "$(dirname -- "$0")/.." && pwd)
 KARVI=${KARVI:-$ROOT/bin/karvi-linux-amd64}
 . "$ROOT/scripts/lib/json.sh"
 . "$ROOT/scripts/lib/host.sh"; host_config_clean "$KARVI"   # refused on a host whose configuration reaches karvi
-. "$ROOT/scripts/lib/exit.sh"; TMP=$(test_tmp spool)
+. "$ROOT/scripts/lib/exit.sh"; TMP=$(test_tmp spool); T=${TMP#/tmp/}
 KH=$TMP/store/known_hosts
 SPOOL=$TMP/base/spool
 SCORE=$TMP/base/scoreboards
 FAKE_PID=
 PORT=
 CRUN_SHM=
+CRUN_T=
 unset NETUSER NETPASS NETENABLE
 
 fail() { echo "spool smoke: FAIL: $*" >&2; exit 1; }
 # stop_daemon: the suite's daemon stopped (scripts/lib/lab.sh); 1 when it stays.
 stop_daemon() { daemon_stop_force "$TMP/base/socket/d.sock" env HOME="$TMP/home" "$KARVI" --config "$TMP/places.toml" --config "$TMP/karvi.toml" --quiet; }
-cleanup() { stop_daemon || :; fake_stop FAKE_PID; [ -z "$CRUN_SHM" ] || rm -rf "${CRUN_SHM:?}"; rm -rf "${TMP:?}"; }
+cleanup() { stop_daemon || :; fake_stop FAKE_PID; [ -z "$CRUN_T" ] || rm -rf "/dev/shm/${CRUN_T:?}"; rm -rf "/tmp/${T:?}"; }
 . "$ROOT/scripts/lib/lab.sh"; on_exit cleanup
 
 install -d -m 700 "$TMP" "$TMP/bin" "$TMP/store" "$TMP/home" "$TMP/base" "$SPOOL"
@@ -209,7 +210,7 @@ json_is "$TMP/rec.json" error.code command_timeout || fail "S4 timeout: $(json_g
 spool_empty "S4 timeout"
 # The cancel: the client interrupted once the scoreboard counts the
 # response's bytes, inside the response.
-rm -f "$SCORE"/*.json
+rm -f "/tmp/${T:?}/base/scoreboards"/*.json
 HOME=$TMP/home NETUSER=netops NETPASS=pw NETENABLE=en "$KARVI" --config "$TMP/places.toml" --config "$TMP/karvi.toml" cmd fake-iosxe --format jsonl --transport native --cmd 'show hold' >"$TMP/out.s4c" 2>"$TMP/err.s4c" &
 CLIENT=$!
 streaming "S4 cancel"; kill -INT "$CLIENT"
@@ -220,7 +221,7 @@ record s4c; check_record "S4 cancel" cancel
 spool_empty "S4 cancel"
 # The lost session: the fake killed once the scoreboard counts the
 # response's bytes, then the same device again.
-rm -f "$SCORE"/*.json
+rm -f "/tmp/${T:?}/base/scoreboards"/*.json
 HOME=$TMP/home NETUSER=netops NETPASS=pw NETENABLE=en "$KARVI" --config "$TMP/places.toml" --config "$TMP/karvi.toml" cmd fake-iosxe --format jsonl --transport native --cmd 'show hold' >"$TMP/out.s4x" 2>"$TMP/err.s4x" &
 CLIENT=$!
 streaming "S4 lost"; kill -9 "$FAKE_PID" 2>/dev/null || true; wait "$FAKE_PID" 2>/dev/null || true; FAKE_PID=
@@ -248,7 +249,7 @@ grep -q "spool_abandoned_removed: removed the abandoned spool $SPOOL/260927-1000
 [ ! -e "$SPOOL/260927-100000-00.fake-iosxe.1.$DEAD.spool" ] || fail "S5: the dead pid's spool remains"
 [ -e "$SPOOL/260927-100000-00.fake-iosxe.2.$DPID.spool" ] || fail "S5: the daemon's spool was swept"
 [ -e "$SPOOL/notes.txt" ] || fail "S5: a file of another shape was touched"
-rm -f "$SPOOL/260927-100000-00.fake-iosxe.2.$DPID.spool" "$SPOOL/notes.txt"
+rm -f "/tmp/${T:?}/base/spool/260927-100000-00.fake-iosxe.2.${DPID:?}.spool" "/tmp/${T:?}/base/spool/notes.txt"
 echo "spool smoke: S5 the sweep removed the dead pid's spool and kept the daemon's and a file of another shape"
 
 # S6: the follower: a spooled record that fits the frame
@@ -294,7 +295,7 @@ echo "spool smoke: S7 --nof displayed the spooled answer without a job folder"
 # schema (`karvi version`), and both back to zero at the end. The file is copied before it is read: the heartbeat
 # rewrites it every 250 ms. `show hold` keeps the response open three
 # seconds after its lines, so beats come inside it on a host of any speed.
-rm -f "$SCORE"/*.json
+rm -f "/tmp/${T:?}/base/scoreboards"/*.json
 HOME=$TMP/home NETUSER=netops NETPASS=pw NETENABLE=en "$KARVI" --config "$TMP/places.toml" --config "$TMP/karvi.toml" cmd fake-iosxe --format jsonl --transport native --cmd 'show hold' >"$TMP/out.s8" 2>"$TMP/err.s8" &
 CLIENT=$!
 seen=0; inflight=0
@@ -381,7 +382,7 @@ SHM_FLOOR=$((${SHM_AVAIL:-0} + 1073741824))
 if [ -d /dev/shm ] && [ "$(stat -c %d /dev/shm)" != "$(stat -c %d "$TMP")" ] && [ -n "$SHM_AVAIL" ] && [ "$SHM_FLOOR" -lt "$AVAIL" ] && [ "$SHM_FLOOR" -lt 1099511627776 ]; then
   # The collection folder on /dev/shm, named by test_tmp as under TMPDIR;
   # the cleanup removes it.
-  CRUN_SHM=$(TMPDIR=/dev/shm; test_tmp spool)
+  CRUN_SHM=$(test_tmp spool /dev/shm) CRUN_T=${CRUN_SHM#/dev/shm/}
   karvi s10c --set output.min-free-bytes-after-job=$SHM_FLOOR --set "crun.directory=\"$CRUN_SHM\"" crun --no-daemon --target fake-iosxe --format jsonl  # the row's own floor
   [ "$CODE" -eq 111 ] || fail "S10 crun: exit $CODE, expected 111: $(head -1 "$TMP/err.s10c")"
   # The ask is the floor plus the collection's one copy of the device
@@ -390,7 +391,7 @@ if [ -d /dev/shm ] && [ "$(stat -c %d /dev/shm)" != "$(stat -c %d "$TMP")" ] && 
   [ "$(ls -A "$CRUN_SHM" | wc -l)" -eq 0 ] || fail "S10 crun: the refused crun wrote into $CRUN_SHM"
   karvi s10cn --set 'freecheck="never"' --set output.min-free-bytes-after-job=$SHM_FLOOR --set "crun.directory=\"$CRUN_SHM\"" crun --no-daemon --target fake-iosxe --format jsonl  # the row's own floor
   [ "$CODE" -eq 0 ] && [ -s "$CRUN_SHM/fake-iosxe" ] || fail "S10 crun never: exit $CODE, file $(ls -A "$CRUN_SHM")"
-  rm -rf "${CRUN_SHM:?}"
+  rm -rf "/dev/shm/${CRUN_T:?}"
   echo "spool smoke: S10 the collection directory on /dev/shm refused alone at its floor and written under never"
 else
   echo "spool smoke: S10 the other-volume row not exercised here (/dev/shm not a smaller separate volume)"

@@ -171,7 +171,8 @@ rl_stop() {
   if [ -n "$rl_out" ]; then
     rl_i=0
     while [ "$rl_i" -lt "$rl_n" ]; do rl_i=$((rl_i + 1)); cat "$rl_out/$rl_i.out" 2>/dev/null || :; done
-    rm -rf "${rl_out:?}"
+    rl_t=${rl_out#/tmp/}
+    rm -rf "/tmp/${rl_t:?}"
   fi
   exit "$1"
 }
@@ -234,7 +235,7 @@ run_lanes() {
   trap 'rl_stop 129' HUP
   trap 'rl_stop 130' INT
   trap 'rl_stop 143' TERM
-  rl_out=$(test_tmp lanes)
+  rl_out=$(test_tmp lanes) || { signal_exits; return 1; }
   while [ $# -ge 2 ]; do
     rl_n=$((rl_n + 1))
     printf '%s\n' "$1" >"$rl_out/$rl_n.label"
@@ -252,7 +253,8 @@ run_lanes() {
     cat "$rl_out/$rl_i.out"
     [ "$(cat "$rl_out/$rl_i.status" 2>/dev/null)" = 0 ] || { printf '%s\n' "$(cat "$rl_out/$rl_i.label") failed" >&2; rl_failed=1; }
   done
-  rm -rf "${rl_out:?}"
+  rl_t=${rl_out#/tmp/}
+  rm -rf "/tmp/${rl_t:?}"
   return $rl_failed
 }
 

@@ -7,7 +7,7 @@ ROOT=$(CDPATH= cd -- "$(dirname -- "$0")/.." && pwd)
 KARVI=${KARVI:-$ROOT/bin/karvi-linux-amd64}
 . "$ROOT/scripts/lib/json.sh"; . "$ROOT/scripts/lib/host.sh"
 host_config_clean "$KARVI"   # refused on a host whose configuration reaches karvi
-. "$ROOT/scripts/lib/exit.sh"; TMP=$(test_tmp v080)
+. "$ROOT/scripts/lib/exit.sh"; TMP=$(test_tmp v080); T=${TMP#/tmp/}
 host_trust_store "$TMP"   # the trust store under the work directory, never the operator's
 HOME_DIR=$TMP/home
 BASE=$TMP/state
@@ -20,7 +20,7 @@ INV=$TMP/inventory.csv
 
 cleanup() {
   daemon_stop_force "$BASE/socket/d.sock" "$KARVI" --config "$TMP/places.toml" --config "$CFG" || :
-  rm -rf "${TMP:?}"
+  rm -rf "/tmp/${T:?}"
 }
 . "$ROOT/scripts/lib/lab.sh"; on_exit cleanup
 install -d -m 700 "$HOME_DIR" "$BASE" "$SCORE" "$CAP"

@@ -1,5 +1,6 @@
 #!/bin/sh
-# What a copy of the tree leaves out, in one place. Source it:
+# What a copy of the tree leaves out, and which of its files are shell, in
+# one place. Source it:
 #
 #   . "$ROOT/scripts/lib/tree.sh"
 #   tar $TREE_EXCLUDES -cf OUT .
@@ -30,4 +31,19 @@ tree_kept() {
     case ./$1 in $tk_x) return 1 ;; esac
     case $1 in $tk_x) return 1 ;; esac
   done
+}
+
+# tree_shells prints the shell files below the current folder, one a line:
+# the Makefile, packaging/'s files, each *.sh, and each file whose first line
+# names a shell. vendor/, bin/, dist/, and dot folders are left out. The
+# rules over the tree read it (exit-test.sh, lab-test.sh). Its variable
+# carries the ts_ prefix.
+tree_shells() {
+  find . \( -name vendor -o -name bin -o -name dist -o -name '.?*' \) -prune -o -type f -print |
+    while IFS= read -r ts_f; do
+      case $ts_f in
+        ./Makefile | ./packaging/* | *.sh) printf '%s\n' "${ts_f#./}" ;;
+        *) case $(head -c 64 "$ts_f" | head -n 1) in '#!'*sh*) printf '%s\n' "${ts_f#./}" ;; esac ;;
+      esac
+    done
 }

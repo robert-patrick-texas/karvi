@@ -11,7 +11,7 @@ ROOT=$(CDPATH= cd -- "$(dirname -- "$0")/.." && pwd)
 KARVI=${KARVI:-$ROOT/bin/karvi-linux-amd64}
 . "$ROOT/scripts/lib/json.sh"
 . "$ROOT/scripts/lib/host.sh"; host_config_clean "$KARVI"   # refused on a host whose configuration reaches karvi
-. "$ROOT/scripts/lib/exit.sh"; TMP=$(test_tmp native)
+. "$ROOT/scripts/lib/exit.sh"; TMP=$(test_tmp native); T=${TMP#/tmp/}
 KH=$TMP/store/known_hosts
 # shellcheck disable=SC2034 # set by fake_start, read by name: fake_stop FAKE_PID (scripts/lib/lab.sh)
 FAKE_PID=
@@ -20,7 +20,7 @@ unset NETUSER NETPASS NETENABLE
 fail() { echo "native smoke: FAIL: $*" >&2; exit 1; }
 # stop_daemon: the suite's daemon stopped (scripts/lib/lab.sh); 1 when it stays.
 stop_daemon() { daemon_stop_force "$TMP/base/socket/d.sock" env HOME="$TMP/home" "$KARVI" --config "$TMP/places.toml" --config "$TMP/karvi.toml" --quiet; }
-cleanup() { fake_stop FAKE_PID; stop_daemon || :; rm -rf "${TMP:?}"; }
+cleanup() { fake_stop FAKE_PID; stop_daemon || :; rm -rf "/tmp/${T:?}"; }
 . "$ROOT/scripts/lib/lab.sh"; on_exit cleanup
 
 install -d -m 700 "$TMP" "$TMP/bin" "$TMP/store"
@@ -74,7 +74,7 @@ EOF_CFG
 run_karvi() {  # tag, activity (command|run|daemon), transport, enable, karvi args...; sets CODE
   tag=$1; act=$2; tr=$3; enable=$4; shift 4
   case $act in run) sub='run --no-daemon' ;; daemon) sub=run ;; *) sub=command ;; esac
-  rm -rf "${TMP:?}/base" "${TMP:?}/home"; install -d -m 700 "$TMP/base" "$TMP/home"
+  rm -rf "/tmp/${T:?}/base" "/tmp/${T:?}/home"; install -d -m 700 "$TMP/base" "$TMP/home"
   CODE=0
   # shellcheck disable=SC2086
   env ${enable:+NETENABLE=$enable} HOME="$TMP/home" NETUSER=netops NETPASS="${PASS:-pw}" \
@@ -836,7 +836,7 @@ if only S33; then
   s33_run() {  # tag, activity (run|daemon), karvi args...; sets CODE, JOB_DIR
     s33_tag=$1; s33_act=$2; shift 2
     case $s33_act in daemon) s33_sub=crun ;; *) s33_sub='crun --no-daemon' ;; esac
-    rm -rf "${TMP:?}/base" "${TMP:?}/home"; install -d -m 700 "$TMP/base" "$TMP/home"
+    rm -rf "/tmp/${T:?}/base" "/tmp/${T:?}/home"; install -d -m 700 "$TMP/base" "$TMP/home"
     CODE=0
     # shellcheck disable=SC2086
     env NETENABLE=en HOME="$TMP/home" NETUSER=netops NETPASS=pw \
@@ -848,7 +848,7 @@ if only S33; then
   printf 'name,management_address,platform\nfake-iosxe,127.0.0.1,cisco_ios\ndead,127.0.0.1,dead\n' >"$TMP/inv.csv"
   fake_start "$TMP" "$TMP/fake.err" -port 0 -hostname fake-iosxe || exit 1
   : >"$KH"; chmod 600 "$KH"
-  rm -rf "${TMP:?}/crun" "${TMP:?}/crun2"; install -d -m 770 "$TMP/crun"
+  rm -rf "/tmp/${T:?}/crun" "/tmp/${T:?}/crun2"; install -d -m 770 "$TMP/crun"
   echo 'old dead' >"$TMP/crun/dead"; : >"$TMP/crun/.fake-iosxe.260924-000000-00"
   write_config accept-new "$BUILTIN
 [platform.dead]
@@ -884,7 +884,7 @@ directory = \"$TMP/crun\""
   cmp -s "$TMP/crun2/fake-iosxe" "$TMP/s33.want" || fail "S33 daemon --cd: the file differs"
   [ "$(stat -c %a "$TMP/crun2")" = 770 ] || fail "S33 daemon --cd: the directory was made at $(stat -c %a "$TMP/crun2"), expected 770"
   [ "$(json_get "$JOB_DIR/summary.json" collection.directory)" = "$TMP/crun2" ] && [ "$(json_get "$JOB_DIR/summary.json" collection.replace)" = 1 ] || fail "S33 daemon --cd: the summary's collection: $(json_get "$JOB_DIR/summary.json" collection.directory)"
-  rm -f "$TMP/crun2/fake-iosxe"
+  rm -f "/tmp/${T:?}/crun2/fake-iosxe"
   s33_run s33d run --target fake-iosxe --nof --cd="$TMP/crun2"
   [ "$CODE" -eq 0 ] && [ -z "$JOB_DIR" ] && cmp -s "$TMP/crun2/fake-iosxe" "$TMP/s33.want" || fail "S33 --nof: exit $CODE, folder '$JOB_DIR'"
   # The hook, crun.after: run in the collection
@@ -918,7 +918,7 @@ after-timeout = \"1s\""
   [ "$(tail -1 "$TMP/err.s33e")" = 'hook ran' ] || fail "S33 hook: the hook's output follows the result line: $(tail -2 "$TMP/err.s33e")"
   ! grep -q 'hook ran' "$TMP/out.s33e" || fail "S33 hook: the hook wrote to stdout"
   [ "$(audit_events "$TMP/base/audit.jsonl" event_name outcome | grep -cx "crun\.after${TAB}success")" -ge 1 ] || fail "S33 hook: no crun.after audit event that succeeded"
-  rm -f "$TMP/after.out"
+  rm -f "/tmp/${T:?}/after.out"
   s33_run s33f daemon --target fake-iosxe
   [ "$CODE" -eq 0 ] || fail "S33 hook daemon: exit $CODE: $(grep -E '^[a-z_]+:' "$TMP/err.s33f" | head -1)"
   grep -q "^job=$(basename "$JOB_DIR") dir=$JOB_DIR crun=$TMP/crun replaced=1 kept=0 exit=0\$" "$TMP/after.out" && grep -q '^hook ran$' "$TMP/err.s33f" || fail "S33 hook daemon: $(cat "$TMP/after.out"; tail -2 "$TMP/err.s33f")"
@@ -970,10 +970,10 @@ directory = \"$TMP/crun\""
   COMMAND_TIMEOUT=5s write_config accept-new "$BUILTIN
 [crun]
 directory = \"$TMP/crun\""
-  rm -rf "${TMP:?}/base" "${TMP:?}/home"; install -d -m 700 "$TMP/base" "$TMP/home"
+  rm -rf "/tmp/${T:?}/base" "/tmp/${T:?}/home"; install -d -m 700 "$TMP/base" "$TMP/home"
   printf '#!/bin/sh\nexec env NETENABLE=en HOME=%s NETUSER=netops NETPASS=pw %s --config %s --config %s --set '"'"'platform-resolution.default=""'"'"' "$@"\n' "$TMP/home" "$KARVI" "$TMP/places.toml" "$TMP/karvi.toml" >"$TMP/bin/nd"
   chmod 755 "$TMP/bin/nd"
-  rm -f "$TMP/s33l.done"
+  rm -f "/tmp/${T:?}/s33l.done"
   # The two ticks are waited for by PID (a bare wait would also wait for the
   # fake, which fake_start runs in the background), and each tick's status
   # is taken through an if, since the subshells inherit set -e.
@@ -996,7 +996,7 @@ directory = \"$TMP/crun\""
   [ ! -s "$TMP/out.s33lb" ] || fail "S33 schedule: the skipped tick wrote records"
   [ "$(ls -d "$TMP"/base/jobs/*/* | wc -l)" -eq 1 ] || fail "S33 schedule: $(ls -d "$TMP"/base/jobs/*/* | wc -l) jobs, expected the one tick's"
   grep -q '^! show slow$' "$TMP/crun/fake-iosxe" || fail "S33 schedule: the tick's file lacks its block"
-  rm -f "$TMP/base/state/crun.lock"
+  rm -f "/tmp/${T:?}/base/state/crun.lock"
   CODE=0; KARVI="$TMP/bin/nd" sh "$ROOT/packaging/cron/karvi-crun" --transport native </dev/null >"$TMP/out.s33lc" 2>"$TMP/err.s33lc" || CODE=$?
   tail -1 "$TMP/out.s33lc" >"$TMP/s33lc.last"
   [ "$CODE" -eq 0 ] && [ "$(json_get "$TMP/s33lc.last" collection.replace)" = 1 ] && cmp -s "$TMP/crun/fake-iosxe" "$TMP/s33.want" || fail "S33 schedule: the tick alone: exit $CODE: $(head -c 300 "$TMP/s33lc.last") $(head -2 "$TMP/err.s33lc")"
@@ -1015,7 +1015,7 @@ fi
 if only S34; then
   s34_run() {  # tag, karvi args...; sets CODE, JOB_DIR
     s34_tag=$1; shift
-    rm -rf "${TMP:?}/base" "${TMP:?}/home"; install -d -m 700 "$TMP/base" "$TMP/home"
+    rm -rf "/tmp/${T:?}/base" "/tmp/${T:?}/home"; install -d -m 700 "$TMP/base" "$TMP/home"
     CODE=0
     env NETENABLE=en HOME="$TMP/home" NETUSER=netops NETPASS=pw \
       "$KARVI" --config "$TMP/places.toml" --config "$TMP/karvi.toml" --set 'platform-resolution.default=""' "$@" \
@@ -1025,7 +1025,7 @@ if only S34; then
   printf 'name,management_address,platform\nfake-iosxe,127.0.0.1,cisco_ios\ndead,127.0.0.1,dead\n' >"$TMP/inv.csv"
   fake_start "$TMP" "$TMP/fake.err" -port 0 -hostname fake-iosxe || exit 1
   : >"$KH"; chmod 600 "$KH"
-  rm -rf "${TMP:?}/cd"; install -d -m 770 "$TMP/cd"
+  rm -rf "/tmp/${T:?}/cd"; install -d -m 770 "$TMP/cd"
   echo 'old dead' >"$TMP/cd/dead"
   export AFTER_OUT="$TMP/after34.out"
   printf '#!/bin/sh\n: >"$AFTER_OUT"\necho "hook ran"\n' >"$TMP/after34.sh"; chmod 755 "$TMP/after34.sh"
@@ -1061,11 +1061,11 @@ after = \"$TMP/after34.sh\""
   # A crun's text display ends the same way, and its hook runs after it.
   s34_run s34f crun --no-daemon --transport native --target fake-iosxe --cmd 'show clock' --cd="$TMP/cd"
   [ "$CODE" -eq 0 ] && [ "$(tail -1 "$TMP/out.s34f")" = "! collection=$TMP/cd replace=1 keep=0" ] && grep -q '^hook ran$' "$TMP/err.s34f" || fail "S34 crun: exit $CODE, $(tail -1 "$TMP/out.s34f"), $(tail -1 "$TMP/err.s34f")"
-  rm -f "$AFTER_OUT"; unset AFTER_OUT
+  rm -f "/tmp/${T:?}/after34.out"; unset AFTER_OUT
   # --fs: on run without --cd the working directory, the suffix on the file
   # alone, another suffix's temporary left by the sweep; on crun alone
   # crun.directory; a suffix holding / refused before any device.
-  rm -rf "${TMP:?}/fsw"; install -d -m 770 "$TMP/fsw"
+  rm -rf "/tmp/${T:?}/fsw"; install -d -m 770 "$TMP/fsw"
   : >"$TMP/fsw/.fake-iosxe.260924-000000-00"; : >"$TMP/fsw/.fake-iosxe.cfg.260924-000000-00"
   cd "$TMP/fsw"
   s34_run s34g run --no-daemon --transport native --target fake-iosxe --cmd 'show clock' --fs=.cfg
@@ -1094,7 +1094,7 @@ if only S36; then
   S36_SECRET=Zq7-live-SECRET
   s36_run() {  # tag, karvi args...; sets CODE, JOB_DIR
     s36_tag=$1; shift
-    rm -rf "${TMP:?}/base" "${TMP:?}/home"; install -d -m 700 "$TMP/base" "$TMP/home"
+    rm -rf "/tmp/${T:?}/base" "/tmp/${T:?}/home"; install -d -m 700 "$TMP/base" "$TMP/home"
     CODE=0
     env NETENABLE="$S36_SECRET" HOME="$TMP/home" NETUSER=netops NETPASS=pw \
       "$KARVI" --config "$TMP/places.toml" --config "$TMP/karvi.toml" --set 'platform-resolution.default=""' "$@" \
@@ -1158,7 +1158,7 @@ if only S37; then
   lab_build "$TMP/bin/schema-check" ./tools/schema-check
   s37_run() {  # tag, karvi args...; sets CODE, JOB_DIR
     s37_tag=$1; shift
-    rm -rf "${TMP:?}/base" "${TMP:?}/home"; install -d -m 700 "$TMP/base" "$TMP/home"
+    rm -rf "/tmp/${T:?}/base" "/tmp/${T:?}/home"; install -d -m 700 "$TMP/base" "$TMP/home"
     CODE=0
     env NETENABLE=en HOME="$TMP/home" NETUSER=netops NETPASS=pw \
       "$KARVI" --config "$TMP/places.toml" --config "$TMP/karvi.toml" --set 'platform-resolution.default=""' "$@" \
@@ -1173,7 +1173,7 @@ if only S37; then
 [platform.dead]
 driver = \"cisco_ios\"
 ssh-port = 1"
-  rm -rf "${TMP:?}/s37"; install -d -m 700 "$TMP/s37" "$TMP/s37/lists"
+  rm -rf "/tmp/${T:?}/s37"; install -d -m 700 "$TMP/s37" "$TMP/s37/lists"
   printf 'show version\n' >"$TMP/s37/a.txt"
   printf 'show users\n' >"$TMP/s37/b.txt"
   printf '%s\n' 'copy running-config startup-config\r' >"$TMP/s37/save.txt"
@@ -1206,7 +1206,7 @@ show users' ] || fail "S37 folder: the copies are $(tr '\n' '|' <"$JOB_DIR/comma
   [ "$(cat "$JOB_DIR/failed-devices.txt")" = dead ] || fail "S37 folder: failed-devices.txt is $(cat "$JOB_DIR/failed-devices.txt")"
   [ "$s37_audit" = "$(printf 'run.start\t2\t')" ] || fail "S37 folder: the audit's start is $s37_audit"
   "$TMP/bin/schema-check" "$JOB_DIR" >"$TMP/s37.check" 2>&1 || fail "S37 folder: schema-check: $(cat "$TMP/s37.check")"
-  rm -rf "${TMP:?}/s37/job"; cp -R "$JOB_DIR" "$TMP/s37/job"
+  rm -rf "/tmp/${T:?}/s37/job"; cp -R "$JOB_DIR" "$TMP/s37/job"
 
   # The rerun from the job folder: dead reachable now, and fake-b's copy's \r.
   write_config accept-new "$BUILTIN
@@ -1233,7 +1233,7 @@ show clock' ] || fail "S37 one list: exit $CODE, commands.txt $(tr '\n' '|' <"$J
   write_config accept-new "$BUILTIN"
   s37_run s37missing run --no-daemon --transport native --target fake-iosxe --target edge.example.net --target edge.example.org --cmd 'show clock' --cf "$TMP/s37/lists"
   [ "$CODE" -eq 5 ] && grep -q '^commands_file_name_collision: ' "$TMP/err.s37missing" || fail "S37 two devices with one file: exit $CODE, $(head -1 "$TMP/err.s37missing")"
-  rm -f "$TMP/s37/lists/edge"
+  rm -f "/tmp/${T:?}/s37/lists/edge"
   s37_run s37missing run --no-daemon --transport native --target fake-iosxe --target edge.example.net --cf "$TMP/s37/lists"
   [ "$CODE" -eq 5 ] && [ "$(sed -n '1,2p' "$TMP/err.s37missing" | sed 's/^[a-z_]*: \(client planning: \)\{0,1\}//')" = "$TMP/s37/lists has no file for 1 device
   edge.example.net (edge)" ] || fail "S37 a device without its file: exit $CODE, $(head -2 "$TMP/err.s37missing" | tr '\n' '|')"

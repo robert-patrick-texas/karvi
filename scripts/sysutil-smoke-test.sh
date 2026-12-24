@@ -75,11 +75,11 @@ PKG=$(realpath -- "$1")
 command -v docker >/dev/null 2>&1 || { echo "sysutil-smoke: docker not found" >&2; exit 2; }
 
 TAG=karvi-sysutil-test-$$
-. "$ROOT/scripts/lib/exit.sh"; TMP=$(test_tmp sysutil) || exit 1
+. "$ROOT/scripts/lib/exit.sh"; TMP=$(test_tmp sysutil) || exit 1; T=${TMP#/tmp/}
 cleanup() {
   docker rm -f "$TAG" >/dev/null 2>&1
   docker rmi -f "$TAG" >/dev/null 2>&1
-  rm -rf "${TMP:?}"
+  rm -rf "/tmp/${T:?}"
 }
 . "$ROOT/scripts/lib/lab.sh"; on_exit cleanup
 
@@ -252,11 +252,11 @@ planted "config.toml a link to a file" /srv/file \
   "$CONFIG is not as the install made it; nothing changed"$'\n'"  found link to /srv/file/shadow, owner karvi" file
 planted ".config a link to a directory" /srv/dir \
   "runuser -u karvi -- mv $HOME_DIR/.config $HOME_DIR/.config.aside && runuser -u karvi -- ln -s /srv/dir $HOME_DIR/.config" \
-  "runuser -u karvi -- rm $HOME_DIR/.config && runuser -u karvi -- mv $HOME_DIR/.config.aside $HOME_DIR/.config" \
+  "runuser -u karvi -- rm /opt/karvi/users/karvi/.config && runuser -u karvi -- mv $HOME_DIR/.config.aside $HOME_DIR/.config" \
   "$HOME_DIR/.config is not as the install made it; nothing changed"$'\n'"  found link to /srv/dir, owner karvi" directory
 planted "the home renamed, a link left" /srv/dir \
   "runuser -u karvi -- mv $HOME_DIR $HOME_DIR.aside && runuser -u karvi -- ln -s /srv/dir $HOME_DIR" \
-  "runuser -u karvi -- rm $HOME_DIR && runuser -u karvi -- mv $HOME_DIR.aside $HOME_DIR" \
+  "runuser -u karvi -- rm /opt/karvi/users/karvi && runuser -u karvi -- mv $HOME_DIR.aside $HOME_DIR" \
   "$HOME_DIR is not as the install made it; nothing changed"$'\n'"  found link to /srv/dir, owner karvi" directory
 x rm -r /srv/dir /srv/file
 out=$(sysutil install 2>&1) || fail "install after the links: $out"
@@ -380,7 +380,7 @@ version() { x dpkg-query -W -f='${Version}' karvi; }
 # release VERSION [SUM]: the fixture's latest release VERSION, its package
 # the installed one's at that version, its checksum the package's or SUM.
 release() {
-  xsh "set -e; d=$REL/karvi-v$1; rm -rf /root/repack \"\${d:?}\"; mkdir -p \"\$d\"
+  xsh "set -e; d=$REL/karvi-v$1; rm -rf /root/repack \"/root/releases/karvi-v${1:?}\"; mkdir -p \"\$d\"
     dpkg-deb -R /root/karvi.deb /root/repack
     sed -i 's/^Version: .*/Version: $1/' /root/repack/DEBIAN/control
     dpkg-deb -b --root-owner-group /root/repack \"\$d/karvi_$1_amd64.deb\" >/dev/null
@@ -439,6 +439,12 @@ refused "update, a checksum not the package's" \
   $'karvi_99.0.1_amd64.deb does not match its checksum; nothing changed\n  want  sha256 0000000000000000000000000000000000000000000000000000000000000000\n  found sha256 ' update
 xsh "echo v2 >$REL/latest"
 refused "update, a tag not a karvi release's" $'the latest release\'s tag is not a karvi release\'s; nothing changed\n  tag v2' update
+# Its work folder is in /tmp whatever TMPDIR, and goes.
+x mkdir /srv/tmp
+docker exec -w / -e TMPDIR=/srv/tmp -e KARVI_RELEASES=https://127.0.0.1:8443/releases "$TAG" karvi-sysutil --nocolor package update >/dev/null 2>&1 &&
+  fail "update under another TMPDIR: a tag not a karvi release's taken"
+[ -z "$(xsh 'ls -d /srv/tmp/* /tmp/karvi-update.* 2>/dev/null')" ] || fail "update under another TMPDIR: its work folder remains"
+x rmdir /srv/tmp
 xsh "echo karvi-v99.0.2 >$REL/latest"
 refused "update, an asset missing" \
   $'cannot download https://127.0.0.1:8443/releases/download/karvi-v99.0.2/karvi_99.0.2_amd64.deb; nothing changed\ncurl: (22) ' update
@@ -458,7 +464,7 @@ refused "remove, .config a link to a directory" \
   "$HOME_DIR/.config is not as the install made it; nothing changed"$'\n'"  found link to /srv/dir, owner karvi"$'\n'"  want  directory, owner karvi" \
   sysutil remove
 [ "$(tree /srv/dir)" = "$remove_before" ] || fail "remove, .config a link to a directory: the target changed: $(tree /srv/dir)"
-xsh "runuser -u karvi -- rm $HOME_DIR/.config && runuser -u karvi -- mv $HOME_DIR/.config.aside $HOME_DIR/.config && rm -r /srv/dir" ||
+xsh "runuser -u karvi -- rm /opt/karvi/users/karvi/.config && runuser -u karvi -- mv $HOME_DIR/.config.aside $HOME_DIR/.config && rm -r /srv/dir" ||
   fail "remove's plant undone"
 # The account out of its group cannot reach its home to remove its
 # configuration: refused, and install takes it back.
@@ -474,7 +480,7 @@ if ! has "$out" "repaired membership karvi in netops" || ! has "$out" "created  
   fail "install after the refused remove: $out"
 fi
 ok "remove: .config a link to a directory refused, its target as before; the account out of its group refused, then taken back"
-x rm "$CONFIG"
+x rm /opt/karvi/users/karvi/.config/karvi/config.toml
 out=$(sysutil remove 2>&1) || fail "remove: $out"
 for line in "removed  instance $UNIT  stopped, disabled" "absent   config $CONFIG" "removed  membership karvi in netops" "kept     account karvi"; do
   has "$out" "$line" || fail "remove: no \"$line\" in: $out"
@@ -485,7 +491,7 @@ out=$(sysutil remove 2>&1) || fail "remove again: $out"
 [ "$out" = "kept     account karvi and its home $HOME_DIR; karvi-sysutil daemon remove --purge removes them" ] || fail "remove again: $out"
 xsh "echo '# the site' >$CONFIG"
 refused "a configuration not the install's" "$CONFIG exists and is not the install's" sysutil install
-x rm "$CONFIG"
+x rm /opt/karvi/users/karvi/.config/karvi/config.toml
 out=$(sysutil install 2>&1) || fail "install after remove: $out"
 has "$out" "exists   account karvi  uid $KUID" && has "$out" "created  config $CONFIG  mode 0600" && has "$out" "created  instance $UNIT  enabled, active" ||
   fail "install after remove: $out"

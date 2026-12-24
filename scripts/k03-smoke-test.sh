@@ -7,9 +7,9 @@ ROOT=$(cd "$(dirname "$0")/.." && pwd)
 KARVI=${KARVI:-$ROOT/bin/karvi-linux-amd64}
 . "$ROOT/scripts/lib/json.sh"
 . "$ROOT/scripts/lib/host.sh"; host_config_clean "$KARVI"   # refused on a host whose configuration reaches karvi
-. "$ROOT/scripts/lib/exit.sh"; TMP=$(test_tmp k03)
+. "$ROOT/scripts/lib/exit.sh"; TMP=$(test_tmp k03); T=${TMP#/tmp/}
 host_trust_store "$TMP"   # the trust store under the work directory, never the operator's
-cleanup() { rm -rf "${TMP:?}"; }
+cleanup() { rm -rf "/tmp/${T:?}"; }
 . "$ROOT/scripts/lib/lab.sh"; on_exit cleanup
 install -d -m 700 "$TMP/home" "$TMP/state" "$TMP/state/scoreboards" "$TMP/state/capacity" "$TMP/streams"
 lab_places "$TMP/places.toml" "$TMP/state"
@@ -177,7 +177,7 @@ row f10 5 -- k run --no-daemon --tf "$TMP/nowhere" show clock;              code
 row f11 5 -- k login --tfr "$TMP/nowhere";                                   code f11 target_source_missing
 mkfifo "$TMP/hosts/queue"
 row f12 5 -- k run --no-daemon --tf "$TMP/hosts" show clock;                code f12 target_source_special_file
-rm -f "$TMP/hosts/queue"
+rm -f "/tmp/${T:?}/hosts/queue"
 row f13 4 -- k run --no-daemon --tfr - show clock;                          code f13 target_source_stdin_invalid
 piped() { # piped NAME WANT INPUT -- ARGS...  a row with INPUT on standard input
   local name=$1 want=$2; k_input=$3; shift 4

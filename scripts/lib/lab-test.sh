@@ -13,14 +13,14 @@
 # the paths it refuses); and over the tree, no `daemon stop` whose status is
 # ignored outside lab.sh and none in a cleanup, no daemon pid read but
 # through daemon_pid, no copy of absent, no must-not-appear line that cannot
-# stop its script, no recursive rm with a bare variable in its path, no
+# stop its script, no remove but of a path that begins with a fixed folder, no
 # list of the commands that differs from the Makefile's CMDS, and no build,
 # fake start, newest-job lookup, or place key but through lab.sh.
 set -eu
 ROOT=$(CDPATH='' cd -- "$(dirname -- "$0")/../.." && pwd)
 . "$ROOT/scripts/lib/exit.sh"
-TMP=$(test_tmp lab-test)
-cleanup() { rm -rf "${TMP:?}"; }
+TMP=$(test_tmp lab-test); T=${TMP#/tmp/}
+cleanup() { rm -rf "/tmp/${T:?}"; }
 on_exit cleanup
 failures=0
 check() { # check NAME WANT GOT
@@ -32,10 +32,11 @@ check() { # check NAME WANT GOT
 cat >"$TMP/model" <<'EOF'
 #!/bin/sh
 printf 'HOME=%s %s\n' "${HOME:-}" "$*" >>"$MODEL_LOG"
+s=${MODEL_SOCK#/tmp/}
 case $MODEL_DO in
-  stops) rm -f "$MODEL_SOCK" ;;
-  fails) rm -f "$MODEL_SOCK"; exit 1 ;;
-  late) (sleep 0.3; rm -f "$MODEL_SOCK") >/dev/null 2>&1 & ;;
+  stops) rm -f "/tmp/${s:?}" ;;
+  fails) rm -f "/tmp/${s:?}"; exit 1 ;;
+  late) (sleep 0.3; rm -f "/tmp/${s:?}") >/dev/null 2>&1 & ;;
   ignores) ;;
   ignores-fails) exit 1 ;;
   status-indented) printf '{\n  "status": "running",\n  "pid": 4242,\n  "uid": 1000\n}\n' ;;
@@ -75,7 +76,7 @@ chmod 755 "$TMP/fake"
 # case; lab_stop_tenths 5 (half a second) for the socket that stays.
 cat >"$TMP/caller.sh" <<'EOF'
 set -eu
-. "$1/exit.sh"; . "$1/lab.sh"; . "$1/json.sh"; W=$2; shift 2
+. "$1/exit.sh"; . "$1/lab.sh"; . "$1/json.sh"; W=$2; T=${W#/tmp/}; shift 2
 lab_stop_tenths=5
 export MODEL_LOG=$W/log MODEL_SOCK=$W/d.sock
 case $1 in
@@ -90,7 +91,7 @@ case $1 in
   cleanup)
     # A suite whose daemon stays: its cleanup, under set -e, still reaches
     # its removal, and the suite's status is its own ($2).
-    cleanup() { daemon_stop_force "$MODEL_SOCK" env MODEL_DO=ignores "$W/../model" || :; rm -rf "${W:?}/work"; echo removed; }
+    cleanup() { daemon_stop_force "$MODEL_SOCK" env MODEL_DO=ignores "$W/../model" || :; rm -rf "/tmp/${T:?}/work"; echo removed; }
     on_exit cleanup
     mkdir "$W/work"
     exit "$2" ;;
@@ -291,16 +292,83 @@ bare=$(cd "$ROOT" && grep -nE '(^|;|&&|\bthen|\bdo|\belse)[[:space:]]*![[:space:
   grep -vE '^[^:]+:[0-9]+:[[:space:]]*#' | grep -v '||' || true)
 check "no bare negated pipeline" "" "$bare"
 
-# unguarded_rm FILE: the lines of FILE that hold a recursive rm with a
-# variable in its paths not written ${name:?}, each as FILE:LINE: TEXT.
-# FILE is a path from the current folder. A FILE that cannot be read is
-# named as such. Comments count too.
-unguarded_rm() {
+# The removes with no fixed folder to write out: the file, then how the path
+# begins.
+#   package-source-bundle.sh: the bundle, a file that the person names.
+#   device-qualification.sh: the work folder in the evidence folder, which
+#     the person names.
+#   lab.sh: lab_places's new file, beside the one its caller names, in that
+#     evidence folder too.
+#   exit.sh: the text of a warning, which removes nothing.
+# shellcheck disable=SC2016 # the paths as the scripts write them
+RM_EXCEPT='scripts/package-source-bundle.sh ${OUT:?}
+scripts/device-qualification.sh ${WORK:?}
+scripts/lib/lab.sh ${lp_tmp:?}
+scripts/lib/exit.sh $ttc_rm'
+
+# loose_removes FILE: the lines of FILE that hold a remove of a path that
+# does not begin with a fixed folder, each as FILE:LINE: TEXT. A remove is an
+# rm, rmdir, or unlink, alone or run by find or xargs, or find's -delete.
+# What xargs removes comes from its input, so it always breaks the rule. A
+# path begins with a folder written out (/tmp/, bin/), has no .. part, and
+# writes each variable as ${name:?}, or it is one of RM_EXCEPT's. FILE is a
+# path from the current folder. A FILE that cannot be read is named as such.
+# In a comment, only a path with a variable counts.
+loose_removes() {
   if [ ! -r "$1" ]; then echo "$1: cannot read"; return; fi
-  case $1 in Makefile | packaging/debian/rules) ur_make=1 ;; *) ur_make=0 ;; esac
-  awk -v file="$1" -v make="$ur_make" '
+  case $1 in Makefile | packaging/debian/rules) lr_make=1 ;; *) lr_make=0 ;; esac
+  LR_EXCEPT=$(printf '%s\n' "$RM_EXCEPT" | sed -n "s|^$1 ||p") awk -v file="$1" -v make="$lr_make" '
+    # loose(PATH): whether PATH, a word of the script, breaks the rule.
+    function loose(path,   i) {
+      gsub(/["\047\\]/, "", path)
+      if (path == "" || path == "{}" || (comment && path !~ /[$`]/)) return 0
+      for (i = 1; i <= excepts; i++)
+        if (index(path, except[i]) == 1 && substr(path, length(except[i]) + 1) ~ /^(\/[^$`]*)?$/) return 0
+      if (path !~ /^(\/?[A-Za-z0-9_.-]*[A-Za-z0-9][A-Za-z0-9_.-]*\/|\/[A-Za-z0-9_-]+$)/ || path ~ /(^|\/)\.\.(\/|$)/) return 1
+      gsub(/\$\{[A-Za-z0-9_]+:\?\}/, "", path)
+      return path ~ /[$`]/
+    }
+    # command(TEXT, QUOTE): TEXT up to where its command ends: at ; & | < >
+    # or a # that begins a word, or at QUOTE, which began the command.
+    function command(text, quote,   stop) {
+      gsub(/\\["`]/, "", text)
+      if (quote ~ /["\047`]/ && (stop = index(text, quote))) text = substr(text, 1, stop - 1)
+      if (match(text, /[;&|<>]|[ \t]([0-9]+[<>]|#)/)) text = substr(text, 1, RSTART - 1)
+      return text
+    }
+    # paths(WORDS): whether a path among the words of an rm is loose. Before
+    # --, a word that begins with - is an option, less a variable in it.
+    function paths(words,   n, w, i, options) {
+      n = split(words, w, /[ \t]+/); options = 1
+      for (i = 1; i <= n; i++) {
+        if (options && w[i] == "--") { options = 0; continue }
+        if (options && w[i] ~ /^-/) sub(/^[^$`]*/, "", w[i])
+        if (loose(w[i])) return 1
+      }
+      return 0
+    }
+    # finds(WORDS): whether the words of a find remove what it finds below a
+    # loose path, or below none.
+    function finds(words,   n, w, i, seen) {
+      if (words !~ /[ \t]-delete([^a-z]|$)/ && words !~ /[ \t]-(exec|execdir|ok|okdir)[ \t]+([^ \t]*\/)?(rm|rmdir|unlink)[ \t]/) return 0
+      n = split(words, w, /[ \t]+/)
+      for (i = 1; i <= n; i++) {
+        if (w[i] == "" || w[i] ~ /^-[HLP]$/) continue
+        if (w[i] ~ /^[-(!\\]/) break
+        seen = 1
+        if (loose(w[i])) return 1
+      }
+      return !seen
+    }
+    BEGIN { excepts = split(ENVIRON["LR_EXCEPT"], except, "\n") }
+    # A line that ends in \ goes on in the next: one text, at its first line.
     {
-      text = $0
+      if (!more) { first = FNR; whole = "" }
+      whole = whole $0
+      more = /\\$/
+      if (more) { whole = substr(whole, 1, length(whole) - 1) " "; next }
+      text = whole
+      comment = text ~ /^[ \t]*#/
       # In a make file, the shell sees $$ as $, $(RM) as rm -f, and a
       # recipe line without the @, - or + that begins it.
       if (make) {
@@ -308,58 +376,112 @@ unguarded_rm() {
         gsub(/\$\(RM\)/, "rm -f", text)
         sub(/^\t[-@+]+/, "\t", text)
       }
-      # A space first, so that an rm at the line start follows a blank too.
+      # The \; of a find ends no command.
+      gsub(/\\;/, " ", text)
+      # A space first, so that a command at the line start follows a blank.
       text = " " text
-      # Each rm in turn: the word rm and a blank, after a blank or one of
+      # Each command in turn: its word and a blank, after a blank or one of
       # ; & | ( ` " \047 \ /. \047 is the single quote, which this program
-      # cannot hold as written: the shell quotes the program with it.
-      while (match(text, /[ \t;&|(`"\047\\\/]rm[ \t]/)) {
-        before = substr(text, RSTART, 1)
-        # What follows the rm, from the blank after it. The next rm is
-        # looked for there too.
-        text = substr(text, RSTART + 3)
-        words = text
-        # Its words end where its command ends: at ; & | < > or a # that
-        # begins a word. For an rm just inside a quote, they end at the
-        # quote that closes it. An escaped quote is part of a word: drop it
-        # first.
-        gsub(/\\"/, "", words)
-        if (before == "\047" || before == "\"") {
-          stop = index(words, before)
-          if (stop) words = substr(words, 1, stop - 1)
-        }
-        if (match(words, /[;&|<>]|[ \t]#/)) words = substr(words, 1, RSTART - 1)
-        # Before --, a word that begins with - is an option. An r or R in
-        # one, or --recursive, makes the rm recursive. Every other word is
-        # a path, and each $ in it must begin ${name:?.
-        count = split(words, word, /[ \t]+/)
-        recursive = 0; bare = 0; options = 1
-        for (i = 1; i <= count; i++) {
-          if (options && word[i] == "--") options = 0
-          else if (options && word[i] ~ /^-/) {
-            if (word[i] ~ /^-[A-Za-z]*[rR]/ || word[i] == "--recursive") recursive = 1
-          } else {
-            path = word[i]
-            gsub(/\$\{[A-Za-z0-9_]+:\?/, "", path)
-            if (index(path, "$")) bare = 1
-          }
-        }
-        if (recursive && bare) { print file ":" FNR ": " $0; next }
+      # cannot hold as written: the shell quotes the program with it. The
+      # next is looked for in what follows the word. git and docker have an
+      # rm of their own.
+      bad = 0
+      while (!bad && match(text, /[ \t;&|(`"\047\\\/](rm|rmdir|unlink|find|xargs)[ \t]/)) {
+        before = substr(text, 1, RSTART - 1)
+        quote = substr(text, RSTART, 1)
+        name = substr(text, RSTART + 1, RLENGTH - 2)
+        text = substr(text, RSTART + RLENGTH - 1)
+        words = command(text, quote)
+        if (name == "find") bad = finds(words)
+        else if (name == "xargs") bad = words ~ /[ \t\/](rm|rmdir|unlink)([ \t]|$)/
+        else if (before !~ /(^|[^A-Za-z0-9_-])(git|docker)$/) bad = paths(words)
       }
+      if (bad) print file ":" first ": " whole
     }' "$1"
 }
 
-# Over the tree, the make files too: a script writes each variable in a
-# recursive rm's paths as ${name:?}. Then an empty or unset value stops the
-# command rather than widening it. A $(...) counts as bare: put its value in
-# a variable first. Unseen: a path held in a variable set on another line,
-# an rm whose words go on past its line, and one that eval builds. Unseen
-# too: xargs rm and find -exec rm, whose paths come from their input, and an
-# rm written "rm", 'rm', r\m or $RM. Known false failures: prose that names
-# an rm with a $ after it, in a message or a comment. Also a $ in single
-# quotes, the pid $$, and git rm -r.
-unguarded=$(cd "$ROOT" && for f in $SHELLS Makefile packaging/debian/rules; do unguarded_rm "$f"; done)
-check "no recursive rm with a bare variable" "" "$unguarded"
+# The check of the rule itself, a line a row: a remove of each kind that
+# breaks it, found; then ones that keep it, not found. % stands before each
+# command, so that the look over the tree does not take a row for a remove.
+plant() { printf '%s\n' "$1" | sed 's/%//g' >"$TMP/plant"; (cd "$TMP" && loose_removes plant | sed 's/^\(plant:[0-9]*\): .*/\1/'); }
+while IFS= read -r line; do
+  check "a loose remove found: $line" plant:1 "$(plant "$line")"
+done <<'EOF_LOOSE'
+%rm "$X"
+%rm -f "${X:?}"
+%rm -rf "${X:?}/base"
+%rm -f "/srv/$X"
+%rm -f "/srv/${X:-y}/after.out"
+%rm -f "/${X:?}"
+%rm -rf /
+cd "$X" && %rm -rf *
+cd "$X" && %rm -rf ./*
+%rm -rf ../old/base
+%rm -f "./${X:?}"
+%rm -f "/srv/../${X:?}"
+%rm -f "/srv${X:?}/f"
+%rm -f "/srv/${X:?}/a" "$Y"
+%rm -f "/srv/${X:?}/a"; %rm -f "$Y"
+%rm -f -- "${X%/*}"
+%rm -rf$X
+%rm -f "/srv/$(cat list)"
+%rmdir "${X:?}"
+%unlink "${X:?}"
+/bin/%rm "${X:?}"
+[ -z "$X" ] || { %rm -f "$X"; }
+on_exit '%rm -rf "$X"'
+x %rm "$X"
+xsh "runuser -u karvi -- %rm $X/.config && true"
+xsh "set -e; %rm -rf /root/repack \"\${X:?}\""
+%find "$X" -name '*.old' -%delete
+%find "${X:?}" -type f -exec %rm -f {} +
+%find "$X" -type d -exec %rmdir {} \;
+%find -name '*.old' -%delete
+ls /srv | %xargs %rm -f
+%rm -f -- "${OUT:?}"
+docker exec c %rm "$X"
+EOF_LOOSE
+# An excepted path stands alone: no variable follows it.
+rm_except=$RM_EXCEPT
+# shellcheck disable=SC2016
+RM_EXCEPT='plant ${W:?}'
+# shellcheck disable=SC2016
+check "a loose remove found: a variable after an excepted path" plant:1 "$(plant '%rm -rf "${W:?}/$X"')"
+RM_EXCEPT=$rm_except
+# shellcheck disable=SC2016 # the rows as a script writes them
+check "a loose remove found: its path on the next line" plant:1 "$(plant '%rm -rf \
+  "$X"')"
+# shellcheck disable=SC2016
+check "a loose remove found: in a here-document" plant:2 "$(plant 'cat >x <<EOF
+%rm -f "\$X"
+EOF')"
+while IFS= read -r line; do
+  check "a remove that keeps the rule: $line" "" "$(plant "$line")"
+done <<'EOF_KEPT'
+%rm -rf "/srv/${X:?}"
+%rm -rf "/srv/${X:?}/base" "/srv/${X:?}/home"; install -d "$X/base"
+%rm -f "/srv/${X:?}/scoreboards"/*.json
+%rm -f "bin/${X:?}"
+%rm -rf /srv
+# %rm of a file
+%rm -f /etc/karvi/config.toml # not $X
+%rmdir --ignore-fail-on-non-empty "/opt/karvi/users/${X:?}/.config" 2>/dev/null || fail "$X"
+on_exit '%rm -rf -- "/srv/karvi-update.${X:?}"'
+docker %rm -f "$X" && git %rm "$X"
+%find "$X" -type f -exec sha256sum {} +
+%find "/srv/${X:?}" -name '*.old' -%delete
+EOF_KEPT
+
+# Over the tree, each shell file and the make files: every remove begins
+# with a fixed folder, so an empty, unset, or overwritten variable never
+# leads it elsewhere. Unseen: a command written "rm", 'rm', r\m, or $RM; one
+# that eval builds, or that xargs runs through sh -c; a path after a
+# redirect, or after a quoted ; or |; and another program's own remove
+# (python, perl, git clean). Seen wrongly: a message with the word rm in it. A manual page is
+# no script.
+. "$ROOT/scripts/lib/tree.sh"
+loose=$(cd "$ROOT" && tree_shells | grep -v '^packaging/man/' | while IFS= read -r f; do loose_removes "$f"; done)
+check "every remove begins with a fixed folder" "" "$loose"
 
 # Over the tree: the Makefile writes the commands once, as CMDS. Three files
 # still name them all as bin/NAME-linux-amd64: verify-shipped.sh, install.sh,

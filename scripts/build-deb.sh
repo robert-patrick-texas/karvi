@@ -59,8 +59,8 @@ else
 fi
 
 bd_maintainer=$(sed -n 's/^Maintainer: //p' "$ROOT/packaging/debian/control")
-. "$ROOT/scripts/lib/exit.sh"; bd_work=$(test_tmp deb)
-cleanup() { rm -rf "${bd_work:?}"; }
+. "$ROOT/scripts/lib/exit.sh"; bd_work=$(test_tmp deb); bd_t=${bd_work#/tmp/}
+cleanup() { rm -rf "/tmp/${bd_t:?}"; }
 on_exit cleanup
 bd_src=$bd_work/karvi-$bd_package
 mkdir "$bd_src"
@@ -73,7 +73,7 @@ mkdir "$bd_src"
 (cd "$ROOT" && tar $TREE_EXCLUDES --exclude=./dist -cf "$bd_work/tree.tar" .) ||
   die "tar of the tree failed; no package built"
 tar -xf "$bd_work/tree.tar" -C "$bd_src" || die "the tree's copy could not be extracted"
-rm -f "$bd_work/tree.tar"
+rm -f "/tmp/${bd_t:?}/tree.tar"
 mv "$bd_src/packaging/debian" "$bd_src/debian"
 cat >"$bd_src/debian/changelog" <<EOF
 karvi ($bd_package) unstable; urgency=medium

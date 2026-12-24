@@ -43,16 +43,20 @@
 #
 # test_tmp NAME makes a new folder under the temp root, ${TMPDIR:-/tmp},
 # mode 0700, and prints its path: the prefix, NAME., and a random part.
+# TMPDIR is /tmp or a folder below it, so the path begins with /tmp/. Any
+# other is refused: one with a .. part, or a link that leads out of /tmp.
 # NAME says who made it. Every folder that a test or a build step makes
 # there takes this name, so `rm -rf /tmp/karvitest.*` (under the default)
 # removes what a stopped run left, and nothing of karvi's own
-# (/tmp/karvi-<uid>). A refused prefix makes nothing: status 1. The script
-# removes its folder in its cleanup:
+# (/tmp/karvi-<uid>). A refused prefix or TMPDIR makes nothing: status 1 and
+# a line on stderr. The script takes /tmp/ off the path once, and writes it
+# out in each remove, so that an empty or overwritten variable never removes
+# something else (scripts/lib/lab-test.sh checks every script):
 #
-#   TMP=$(test_tmp native); cleanup() { rm -rf "${TMP:?}"; }; on_exit cleanup
+#   TMP=$(test_tmp native); T=${TMP#/tmp/}
+#   cleanup() { rm -rf "/tmp/${T:?}"; }; on_exit cleanup
 #
-# A folder under /dev/shm takes the name too: $(TMPDIR=/dev/shm; test_tmp
-# NAME).
+# test_tmp NAME /dev/shm makes the folder there, whatever TMPDIR.
 #
 # test_tmp_check, at the start of a run of the verifiers or of run_suites,
 # warns on stderr when entries named by the prefix are already in /tmp,
@@ -108,7 +112,21 @@ test_prefix() {
 
 test_tmp() {
   tm_p=$(test_prefix) || return 1
-  mktemp -d "${TMPDIR:-/tmp}/$tm_p$1.XXXXXX"
+  tm_d=${TMPDIR:-/tmp}
+  if [ "${2:-}" = /dev/shm ]; then
+    tm_d=/dev/shm
+  else
+    tm_real=$(cd -P -- "$tm_d" 2>/dev/null && pwd -P) || tm_real=
+    case $tm_d/ in */../*) tm_real= ;; /tmp/*) ;; *) tm_real= ;; esac
+    case $tm_real/ in
+      "$(cd -P /tmp && pwd -P)"/*) ;;
+      *)
+        printf 'TMPDIR="%s" refused: not /tmp or a folder below it\n' "$(printf '%s' "$tm_d" | LC_ALL=C tr '[:cntrl:]' '?')" >&2
+        return 1
+        ;;
+    esac
+  fi
+  mktemp -d "$tm_d/$tm_p$1.XXXXXX"
 }
 
 test_tmp_check() {

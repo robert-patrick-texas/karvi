@@ -67,7 +67,7 @@ generate:
 # goes at any end, a Ctrl-C included (scripts/lib/exit.sh), and Go's work
 # folders with it (GOTMPDIR).
 generated-clean:
-	@set -e; . ./scripts/lib/exit.sh; tmp=$$(test_tmp generated); on_exit 'rm -rf "$${tmp:?}"'; export GOTMPDIR="$$tmp"; \
+	@set -e; . ./scripts/lib/exit.sh; tmp=$$(test_tmp generated); t=$${tmp#/tmp/}; on_exit 'rm -rf "/tmp/$${t:?}"'; export GOTMPDIR="$$tmp"; \
 	$(GO) run ./tools/configgen -schema "$$tmp/config-schema.json" -reference "$$tmp/reference.toml"; \
 	$(GO) run ./tools/errorcodegen -output "$$tmp/ERROR-CODES.md"; \
 	$(GO) run ./tools/mangen -dir "$$tmp/man"; \
@@ -122,5 +122,4 @@ bin-list:
 	@printf 'l %s\n' $(foreach c,$(CMDS),'bin/$(c) -> $(call exe,$(c))')
 
 clean:
-	rm -f $(foreach c,$(CMDS),bin/$(c))
-	rm -f $(EXES)
+	set -e; for f in $(CMDS) $(patsubst bin/%,%,$(EXES)); do rm -f "bin/$${f:?}"; done

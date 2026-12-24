@@ -14,7 +14,7 @@ cd "$ROOT"
 KARVI=${KARVI:-./bin/karvi-linux-amd64}
 . "$ROOT/scripts/lib/json.sh"; . "$ROOT/scripts/lib/host.sh"
 host_config_clean "$KARVI"   # refused on a host whose configuration reaches karvi
-. "$ROOT/scripts/lib/exit.sh"; TMP=$(test_tmp daemon-upgrade)
+. "$ROOT/scripts/lib/exit.sh"; TMP=$(test_tmp daemon-upgrade); T=${TMP#/tmp/}
 host_trust_store "$TMP"   # the trust store under the work directory, never the operator's
 BASE="$TMP/state"
 HOME_DIR="$TMP/home"
@@ -28,7 +28,7 @@ k() {
 cleanup() {
   daemon_stop_force "$SOCKET" k --quiet || :
   fake_stop FIXTURE_PID
-  rm -rf "${TMP:?}"
+  rm -rf "/tmp/${T:?}"
 }
 . "$ROOT/scripts/lib/lab.sh"; on_exit cleanup
 install -d -m 700 "$BASE" "$HOME_DIR" "$TMP/tmp" "$TMP/bin"
@@ -124,7 +124,7 @@ replaced run10 "$VERSION" "$OTHER"
 # 3. A daemon of an older schema holding a job: drained, the run refused
 # with the builds stacked, no daemon started beside it; daemon stop --force
 # reaches it at its schema.
-rm -f "$BASE/logs/daemon.log"
+rm -f "/tmp/${T:?}/state/logs/daemon.log"
 start_fixture 2 0.8.0 '' 1
 exercise busy
 [ "$code" -eq 112 ]

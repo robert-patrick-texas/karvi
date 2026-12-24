@@ -26,8 +26,8 @@ KARVI_TEST_PREFIX=$(test_prefix) || exit 1
 export KARVI_TEST_PREFIX
 suites_tmpdir_fits || exit 1
 test_tmp_check
-TMP=$(test_tmp verify)
-cleanup() { rm -rf "${TMP:?}"; }
+TMP=$(test_tmp verify); T=${TMP#/tmp/}
+cleanup() { rm -rf "/tmp/${T:?}"; }
 on_exit cleanup
 suites_tmpdir=${TMPDIR:-/tmp}
 TMPDIR=$TMP GOTMPDIR=$TMP

@@ -48,10 +48,11 @@ host_shared_entries() {
 # empty one: a host with no shared entry (a container) compared a blank line.
 # BEFORE goes in a folder of test_tmp's: source scripts/lib/exit.sh first.
 host_entries_diff() {
-  hed_tmp=$(test_tmp host)
+  hed_tmp=$(test_tmp host) || return 1
+  hed_t=${hed_tmp#/tmp/}
   { [ -z "$1" ] || printf '%s\n' "$1"; } > "$hed_tmp/before"
   { [ -z "$2" ] || printf '%s\n' "$2"; } | diff "$hed_tmp/before" - >&2 || true
-  rm -rf "${hed_tmp:?}"
+  rm -rf "/tmp/${hed_t:?}"
 }
 
 # host_passwd_home prints the home of the operator's passwd entry, the one

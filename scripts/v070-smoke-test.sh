@@ -7,7 +7,7 @@ ROOT=$(CDPATH= cd -- "$(dirname -- "$0")/.." && pwd)
 KARVI=${KARVI:-$ROOT/bin/karvi-linux-amd64}
 . "$ROOT/scripts/lib/json.sh"; . "$ROOT/scripts/lib/host.sh"
 host_config_clean "$KARVI"   # refused on a host whose configuration reaches karvi
-. "$ROOT/scripts/lib/exit.sh"; TMP=$(test_tmp v070)
+. "$ROOT/scripts/lib/exit.sh"; TMP=$(test_tmp v070); T=${TMP#/tmp/}
 host_trust_store "$TMP"   # the trust store under the work directory, never the operator's
 HOME_DIR=$TMP/home
 BASE=$TMP/state
@@ -15,7 +15,7 @@ SCORE=$BASE/scoreboards
 CAP=$BASE/capacity
 FAKE=$TMP/fake-ssh
 LOG=$FAKE.log
-cleanup() { rm -rf "${TMP:?}"; }
+cleanup() { rm -rf "/tmp/${T:?}"; }
 . "$ROOT/scripts/lib/lab.sh"; on_exit cleanup
 install -d -m 700 "$HOME_DIR" "$BASE" "$SCORE" "$CAP"
 lab_places "$TMP/places.toml" "$BASE"
@@ -67,7 +67,7 @@ common_args() {
 # The reported Cisco failure is reproduced by a fake that refuses any
 # ControlMaster flow. v0.7.0 must instead open one fresh interactive shell and
 # execute every command through that same authenticated process.
-rm -f "$LOG"
+rm -f "/tmp/${T:?}/fake-ssh.log"
 # shellcheck disable=SC2046
 HOME="$HOME_DIR" NETUSER=svc.quinlan NETPASS=DO-NOT-LOG-THIS "$KARVI" $(common_args) \
   --set display.color=never \
@@ -99,7 +99,7 @@ absent 'DO-NOT-LOG-THIS' "$TMP/command.err"
 # test captures stdout rather than allocating a terminal. It colours a pipe
 # and never a file, so the display is read through a pipe, and the status
 # file holds a line only when karvi exits 0 (a pipeline's status is cat's).
-rm -f "$LOG" "$TMP/color.status"
+rm -f "/tmp/${T:?}/fake-ssh.log" "/tmp/${T:?}/color.status"
 # shellcheck disable=SC2046
 { HOME="$HOME_DIR" NETUSER=svc.quinlan NETPASS=DO-NOT-LOG-THIS "$KARVI" $(common_args) \
   --set display.color=always \
@@ -119,7 +119,7 @@ grep -Fq "${ESC}[34m! exit=${ESC}[0m${ESC}[37m0${ESC}[0m" "$TMP/color.out"
 
 # Quiet removes generated headers, footers, and borders but leaves device
 # output and explicit debug diagnostics available.
-rm -f "$LOG"
+rm -f "/tmp/${T:?}/fake-ssh.log"
 # shellcheck disable=SC2046
 HOME="$HOME_DIR" NETUSER=svc.quinlan NETPASS=DO-NOT-LOG-THIS "$KARVI" $(common_args) \
   --set display.color=always \

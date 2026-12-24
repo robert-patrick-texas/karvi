@@ -75,14 +75,22 @@ through `on_exit` in `scripts/lib/exit.sh`, which runs it once at any end and
 ends the script at a signal; `scripts/lib/exit-test.sh` fails on a trap of
 its own on EXIT. A script makes its folder under the temp root through
 `test_tmp NAME` there: the test prefix, `NAME.`, and a random part. The
-prefix is `KARVI_TEST_PREFIX`, by default `karvitest.`; `test_prefix`
-returns it, or refuses it. `exit-test.sh` fails on another `mktemp`, on a
-temp path written by hand, or on the default written in a shell file other
-than `exit.sh`. A Go test names such a folder through `testdir.Pattern`, and
+temp root is `TMPDIR`: `/tmp`, or a folder below it; `test_tmp` refuses any
+other. `test_tmp NAME /dev/shm` makes the folder there. The prefix is
+`KARVI_TEST_PREFIX`, by default `karvitest.`; `test_prefix` returns it, or
+refuses it. Each remove in a script, the `Makefile`, or `packaging/` begins
+with its fixed folder, written out, and guards each variable after it:
+`T=${TMP#/tmp/}`, then `rm -rf "/tmp/${T:?}/base"`. A blank variable then
+stops the command: `"$TMP/base"` with `TMP` empty is `/base`.
+`scripts/lib/lab-test.sh` fails on any other remove, but the few it lists
+with their reason. `exit-test.sh` fails on another `mktemp`, on a temp path
+written by hand, or on the default written in a shell file other than
+`exit.sh`. A Go test names such a folder through `testdir.Pattern`, and
 `TestTempRootNames` fails on a literal name, or on the default written
-outside `internal/testdir/testdir.go`. A suite or lab stops its daemon through `daemon_stop_force`
-in `scripts/lib/lab.sh` (`daemon stop --force`, then the socket's wait; a
-status the caller acts on, never an exit) and its fake through `fake_stop`,
+outside `internal/testdir/testdir.go`. A suite or lab stops its daemon
+through `daemon_stop_force` in `scripts/lib/lab.sh` (`daemon stop --force`,
+then the socket's wait; a status the caller acts on, never an exit) and its
+fake through `fake_stop`,
 and reads its daemon's pid through `daemon_pid`; it builds its helpers
 through `lab_build`, starts its fake through `fake_start`, finds its newest
 job through `newest_job`, and writes its places (the private and shared
@@ -112,10 +120,6 @@ hold at its root that git ignores and no release publishes (a tool's
 through `tree_kept` there. `scripts/lib/tree-test.sh` bundles a model tree
 that holds each, checks `tree_kept` against the bundle, and fails on a
 script's own `.git` exclude or a `check-deb.sh` without `tree_kept`.
-A script writes each variable in a recursive `rm`'s paths as `${name:?}`.
-Then an empty or unset value stops the command: `"$TMP/base"` with `TMP`
-empty is `/base`. `scripts/lib/lab-test.sh` fails on a bare variable there,
-in a script, the `Makefile`, or `packaging/`.
 
 A new command that ships lives in `cmd/NAME`. Its name goes in the
 Makefile's `CMDS`; the build, the package, and the release read it. Four

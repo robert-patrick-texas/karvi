@@ -96,7 +96,7 @@ KH=$WORK/store/known_hosts
 # daemon row failing with daemon_serve_failed and every system row with
 # askpass_start_failed (bind: invalid argument). The directory is removed
 # at exit; nothing in it is evidence.
-. "$ROOT/scripts/lib/exit.sh"; SOCKDIR=$(test_tmp qual)
+. "$ROOT/scripts/lib/exit.sh"; SOCKDIR=$(test_tmp qual); SOCK_T=${SOCKDIR#/tmp/}
 SOCK=$SOCKDIR/d.sock
 RESULTS=$EVIDENCE/results.tsv
 FAILED=0
@@ -112,7 +112,7 @@ stop_daemon() { daemon_stop_force "$SOCK" env HOME="$WORK/home" "$KARVI" --confi
 cleanup() {
   stop_daemon || :
   fake_stop FAKE_PID
-  [ -z "${SOCKDIR:-}" ] || rm -rf "${SOCKDIR:?}"
+  [ -z "${SOCK_T:-}" ] || rm -rf "/tmp/${SOCK_T:?}"
 }
 . "$ROOT/scripts/lib/lab.sh"; on_exit cleanup
 wanted() { [ -z "${ROWS:-}" ] && return 0; for r in $ROWS; do [ "$1" != "$r" ] || return 0; done; return 1; }
@@ -333,7 +333,7 @@ if wanted D7; then
     # policy is written here and not left to row b, which writes nothing
     # when TRANSPORTS names one transport.
     write_config secure
-    ssh-keygen -H -f "$KH" >/dev/null 2>&1; rm -f "$KH.old"; chmod 600 "$KH"
+    ssh-keygen -H -f "$KH" >/dev/null 2>&1; rm -f "${WORK:?}/store/known_hosts.old"; chmod 600 "$KH"
     cp "$KH" "$EVIDENCE/D7/c.$tr.known_hosts"
     qrun D7 "c.$tr" command "$tr" -- --target "$DEVICE" --cmd 'show clock'; expect_exit D7 "c.$tr hashed entry under secure" 0
     # d: secure with an empty store; e: another key under the identity.

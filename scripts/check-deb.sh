@@ -29,8 +29,8 @@ command -v make >/dev/null 2>&1 || { echo "check-deb: make not found (the make p
 cd_failed=0
 fail() { echo "check-deb: $*" >&2; cd_failed=1; }
 
-. "$(dirname -- "$0")/lib/exit.sh"; cd_work=$(test_tmp check-deb)
-cleanup() { rm -rf "${cd_work:?}"; }
+. "$(dirname -- "$0")/lib/exit.sh"; cd_work=$(test_tmp check-deb); cd_t=${cd_work#/tmp/}
+cleanup() { rm -rf "/tmp/${cd_t:?}"; }
 on_exit cleanup
 R=$cd_work/root
 dpkg-deb -x "$PKG" "$R"

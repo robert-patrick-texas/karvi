@@ -7,7 +7,7 @@ ROOT=$(CDPATH= cd -- "$(dirname -- "$0")/.." && pwd)
 KARVI=${KARVI:-$ROOT/bin/karvi-linux-amd64}
 . "$ROOT/scripts/lib/json.sh"
 . "$ROOT/scripts/lib/host.sh"; host_config_clean "$KARVI"   # refused on a host whose configuration reaches karvi
-. "$ROOT/scripts/lib/exit.sh"; TMP=$(test_tmp v060)
+. "$ROOT/scripts/lib/exit.sh"; TMP=$(test_tmp v060); T=${TMP#/tmp/}
 host_trust_store "$TMP"   # the trust store under the work directory, never the operator's
 HOME_DIR=$TMP/home
 BASE=$TMP/state
@@ -15,7 +15,7 @@ SCORE=$BASE/scoreboards
 CAP=$BASE/capacity
 FAKE=$TMP/fake-ssh
 LOG=$TMP/fake-ssh.log
-cleanup() { rm -rf "${TMP:?}"; }
+cleanup() { rm -rf "/tmp/${T:?}"; }
 . "$ROOT/scripts/lib/lab.sh"; on_exit cleanup
 install -d -m 700 "$HOME_DIR" "$BASE" "$SCORE" "$CAP"
 lab_places "$TMP/places.toml" "$BASE"
@@ -80,7 +80,7 @@ grep -qF 'ssh.transports.alternate1="bogus" is not exec:PATH' "$TMP/unavailable.
 
 # `cmd`, --cmd, --host, and an after-command --target remain equivalent to the
 # long command syntax. --echo renders the prompt plus sent command. Command mode uses one interactive SSH process.
-rm -f "$FAKE.master" "$LOG"
+rm -f "/tmp/${T:?}/fake-ssh.master" "/tmp/${T:?}/fake-ssh.log"
 # shellcheck disable=SC2046
 HOME="$HOME_DIR" NETUSER=smoke NETPASS=not-a-real-secret "$KARVI" $(common_args) \
   cmd --management-address 127.0.0.1 --echo --cmd 'show clock' --host router1 \
@@ -93,7 +93,7 @@ grep -q '^OUTPUT:show clock$' "$TMP/cmd.out"
 # The target may occur between separately declared commands. Both commands use
 # one authenticated interactive OpenSSH shell; the final `exit` is session
 # cleanup rather than a requested device command.
-rm -f "$FAKE.master" "$LOG"
+rm -f "/tmp/${T:?}/fake-ssh.master" "/tmp/${T:?}/fake-ssh.log"
 # shellcheck disable=SC2046
 HOME="$HOME_DIR" NETUSER=smoke NETPASS=not-a-real-secret "$KARVI" $(common_args) \
   command --cmd 'show clock' --address 127.0.0.1 --target router1 --command 'show version' \
@@ -104,7 +104,7 @@ HOME="$HOME_DIR" NETUSER=smoke NETPASS=not-a-real-secret "$KARVI" $(common_args)
 [ "$(grep -c '^COMMAND:show ' "$LOG")" -eq 2 ]
 
 # display.command.echo supplies the same behavior without the CLI switch.
-rm -f "$FAKE.master" "$LOG"
+rm -f "/tmp/${T:?}/fake-ssh.master" "/tmp/${T:?}/fake-ssh.log"
 # shellcheck disable=SC2046
 HOME="$HOME_DIR" NETUSER=smoke NETPASS=not-a-real-secret "$KARVI" $(common_args) \
   --set display.command.echo=true \
@@ -113,7 +113,7 @@ HOME="$HOME_DIR" NETUSER=smoke NETPASS=not-a-real-secret "$KARVI" $(common_args)
 grep -q '^router1#show inventory$' "$TMP/config-echo.out"
 
 # Login accepts positional, --target, and --host target spellings around options.
-rm -f "$FAKE.master" "$LOG"
+rm -f "/tmp/${T:?}/fake-ssh.master" "/tmp/${T:?}/fake-ssh.log"
 # shellcheck disable=SC2046
 HOME="$HOME_DIR" NETUSER=smoke NETPASS=not-a-real-secret "$KARVI" $(common_args) \
   login --quiet --host router1 --management-address 127.0.0.1 \
@@ -121,7 +121,7 @@ HOME="$HOME_DIR" NETUSER=smoke NETPASS=not-a-real-secret "$KARVI" $(common_args)
 grep -q '^LOGIN-OK$' "$TMP/login.out"
 
 # Run target and command aliases, text echo, and the --tf target file.
-rm -f "$FAKE.master" "$LOG"
+rm -f "/tmp/${T:?}/fake-ssh.master" "/tmp/${T:?}/fake-ssh.log"
 printf '127.0.0.1\n' >"$TMP/targets.txt"
 # shellcheck disable=SC2046
 HOME="$HOME_DIR" NETUSER=smoke NETPASS=not-a-real-secret "$KARVI" $(common_args) \

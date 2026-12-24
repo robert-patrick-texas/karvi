@@ -12,7 +12,7 @@ KARVI=${KARVI:-./bin/karvi-linux-amd64}
 . scripts/lib/json.sh; . scripts/lib/host.sh
 [ -x "$KARVI" ] || { echo "build the executable first: make build" >&2; exit 1; }
 host_config_clean "$KARVI"   # refused on a host whose configuration reaches karvi
-. scripts/lib/exit.sh; TMP=$(test_tmp v0100)
+. scripts/lib/exit.sh; TMP=$(test_tmp v0100); T=${TMP#/tmp/}
 BASE=$TMP/base; HOME_DIR=$TMP/home; SCORE=$BASE/scoreboards; CAP=$BASE/capacity
 mkdir -p "$BASE" "$HOME_DIR" "$SCORE" "$CAP" "$TMP/streams"
 FAKE=$TMP/fake-ssh
@@ -48,7 +48,7 @@ common_args() {
 cleanup() {
   # shellcheck disable=SC2046
   daemon_stop_force "$BASE/socket/d.sock" "$KARVI" $(common_args) --quiet || :
-  rm -rf "${TMP:?}"
+  rm -rf "/tmp/${T:?}"
 }
 . scripts/lib/lab.sh; on_exit cleanup
 lab_places "$TMP/places.toml" "$BASE"
@@ -374,7 +374,7 @@ accounted c4 "$c4_dir" cancel cancel 113 halt:cancelled cancelled
 [ "$("$KARVI" $(common_args) daemon status --format json 2>/dev/null | json_get - active_jobs 2>/dev/null)" = 0 ] || fail "c4: the daemon still reports active jobs"
 "$KARVI" $(common_args) daemon stop >/dev/null 2>&1 || fail "c4: the idle daemon refused a plain stop"
 wait_stopped || fail "c4: the daemon socket remains after the stop"
-rm -f "$TMP/slow"
+rm -f "/tmp/${T:?}/slow"
 
 # Job follow: w1 follows a held detached job live
 # under jsonl and asserts stdout equals commands.jsonl byte for byte, the
@@ -431,7 +431,7 @@ tail -1 "$TMP/streams/w6.out" >"$TMP/w6.summary"
 json_is "$TMP/w6.summary" primary_exit_name ExitCancelled || fail "w6: the last line is not the cancelled job's summary"
 "$KARVI" $(common_args) daemon stop >/dev/null 2>&1 || fail "w6: the idle daemon refused a plain stop"
 wait_stopped || fail "w6: the daemon socket remains after the stop"
-rm -f "$TMP/slow"
+rm -f "/tmp/${T:?}/slow"
 
 # The ICMP gate's text line, its switches, and the two rehearsals.
 # The rows need an ICMP method on this host and are skipped with the reason

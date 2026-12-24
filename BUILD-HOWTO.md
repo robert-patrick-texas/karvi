@@ -137,6 +137,7 @@ scripts/native-smoke-test.sh` runs one case.
 
 The scripts and the Go tests name each folder they make under `TMPDIR`,
 `/tmp`, or `/dev/shm`: the test prefix, a short name, and a random part.
+The scripts refuse a `TMPDIR` that is not `/tmp` or a folder below it.
 The prefix is a setting, `KARVI_TEST_PREFIX`; unset or empty, it is
 `karvitest.`. A prefix is two or more of a-z and 0-9, then a dot, no longer
 than the default: `kt.`, for example. Every script and Go test refuses
