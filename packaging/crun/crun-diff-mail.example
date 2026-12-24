@@ -12,7 +12,8 @@
 #   after = "/etc/karvi/crun-diff-mail"
 #
 # The run's exit code, the counts, and the job ID are in the environment;
-# the devices kept (not reached) are in failed-devices.txt of KARVI_JOB_DIR.
+# the devices kept (not reached, or the file not written) are in
+# failed-devices.txt of KARVI_JOB_DIR, which can name one when the exit code is 0.
 set -eu
 TO=${KARVI_CRUN_MAIL_TO:-netops@localhost}
 SUBJECT='devices not collected' COMMIT=

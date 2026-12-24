@@ -280,7 +280,7 @@ had; each but the summary has its switch, `output.files.*`, and `--nof` or
 | `commands.<platform>.txt` | `commands-txt` | a collection's commands, one file per platform |
 | `commands/<name>` | `commands-txt` | each device's own list beside a `--cf` folder, named as the folder's files |
 | `errors.jsonl` | `errors-jsonl` | the records that did not succeed (each is also in `commands.jsonl`) |
-| `failed-devices.txt` | `failed-devices-txt` | the devices that failed, as a target file for a rerun (`--tf`) |
+| `failed-devices.txt` | `failed-devices-txt` | the devices that failed, or whose collection file could not be written (the run can still exit 0), as a target file for a rerun (`--tf`) |
 | `output.<target>.txt` | `output-txt` | each device's session as text |
 | `metrics.json` | `metrics-json` | the job's timings, widths, and wave decisions |
 | `summary.json` | none | the job's kind (`cmd`, `run`, or `crun`) and devices; written at the job's acceptance, and again whole at its end with the result, the counts, the exit, and each device's outcome |

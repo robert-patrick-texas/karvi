@@ -573,6 +573,54 @@ func TestCollectionFiles(t *testing.T) {
 	}
 }
 
+// TestCollectionWriteFailureListsTheDevice: a device whose collection file
+// cannot be written (a block, or the rename at its end) is warned of once and
+// listed for a rerun; a good device and one the close interrupts are not.
+func TestCollectionWriteFailureListsTheDevice(t *testing.T) {
+	dir := t.TempDir()
+	coll := filepath.Join(dir, "crun")
+	const id = "261224-020000-00"
+	// A folder that holds a file blocks r10's rename, r2's temporary, and the
+	// rename r4 never comes to.
+	for _, name := range []string{"r10", ".r2." + id, "r4"} {
+		if err := os.MkdirAll(filepath.Join(coll, name, "x"), 0o770); err != nil {
+			t.Fatal(err)
+		}
+	}
+	var warnings []string
+	s, err := Create(Options{Folder: osutiltest.Claim(t, filepath.Join(dir, "job")), ID: id,
+		Collection: &CollectionOptions{Directory: coll, FileMode: 0o660}, Warn: func(m string) { warnings = append(warnings, m) }})
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, device := range []string{"r10", "r2", "r3", "r4"} {
+		for range 2 {
+			r := appendable(device, "x\n")
+			if _, err := appendRecord(s, &r); err != nil {
+				t.Fatal(err)
+			}
+		}
+		if device != "r4" {
+			s.EndDevice(device)
+		}
+	}
+	if err := s.Close(); err != nil {
+		t.Fatal(err)
+	}
+	if got, err := os.ReadFile(s.Paths().FailedDevices); err != nil || string(got) != "r2\nr10\n" {
+		t.Errorf("failed-devices.txt %q %v, want r2 and r10", got, err)
+	}
+	if got, err := os.ReadFile(s.Paths().ErrorsJSONL); err != nil || len(got) != 0 {
+		t.Errorf("errors.jsonl %q %v, want it empty", got, err)
+	}
+	if len(warnings) != 2 || !strings.HasPrefix(warnings[0], "collection_write_failed: r10 is not collected: rename ") || !strings.HasPrefix(warnings[1], "collection_write_failed: r2 is not collected from record 3 on: open ") {
+		t.Errorf("warnings %q", warnings)
+	}
+	if c := s.CollectionSummary(); c.Replaced != 1 || c.Kept != 3 || c.Devices["r3"].Outcome != records.CollectionReplace {
+		t.Errorf("summary %+v", c)
+	}
+}
+
 // TestCollectionExecBlocks: under exec a block is the marker, stdout, then
 // stderr, a root command's marker ! --sudo TEXT; a non-zero exit leaves its
 // error text in the block and the file is replaced, the status staying in

@@ -3360,7 +3360,10 @@ set-up lines, prompt, timestamp, or error line; written as the hidden temporary
 is replaced only when every record of the device succeeded or is a statement
 the device rejected; any other outcome (connection, login, timeout, a command
 not attempted, a halt, a cancel, an interrupt, a block that cannot be written)
-leaves the previous file untouched and removes the temporary. `--continue`
+leaves the previous file untouched and removes the temporary. A file that
+cannot be written or renamed into place is the warning
+`collection_write_failed`: its device is listed in `failed-devices.txt`, and the
+exit code does not change. `--continue`
 stays the run's own: without it a rejected statement ends the device, its later
 commands are not attempted, and the file is kept; with it the file is replaced,
 the rejection in its block. *Why:* an operator's ad hoc capture is one file per

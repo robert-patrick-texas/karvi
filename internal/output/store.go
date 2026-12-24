@@ -820,9 +820,17 @@ func (s *Store) appendCollection(r *records.CommandRecord, src Source) {
 	}
 	if err := s.writeCollectionBlock(cf, name, r, src); err != nil {
 		cf.failed = true
-		if s.warn != nil {
-			s.warn(fmt.Sprintf("collection_write_failed: %s is not collected from record %d on: %v; its previous file is kept", name, r.Sequence, err))
-		}
+		s.collectionWriteFailed(name, fmt.Sprintf(" from record %d on", r.Sequence), err)
+	}
+}
+
+// collectionWriteFailed says, under the lock, that a device's collection file
+// could not be written, and lists the device for a rerun. The job's result
+// and exit code stay as they are.
+func (s *Store) collectionWriteFailed(name, from string, err error) {
+	s.failed[name] = true
+	if s.warn != nil {
+		s.warn(fmt.Sprintf("collection_write_failed: %s is not collected%s: %v; its previous file is kept", name, from, err))
 	}
 }
 
@@ -942,8 +950,8 @@ func (s *Store) endCollection(name string, cf *collectionFile, ok bool) {
 			outcome = records.CollectionReplace
 		} else {
 			os.Remove(cf.tmp)
-			if ok && s.warn != nil {
-				s.warn(fmt.Sprintf("collection_write_failed: %s is not collected: %v; its previous file is kept", name, err))
+			if ok {
+				s.collectionWriteFailed(name, "", err)
 			}
 		}
 	}

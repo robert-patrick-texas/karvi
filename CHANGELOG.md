@@ -15,6 +15,18 @@ block headed Unreleased takes its table, and "None." under an empty heading,
 when the release is made. The blocks before the first table keep the form
 they were published in.
 
+## Unreleased
+
+### Bugs fixed
+
+- **A device whose collection file could not be written is listed for a
+  rerun.** When a collection could not write a device's file, or rename it into
+  place, karvi gave the warning `collection_write_failed` and kept the previous
+  file, but `failed-devices.txt` did not name the device. A rerun with `--tf`
+  left it out, and the mail of `crun-diff-mail.example` did not name it. Now
+  the file lists it. The exit code does not change, so `failed-devices.txt` can
+  name a device after a run that exits 0.
+
 ## 0.50.0 - 2026-12-24
 
 ### New features

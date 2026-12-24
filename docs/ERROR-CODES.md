@@ -683,7 +683,7 @@ Warnings that do not fail the activity.
 |---|---|---:|:---:|---|
 | `capacity_assessment` | notice | — | no | An exercise read the capacity ledgers without taking a lease: the server limit and its live entries, and each target's device cap and live entries. |
 | `cloginrc_directive_ignored` | notice | — | no | The `.cloginrc` file uses a directive karvi reads but ignores. |
-| `collection_write_failed` | notice | — | no | A device's collection file could not be written or renamed into place (the temporary in the collection directory, the disk, the rename): the device's previous file is kept, the job continues, and the warning names the device. A warning, not a failure of the job. |
+| `collection_write_failed` | notice | — | no | A device's collection file could not be written or renamed into place (the temporary in the collection directory, the disk, the rename): the device's previous file is kept, the job continues, and the warning and `failed-devices.txt` name the device. A warning, not a failure of the job. |
 | `crun_after_failed` | notice | — | no | The `crun.after` hook could not be started, exited non-zero, or ran past `crun.after-timeout` and was ended; the message names the path and the cause. The collection stands as written and the run's exit code is unchanged; the audit holds a `crun.after` event, outcome `fail`. |
 | `daemon_absent` | notice | — | no | A dry-run found no daemon answering at the socket; a live run would launch one. |
 | `daemon_environment_secret_variable` | notice | — | no | A daemon started outside the launcher inherited `NETUSER`, `NETPASS`, `NETENABLE`, or `NETSUDO`; the daemon does not read them, and the notice names the variable only. |

@@ -12,7 +12,8 @@ import (
 
 // TestACrunThroughTheDaemonSaysAFileItCannotSave: a device whose file a crun
 // cannot put in place is named once on the client's standard error, and once in
-// the daemon's log, with the job's files and without (--nof).
+// the daemon's log, with the job's files and without (--nof). The exit code is 0,
+// and the job's failed-devices.txt lists the device.
 func TestACrunThroughTheDaemonSaysAFileItCannotSave(t *testing.T) {
 	base, _, socket := daemonTestRuntime(t)
 	sets := gatherSets(t, base)
@@ -40,5 +41,12 @@ func TestACrunThroughTheDaemonSaysAFileItCannotSave(t *testing.T) {
 		if n := strings.Count(string(log), " code=collection_write_failed "); err != nil || n != i+1 {
 			t.Errorf("%q: %d lines in the daemon's log, want %d: %v\n%s", more, n, i+1, err, log)
 		}
+	}
+	lists, err := filepath.Glob(filepath.Join(base, "jobs", "*", "*", "failed-devices.txt"))
+	if err != nil || len(lists) != 1 {
+		t.Fatalf("the jobs' failed-devices.txt: %q %v, want one", lists, err)
+	}
+	if got, err := os.ReadFile(lists[0]); err != nil || string(got) != "127.0.0.1\n" {
+		t.Errorf("failed-devices.txt %q %v, want the device", got, err)
 	}
 }

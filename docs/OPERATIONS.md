@@ -2658,7 +2658,8 @@ karvi crun --target core-nyc-01.example.net --cd=/opt/karvi/shared/crun
   the footer, with `! collection=DIR replace=N keep=M`
   (`display.collection.footer`), the summary's `collection` block
   names each device's file and outcome, and `failed-devices.txt` is the
-  rerun as for any run. A `crun` runs a device's whole list past a
+  rerun as for any run. It also names a device whose collection file could
+  not be written, even when the run exits 0. A `crun` runs a device's whole list past a
   rejected statement.
 - **The commands** are `--cmd`, `--cf`, or the device text as on `run`, a
   `--cf` folder or file never the collection's own

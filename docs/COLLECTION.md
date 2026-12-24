@@ -45,7 +45,10 @@ karvi crun --all --dry-run                         # each device's list, no devi
   behind. The display ends, after the
   footer, with `! collection=DIR replace=N keep=M`
   (`display.collection.footer`; under jsonl the summary document carries
-  the counts); `failed-devices.txt` in the job folder is the rerun.
+  the counts); `failed-devices.txt` in the job folder is the rerun. It also
+  names a device whose collection file could not be written
+  (`collection_write_failed`), which does not change the exit code, so it can
+  name a device after a run that exits 0.
 - **The directory** is `crun.directory`: `auto` is the site's shared
   `/opt/karvi/shared/crun` when `sudo karvi setup shared` made it, else
   `<basedir>/crun`; `--cd=PATH` names another for one run. A shared
@@ -560,6 +563,7 @@ operators' group able to write `.git`):
   to `sendmail`, one mail per collection with the subject in `rancid-run`'s
   form (`HOST config diffs`), the devices kept listed first from the job
   folder's `failed-devices.txt`; `KARVI_CRUN_MAIL_TO` names the recipient.
+  The list can name a device after a run that exits 0 (section 1).
   With a device kept and no file changed, there is no commit, and the mail,
   `HOST devices not collected`, holds that list alone. With no device kept
   and no file changed, there is no mail.
