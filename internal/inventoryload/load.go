@@ -235,7 +235,7 @@ func (l Loader) readFile(ctx context.Context, index int, sourceName, path string
 	out := []inventory.Device{}
 	for it.Next() {
 		row := it.Record()
-		d, err := rowDevice(row.Values, splitList(row.Values["groups"]), ref, row.Line, src, profiles)
+		d, err := rowDevice(row.Values, splitList(row.Values["groups"], listSeparators), ref, row.Line, src, profiles)
 		if err != nil {
 			return nil, ref, fmt.Errorf("%s:%d: %w", path, row.Line, err)
 		}
@@ -343,7 +343,7 @@ func rowDevice(v map[string]string, groups []string, ref inventory.SourceRef, li
 			return d, errorcodes.Errorf("inventory_alternate_without_management", "addresses %q given without a management_address", list)
 		}
 		seen := map[netip.Addr]bool{d.ManagementAddress: true}
-		for _, token := range splitList(list) {
+		for _, token := range splitList(list, listSeparators+" ") {
 			addr, e := netip.ParseAddr(token)
 			if e != nil {
 				return d, errorcodes.Errorf("inventory_alternate_address_invalid", "invalid alternate address %q", token)
@@ -391,13 +391,17 @@ func sameDevice(a, b inventory.Device) bool {
 	return reflect.DeepEqual(a, b)
 }
 
-func splitList(s string) []string {
-	f := func(r rune) bool { return r == ';' || r == '|' || r == ',' || r == ' ' || r == '\t' }
-	raw := strings.FieldsFunc(s, f)
+// listSeparators separate the values of a groups or an addresses cell. A space
+// does not separate groups: "voice gateway" is one, as a bundle's is.
+const listSeparators = ";|,\t"
+
+// splitList is a cell's values, each once and without the spaces around it.
+func splitList(s, separators string) []string {
+	raw := strings.FieldsFunc(s, func(r rune) bool { return strings.ContainsRune(separators, r) })
 	seen := map[string]bool{}
 	out := []string{}
 	for _, v := range raw {
-		if v != "" && !seen[v] {
+		if v = strings.TrimSpace(v); v != "" && !seen[v] {
 			seen[v] = true
 			out = append(out, v)
 		}

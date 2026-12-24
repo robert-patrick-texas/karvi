@@ -371,6 +371,9 @@ karvi command --inv=boxes.csv box02 --cmd 'show clock'
   `site`, `groups`, and the rest of an inventory row's fields, with hyphens
   or underscores). A file that begins with `{` is read as a hirdir bundle
   (below).
+- A `;`, `|`, `,`, or tab separates the groups of a `groups` cell. A space does
+  not: `voice gateway` is one group. Prefer a dash, `voice-gateway`, which needs
+  no quotes in `--device-group voice-gateway`.
 - karvi resolves `~` and a glob in FILE as in a configured source's path
   (bash leaves `--inv=~/x.csv` and `--inv=*.csv` as typed). A missing file,
   or a glob matching none, is `inventory_missing`, never skipped.

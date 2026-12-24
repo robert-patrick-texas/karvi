@@ -14,7 +14,8 @@
 # transport           system (OpenSSH) or native (karvi's own); blank is the
 #                     mode's default
 # site, groups        selectors for credential rows and policy maps; groups
-#                     are separated by ;
+#                     are separated by ; and a name may hold a space, though
+#                     voice-gateway needs no quotes at the command line
 # session_cap         at most this many sessions to the device at once
 # credkeyref          pins the device to the credential CSV row whose credkey
 #                     equals it (examples/credentials.csv); never a secret

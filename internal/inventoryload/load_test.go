@@ -8,6 +8,7 @@ import (
 	"net/netip"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"syscall"
 	"testing"
@@ -89,6 +90,30 @@ func TestV0100AddressAuthorityAndAlternatesColumns(t *testing.T) {
 	}
 	if devices[0].AddressAuthority != "client" || devices[1].AddressAuthority != "daemon" || len(devices[0].Alternates()) != 1 {
 		t.Fatalf("%+v %+v", devices[0], devices[1])
+	}
+}
+
+// TestGroupsCell: a semicolon, a pipe, a comma, or a tab separates groups; a
+// space is part of a name, and the spaces around a name are not. An address
+// holds no space, so one still separates addresses.
+func TestGroupsCell(t *testing.T) {
+	for _, tc := range []struct {
+		cell string
+		want []string
+	}{
+		{"voice gateway", []string{"voice gateway"}},
+		{"access; voice gateway |core,lab\tedge", []string{"access", "voice gateway", "core", "lab", "edge"}},
+		{"access;;access ; ", []string{"access"}},
+		{" ", []string{}},
+	} {
+		devices, err := loadCSV(t, "name,management_address,groups,addresses\nr1,192.0.2.1,\""+tc.cell+"\",192.0.2.2 192.0.2.3\n")
+		if err != nil || len(devices) != 1 {
+			t.Errorf("%q: %v, %d devices", tc.cell, err, len(devices))
+			continue
+		}
+		if d := devices[0]; !slices.Equal(d.Groups, tc.want) || len(d.Addresses) != 3 {
+			t.Errorf("%q: groups %q, %d addresses, want %q and 3", tc.cell, d.Groups, len(d.Addresses), tc.want)
+		}
 	}
 }
 

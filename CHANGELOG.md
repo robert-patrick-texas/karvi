@@ -27,6 +27,17 @@ they were published in.
   the file lists it. The exit code does not change, so `failed-devices.txt` can
   name a device after a run that exits 0.
 
+### Breaking changes
+
+- **A space no longer separates groups in a CSV inventory.** A `groups` cell of
+  `voice gateway` put its device in two groups, `voice` and `gateway`, and
+  `--device-group 'voice gateway'` found nothing. Now it is one group, as in a
+  hirdir bundle. A `;`, `|`, `,`, or tab still separates groups. **What to do:**
+  where a cell separates groups by a space alone, such as `access production`,
+  write `access;production`. Until then a credential row or a policy map that
+  names one of them does not match the device, and one that excludes it, such
+  as `!production`, no longer leaves the device out.
+
 ## 0.50.0 - 2026-12-24
 
 ### New features
