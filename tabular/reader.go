@@ -20,10 +20,14 @@ import (
 )
 
 type Spec struct {
-	Delimiter            rune
-	Mode                 string // header or numeric
-	CommentPrefix        byte
-	Requested            []string
+	Delimiter     rune
+	Mode          string // header or numeric
+	CommentPrefix byte
+	Requested     []string
+	// Aliases is the headers each requested field is found under, in order:
+	// the first one in the file is read. A field with none is found under its
+	// own name; one with a list only where the list says, so a caller puts the
+	// field's own name where it belongs.
 	Aliases              map[string][]string
 	Mandatory            []string
 	NumericMappings      map[string]int // one-based columns
@@ -119,16 +123,15 @@ func (CSVReader) Read(ctx context.Context, r io.Reader, spec Spec) (Iterator, er
 			index[key] = i
 		}
 		for _, logical := range spec.Requested {
-			candidates := append([]string{logical}, spec.Aliases[logical]...)
-			found := -1
-			for _, candidate := range candidates {
-				if i, ok := index[canonicalHeader(candidate)]; ok {
-					found = i
+			headers := spec.Aliases[logical]
+			if len(headers) == 0 {
+				headers = []string{logical}
+			}
+			for _, header := range headers {
+				if i, ok := index[canonicalHeader(header)]; ok {
+					mapping[logical] = i
 					break
 				}
-			}
-			if found >= 0 {
-				mapping[logical] = found
 			}
 		}
 	} else {

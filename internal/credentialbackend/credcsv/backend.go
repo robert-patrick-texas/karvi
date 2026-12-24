@@ -69,10 +69,11 @@ func New(rules credfile.Rules, d map[string]any, maxPhysicalLineBytes int) *Back
 		b.Delimiter = []rune(s)[0]
 	}
 	for _, field := range configschema.CredentialCSVFields() {
-		// Mapped headers come first, then the field's own spellings. The
-		// reader itself tries the field's own name before any alias, so a
-		// file that holds both a mapped header and the field's own name
-		// reads the field's own column, as an inventory file does.
+		// The field's own name comes first, then the mapped headers, then the
+		// shipped aliases: a file that holds both a mapped header and the
+		// field's own name reads the field's own column
+		// (docs/CREDENTIAL-CSV.md, section 3). An inventory file reads the
+		// mapped one.
 		var mapped []string
 		switch x := d["mappings."+field].(type) {
 		case string:
@@ -86,7 +87,7 @@ func New(rules credfile.Rules, d map[string]any, maxPhysicalLineBytes int) *Back
 		case int64:
 			b.Columns[field] = int(x)
 		}
-		b.Aliases[field] = append(append(mapped, field, strings.ReplaceAll(field, "_", "-")), headerAliases[field]...)
+		b.Aliases[field] = append(append([]string{field}, mapped...), headerAliases[field]...)
 	}
 	if list, ok := d["mandatory-fields"].([]any); ok && len(list) > 0 {
 		b.Mandatory = nil

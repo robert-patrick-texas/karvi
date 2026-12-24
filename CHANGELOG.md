@@ -51,6 +51,15 @@ they were published in.
   files, and the folder it made while that is empty and still the one it made.
   A folder that was there, that another login made, or that holds another file
   stays; so does a folder named by `--record=PATH` that was there.
+- **An inventory mapping wins over a column of the field's own name.** With
+  `mappings.name = "fqdn"` and a file that holds both `name` and `fqdn`, karvi
+  read `name` and said nothing. Now it reads the first mapped header that the
+  file has, and the field's own only when none of them is there. An inventory
+  source whose mapping was ignored now reads the column that the mapping names:
+  `--dry-run` shows its devices. The credential CSV is as it was.
+- **The help of `--platform` names what a direct target runs as.** It said
+  `generic` for a device in no inventory. The device runs as
+  `platform-resolution.default`, and as `generic` only when that is empty.
 
 ### Breaking changes
 

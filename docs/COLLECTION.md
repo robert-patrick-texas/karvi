@@ -490,7 +490,8 @@ How the sub-platform reaches a device:
    (`[inventory-source.mappings] platform = ["model"]`) and name the alias
    tables after the model values, provided each value is a valid platform
    name (compared without regard to case, no glob character, not
-   beginning with `!`).
+   beginning with `!`). The mapped column is read even when the file also has
+   a `platform` column.
 2. **`--platform NAME` on the line** runs one device or one invocation as
    a sub-platform without touching the inventory (`karvi crun --target
    sw-lab-01 --platform c9300`); `--select-platform 'c9*'` selects every

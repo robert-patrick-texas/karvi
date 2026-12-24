@@ -30,7 +30,9 @@ mandatory-fields = ["name", "platform"]
 name-transform = "default"
 
 # Which header holds which field; a field may list several headers, the
-# first found wins. credkeyref is found under its own name without a mapping.
+# first found wins, over a column of the field's own name too. A field without
+# a mapping, or with none of its headers in the file, is found under its own
+# name: credkeyref here.
 [inventory-source.mappings]
 name = ["name", "hostname"]
 management_address = ["management_address", "management_ip"]

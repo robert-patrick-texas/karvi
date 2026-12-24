@@ -683,6 +683,16 @@ unknown name with `generic`'s definition under that name, so without the refusal
 a daemon whose configuration lacks the client's alias table would run the alias
 as `generic` under the alias's name.
 
+**An inventory mapping wins over the field's own header.** A field reads the
+first header of its `mappings.<field>` that the file has, then its own name,
+then its shipped aliases. *Why:* the operator named the column, and a file from
+another system often holds both (`name` and `fqdn`): the mapping was ignored
+without a word, and the devices ran under the other column's names. *Not taken:*
+a warning that both are there; refusing a file with no mapped header, since one
+source can match files of several shapes. The credential CSV reads the field's
+own header first, as its guide says
+([`docs/CREDENTIAL-CSV.md`, section 3](CREDENTIAL-CSV.md#3-the-file)).
+
 **An inventory file holds no secret column.** A header that is or ends with
 `password`, `passwd`, `secret`, `token`, `private_key`, or `passphrase` is
 refused, naming the column number and the word and never the header text; an

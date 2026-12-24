@@ -273,6 +273,54 @@ func TestPlatformNotSetStaysBlank(t *testing.T) {
 	}
 }
 
+// TestMappedHeaderWins: a field reads the first header of its mapping that
+// the file has, also beside a column of the field's own name; with none of
+// them in the file, or no mapping, it reads its own name's column.
+func TestMappedHeaderWins(t *testing.T) {
+	const body = "id,hid,name,fqdn,management_address,platform,model,alternate_ips,spare\n" +
+		"1,h1,r1,r1.example.net,192.0.2.1,cisco_ios,linux,192.0.2.2,192.0.2.3\n"
+	for _, tc := range []struct {
+		name, mapping string
+		want          [4]string // ID, name, platform, first alternate
+	}{
+		{"no mapping", "", [4]string{"1", "r1", "cisco_ios", "192.0.2.2"}},
+		{"name", `mappings.name = "fqdn"`, [4]string{"1", "r1.example.net", "cisco_ios", "192.0.2.2"}},
+		{"another case", `mappings.name = "FQDN"`, [4]string{"1", "r1.example.net", "cisco_ios", "192.0.2.2"}},
+		{"id", `mappings.id = "hid"`, [4]string{"h1", "r1", "cisco_ios", "192.0.2.2"}},
+		{"platform", `mappings.platform = ["model"]`, [4]string{"1", "r1", "linux", "192.0.2.2"}},
+		{"a list, the first in the file", `mappings.name = ["hostname", "fqdn", "name"]`, [4]string{"1", "r1.example.net", "cisco_ios", "192.0.2.2"}},
+		{"a list, the field's own first", `mappings.name = ["name", "fqdn"]`, [4]string{"1", "r1", "cisco_ios", "192.0.2.2"}},
+		{"none in the file", `mappings.name = ["hostname", "host"]`, [4]string{"1", "r1", "cisco_ios", "192.0.2.2"}},
+		{"beside a shipped alias", `mappings.addresses = "spare"`, [4]string{"1", "r1", "cisco_ios", "192.0.2.3"}},
+	} {
+		var keys []string
+		if tc.mapping != "" {
+			keys = append(keys, tc.mapping)
+		}
+		devices, err := loadCSV(t, body, keys...)
+		if err != nil || len(devices) != 1 || len(devices[0].Addresses) == 0 {
+			t.Errorf("%s: %v %+v", tc.name, err, devices)
+			continue
+		}
+		d := devices[0]
+		if got := [4]string{d.ID, d.Name, d.Platform, d.Addresses[len(d.Addresses)-1].Address.String()}; got != tc.want {
+			t.Errorf("%s: %q, want %q", tc.name, got, tc.want)
+		}
+	}
+	// A field's own name goes before its shipped alias.
+	devices, err := loadCSV(t, "name,management_address,alternate_ips,addresses\nr1,192.0.2.1,192.0.2.2,192.0.2.3\n")
+	if err != nil || devices[0].Addresses[len(devices[0].Addresses)-1].Address.String() != "192.0.2.3" {
+		t.Errorf("its own name beside a shipped alias: %v %+v", err, devices)
+	}
+	// An attribute: its mapped header, else its own name's.
+	for header, want := range map[string]string{"attributes.role,function": "edge", "attributes.role,spare": "core"} {
+		devices, err := loadCSV(t, "name,"+header+"\nr1,core,edge\n", `mappings.attributes.role = ["function"]`)
+		if err != nil || devices[0].Attributes["role"] != want {
+			t.Errorf("an attribute under %s: %v %+v, want %s", header, err, devices, want)
+		}
+	}
+}
+
 // TestCredKeyRefColumn: credkeyref is a read
 // inventory field, found under its own name without a mapping or under a
 // mapped header, trimmed, kept as written (the comparison folds case, the

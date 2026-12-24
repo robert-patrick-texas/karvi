@@ -97,8 +97,8 @@ No item is next yet.
   line, and key; a command-line option to pin a direct target to a key;
   further backends, each with its own type, keys, and driver: a SQLite store
   holding device or operator data or both, and a JSON store, a device-keyed
-  one honouring a pin through the keyed capability; in the shared tabular
-  reader, an explicit mapping outranking a field's own header.
+  one honouring a pin through the keyed capability; in the credential CSV, an
+  explicit mapping outranking a field's own header, as in an inventory file.
 - **karvi's statements in session-init profiles.** A `[session-init.NAME]`
   profile's commands are device text: an entry `--sudo …` or `--sleep …`
   reaches the device as written and fails there under the profile's

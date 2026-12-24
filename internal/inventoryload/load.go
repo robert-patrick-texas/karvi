@@ -201,35 +201,19 @@ func (l Loader) readFile(ctx context.Context, index int, sourceName, path string
 	numeric := map[string]int{}
 	fields := append([]string(nil), logicalFields...)
 	for _, field := range fields {
-		aliases[field] = append([]string{field, strings.ReplaceAll(field, "_", "-")}, defaultAliases[field]...)
-		if v, ok := src["mappings."+field]; ok {
-			switch x := v.(type) {
-			case string:
-				aliases[field] = append([]string{x}, aliases[field]...)
-			case []any:
-				for _, e := range x {
-					if s, ok := e.(string); ok {
-						aliases[field] = append(aliases[field], s)
-					}
-				}
-			case int64:
-				numeric[field] = int(x)
-			}
+		// The mapped headers come first, in their order, then the field's own
+		// name, then its shipped aliases: a mapping wins over a column of the
+		// field's own name (docs/DESIGN.md).
+		mapped := src["mappings."+field]
+		if column, ok := mapped.(int64); ok {
+			numeric[field] = int(column)
 		}
+		aliases[field] = append(append(toStrings(mapped), field), defaultAliases[field]...)
 	}
 	for k, v := range src {
 		if strings.HasPrefix(k, "mappings.attributes.") {
 			logical := "attributes." + strings.TrimPrefix(k, "mappings.attributes.")
-			switch x := v.(type) {
-			case string:
-				aliases[logical] = []string{x}
-			case []any:
-				for _, e := range x {
-					if s, ok := e.(string); ok {
-						aliases[logical] = append(aliases[logical], s)
-					}
-				}
-			}
+			aliases[logical] = append(toStrings(v), logical)
 			fields = appendUnique(fields, logical)
 		}
 	}

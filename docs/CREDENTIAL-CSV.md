@@ -114,9 +114,9 @@ the name with hyphens (`enable-password`), or a header named by
 `mappings.<field>`; case does not matter. `device_name` is also found under
 the header `name`. No column is required but those in `mandatory-fields`;
 columns karvi does not know are ignored. A file that holds both a field's
-own header and a mapped one reads the field's own. In numeric mode there is
-no header row and every field karvi is to read needs a
-`mappings.<field> = N`.
+own header and a mapped one reads the field's own; an inventory file reads
+the mapped one. In numeric mode there is no header row and every field karvi
+is to read needs a `mappings.<field> = N`.
 
 **Rows.** Blank lines and lines starting with `#` are skipped. A row with
 fewer cells than the columns karvi reads is an error, not a skipped row: in

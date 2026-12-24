@@ -239,8 +239,8 @@ func TestLoadedSecretsAreRedacted(t *testing.T) {
 
 // TestReaderKeys covers the reader keys through New: the header name for
 // device_name, hyphen spellings and case, mappings as a name and as a
-// list, a delimiter, numeric mode with no header row, and a byte-order
-// mark.
+// list, the field's own header read before a mapped one, a delimiter,
+// numeric mode with no header row, and a byte-order mark.
 func TestReaderKeys(t *testing.T) {
 	for name, tc := range map[string]struct {
 		body  string
@@ -250,6 +250,8 @@ func TestReaderKeys(t *testing.T) {
 		"hyphens and case":            {"Device-Name,USERNAME,Password,Enable-Password\nsw-*,svc,pw,\n", nil},
 		"a mapped header":             {"host,login,pass\nsw-*,svc,pw\n", map[string]any{"mappings.device_name": "host", "mappings.username": "login", "mappings.password": "pass"}},
 		"a list of headers":           {"hostname,login,password\nsw-*,svc,pw\n", map[string]any{"mappings.device_name": []any{"device", "hostname"}, "mappings.username": []any{"user", "login"}}},
+		"own header beside a mapped":  {"login,device_name,username,password\nother,sw-*,svc,pw\n", map[string]any{"mappings.username": "login"}},
+		"mapped beside the name":      {"name,host,username,password\nother,sw-*,svc,pw\n", map[string]any{"mappings.device_name": "host"}},
 		"a semicolon":                 {"device_name;username;password\nsw-*;svc;pw\n", map[string]any{"delimiter": ";"}},
 		"numeric mode, no header":     {"sw-*,ignored,svc,pw\n", map[string]any{"mode": "numeric", "mappings.device_name": int64(1), "mappings.username": int64(3), "mappings.password": int64(4)}},
 		"a byte-order mark":           {"\xef\xbb\xbfdevice_name,username,password\nsw-*,svc,pw\n", nil},
