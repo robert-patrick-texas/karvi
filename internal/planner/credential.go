@@ -171,7 +171,7 @@ func (p *CredentialPlanner) Resolve(ctx context.Context, plan executionplan.Exec
 		slots[i].view = p.deviceView(plan, t)
 		profile, err := p.sessions.selectProfile(slots[i].view)
 		if err != nil {
-			selection.Failures = append(selection.Failures, resolver.TargetError{TargetID: t.TargetID, Err: err})
+			selection.Failures = append(selection.Failures, resolver.TargetError{Name: t.Device.CanonicalName, Err: err})
 		}
 		slots[i].profile = profile
 	}
@@ -201,7 +201,7 @@ func (p *CredentialPlanner) Resolve(ctx context.Context, plan executionplan.Exec
 		}
 		failures.Total++
 		if slots[i].err != nil {
-			failures.Failures = append(failures.Failures, resolver.TargetError{TargetID: plan.Targets[i].TargetID, Err: slots[i].err})
+			failures.Failures = append(failures.Failures, resolver.TargetError{Name: plan.Targets[i].Device.CanonicalName, Err: slots[i].err})
 		}
 	}
 	if len(failures.Failures) > 0 {
@@ -281,7 +281,7 @@ func (p *CredentialPlanner) bind(t executionplan.ExecutionTarget, r credentials.
 	}
 	m := r.Credential.Material
 	if m == nil {
-		return errorcodes.Errorf("credential_material_missing", "target %s resolved without material", t.TargetID)
+		return errorcodes.Errorf("credential_material_missing", "target %s resolved without material", t.Device.CanonicalName)
 	}
 	for _, n := range r.Notices {
 		p.notices[t.TargetID] = append(p.notices[t.TargetID], executionplan.TargetNotice{Code: n.Code, Message: n.Message, Details: n.Details})
@@ -343,11 +343,11 @@ func (p *CredentialPlanner) Bind(plan executionplan.ExecutionPlan) (executionpla
 	for i := range out.Targets {
 		id, ok := p.bindings[out.Targets[i].TargetID]
 		if !ok {
-			return plan, errorcodes.Errorf("credential_resolution_failed", "target %s has no credential grant", out.Targets[i].TargetID)
+			return plan, errorcodes.Errorf("credential_resolution_failed", "target %s has no credential grant", out.Targets[i].Device.CanonicalName)
 		}
 		profile, ok := p.profiles[out.Targets[i].TargetID]
 		if !ok {
-			return plan, errorcodes.Errorf("credential_resolution_failed", "target %s has no session-init selection", out.Targets[i].TargetID)
+			return plan, errorcodes.Errorf("credential_resolution_failed", "target %s has no session-init selection", out.Targets[i].Device.CanonicalName)
 		}
 		out.Targets[i].CredentialBindingID = id
 		out.Targets[i].SessionInitProfile = profile

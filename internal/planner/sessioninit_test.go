@@ -162,7 +162,7 @@ name = "*"
 	}
 	defer p.Destroy()
 	err = p.Resolve(context.Background(), draft)
-	want := fmt.Sprintf("session_init_prefix_ambiguous: 1 of 2 targets failed session-init selection: name:10.0.0.1 (session_init_prefix_ambiguous: rules session-init-map.0 (%s:9), session-init-map.1 (%s:12) match 10.0.0.1 with the same prefix length 24)", path, path)
+	want := fmt.Sprintf("session_init_prefix_ambiguous: 1 of 2 targets failed session-init selection: 10.0.0.1 (session_init_prefix_ambiguous: rules session-init-map.0 (%s:9), session-init-map.1 (%s:12) match 10.0.0.1 with the same prefix length 24)", path, path)
 	if errorcodes.Of(err) != "session_init_prefix_ambiguous" || err.Error() != want {
 		t.Fatalf("err=%v\nwant %s", err, want)
 	}

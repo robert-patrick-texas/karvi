@@ -863,7 +863,7 @@ device's credential:
   device without one:
 
   ```text
-  credential_enable_missing: client planning: 1 of 1 targets failed credential resolution: name:srv1 (the platform requires an enable password, sudo's for a --sudo command, and none was found; policy=default backend=builtin-env-fallback)
+  credential_enable_missing: client planning: 1 of 1 targets failed credential resolution: srv1 (the platform requires an enable password, sudo's for a --sudo command, and none was found; policy=default backend=builtin-env-fallback)
   ```
 
 The dry run names the root commands and each device's source, never a value:
@@ -872,7 +872,7 @@ The dry run names the root commands and each device's source, never a value:
 commands: 3
 sleeps: 5s before command 3
 sudo: commands 2, 3
-- name:srv1: planned
+- srv1: planned
   credential: bound ID (policy=default backend=builtin-env-fallback user=netops; value not displayed)
   sudo: password from NETSUDO (value not displayed)
 ```
@@ -1006,7 +1006,7 @@ shows each key used with its fingerprint, or its path alone where the file
 shows none:
 
 ```text
-- name:srv1: planned
+- srv1: planned
   credential: bound 20261005T055915.472140-0400-2zmnvah6w9h7jap1d0fr (policy=default backend=builtin-operator-keys user=netops; value not displayed)
   key: /home/neteng/.ssh/id_ed25519 SHA256:gqWb9XUFl9LR7ILFQuaLvkS1Esy9lHfYs8O1LZE8eDY
 ```
@@ -1129,7 +1129,7 @@ shell, before any later prompt and with no job made:
 
 ```text
 Username for router1:
-credential_prompt_interrupted: 1 of 1 targets failed credential resolution: name:router1 (interrupted at the username prompt; policy=default)
+credential_prompt_interrupted: 1 of 1 targets failed credential resolution: router1 (interrupted at the username prompt; policy=default)
 ```
 
 A script that runs karvi without a terminal sets the three variables, or
@@ -1174,7 +1174,7 @@ enable-var-template = "KARVI_%operator%_ENABLE_PASSWORD"
   the device at planning under the same code, naming the remedy:
 
   ```text
-  config_credential_backend_variable_invalid: client planning: 1 of 1 targets failed credential resolution: name:d1 (credential backend e: password-var-template gives "KARVI_netops.adm_PASSWORD", not a variable name (letters, digits, underscores; no leading digit); remedy: replace-chars in the backend's operator transform; policy=default backend=e)
+  config_credential_backend_variable_invalid: client planning: 1 of 1 targets failed credential resolution: d1 (credential backend e: password-var-template gives "KARVI_netops.adm_PASSWORD", not a variable name (letters, digits, underscores; no leading digit); remedy: replace-chars in the backend's operator transform; policy=default backend=e)
   ```
 - **One credential per operator.** Nothing in a template names the device, so
   every device the policy sends to the backend takes the same credential. A
@@ -1239,7 +1239,7 @@ backend-sequence = ["vault"]
   it:
 
   ```text
-  credential_env_missing: client planning: 1 of 1 targets failed credential resolution: name:d1 (credential backend v: token-env: VAULT_TOKEN not set; policy=default backend=v)
+  credential_env_missing: client planning: 1 of 1 targets failed credential resolution: d1 (credential backend v: token-env: VAULT_TOKEN not set; policy=default backend=v)
   ```
 
   A token the store refuses is `vault_http_error` (`Vault returned HTTP 403`)
@@ -1251,7 +1251,7 @@ backend-sequence = ["vault"]
   the record, the field, and the variable:
 
   ```text
-  credential_env_missing: client planning: 1 of 1 targets failed credential resolution: name:d1 (credential backend v: v1/secret/data/karvi/netops enable_password: NETENABLE not set; policy=default backend=v)
+  credential_env_missing: client planning: 1 of 1 targets failed credential resolution: d1 (credential backend v: v1/secret/data/karvi/netops enable_password: NETENABLE not set; policy=default backend=v)
   ```
 
   A rest that is no variable name is the record's form wrong,
@@ -1303,7 +1303,7 @@ auth-password-env = "REDIS_PASS"
   the device before any connection:
 
   ```text
-  credential_env_missing: client planning: 1 of 1 targets failed credential resolution: name:d1 (credential backend r: auth-password-env: REDIS_PASS not set; policy=default backend=r)
+  credential_env_missing: client planning: 1 of 1 targets failed credential resolution: d1 (credential backend r: auth-password-env: REDIS_PASS not set; policy=default backend=r)
   ```
 
   A password the server refuses is `redis_auth_failed`, exit 6. With neither
@@ -1369,7 +1369,7 @@ the client trusts is the backend's:
   before anything is sent:
 
   ```text
-  vault_unavailable: client planning: 1 of 1 targets failed credential resolution: name:d1 (Get "https://127.0.0.1:8202/v1/secret/data/karvi/netops": tls: failed to verify certificate: x509: certificate signed by unknown authority; policy=default backend=v)
+  vault_unavailable: client planning: 1 of 1 targets failed credential resolution: d1 (Get "https://127.0.0.1:8202/v1/secret/data/karvi/netops": tls: failed to verify certificate: x509: certificate signed by unknown authority; policy=default backend=v)
   ```
 
 - **`tls-verify = false`** checks neither the chain nor the name; the
@@ -1835,13 +1835,13 @@ character that does not show as itself: the header shows it as text (`\u200b`),
 which does not select that device. The five routers of `! router[01-04,10] (5)`:
 
 ```text
-$ karvi run --tl 'router[01-04,10]' --dry-run -c 'show running-config' | grep -e '^targets:' -e '^- name:'
+$ karvi run --tl 'router[01-04,10]' --dry-run -c 'show running-config' | grep -e '^targets:' -e '^- '
 targets: 5 (client 5, daemon 0)
-- name:router01: planned
-- name:router02: planned
-- name:router03: planned
-- name:router04: planned
-- name:router10: planned
+- router01: planned
+- router02: planned
+- router03: planned
+- router04: planned
+- router10: planned
 ```
 
 **Raw bytes make the group.** Two answers are alike when their bytes are: no

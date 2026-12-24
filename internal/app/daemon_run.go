@@ -191,7 +191,7 @@ func RunViaDaemon(ctx context.Context, opts RunOptions, socket string, maxFrame 
 		return failedResult("daemon_submit_failed", stageError(stageDaemonValidation, err))
 	}
 	if !prepared.Preparation.Accepted {
-		return failedResult("daemon_submit_failed", prepareRefusal(prepared.Preparation.Findings))
+		return failedResult("daemon_submit_failed", prepareRefusal(prepared.Preparation.Findings, draft.Targets))
 	}
 	plan, err := executionplan.IncorporatePreparation(draft, prepared.Preparation.Evidence)
 	if err != nil {
@@ -415,8 +415,8 @@ func stageError(stage string, err error) error {
 // prepareRefusal is the abort of a prepare_job refusal: a refusal whose
 // findings are all daemon DNS aborts under
 // executor_dns_failed with the stage named; any other refusal aborts under
-// its first finding's code as daemon validation.
-func prepareRefusal(findings []executionplan.Finding) error {
+// its first finding's code as daemon validation. targets are the request's.
+func prepareRefusal(findings []executionplan.Finding, targets []executionplan.ExecutionTarget) error {
 	if len(findings) == 0 {
 		return errorcodes.Errorf("job_rejected", "%s: the daemon did not accept the request and gave no finding", stageDaemonValidation)
 	}
@@ -430,7 +430,7 @@ func prepareRefusal(findings []executionplan.Finding) error {
 	if allDNS {
 		code, stage = "executor_dns_failed", stageDaemonDNS
 	}
-	return errorcodes.Errorf(code, "%s: %s", stage, daemon.FindingsText(code, findings))
+	return errorcodes.Errorf(code, "%s: %s", stage, daemon.FindingsText(code, findings, targets))
 }
 
 // ensureFailed is the abort of the client's sequence (ensure): an interrupt

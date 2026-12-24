@@ -330,7 +330,7 @@ func (e *DeviceExecutor) Execute(ctx context.Context, task dispatch.Task, dc dis
 	if !seq.known {
 		// The plan's Validate refuses a profile name its table lacks; nothing
 		// is contacted for a target that names one.
-		err := fmt.Errorf("execution_target_invalid: target %s names session-init profile %q, which the plan's table does not hold", t.TargetID, seq.profile)
+		err := fmt.Errorf("execution_target_invalid: target %s names session-init profile %q, which the plan's table does not hold", d.CanonicalName, seq.profile)
 		e.emitFailureSet(work, dc, seq, nil, nil, "", "execution_target_invalid", "config", err, false)
 		return dispatch.Result{Task: task, Success: false, ErrorCode: "execution_target_invalid", External: false, StartedAt: start, EndedAt: time.Now()}
 	}
@@ -352,7 +352,7 @@ func (e *DeviceExecutor) Execute(ctx context.Context, task dispatch.Task, dc dis
 	e.debugf("device transport target=%q selector=%q kind=%s", d.CanonicalName, selection.Selector, selection.Kind)
 	address := t.AddressPlan.Selected
 	if !address.IsValid() {
-		err := fmt.Errorf("execution_target_invalid: target %s has no selected address", t.TargetID)
+		err := fmt.Errorf("execution_target_invalid: target %s has no selected address", d.CanonicalName)
 		e.emitFailureSet(work, dc, seq, nil, nil, "", "execution_target_invalid", "name_resolution", err, false)
 		return dispatch.Result{Task: task, Success: false, ErrorCode: "execution_target_invalid", External: false, StartedAt: start, EndedAt: time.Now()}
 	}
@@ -360,7 +360,7 @@ func (e *DeviceExecutor) Execute(ctx context.Context, task dispatch.Task, dc dis
 	e.debugf("device resolved target=%q address=%s source=%s candidates=%d authority=%s actor=%s", d.CanonicalName, address, t.AddressPlan.SelectedSource, len(t.AddressPlan.ClientCandidates)+len(t.AddressPlan.DaemonCandidates), t.AddressPlan.Authority, t.AddressPlan.ResolverContext)
 	grant, ok := e.opts.Grants.ForTarget(t.TargetID)
 	if !ok {
-		err := fmt.Errorf("credential_resolution_failed: target %s has no credential grant", t.TargetID)
+		err := fmt.Errorf("credential_resolution_failed: target %s has no credential grant", d.CanonicalName)
 		e.emitFailureSet(work, dc, seq, nil, nil, "", "credential_resolution_failed", "credential", err, false)
 		return dispatch.Result{Task: task, Success: false, ErrorCode: "credential_resolution_failed", External: false, StartedAt: start, EndedAt: time.Now()}
 	}

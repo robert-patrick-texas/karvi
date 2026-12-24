@@ -1,6 +1,7 @@
 package daemon
 
 import (
+	"cmp"
 	"context"
 	"encoding/json"
 	"errors"
@@ -234,7 +235,8 @@ func CheckReceipt(receipt credentialframe.Receipt, projection credentialpackage.
 			return errorcodes.Errorf("credential_package_invalid", "the daemon refused the package and gave no finding")
 		}
 		code := receipt.Findings[0].Code
-		return errorcodes.Errorf(code, "%s", FindingsText(code, receipt.Findings))
+		// A receipt's findings are the package's: none names a target.
+		return errorcodes.Errorf(code, "%s", FindingsText(code, receipt.Findings, nil))
 	}
 	if receipt.PackageID != projection.PackageID || receipt.PackageDigest != projection.PackageDigest {
 		return errorcodes.Errorf("ipc_result_malformed", "the receipt names package %s digest %s, not %s %s", receipt.PackageID, receipt.PackageDigest, projection.PackageID, projection.PackageDigest)
@@ -244,13 +246,18 @@ func CheckReceipt(receipt credentialframe.Receipt, projection credentialpackage.
 
 // FindingsText lists the findings of a refusal of code: their count, then
 // each one's target, if any, and message, with its own code in brackets
-// where that is not the refusal's.
-func FindingsText(code string, findings []executionplan.Finding) string {
+// where that is not the refusal's. A finding carries its target's ID alone;
+// the text shows the full name targets holds for it, else the ID.
+func FindingsText(code string, findings []executionplan.Finding, targets []executionplan.ExecutionTarget) string {
+	names := make(map[string]string, len(targets))
+	for _, t := range targets {
+		names[t.TargetID] = t.Device.CanonicalName
+	}
 	parts := make([]string, 0, len(findings))
 	for _, f := range findings {
 		part := f.Message
 		if f.TargetID != "" {
-			part = f.TargetID + ": " + part
+			part = cmp.Or(names[f.TargetID], f.TargetID) + ": " + part
 		}
 		if f.Code != code {
 			part += " (" + f.Code + ")"

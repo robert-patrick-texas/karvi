@@ -181,7 +181,8 @@ func TestPrepareDaemonAbortsWithTheTargetList(t *testing.T) {
 	targets := []executionplan.ExecutionTarget{}
 	for i := 0; i < 12; i++ {
 		x := plantest.DaemonTarget()
-		x.TargetID = "name:ghost-" + string(rune('a'+i))
+		x.Device.CanonicalName = "ghost-" + string(rune('a'+i))
+		x.TargetID = "name:" + x.Device.CanonicalName
 		x.Device.ID = x.TargetID
 		targets = append(targets, x)
 	}
@@ -197,7 +198,7 @@ func TestPrepareDaemonAbortsWithTheTargetList(t *testing.T) {
 		t.Fatalf("err=%v", err)
 	}
 	msg := err.Error()
-	if !strings.HasPrefix(msg, "dns_nxdomain: 12 of 13 targets failed address resolution: name:ghost-a (") || !strings.Contains(msg, "name:ghost-j (") || strings.Contains(msg, "name:ghost-k") || !strings.HasSuffix(msg, "and 2 more") {
+	if !strings.HasPrefix(msg, "dns_nxdomain: 12 of 13 targets failed address resolution: ghost-a (") || !strings.Contains(msg, "; ghost-j (") || strings.Contains(msg, "ghost-k") || !strings.HasSuffix(msg, "and 2 more") {
 		t.Fatalf("message=%q", msg)
 	}
 }

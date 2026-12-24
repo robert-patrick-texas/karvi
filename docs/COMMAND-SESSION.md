@@ -355,7 +355,7 @@ password source:
 ```text
 commands: 3
 sudo: commands 2, 3
-- name:srv1: planned
+- srv1: planned
   credential: bound ID (policy=default backend=builtin-env-fallback user=netops; value not displayed)
   sudo: password from NETSUDO (value not displayed)
 ```

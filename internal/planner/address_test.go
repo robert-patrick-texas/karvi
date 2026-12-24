@@ -179,7 +179,7 @@ func TestOneFailingLookupAbortsPlanning(t *testing.T) {
 		return mustAddrs("192.0.2.1"), nil
 	}
 	plans, err := PlanAddresses(context.Background(), cfg, devices, AddressOptions{Capabilities: &dual, Lookup: lookup})
-	if plans != nil || errorcodes.Of(err) != "dns_nxdomain" || !strings.Contains(err.Error(), "1 of 3 targets") || !strings.Contains(err.Error(), "name:ghost.example") {
+	if plans != nil || errorcodes.Of(err) != "dns_nxdomain" || !strings.Contains(err.Error(), "1 of 3 targets") || !strings.Contains(err.Error(), ": ghost.example (") {
 		t.Fatalf("plans=%v err=%v", plans, err)
 	}
 	if errorcodes.ExitFor(err, 1) != errorcodes.ExitAt(err, "dns_nxdomain") {

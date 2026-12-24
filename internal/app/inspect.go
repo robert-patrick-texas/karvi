@@ -356,7 +356,7 @@ func renderInspection(out io.Writer, format string, r records.PlanReport, socket
 	line("targets: %d (client %d, daemon %d)", r.Counts.Targets, r.Counts.ByAuthority[string(executionplan.AddressByClient)], r.Counts.ByAuthority[string(executionplan.AddressByDaemon)])
 	for i, t := range r.Targets {
 		pt := r.Plan.Targets[i]
-		line("- %s: %s", t.TargetID, t.Readiness)
+		line("- %s: %s", pt.Device.CanonicalName, t.Readiness)
 		if t.Address.ResolutionActor == records.Deferred {
 			line("  address: %s query=%s selected=<%s>", t.Address.Authority, pt.AddressPlan.QueryName, records.Deferred)
 		} else {

@@ -247,7 +247,7 @@ its reference, and nothing else.
   lockouts, with nothing naming the cause.
 
 ```
-credkeyref_unresolved: 1 of 1 targets failed credential resolution: name:sw-nyc-09 (device sw-nyc-09: credkeyref "break-glas": no keyed backend answered (asked: site-creds; skipped, unkeyed: none); policy=default)
+credkeyref_unresolved: 1 of 1 targets failed credential resolution: sw-nyc-09 (device sw-nyc-09: credkeyref "break-glas": no keyed backend answered (asked: site-creds; skipped, unkeyed: none); policy=default)
 ```
 
 (Run with `NETUSER` and `NETPASS` set and [section 1](#1-a-file-end-to-end)'s
@@ -327,7 +327,7 @@ With `NETPASS` and `NETENABLE` exported and `NETPASS_NYC` not, a run on
 `sw-nyc-01` and `sw-bos-01` is refused:
 
 ```text
-credential_env_missing: 1 of 2 targets failed credential resolution: name:sw-nyc-01 (credential backend site-creds: …/credentials.csv:2 password: NETPASS_NYC not set; policy=default backend=site-creds)
+credential_env_missing: 1 of 2 targets failed credential resolution: sw-nyc-01 (credential backend site-creds: …/credentials.csv:2 password: NETPASS_NYC not set; policy=default backend=site-creds)
 ```
 
 The variable exported and empty says `NETPASS_NYC empty`. A run on

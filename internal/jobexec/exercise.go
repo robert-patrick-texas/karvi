@@ -221,7 +221,7 @@ func runExercise(ctx context.Context, req Request, st exerciseState) ActivityRes
 		exit = exitcode.ExitDependencyError
 		notReady := []string{}
 		first := ""
-		for _, t := range targets {
+		for i, t := range targets {
 			for _, f := range t.Findings {
 				if f.Severity != executionplan.SeverityError {
 					continue
@@ -230,7 +230,7 @@ func runExercise(ctx context.Context, req Request, st exerciseState) ActivityRes
 					first = f.Code
 				}
 				if len(notReady) < 5 {
-					notReady = append(notReady, fmt.Sprintf("%s: %s (%s)", t.TargetID, f.Message, f.Code))
+					notReady = append(notReady, fmt.Sprintf("%s: %s (%s)", plan.Targets[i].Device.CanonicalName, f.Message, f.Code))
 				}
 			}
 		}
@@ -384,7 +384,7 @@ func exerciseTarget(req Request, t executionplan.ExecutionTarget, hk hostKeyStat
 	// Credential binding: present in the package, provenance from the
 	// projection only.
 	if grant, ok := req.Grants.ForTarget(t.TargetID); !ok {
-		add("credential_package", executionplan.SeverityError, errorcodes.Errorf("credential_resolution_failed", "target %s has no credential grant in the package", t.TargetID), nil)
+		add("credential_package", executionplan.SeverityError, errorcodes.Errorf("credential_resolution_failed", "target %s has no credential grant in the package", t.Device.CanonicalName), nil)
 	} else if proj, err := grant.SafeProjection(); err != nil {
 		add("credential_package", executionplan.SeverityError, errorcodes.Ensure(err, "credential_material_error"), nil)
 	} else {

@@ -610,7 +610,7 @@ func Run(ctx context.Context, req Request, streams IO) (result ActivityResult) {
 		// The complete structured details remain in commands.jsonl.
 		for _, deviceResult := range summary.Results {
 			if !deviceResult.Success && deviceResult.ErrorCode != "" {
-				result.Error = fmt.Sprintf("%s: command failed for %s", deviceResult.ErrorCode, deviceResult.Task.Key)
+				result.Error = fmt.Sprintf("%s: command failed for %s", deviceResult.ErrorCode, deviceResult.Task.Value.(executor.Work).Target.Device.CanonicalName)
 				break
 			}
 		}

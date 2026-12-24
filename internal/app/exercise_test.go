@@ -47,7 +47,7 @@ func TestExerciseReportActsOnNoTerminal(t *testing.T) {
 		JobID:    "j1",
 		Daemons:  []executionplan.DaemonReadiness{{ExecutionEndpoint: "local", Status: executionplan.DaemonRunning, Version: "v" + raw, Build: "b" + raw}},
 		Findings: []executionplan.Finding{{Severity: "warning", Code: "a_code", Message: "m" + raw}},
-		Plan:     executionplan.ExecutionPlan{Targets: []executionplan.ExecutionTarget{{TargetID: "r1"}, {TargetID: "r2"}}},
+		Plan:     executionplan.ExecutionPlan{Targets: []executionplan.ExecutionTarget{{TargetID: "r1", Device: executionplan.DeviceProjection{CanonicalName: "R1" + raw}}, {TargetID: "r2", Device: executionplan.DeviceProjection{CanonicalName: "R2"}}}},
 		Targets: []records.TargetReport{{TargetID: "r1", Readiness: "ready",
 			Address:           records.AddressReport{Authority: executionplan.AddressByClient, Selected: netip.MustParseAddr("fe80::1%z" + raw)},
 			CredentialBinding: records.CredentialBindingReport{Status: records.BindingBound, CredentialID: "c1", Policy: "default", Backend: "b", DeviceUsername: "u" + raw},
@@ -66,8 +66,8 @@ func TestExerciseReportActsOnNoTerminal(t *testing.T) {
 	}
 	text := b.String()
 	for _, want := range []string{
-		" version=v" + shown + " build=b" + shown + " ", " socket=/k" + shown + "\nfinding: warning a_code m" + shown + "\n- r1: ready\n  address: client fe80::1%z" + shown + "\n", " user=u" + shown + "; value",
-		"\n  transport: system available (/s" + shown + ") host_key=secure\n", "\n  finding: warning b_code n" + shown + "\n- r2: ready\n  address: daemon fe80::2%y" + shown + " (",
+		" version=v" + shown + " build=b" + shown + " ", " socket=/k" + shown + "\nfinding: warning a_code m" + shown + "\n- R1" + shown + ": ready\n  address: client fe80::1%z" + shown + "\n", " user=u" + shown + "; value",
+		"\n  transport: system available (/s" + shown + ") host_key=secure\n", "\n  finding: warning b_code n" + shown + "\n- R2: ready\n  address: daemon fe80::2%y" + shown + " (",
 	} {
 		if !strings.Contains(text, want) {
 			t.Errorf("the text lacks %q:\n%q", want, text)

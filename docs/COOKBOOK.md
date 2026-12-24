@@ -128,9 +128,9 @@ karvi run --site nyc --select-platform '!cisco_nxos' --dry-run --cmd 'show clock
 device_contacted: false
 ...
 targets: 2 (client 2, daemon 0)
-- name:nyc-sw1: planned
+- nyc-sw1: planned
 ...
-- name:nyc-sw2: planned
+- nyc-sw2: planned
 ...
 ```
 
@@ -358,16 +358,16 @@ nyc-sw1(config-if)#end
 is not saved is gone after a reload, and that is a way back. Now read the list of the others, and change them:
 
 ```bash
-karvi run --device-group access --exclude nyc-sw1 --dry-run --cf loopback.txt | grep -e '^targets:' -e '^- name:'
+karvi run --device-group access --exclude nyc-sw1 --dry-run --cf loopback.txt | grep -e '^targets:' -e '^- '
 karvi run --device-group access --exclude nyc-sw1 --dispatch wave --start-width 1 --max-width 4 \
   --halt-on-error-count 1 --cf loopback.txt
 ```
 
 ```text
 targets: 3 (client 3, daemon 0)
-- name:nyc-sw2: planned
-- name:iad-sw1: planned
-- name:iad-sw2: planned
+- nyc-sw2: planned
+- iad-sw1: planned
+- iad-sw2: planned
 ...
 ```
 

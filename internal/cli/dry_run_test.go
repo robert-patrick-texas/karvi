@@ -168,7 +168,7 @@ func TestRunDryRunWithoutADaemon(t *testing.T) {
 		t.Fatalf("exit=%d stderr=%q", got, stderr.String())
 	}
 	out := stdout.String()
-	for _, want := range []string{"outcome: plan", "daemon local: absent", "finding: info daemon_absent", "- name:127.0.0.1: planned", "- name:core-a.example: deferred", "credential: <deferred_to_exercise_or_live_prepare>", "next: commit_live_job"} {
+	for _, want := range []string{"outcome: plan", "daemon local: absent", "finding: info daemon_absent", "- 127.0.0.1: planned", "- core-a.example: deferred", "credential: <deferred_to_exercise_or_live_prepare>", "next: commit_live_job"} {
 		if !strings.Contains(out, want) {
 			t.Errorf("text report lacks %q:\n%s", want, out)
 		}

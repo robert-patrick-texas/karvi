@@ -89,7 +89,7 @@ json_is "$TMP/streams/d2.out" kind inspection && json_is "$TMP/streams/d2.out" j
 
 # Gate 6: the exercise in text and json.
 row e1 0 -- k run --exercise --target 127.0.0.1 --transport system 'show clock'
-grep -q '^status: exercise$' "$TMP/streams/e1.out" && grep -q '^device_contacted: false$' "$TMP/streams/e1.out" && grep -q '^- name:127.0.0.1: ready$' "$TMP/streams/e1.out" || fail "e1: report text"
+grep -q '^status: exercise$' "$TMP/streams/e1.out" && grep -q '^device_contacted: false$' "$TMP/streams/e1.out" && grep -q '^- 127.0.0.1: ready$' "$TMP/streams/e1.out" || fail "e1: report text"
 row e2 0 -- k run --exercise --target 127.0.0.1 --transport system --format json 'show clock'
 json_is "$TMP/streams/e2.out" kind exercise && json_is "$TMP/streams/e2.out" outcome exercise || fail "e2: report fields"
 wait_summaries 2 || fail "e2: expected two exercise summaries"
@@ -460,7 +460,7 @@ if [ "$icmp_method" = socket ] || [ "$icmp_method" = system ]; then
   row g5 0 -- k run --dry-run --ping --target 127.0.0.1 --transport system 'show clock'
   grep -q "intended: ping=enabled (2 probes, 500ms, capability=available via $icmp_method) transport=system port=22" "$TMP/streams/g5.out" || fail "g5: the dry-run does not report the capability"
   row g6 0 -- k run --exercise --ping --target 127.0.0.1 --transport system 'show clock'
-  grep -q "intended_ping: enabled (2 probes, 500ms, capability=available via $icmp_method)" "$TMP/streams/g6.out" && grep -q '^- name:127.0.0.1: ready$' "$TMP/streams/g6.out" || fail "g6: the exercise does not report the capability"
+  grep -q "intended_ping: enabled (2 probes, 500ms, capability=available via $icmp_method)" "$TMP/streams/g6.out" && grep -q '^- 127.0.0.1: ready$' "$TMP/streams/g6.out" || fail "g6: the exercise does not report the capability"
   [ "$(wc -l <"$FAKE.log" | tr -d ' ')" -eq "$before_log" ] || fail "g5/g6: a rehearsal contacted the fake device"
   # g7: the flags exclude each other before anything runs.
   row g7 4 -- k run --ping --noping --target 127.0.0.1 --transport system 'show clock'

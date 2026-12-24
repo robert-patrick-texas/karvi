@@ -121,8 +121,11 @@ func Select(ctx context.Context, cfg configload.Snapshot, d inventory.Device, ca
 	return sel, nil
 }
 
-// TargetError is one target's resolution failure.
+// TargetError is one target's resolution failure, named in text by the
+// device's full name. TargetID is set by PrepareDaemon alone: the daemon's
+// finding carries it.
 type TargetError struct {
+	Name     string
 	TargetID string
 	Err      error
 }
@@ -148,7 +151,7 @@ func (e *TargetErrors) Error() string {
 			parts = append(parts, fmt.Sprintf("and %d more", len(e.Failures)-ListedFailures))
 			break
 		}
-		parts = append(parts, fmt.Sprintf("%s (%s)", f.TargetID, f.Err.Error()))
+		parts = append(parts, fmt.Sprintf("%s (%s)", f.Name, f.Err.Error()))
 	}
 	what := e.What
 	if what == "" {
@@ -227,7 +230,7 @@ func PrepareDaemonWith(ctx context.Context, cfg configload.Snapshot, targets []e
 		}
 		failures.Total++
 		if slots[i].err != nil {
-			failures.Failures = append(failures.Failures, TargetError{TargetID: targets[i].TargetID, Err: slots[i].err})
+			failures.Failures = append(failures.Failures, TargetError{Name: targets[i].Device.CanonicalName, TargetID: targets[i].TargetID, Err: slots[i].err})
 			continue
 		}
 		out = append(out, slots[i].evidence)

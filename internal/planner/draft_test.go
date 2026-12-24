@@ -788,7 +788,7 @@ func TestDraftPlatformCommands(t *testing.T) {
 	}
 	// generic has no built-in list: refused naming the platform and a device.
 	_, err = Draft(context.Background(), testConfig(t), operator, k03Set(t), opts, plantest.DraftedAt)
-	if errorcodes.Of(err) != "crun_platform_commands_missing" || !strings.Contains(err.Error(), "platform generic") || !strings.Contains(err.Error(), "name:core-a") {
+	if errorcodes.Of(err) != "crun_platform_commands_missing" || !strings.Contains(err.Error(), "platform generic") || !strings.Contains(err.Error(), ", so Core-A cannot ") {
 		t.Fatalf("a platform without a list: %v", err)
 	}
 	// With a command the lists are not consulted.

@@ -51,10 +51,10 @@ func CheckTargets(ctx context.Context, cfg configload.Snapshot, set TargetSet, o
 	// This process is the endpoint, as in run --no-daemon: it prepares the
 	// daemon-authority devices (PrepareDaemon skips the others), and their
 	// evidence goes into the targets as into a run's plan. Preparation reads
-	// only each target's ID, address plan and endpoint.
+	// only each target's ID, full name, address plan and endpoint.
 	plan := executionplan.ExecutionPlan{Targets: make([]executionplan.ExecutionTarget, len(set.Devices))}
 	for i, d := range set.Devices {
-		plan.Targets[i] = executionplan.ExecutionTarget{TargetID: d.ID, AddressPlan: addresses[i], ExecutionEndpoint: executionplan.EndpointLocal}
+		plan.Targets[i] = executionplan.ExecutionTarget{TargetID: d.ID, Device: executionplan.ProjectDevice(d), AddressPlan: addresses[i], ExecutionEndpoint: executionplan.EndpointLocal}
 	}
 	var evidence []executionplan.AddressEvidence
 	if opts.Capabilities != nil {

@@ -126,7 +126,7 @@ func renderExercise(out io.Writer, format string, r records.PlanReport, socket s
 	}
 	for i, t := range r.Targets {
 		pt := r.Plan.Targets[i]
-		line("- %s: %s", t.TargetID, t.Readiness)
+		line("- %s: %s", pt.Device.CanonicalName, t.Readiness)
 		if t.Address.Authority == executionplan.AddressByDaemon {
 			line("  address: daemon %s (resolver_context=%s)", t.Address.Selected, pt.AddressPlan.ResolverContext)
 		} else {

@@ -123,7 +123,7 @@ func TestRunExerciseAgainstADaemon(t *testing.T) {
 	if got := Main(exerciseArgs(sets), strings.NewReader(""), &stdout, &stderr); got != 0 {
 		t.Fatalf("text exit=%d stderr=%q", got, stderr.String())
 	}
-	for _, want := range []string{"exercise ", "status: exercise", "job_submitted: true", "device_contacted: false", "daemon local: running", "preparation ", "- name:127.0.0.1: ready", "  address: client 127.0.0.1", "- name:localhost: ready", "  address: daemon 127.0.0.1 (resolver_context=", "  credential: bound ", "  transport: system available (/", "host_key=accept-new enrolled=no", "  intended_ping: disabled", "next: submit_new_live_job (no device was contacted; this is not a command result)"} {
+	for _, want := range []string{"exercise ", "status: exercise", "job_submitted: true", "device_contacted: false", "daemon local: running", "preparation ", "- 127.0.0.1: ready", "  address: client 127.0.0.1", "- localhost: ready", "  address: daemon 127.0.0.1 (resolver_context=", "  credential: bound ", "  transport: system available (/", "host_key=accept-new enrolled=no", "  intended_ping: disabled", "next: submit_new_live_job (no device was contacted; this is not a command result)"} {
 		if !strings.Contains(stdout.String(), want) {
 			t.Errorf("text report lacks %q:\n%s", want, stdout.String())
 		}
@@ -320,7 +320,7 @@ func TestRunExerciseConflictsAndStages(t *testing.T) {
 	stdout.Reset()
 	stderr.Reset()
 	args = append(append([]string{}, sets...), "run", "--exercise", "--target", "nxdomain.invalid.", "--address-authority", "nxdomain.invalid.=daemon", "--transport", "system", "show", "clock")
-	if got := Main(args, strings.NewReader(""), &stdout, &stderr); got != exitcode.ExitNameResolutionError || !strings.Contains(stderr.String(), "executor_dns_failed: daemon DNS preparation: 1 finding(s): name:nxdomain.invalid.: lookup ") {
+	if got := Main(args, strings.NewReader(""), &stdout, &stderr); got != exitcode.ExitNameResolutionError || !strings.Contains(stderr.String(), "executor_dns_failed: daemon DNS preparation: 1 finding(s): nxdomain.invalid.: lookup ") {
 		t.Fatalf("daemon DNS: exit=%d stderr=%q", got, stderr.String())
 	}
 	inv := mustParse(t, "run", "--exercise", "--target", "r1", "show", "clock")

@@ -208,13 +208,13 @@ chmod 600 "$TMP/rng.toml" "$TMP/creds.csv" "$TMP/creds.toml"
 planned() { # planned NAME DEVICE...  the dry run plans these devices in this order
   local name=$1; shift
   printf '%s\n' "$@" >"$TMP/want"
-  sed -n 's/^- name:\(.*\): planned$/\1/p' "$row_out" >"$TMP/got"
+  sed -n 's/^- \(.*\): planned$/\1/p' "$row_out" >"$TMP/got"
   cmp -s "$TMP/want" "$TMP/got" || fail "$name: planned $(tr '\n' '|' <"$TMP/got"), want $(tr '\n' '|' <"$TMP/want")"
 }
 bound() { # bound NAME DEVICE=USER...  the dry run binds each device's credential to USER, in this order
   local name=$1; shift
   printf '%s\n' "$@" >"$TMP/want"
-  sed -n -e 's/^- name:\(.*\): planned$/\1/p' -e 's/^  credential: bound .* user=\([^;]*\);.*/=\1/p' "$row_out" | paste -d '' - - >"$TMP/got"
+  sed -n -e 's/^- \(.*\): planned$/\1/p' -e 's/^  credential: bound .* user=\([^;]*\);.*/=\1/p' "$row_out" | paste -d '' - - >"$TMP/got"
   cmp -s "$TMP/want" "$TMP/got" || fail "$name: bound $(tr '\n' '|' <"$TMP/got"), want $(tr '\n' '|' <"$TMP/want")"
 }
 row n1 0 -- k --config "$TMP/rng.toml" run --no-daemon --tl 'router0[1-3]' show clock;  order n1 router01 router02 router03

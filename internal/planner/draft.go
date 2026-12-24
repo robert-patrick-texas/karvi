@@ -461,7 +461,7 @@ func platformCommandLists(cfg configload.Snapshot, targets []executionplan.Execu
 		}
 		entries := platform.Resolve(name, tables).CrunCommands
 		if len(entries) == 0 {
-			return nil, errorcodes.Errorf("crun_platform_commands_missing", "platform %s has no crun-commands list, so %s cannot be collected without --cmd or --cf; set [platform.%s] crun-commands", name, t.TargetID, name)
+			return nil, errorcodes.Errorf("crun_platform_commands_missing", "platform %s has no crun-commands list, so %s cannot be collected without --cmd or --cf; set [platform.%s] crun-commands", name, t.Device.CanonicalName, name)
 		}
 		var read commandfile.List
 		for i, entry := range entries {

@@ -15,6 +15,19 @@ block headed Unreleased takes its table, and "None." under an empty heading,
 when the release is made. The blocks before the first table keep the form
 they were published in.
 
+## Unreleased
+
+### Bugs fixed
+
+- **A device is shown by its name, not its ID.** For a device from a list with
+  an `id` column, the dry run and `--exercise` printed the ID
+  (`- 01a29ef2-...: planned`). For any other device they printed
+  `- name:router1: planned`. A refused credential, a failed address lookup,
+  `exercise_not_ready`, a `crun` on a platform with no `crun-commands` and the
+  last line of a failed `command` did the same. Now each shows the device's full
+  name alone: `- router1: planned`. The JSON forms still hold the ID in
+  `target_id`. A script that looks for `- name:` in the text looks for `- ` now.
+
 ## 0.49.0 - 2026-12-24
 
 ### New features

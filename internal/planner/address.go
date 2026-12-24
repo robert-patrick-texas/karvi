@@ -116,7 +116,7 @@ func PlanAddresses(ctx context.Context, cfg configload.Snapshot, devices []inven
 		if _, resolution := err.(*resolver.Error); !resolution {
 			return nil, err
 		}
-		failures.Failures = append(failures.Failures, resolver.TargetError{TargetID: devices[i].ID, Err: err})
+		failures.Failures = append(failures.Failures, resolver.TargetError{Name: devices[i].CanonicalName, Err: err})
 	}
 	if len(failures.Failures) > 0 {
 		return nil, failures

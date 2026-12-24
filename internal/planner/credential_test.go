@@ -361,7 +361,7 @@ func TestCredentialFailureAbortsWithTheTargetList(t *testing.T) {
 	}
 	defer p.Destroy()
 	err = p.Resolve(context.Background(), plan)
-	if errorcodes.Of(err) != "credential_username_missing" || !strings.Contains(err.Error(), "1 of 3 targets failed credential resolution: name:10.0.0.2 (") {
+	if errorcodes.Of(err) != "credential_username_missing" || !strings.Contains(err.Error(), "1 of 3 targets failed credential resolution: 10.0.0.2 (") {
 		t.Fatalf("err=%v", err)
 	}
 	if p.Grants() != 0 {

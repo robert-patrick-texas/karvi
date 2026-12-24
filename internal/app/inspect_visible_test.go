@@ -43,7 +43,7 @@ func TestReportActsOnNoTerminal(t *testing.T) {
 		Daemons:    []executionplan.DaemonReadiness{{ExecutionEndpoint: "local", Status: executionplan.DaemonRunning, Version: "v" + raw}},
 		Findings:   []executionplan.Finding{{Severity: "warning", Code: "a_code", Message: "m" + raw}},
 		Plan: executionplan.ExecutionPlan{
-			Targets:          []executionplan.ExecutionTarget{{TargetID: "r1"}, {TargetID: "r2", Device: executionplan.DeviceProjection{Platform: "p"}}},
+			Targets:          []executionplan.ExecutionTarget{{TargetID: "r1", Device: executionplan.DeviceProjection{CanonicalName: "R1" + raw}}, {TargetID: "r2", Device: executionplan.DeviceProjection{CanonicalName: "R2", Platform: "p"}}},
 			TargetCommands:   map[string]executionplan.CommandList{"r1": {Commands: []string{"show " + raw}}},
 			PlatformCommands: map[string]executionplan.CommandList{"p": {Commands: []string{"dir " + raw}}},
 		},
@@ -58,8 +58,8 @@ func TestReportActsOnNoTerminal(t *testing.T) {
 	}
 	text := b.String()
 	for _, want := range []string{
-		"version=v" + shown + " ", " socket=/s" + shown + "\n", "\nfinding: warning a_code m" + shown + "\n",
-		" user=u" + shown + "; value", "\n  key: /k" + shown + "\n", "\n  commands: show " + shown + "\n", "\n  finding: warning b_code n" + shown + "\n- r2: ", "\n  commands: dir " + shown + "\nnext: ",
+		"version=v" + shown + " ", " socket=/s" + shown + "\n", "\nfinding: warning a_code m" + shown + "\n", "\n- R1" + shown + ": ready\n",
+		" user=u" + shown + "; value", "\n  key: /k" + shown + "\n", "\n  commands: show " + shown + "\n", "\n  finding: warning b_code n" + shown + "\n- R2: ", "\n  commands: dir " + shown + "\nnext: ",
 	} {
 		if !strings.Contains(text, want) {
 			t.Errorf("the text lacks %q:\n%q", want, text)

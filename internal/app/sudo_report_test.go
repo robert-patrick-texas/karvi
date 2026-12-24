@@ -43,7 +43,7 @@ func TestReportShowsEachRootCommand(t *testing.T) {
 		ActivityID: "a1",
 		Plan: executionplan.ExecutionPlan{
 			Commands: []string{"uptime", "systemctl restart nginx", "iptables-save"}, Sudo: []bool{false, true, true},
-			Targets: []executionplan.ExecutionTarget{{TargetID: "srv1", Channel: executionplan.ChannelExec}, {TargetID: "srv2", Channel: executionplan.ChannelExec}, {TargetID: "r1", Channel: executionplan.ChannelShell}},
+			Targets: []executionplan.ExecutionTarget{{TargetID: "srv1", Device: executionplan.DeviceProjection{CanonicalName: "srv1"}, Channel: executionplan.ChannelExec}, {TargetID: "srv2", Channel: executionplan.ChannelExec}, {TargetID: "r1", Channel: executionplan.ChannelShell}},
 		},
 		Targets: []records.TargetReport{bound("srv1", credentials.SudoNETSUDO), bound("srv2", credentials.SudoNone), bound("r1", "")},
 	}
