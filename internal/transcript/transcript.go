@@ -122,6 +122,7 @@ type Pair struct {
 	// end's atomic replacement wrote them.
 	transcript, metadata os.FileInfo
 	recorder             *os.File
+	folder               osutil.Folder // the files' folder, closed since the claim, for Drop
 }
 
 // ErrReplaced is a claimed name that no longer holds the session's file.
@@ -139,6 +140,14 @@ func (p *Pair) Close() {
 	if p.recorder != nil {
 		p.recorder.Close()
 	}
+}
+
+// Drop removes what the claim of a login refused before its session made: the
+// pair's files, then their folder (Folder.Leave).
+func (p *Pair) Drop() {
+	removeHeld(p.Transcript, p.transcript)
+	removeHeld(p.Metadata, p.metadata)
+	p.folder.Leave()
 }
 
 // replaced is the refusal of a name that no longer holds the pair's file.
@@ -208,7 +217,8 @@ func isHeld(held, fi os.FileInfo) bool {
 // --record=PATH they are <device>, then <device>-<YYMMDD>-<HHMMSS>, and with
 // both taken the claim is refused with transcript_name_taken. Both files
 // exist, empty and mode 0640, when Claim returns; the pair holds them
-// (Pair), and its caller closes it.
+// (Pair), and its caller closes it. A refused claim leaves no file, and no
+// folder that it made (Folder.Leave).
 func Claim(dest Destination, device string, started time.Time, loc *time.Location, ext, metaExt string, mode os.FileMode) (pair Pair, err error) {
 	// Where transcript.root is output.root too, a refused run can remove the
 	// day folder before it holds a file.
@@ -220,7 +230,12 @@ func Claim(dest Destination, device string, started time.Time, loc *time.Locatio
 }
 
 // claim is Claim's one try, in the destination folder held open.
-func claim(folder osutil.Folder, dest Destination, device string, started time.Time, loc *time.Location, ext, metaExt string) (Pair, error) {
+func claim(folder osutil.Folder, dest Destination, device string, started time.Time, loc *time.Location, ext, metaExt string) (_ Pair, err error) {
+	defer func() {
+		if err != nil {
+			folder.Leave()
+		}
+	}()
 	if err := folder.Writable("transcript_directory_not_writable"); err != nil {
 		return Pair{}, err
 	}
@@ -286,7 +301,7 @@ func claim(folder osutil.Folder, dest Destination, device string, started time.T
 			drop()
 			return Pair{}, errorcodes.Errorf("transcript_create_failed", "create %s: %w", p.Metadata, err)
 		}
-		p.recorder = tf
+		p.recorder, p.folder = tf, folder
 		return p, nil
 	}
 	if dest.Chosen {

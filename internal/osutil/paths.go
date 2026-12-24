@@ -154,41 +154,43 @@ func makeDirectories(path string, mode os.FileMode) error {
 	if err := CheckSetupPlaces(path, ""); err != nil {
 		return err
 	}
-	return mkdirs(path, mode)
+	_, err := mkdirs(path, mode)
+	return err
 }
 
 // mkdirs is makeDirectories without the guard: setup shared's own, which
-// makes the places the guard keeps from every operator's run.
-func mkdirs(path string, mode os.FileMode) error {
+// makes the places the guard keeps from every operator's run. made says that
+// this call made path itself.
+func mkdirs(path string, mode os.FileMode) (made bool, err error) {
 	if fi, err := os.Lstat(path); err == nil {
 		if fi.Mode()&os.ModeSymlink != 0 {
 			// A link is followed once, like MkdirAll does, but never changed.
 			if target, err := os.Stat(path); err == nil && target.IsDir() {
-				return nil
+				return false, nil
 			}
 		}
 		if fi.IsDir() {
-			return nil
+			return false, nil
 		}
-		return &os.PathError{Op: "mkdir", Path: path, Err: syscall.ENOTDIR}
+		return false, &os.PathError{Op: "mkdir", Path: path, Err: syscall.ENOTDIR}
 	} else if !os.IsNotExist(err) && !errors.Is(err, syscall.ENOTDIR) {
 		// ENOTDIR: a component above path is a file; the walk up names it.
-		return err
+		return false, err
 	}
 	parent := filepath.Dir(path)
 	if parent != path {
-		if err := mkdirs(parent, mode); err != nil {
-			return err
+		if _, err := mkdirs(parent, mode); err != nil {
+			return false, err
 		}
 	}
 	if err := os.Mkdir(path, mode); err != nil {
 		if os.IsExist(err) {
-			return nil
+			return false, nil
 		}
-		return err
+		return false, err
 	}
-	_, err := chmodKeepingSetgid(path, mode)
-	return err
+	_, err = chmodKeepingSetgid(path, mode)
+	return true, err
 }
 
 // chmodKeepingSetgid applies mode to a folder karvi has just created: the
@@ -242,7 +244,7 @@ type Folder struct {
 	fd   int
 	path string         // its name
 	is   syscall.Stat_t // what was opened
-	made bool           // made by the makeFolder that holds it, not found there
+	made bool           // made by the call that holds it, not found there
 }
 
 // byName is the Folder in which each name is a path.
@@ -865,17 +867,20 @@ func (f Folder) MakeFolder(name string, mode os.FileMode, code string) (Folder, 
 // made in the one before it (makeFolder), a day folder with DayFolderMode. A
 // path that is not below root is made as makeDirectories makes it.
 func makeBelow(root, path string, mode os.FileMode, code string) (Folder, error) {
-	rel, err := filepath.Rel(root, path)
-	if root == "" || err != nil || rel == "." || rel == ".." || strings.HasPrefix(rel, ".."+string(filepath.Separator)) {
-		if err := makeDirectories(path, mode); err != nil {
-			return Folder{}, err
-		}
-		return realDirectory(path)
-	}
 	if err := CheckSetupPlaces(path, ""); err != nil {
 		return Folder{}, err
 	}
-	if err := mkdirs(root, mode); err != nil {
+	rel, err := filepath.Rel(root, path)
+	if root == "" || err != nil || rel == "." || rel == ".." || strings.HasPrefix(rel, ".."+string(filepath.Separator)) {
+		made, err := mkdirs(path, mode)
+		if err != nil {
+			return Folder{}, err
+		}
+		held, err := realDirectory(path)
+		held.made = made
+		return held, err
+	}
+	if _, err := mkdirs(root, mode); err != nil {
 		return Folder{}, err
 	}
 	// The root is the site's: a link there is followed.
@@ -890,7 +895,7 @@ func makeBelow(root, path string, mode os.FileMode, code string) (Folder, error)
 		}
 		next, err := held.makeFolder(name, as, code)
 		if err != nil && IsDayFolder(filepath.Base(held.path)) {
-			held.leave()
+			held.Leave()
 		}
 		held.Close()
 		if err != nil {
@@ -930,9 +935,9 @@ func (f Folder) makeFolder(name string, mode os.FileMode, code string) (Folder, 
 	return held, err
 }
 
-// leave removes f, which its makeFolder made, while f is empty and its name
-// still leads to it: a refused run leaves no trace (ReleaseJobID).
-func (f Folder) leave() {
+// Leave removes f, where the call that holds it made it, while f is empty and its
+// name still leads to it: a refused run or login leaves no trace (ReleaseJobID).
+func (f Folder) Leave() {
 	if f.made && f.Still() == nil {
 		_ = byName.rmdir(f.path)
 	}

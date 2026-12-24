@@ -2,8 +2,10 @@ package cli
 
 import (
 	"bytes"
+	"encoding/json"
 	"fmt"
 	"os"
+	"os/exec"
 	"path/filepath"
 	"strings"
 	"testing"
@@ -86,5 +88,52 @@ func TestRecordedLoginRefusesALinkSwappedIntoTheDayFolder(t *testing.T) {
 	}
 	if b, err := os.ReadFile(links[0] + ".moved"); err != nil || string(b) != "router1#show clock\r\n" {
 		t.Errorf("the claimed transcript: %q %v", b, err)
+	}
+}
+
+// TestRecordedLoginRefusedAtItsFirstByteLeavesNothing: with a file-size limit of
+// 0, which stands for a full disk, empty files are made and the metadata's start
+// record is the first write that fails. The login is refused with
+// transcript_create_failed, and its two files and the day folder it made are
+// gone. A folder named by --record=PATH that was there stays. The login runs in
+// a process of its own, since the limit is the process's.
+func TestRecordedLoginRefusedAtItsFirstByteLeavesNothing(t *testing.T) {
+	const childArgs = "KARVI_TEST_REFUSED_LOGIN"
+	if v := os.Getenv(childArgs); v != "" {
+		var args []string
+		if err := json.Unmarshal([]byte(v), &args); err != nil {
+			t.Fatal(err)
+		}
+		fmt.Printf("exit=%d\n", Main(args, strings.NewReader(""), os.Stdout, os.Stderr))
+		return
+	}
+	dir := testdir.Short(t)
+	base, root, chosen := filepath.Join(dir, "state"), filepath.Join(dir, "transcripts"), filepath.Join(dir, "rec")
+	for _, d := range []string{base, root, chosen, filepath.Join(dir, "scratch")} {
+		if err := os.Mkdir(d, 0o700); err != nil {
+			t.Fatal(err)
+		}
+	}
+	for _, record := range []string{"--record", "--record=" + chosen} {
+		args, err := json.Marshal([]string{
+			"--set", fmt.Sprintf("basedir=%q", base), "--set", fmt.Sprintf("transcript.root=%q", root), "--set", fmt.Sprintf("tempdir=%q", filepath.Join(dir, "scratch")),
+			"--set", fmt.Sprintf("ssh.known-hosts-file=%q", filepath.Join(dir, "known_hosts")),
+			"--set", "audit.journald-required=false", "--set", `freecheck="never"`, "--set", "display.color=never",
+			"login", record, "--transport", "system", "--address", "127.0.0.1", "router1"})
+		if err != nil {
+			t.Fatal(err)
+		}
+		cmd := exec.Command("/bin/sh", "-c", `ulimit -f 0 && exec "$@"`, "sh", os.Args[0], "-test.run=^"+t.Name()+"$")
+		cmd.Env = append(os.Environ(), childArgs+"="+string(args))
+		var stdout, stderr bytes.Buffer
+		cmd.Stdout, cmd.Stderr = &stdout, &stderr
+		if err := cmd.Run(); err != nil || !strings.Contains(stdout.String(), "exit=111\n") || !strings.HasPrefix(stderr.String(), "transcript_create_failed: write ") {
+			t.Errorf("%s: %v stdout=%q stderr=%q", record, err, stdout.String(), stderr.String())
+		}
+		for _, d := range []string{root, chosen} {
+			if entries, err := os.ReadDir(d); err != nil || len(entries) != 0 {
+				t.Errorf("%s: %s holds %v: %v", record, d, entries, err)
+			}
+		}
 	}
 }

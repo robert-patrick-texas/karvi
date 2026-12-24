@@ -80,7 +80,7 @@ func TestCancelLinesShowDaemonValuesAsText(t *testing.T) {
 // named) after its text display, job cancel --follow after its ended line, and job
 // cancel after its already ended line, each on its own line on standard
 // error; the ended lines show the final status as text. Under --format jsonl
-// job follow adds nothing.
+// job follow adds nothing. --quiet leaves out the ended lines and keeps the causes.
 func TestJobVerbsNameTheCauses(t *testing.T) {
 	_, g, socket := daemonTestRuntime(t)
 	f := startStopFixture(t, socket, 0, nil)
@@ -108,11 +108,26 @@ func TestJobVerbsNameTheCauses(t *testing.T) {
 	if got := run(jobCancel, cancelInvocation(t, g, fixtureJobID, "--follow")); got != exitcode.ExitOutputFailure || stderr.String() != causes || stdout.String() != want {
 		t.Errorf("cancel --follow: exit=%d stdout=%q stderr=%q", got, stdout.String(), stderr.String())
 	}
+	g.quiet = true
+	f.active.Store(0)
+	if got := run(jobFollow, followInvocation(t, g, fixtureJobID)); got != exitcode.ExitOutputFailure || stderr.String() != causes || stdout.String() != "" {
+		t.Errorf("--quiet follow: exit=%d stdout=%q stderr=%q", got, stdout.String(), stderr.String())
+	}
+	if got := run(jobCancel, cancelInvocation(t, g, fixtureJobID)); got != 0 || stderr.String() != causes || stdout.String() != "" {
+		t.Errorf("--quiet cancel: exit=%d stdout=%q stderr=%q", got, stdout.String(), stderr.String())
+	}
+	if got := run(jobCancel, cancelInvocation(t, g, fixtureJobID, "--format", "json")); got != 0 || stderr.String() != "" {
+		t.Errorf("--quiet cancel json: exit=%d stderr=%q", got, stderr.String())
+	}
+	f.active.Store(1)
+	if got := run(jobCancel, cancelInvocation(t, g, fixtureJobID, "--follow")); got != exitcode.ExitOutputFailure || stderr.String() != causes || stdout.String() != "" {
+		t.Errorf("--quiet cancel --follow: exit=%d stdout=%q stderr=%q", got, stdout.String(), stderr.String())
+	}
 }
 
 // TestCancelledJobNamesNoCause: a job that ended cancelled names no cause
 // (its "halt:cancelled") after its cancelled or already ended line, which
-// already says why.
+// already says why. Under --quiet nothing is shown.
 func TestCancelledJobNamesNoCause(t *testing.T) {
 	_, g, socket := daemonTestRuntime(t)
 	f := startStopFixture(t, socket, 0, nil)
@@ -136,12 +151,20 @@ func TestCancelledJobNamesNoCause(t *testing.T) {
 	if got := run(jobCancel, cancelInvocation(t, g, fixtureJobID, "--follow")); got != exitcode.ExitCancelled || stderr.String() != "" || stdout.String() != want {
 		t.Errorf("cancel --follow: exit=%d stdout=%q stderr=%q", got, stdout.String(), stderr.String())
 	}
+	g.quiet = true
+	f.active.Store(1)
+	if got := run(jobCancel, cancelInvocation(t, g, fixtureJobID, "--follow")); got != exitcode.ExitCancelled || stderr.String() != "" || stdout.String() != "" {
+		t.Errorf("--quiet cancel --follow: exit=%d stdout=%q stderr=%q", got, stdout.String(), stderr.String())
+	}
+	if got := run(jobFollow, followInvocation(t, g, fixtureJobID)); got != exitcode.ExitCancelled || stderr.String() != "" || stdout.String() != "" {
+		t.Errorf("--quiet follow: exit=%d stdout=%q stderr=%q", got, stdout.String(), stderr.String())
+	}
 }
 
 // TestJobFollowCauseForm: a cause is shown as a run shows its own failure
 // (refusalLine): its controls as text, a line break with two spaces as the
 // stacked form's next line, in the error colour where colour is on; --quiet
-// and the json form show none.
+// shows it too, and the json form shows none.
 func TestJobFollowCauseForm(t *testing.T) {
 	cause := "output_manifest_write_failed: " + termtexttest.Hostile
 	summary := records.Summary{FinalStatus: "error", TerminalCauses: []string{cause}}
@@ -160,8 +183,9 @@ func TestJobFollowCauseForm(t *testing.T) {
 		want   string
 	}{
 		{globalOptions{}, "text", stacked},
-		{globalOptions{quiet: true}, "text", ""},
+		{globalOptions{quiet: true}, "text", stacked},
 		{globalOptions{}, "json", ""},
+		{globalOptions{quiet: true}, "json", ""},
 		{globalOptions{shown: &always}, "text", coloured},
 	} {
 		var stderr bytes.Buffer

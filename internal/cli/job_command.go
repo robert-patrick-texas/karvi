@@ -155,8 +155,10 @@ func jobCancel(ctx context.Context, inv *Invocation, streams app.IO) int {
 	if format == "json" {
 		b, _ := json.MarshalIndent(res, "", "  ")
 		fmt.Fprintf(streams.Stdout, "%s\n", b)
-	} else if !g.quiet {
-		fmt.Fprintln(streams.Stdout, cancelResultLine(res))
+	} else {
+		if !g.quiet {
+			fmt.Fprintln(streams.Stdout, cancelResultLine(res))
+		}
 		if res.Outcome != nil {
 			g.printCauses(streams.Stderr, res.Outcome.Summary)
 		}
@@ -177,10 +179,12 @@ func jobCancel(ctx context.Context, inv *Invocation, streams app.IO) int {
 	if format == "json" {
 		b, _ := json.MarshalIndent(o, "", "  ")
 		fmt.Fprintf(streams.Stdout, "%s\n", b)
-	} else if !g.quiet {
-		if c := o.Summary.CancelledBy(); c != nil {
+	} else {
+		switch c := o.Summary.CancelledBy(); {
+		case g.quiet:
+		case c != nil:
 			fmt.Fprintf(streams.Stdout, "%s (exit %d)\n", app.CancelledLine(jobID, c.Reason, res.ArtifactDir), o.ExitCode)
-		} else {
+		default:
 			fmt.Fprintf(streams.Stdout, "job %s ended: %s (exit %d); artifacts %s\n", jobID, termtext.Visible(o.Summary.FinalStatus), o.ExitCode, app.ArtifactsLabel(res.ArtifactDir))
 		}
 		g.printCauses(streams.Stderr, o.Summary)
@@ -373,23 +377,23 @@ func jobFollow(ctx context.Context, inv *Invocation, streams app.IO) int {
 // jobFollowResult prints the cancelled line when the job ended cancelled
 // (records.Summary.CancelledBy, not the block alone), and after a text display
 // the job's causes, and returns the job's exit; the display ended with its
-// footer and a collection's line, or its summary line.
+// footer and a collection's line, or its summary line. --quiet leaves out the
+// cancelled line, and no cause.
 func jobFollowResult(g globalOptions, streams app.IO, format, jobID, artifactDir string, summary records.Summary, exit int) int {
-	if !g.quiet {
-		if c := summary.CancelledBy(); c != nil {
-			fmt.Fprintln(streams.Stderr, app.CancelledLine(jobID, c.Reason, artifactDir))
-		}
-		if format == "text" {
-			g.printCauses(streams.Stderr, summary)
-		}
+	if c := summary.CancelledBy(); c != nil && !g.quiet {
+		fmt.Fprintln(streams.Stderr, app.CancelledLine(jobID, c.Reason, artifactDir))
+	}
+	if format == "text" {
+		g.printCauses(streams.Stderr, summary)
 	}
 	return exit
 }
 
 // printCauses names each of a finished job's terminal causes that carries its
 // own message ("code: message"), on its own line as a run names its own
-// failure (refusalLine, which shows controls as text). The summary's markers
-// (device_failures, halt:..., gate:...) stand for what the display has shown.
+// failure (refusalLine, which shows controls as text), under --quiet too: an
+// error is not routine narration. The summary's markers (device_failures,
+// halt:..., gate:...) stand for what the display has shown.
 func (g globalOptions) printCauses(w io.Writer, summary records.Summary) {
 	for _, cause := range summary.TerminalCauses {
 		if code, message, ok := strings.Cut(cause, ": "); ok && message != "" && errorcodes.Of(errors.New(cause)) == code {

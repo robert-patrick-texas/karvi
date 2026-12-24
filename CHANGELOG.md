@@ -34,6 +34,19 @@ None.
   give up together. The wait behind other devices of the same karvi does not
   count, and two karvi processes that both store many keys take turns.
   `docs/SSH-TROUBLE.md` says how to find and end the holder.
+- **`job follow` and `job cancel` name a failed job's own error under
+  `--quiet`.** `--quiet` left out the job's causes together with the routine
+  lines, so a job that failed after it was accepted gave its exit and no
+  reason. Now each cause that carries its own message (`code: message`) is
+  written on standard error in text, as a failed run shows its own failure
+  under `--quiet`. The routine lines stay out. The `json` and `jsonl` forms,
+  and a job with no such cause, are as they were.
+- **A recorded login refused before its session leaves nothing behind.** On a
+  full disk, `login --record` could leave the day's folder empty, or with an
+  empty transcript and an empty metadata file. Now the login removes its two
+  files, and the folder it made while that is empty and still the one it made.
+  A folder that was there, that another login made, or that holds another file
+  stays; so does a folder named by `--record=PATH` that was there.
 
 ### Breaking changes
 

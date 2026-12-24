@@ -3,6 +3,7 @@ package transcript
 import (
 	"encoding/json"
 	"errors"
+	"io/fs"
 	"os"
 	"path/filepath"
 	"strings"
@@ -613,6 +614,105 @@ func TestRemoveHeld(t *testing.T) {
 	removeHeld(mine, held)
 	if _, err := os.Lstat(mine); !os.IsNotExist(err) {
 		t.Errorf("the claim's own file: %v", err)
+	}
+}
+
+// TestARefusedLoginLeavesNothingItMade: a login refused at its claim or at its
+// start record removes its files, and the folder it made while that is empty and
+// still at its name. A folder that was there, a day folder or --record=PATH, stays,
+// and so does one where another login's file, or another folder, came meanwhile.
+func TestARefusedLoginLeavesNothingItMade(t *testing.T) {
+	if os.Geteuid() == 0 {
+		t.Skip("root writes in a file of any mode")
+	}
+	const code = "transcript_directory_not_writable"
+	started := time.Date(2026, 11, 1, 12, 0, 0, 0, time.UTC)
+	names := func(root string) (list string) {
+		err := filepath.WalkDir(root, func(path string, _ fs.DirEntry, err error) error {
+			list += strings.TrimPrefix(path, root) + "\n"
+			if strings.HasSuffix(path, ".moved") {
+				return fs.SkipDir
+			}
+			return err
+		})
+		if err != nil {
+			t.Fatal(err)
+		}
+		return list
+	}
+	refusals := map[string]func(dest Destination, come func()) error{
+		// The transcript is made, and its metadata file's name is too long.
+		"at the claim": func(dest Destination, come func()) error {
+			return osutil.HoldOutputDirectory(dest.Root, dest.Folder, 0o750, code, func(folder osutil.Folder) error {
+				come()
+				long := 255 - len("-120000.log")
+				if dest.Chosen {
+					long = 255 - len(".log")
+				}
+				p, err := claim(folder, dest, strings.Repeat("x", long), started, time.UTC, ".log", ".meta.jsonl")
+				p.Close()
+				return err
+			})
+		},
+		// The metadata file does not open for the start record.
+		"at the start record": func(dest Destination, come func()) error {
+			p, err := Claim(dest, "router1", started, time.UTC, ".log", ".meta.jsonl", 0o750)
+			if err != nil {
+				t.Fatal(err)
+			}
+			defer p.Close()
+			if err := os.Chmod(p.Metadata, 0); err != nil {
+				t.Fatal(err)
+			}
+			come()
+			if err = p.WriteStart(FormatJSONL, sample()); err != nil {
+				p.Drop()
+			}
+			return err
+		},
+	}
+	for where, refused := range refusals {
+		for _, c := range []struct {
+			name  string
+			there bool                      // the folder is there before the login
+			come  func(folder string) error // what another login does meanwhile
+			left  string                    // under the root, F the login's folder
+		}{
+			{name: "the folder made", left: "\n"},
+			{name: "the folder there", there: true, left: "\nF\n"},
+			{name: "another login's file in it", left: "\nF\nF/edge1-120000.log\n", come: func(folder string) error {
+				return os.WriteFile(filepath.Join(folder, "edge1-120000.log"), nil, 0o640)
+			}},
+			{name: "another folder at its name", left: "\nF\nF.moved\n", come: func(folder string) error {
+				return errors.Join(os.Rename(folder, folder+".moved"), os.Mkdir(folder, 0o750))
+			}},
+		} {
+			for _, chosen := range []bool{false, true} {
+				root := t.TempDir()
+				dest := Destination{Root: root, Folder: filepath.Join(root, "261101")}
+				if chosen {
+					dest = Destination{Root: filepath.Join(root, "rec"), Folder: filepath.Join(root, "rec"), Chosen: true}
+				}
+				if c.there {
+					if err := os.Mkdir(dest.Folder, 0o750); err != nil {
+						t.Fatal(err)
+					}
+				}
+				err := refused(dest, func() {
+					if c.come != nil {
+						if err := c.come(dest.Folder); err != nil {
+							t.Fatal(err)
+						}
+					}
+				})
+				if err == nil {
+					t.Errorf("%s, %s: not refused", where, c.name)
+				}
+				if got, want := names(root), strings.ReplaceAll(c.left, "F", "/"+filepath.Base(dest.Folder)); got != want {
+					t.Errorf("%s, %s, --record=PATH %v: the root holds\n%swant\n%s", where, c.name, chosen, got, want)
+				}
+			}
+		}
 	}
 }
 

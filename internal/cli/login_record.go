@@ -189,6 +189,7 @@ func recordedLogin(inv *Invocation, args []string, stdin io.Reader, stdout, stde
 		TranscriptFile: filepath.Base(pair.Transcript), TranscriptFormat: format, Rows: rows, Columns: columns, StartedAt: started,
 	}
 	if err := pair.WriteStart(metaFormat, meta); err != nil {
+		pair.Drop()
 		return inv.Global.reportError(stderr, "transcript_create_failed", err)
 	}
 	commandParts := []string{shellQuote(executable)}
