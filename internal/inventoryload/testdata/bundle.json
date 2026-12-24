@@ -1,0 +1,197 @@
+{
+  "contract": "netops/exchange/1",
+  "contract_version": "1.4.0",
+  "producer": {
+    "system": "hirdir",
+    "version": "0.9.32"
+  },
+  "generated_at": "2026-12-24T06:00:00Z",
+  "mode": "full",
+  "audience": "karvi",
+  "sites": [
+    {
+      "id": "01a00000-0000-7000-8200-000000000001",
+      "hid": "01a00000-0000-7000-8200-000000000001",
+      "code": "AUS",
+      "name": "Austin"
+    },
+    {
+      "id": "01a00000-0000-7000-8200-000000000002",
+      "hid": "01a00000-0000-7000-8200-000000000002",
+      "code": "DAL",
+      "name": "Dallas"
+    }
+  ],
+  "vendors": [
+    {
+      "id": "01a00000-0000-7000-8300-000000000001",
+      "hid": "01a00000-0000-7000-8300-000000000001",
+      "name": "Cisco"
+    }
+  ],
+  "catalog_entries": [
+    {
+      "id": "model-1",
+      "hid": "01a00000-0000-7000-8400-000000000001",
+      "vendor_id": "01a00000-0000-7000-8300-000000000001",
+      "pid": "N9K-C93180YC-FX",
+      "platform": "cisco_nxos"
+    },
+    {
+      "id": "01a00000-0000-7000-8400-000000000002",
+      "vendor_id": "01a00000-0000-7000-8300-000000000001",
+      "pid": "C9800-40-K9",
+      "platform": "cisco_ios"
+    },
+    {
+      "id": "model-3",
+      "hid": null,
+      "vendor_id": "01a00000-0000-7000-8300-000000000001",
+      "pid": "SERVER",
+      "platform": "linux"
+    }
+  ],
+  "devices": [
+    {
+      "id": "01a00000-0000-7000-8100-000000000001",
+      "hid": "01a00000-0000-7000-8100-000000000001",
+      "name": "austin-rtr1",
+      "fqdn": "austin-rtr1.example.net",
+      "site_id": "01a00000-0000-7000-8200-000000000001",
+      "management_addresses": [
+        {
+          "address": "198.51.100.1",
+          "network": "Lab"
+        },
+        {
+          "address": "192.0.2.1",
+          "primary": true,
+          "network": "Management"
+        }
+      ],
+      "serial_number": "FCW0000X001",
+      "asset_tag": null,
+      "function": "edge",
+      "platform": "cisco_ios",
+      "admin_state": "enabled",
+      "registrations": [
+        {
+          "system": "karvi",
+          "status": "registered"
+        }
+      ],
+      "record_status": "active",
+      "catalog_entry_hid": "01a00000-0000-7000-8400-000000000001"
+    },
+    {
+      "id": "01a00000-0000-7000-8100-000000000002",
+      "hid": "01a00000-0000-7000-8100-000000000002",
+      "name": "austin-sw1",
+      "fqdn": null,
+      "site_id": "01a00000-0000-7000-8200-000000000001",
+      "management_addresses": [
+        {
+          "address": "192.0.2.2"
+        },
+        {
+          "address": "198.51.100.2",
+          "network": "Lab"
+        }
+      ],
+      "serial_number": null,
+      "function": "core",
+      "platform": null,
+      "catalog_entry_hid": "01a00000-0000-7000-8400-000000000001",
+      "admin_state": "maintenance",
+      "registrations": [
+        {
+          "system": "netwatch",
+          "status": "removed"
+        }
+      ]
+    },
+    {
+      "id": "01a00000-0000-7000-8100-000000000003",
+      "hid": "01a00000-0000-7000-8100-000000000003",
+      "name": "dallas fw 1",
+      "site_id": "01a00000-0000-7000-8200-000000000002",
+      "management_addresses": [
+        {
+          "address": "2001:db8::3",
+          "primary": true,
+          "network": null
+        }
+      ],
+      "function": "voice gateway",
+      "platform": null,
+      "catalog_entry_hid": null,
+      "admin_state": "enabled"
+    },
+    {
+      "id": "01a00000-0000-7000-8100-000000000008",
+      "hid": "01a00000-0000-7000-8100-000000000008",
+      "name": "dallas-wlc1",
+      "site_id": "01a00000-0000-7000-8200-000000000002",
+      "management_addresses": [
+        {
+          "address": "192.0.2.8",
+          "primary": true,
+          "network": "Management"
+        }
+      ],
+      "function": "wireless controller",
+      "catalog_entry_hid": "01a00000-0000-7000-8400-000000000002",
+      "admin_state": "enabled"
+    },
+    {
+      "id": "01a00000-0000-7000-8100-000000000004",
+      "hid": "01a00000-0000-7000-8100-000000000004",
+      "name": "austin-rtr2",
+      "site_id": "01a00000-0000-7000-8200-000000000001",
+      "management_addresses": [
+        {
+          "address": "192.0.2.4",
+          "primary": true
+        }
+      ],
+      "admin_state": "enabled",
+      "record_status": "draft"
+    },
+    {
+      "id": "01a00000-0000-7000-8100-000000000005",
+      "hid": "01a00000-0000-7000-8100-000000000005",
+      "name": "austin-rtr3",
+      "site_id": "01a00000-0000-7000-8200-000000000001",
+      "management_addresses": [],
+      "admin_state": "retired",
+      "record_status": "retired"
+    },
+    {
+      "id": "01a00000-0000-7000-8100-000000000006",
+      "hid": "01a00000-0000-7000-8100-000000000006",
+      "name": "dallas-sw1",
+      "site_id": "01a00000-0000-7000-8200-000000000002",
+      "management_addresses": [
+        {
+          "address": "192.0.2.6",
+          "primary": true
+        }
+      ],
+      "admin_state": "enabled",
+      "registrations": [
+        {
+          "system": "karvi",
+          "status": "removed"
+        }
+      ]
+    },
+    {
+      "id": "01a00000-0000-7000-8100-000000000007",
+      "hid": "01a00000-0000-7000-8100-000000000007",
+      "name": "dallas-ap1",
+      "site_id": "01a00000-0000-7000-8200-000000000002",
+      "management_addresses": [],
+      "admin_state": "enabled"
+    }
+  ]
+}

@@ -125,10 +125,11 @@ const inventoryHelp = `  --inventory[=FILE], --inv, --i
                                  Only inventory devices run: a plain name the
                                  inventory lacks refuses the job
                                  (targets.inventory-only); each =FILE, a CSV
-                                 with karvi's column names (~ and a glob
-                                 karvi's), makes the files in this order the
-                                 whole inventory, the configured sources
-                                 unread; = form only, repeatable
+                                 with karvi's column names or a hirdir bundle
+                                 (~ and a glob karvi's), makes the files in
+                                 this order the whole inventory, the
+                                 configured sources unread; = form only,
+                                 repeatable
 `
 
 // globHelp is the selector grammar's paragraph, in each command's target

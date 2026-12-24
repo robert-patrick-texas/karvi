@@ -156,8 +156,8 @@ func TestCredentialCSVKeyUnsupportedNamesOneKey(t *testing.T) {
 // TestInventorySourceMappingKind: an inventory source's mapping, an
 // attribute's too, fits its mode, by the credential CSV's rule: a column
 // number from 1 under numeric, a header name or a list of them under header,
-// the default. The refusal names the key. An unknown mode is the read's to
-// refuse (tabular_mode_invalid), and a secret's name is refused first.
+// the default. The refusal names the key, and a secret's name is refused
+// first.
 func TestInventorySourceMappingKind(t *testing.T) {
 	const numeric, header = "under mode = \"numeric\" a mapping is a column number", "under mode = \"header\" a mapping is a header name or a list of header names"
 	for _, tc := range []struct {
@@ -178,7 +178,6 @@ func TestInventorySourceMappingKind(t *testing.T) {
 		{"", `site=[]`, "a list of header names must not be empty"},
 		{"", `site=["site", 4]`, "must be a header name or a list of header names"},
 		{"", `site=["site", ""]`, "must be a header name or a list of header names"},
-		{"sniff", `name=1`, ""},
 	} {
 		sets := []string{`inventory-source.0.name="inv"`, `inventory-source.0.type="csv"`, `inventory-source.0.path="/tmp/inv.csv"`, "inventory-source.0.mappings." + tc.mapping}
 		if tc.mode != "" {
@@ -193,9 +192,9 @@ func TestInventorySourceMappingKind(t *testing.T) {
 			t.Errorf("%s %s: %v, want config_type_error, %s", tc.mode, tc.mapping, err, tc.want)
 		}
 	}
-	// Every source is checked, also one after a source of an unknown mode.
+	// Every source is checked.
 	_, err := Load(Options{HomeDir: t.TempDir(), SkipAuto: true, Environment: []string{}, Sets: []string{
-		`inventory-source.0.name="a"`, `inventory-source.0.type="csv"`, `inventory-source.0.path="/tmp/a.csv"`, `inventory-source.0.mode="sniff"`,
+		`inventory-source.0.name="a"`, `inventory-source.0.type="csv"`, `inventory-source.0.path="/tmp/a.csv"`,
 		`inventory-source.1.name="b"`, `inventory-source.1.type="csv"`, `inventory-source.1.path="/tmp/b.csv"`, `inventory-source.1.mappings.site=4`,
 	}})
 	if errorcodes.Of(err) != "config_type_error" || !strings.Contains(err.Error(), "inventory-source.1.mappings.site") {
@@ -207,6 +206,47 @@ func TestInventorySourceMappingKind(t *testing.T) {
 	}})
 	if errorcodes.Of(err) != "config_inventory_source_secret_mapping" {
 		t.Errorf("a secret's name beside a mapping of the wrong kind: %v", err)
+	}
+}
+
+// TestInventorySourceValues: an inventory source refuses at load a value of
+// the wrong kind under every key, a mode or comment prefix that karvi does not
+// have, and, for a bundle, a key that only a CSV has. The refusal names the
+// key.
+func TestInventorySourceValues(t *testing.T) {
+	for _, tc := range []struct{ typ, set, code string }{
+		{"csv", `required="no"`, "config_type_error"},
+		{"csv", `mode=5`, "config_type_error"},
+		{"csv", `mode="sniff"`, "config_enum_value_invalid"},
+		{"csv", `delimiter=9`, "config_type_error"},
+		{"csv", `delimiter=";;"`, "config_inventory_source_delimiter_invalid"},
+		{"csv", `comment-prefix="#"`, "config_unknown_key"},
+		{"csv", `mandatory-fields="name"`, "config_type_error"},
+		{"csv", `mandatory-fields=["name", 3]`, "config_type_error"},
+		{"csv", `name-transform=1`, "config_type_error"},
+		{"csv", `defaults.platform=1`, "config_type_error"},
+		{"csv", `defaults.transport=true`, "config_type_error"},
+		{"csv", `defaults.address-authority=["client"]`, "config_type_error"},
+		{"csv", `name=7`, "config_type_error"},
+		{"csv", `path=7`, "config_type_error"},
+		{"csv", `type=7`, "config_type_error"},
+		{"csv", `type="json"`, "config_inventory_source_type_unsupported"},
+		{"bundle", `required=false`, ""},
+		{"bundle", `required="no"`, "config_type_error"},
+		{"bundle", `mappings.site=["region", "site"]`, ""},
+		{"bundle", `mappings.site=4`, "config_type_error"},
+		{"bundle", `mappings.attributes.password="note"`, "config_inventory_source_secret_mapping"},
+		{"bundle", `mode="header"`, "config_inventory_source_key_unsupported"},
+		{"bundle", `delimiter=","`, "config_inventory_source_key_unsupported"},
+		{"bundle", `mandatory-fields=["name"]`, "config_inventory_source_key_unsupported"},
+	} {
+		_, err := Load(Options{HomeDir: t.TempDir(), SkipAuto: true, Environment: []string{}, Sets: []string{
+			`inventory-source.0.name="inv"`, `inventory-source.0.type="` + tc.typ + `"`, `inventory-source.0.path="/tmp/inv"`, "inventory-source.0." + tc.set,
+		}})
+		key, _, _ := strings.Cut(tc.set, "=")
+		if errorcodes.Of(err) != tc.code || err != nil && !strings.Contains(err.Error(), "inventory-source.0."+key) {
+			t.Errorf("%s %s: %v, want %q naming the key", tc.typ, tc.set, err, tc.code)
+		}
 	}
 }
 

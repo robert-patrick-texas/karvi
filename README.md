@@ -497,7 +497,8 @@ completion"](docs/OPERATIONS.md#tab-completion)).
 ## Implemented foundation and remaining boundary
 
 The candidate includes layered TOML configuration with include graphs, locks,
-macros, validation and provenance; CSV inventory and deterministic DNS;
+macros, validation and provenance; inventory from CSV files and hirdir
+bundles, and deterministic DNS;
 credential policies and authenticated askpass; one device session over system
 OpenSSH and karvi's own native connection, gated Telnet; serial,
 parallel, and adaptive-wave dispatch; durable JSONL and summaries; audit,

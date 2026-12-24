@@ -328,6 +328,14 @@ func TestMappedHeaderWins(t *testing.T) {
 	}
 }
 
+// TestDelimiter: a source's delimiter splits its rows, and a comma is then text.
+func TestDelimiter(t *testing.T) {
+	devices, err := loadCSV(t, "name;site\nr1;Austin, TX\n", `delimiter = ";"`)
+	if err != nil || len(devices) != 1 || devices[0].Site != "Austin, TX" {
+		t.Errorf("%v %+v", err, devices)
+	}
+}
+
 // TestAttributeColumnNumbers: in a file with no header row, an attribute's
 // mapping is a column number as any field's is, and a mandatory attribute has
 // its column. A row without that column is skipped with a warning.

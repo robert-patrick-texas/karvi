@@ -177,12 +177,13 @@ Active failure causes.
 | `config_includes_not_at_file_root` | config | 2 | no | `config.includes` appears in a file that is not a file graph root. |
 | `config_includes_too_late` | config | 2 | no | `config.includes` appears after the first active include directive. |
 | `config_inventory_source_delimiter_invalid` | config | 2 | no | An inventory source `delimiter` is not exactly one character. |
+| `config_inventory_source_key_unsupported` | config | 2 | no | A key that only a CSV has (`mode`, `delimiter`, `mandatory-fields`) is set on an inventory source of type `bundle`. |
 | `config_inventory_source_name_duplicate` | config | 2 | no | Two inventory sources have the same `name`. |
 | `config_inventory_source_name_missing` | config | 2 | no | An inventory source has no `name`. |
 | `config_inventory_source_path_missing` | config | 2 | no | An inventory source has no `path`. |
 | `config_inventory_source_platform_unknown` | config | 2 | no | An inventory source's `defaults.platform` is not a known platform (a built-in or a configured `[platform.NAME]` table); refused at `config validate` and at load, whatever `platform-resolution.on-unknown` says. |
 | `config_inventory_source_secret_mapping` | config | 2 | no | An inventory source maps an attribute whose name marks a secret (`mappings.attributes.password`): it equals or ends with `password`, `passwd`, `secret`, `token`, `private_key`, or `passphrase`. An inventory file holds no secret column, in either mode, and attributes travel in the plan and the records; keep secrets in a credential CSV. |
-| `config_inventory_source_type_unsupported` | config | 2 | no | An inventory source `type` is not `csv`. |
+| `config_inventory_source_type_unsupported` | config | 2 | no | An inventory source `type` is not `csv` or `bundle`. |
 | `config_key_blank` | config | 2 | no | A configuration key is blank. |
 | `config_key_unset` | config | 2 | no | `config show` names a key a table could hold that the configuration does not set: a transport slot, a platform's field, a macro. |
 | `config_load_failed` | config | 2 | no | Unclassified. Configuration loading fails without a specific code. |
@@ -419,17 +420,18 @@ Active failure causes.
 | `inventory_address_authority_invalid` | inventory | 5 | no | An inventory row's `address_authority` is neither `client` nor `daemon`. |
 | `inventory_alternate_address_invalid` | inventory | 5 | no | An inventory row's `addresses` (alias `alternate_ips`) list holds a value that is not an IP address. |
 | `inventory_alternate_without_management` | inventory | 5 | no | An inventory row lists alternate addresses without a `management_address`. |
+| `inventory_bundle_invalid` | inventory | 5 | no | An inventory file read as a hirdir bundle is not one: it is not JSON, its `contract` is not `netops/exchange/1`, its `mode` is not `full` (a bundle of changes is not a whole inventory), or a device has no `id` or no `name`. The message names the file and the cause. |
 | `inventory_conflict` | inventory | 5 | no | Two inventory rows define the same device ID, case ignored, with different attributes. |
-| `inventory_credkeyref_invalid` | inventory | 5 | no | An inventory row's `credkeyref` is not a legal key: it holds a pattern character (`*`, `?`, `[`, `\`) or begins with `!`; the message names the file, the line, and the column and never the cell. |
+| `inventory_credkeyref_invalid` | inventory | 5 | no | An inventory row's `credkeyref` is not a legal key: it holds a pattern character (`*`, `?`, `[`, `\`) or begins with `!`; the message names the file, the line (a bundle's device by its name), and the column and never the cell. |
 | `inventory_empty_selection` | inventory | 5 | no | The target selectors matched no devices. |
 | `inventory_load_failed` | inventory | 5 | no | Unclassified. Inventory loading or selection fails without a specific code. |
 | `inventory_management_address_invalid` | inventory | 5 | no | An inventory row's `management_address` is not an IP address. |
 | `inventory_missing` | inventory | 5 | no | A required inventory source path, or an `--inventory=FILE` value, matches no files: a missing file or a glob matching none, named by the source's name (an `--inventory` value as typed) and the path resolved. |
-| `inventory_name_conflict` | inventory | 5 | no | Two inventory devices with different IDs have one full name (the name after its name transform), or a device's ID is another device's name as written or full name, case ignored, in one source or across the sources loaded together. The message names the full name or the ID, then each device's ID, file, and line. |
+| `inventory_name_conflict` | inventory | 5 | no | Two inventory devices with different IDs have one full name (the name after its name transform), or a device's ID is another device's name as written or full name, case ignored, in one source or across the sources loaded together. The message names the full name or the ID, then each device's ID and file, and a CSV row's line. |
 | `inventory_name_transform_unknown` | inventory | 5 | no | An inventory row's `name_transform` names a name-transform table that is not defined. |
 | `inventory_port_invalid` | inventory | 5 | no | An inventory row's `port` is not 1..65535. |
 | `inventory_positive_selector_missing` | inventory | 5 | no | A selection has no positive target selector. |
-| `inventory_secret_column` | inventory | 5 | no | An inventory file has a header, mapped or not, that names a secret: it equals or ends with `password`, `passwd`, `secret`, `token`, `private_key`, or `passphrase` (case ignored, a hyphen read as an underscore). An inventory file holds no secret column and there is no override; move the secrets to a credential CSV and delete the column. The message names the source, the file, the column's number, and the word, and never a cell. |
+| `inventory_secret_column` | inventory | 5 | no | An inventory file has a header, mapped or not, that names a secret: it equals or ends with `password`, `passwd`, `secret`, `token`, `private_key`, or `passphrase` (case ignored, a hyphen read as an underscore). An inventory file holds no secret column and there is no override; move the secrets to a credential CSV and delete the column. The message names the source, the file, the column's number, and the word, and never a cell. In a hirdir bundle, only a field that is read is refused, and the message names the file, the field, and the word. |
 | `inventory_session_cap_invalid` | inventory | 5 | no | An inventory row's `session_cap` is not an integer. |
 | `inventory_source_pattern_invalid` | inventory | 5 | no | An inventory source `path` is not a valid glob pattern. |
 | `inventory_source_unreadable` | inventory | 5 | no | An inventory source file cannot be read. |

@@ -617,11 +617,12 @@ a header-mode file, mapped or not, before the columns are mapped, and whose
 error is returned unchanged; the reader itself knows nothing of secrets and
 the credential CSV, whose headers are *meant* to say `password`, does not
 set it. `inventoryload` sets it (`secretColumn`,
-`inventory_secret_column`). `configload`'s inventory-source validation asks
+`inventory_secret_column`), and asks it itself of each field that it reads
+from a hirdir bundle. `configload`'s inventory-source validation asks
 the same function of every `mappings.attributes.NAME`
 (`config_inventory_source_secret_mapping`), in both modes, since an
 attribute is copied into the plan and the records. Neither message prints
-the header's text or a cell.
+a CSV header's text or a cell.
 
 Match evidence is `credentials.Match`, a comparable struct the planner compares
 whole when it merges grants; it gained `CredKey` (`credkey`, omitted when

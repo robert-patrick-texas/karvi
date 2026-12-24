@@ -430,11 +430,12 @@ not, that equals or ends with `password`, `passwd`, `secret`, `token`,
 does not matter and a hyphen or a space reads as an underscore. An
 attribute mapping with such a name (`mappings.attributes.password`) is
 refused at `config validate` in header mode and numeric mode alike, since
-attributes travel in the plan and the records.
+attributes travel in the plan and the records. In a hirdir bundle, a field with
+such a name is refused when a mapping reads it.
 
 | Code | Exit | What |
 |---|---|---|
-| `inventory_secret_column` | 5 | a header names a secret; the message names the source, the file, the column's number, and the word that matched, and never the header's text or a cell |
+| `inventory_secret_column` | 5 | a header names a secret; the message names the source, the file, the column's number, and the word that matched, and never the header's text or a cell. For a hirdir bundle it names the file, the field, and the word |
 | `config_inventory_source_secret_mapping` | 2 | `mappings.attributes.NAME` names a secret; reported with the key, the file, and the line |
 
 ```

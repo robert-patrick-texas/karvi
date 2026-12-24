@@ -4,7 +4,8 @@ This page shows how to do common network operations work with karvi. Each recipe
 prints, how to check the result, and what to do if it fails. Do [Before you start](#before-you-start) once. Then go
 to the recipe you need:
 
-- [The basics](#the-basics): one device, many devices, a rehearsal, where the output is, the exit codes.
+- [The basics](#the-basics): one device, many devices, a rehearsal, where the output is, devices from hirdir, the exit
+  codes.
 - [Collect show output](#collect-show-output): a whole site, a CSV of versions, before and after a change.
 - [Collect configurations as RANCID does](#collect-configurations-as-rancid-does): git, mail, every night.
 - [Change a configuration](#change-a-configuration): one device first, then in waves.
@@ -147,6 +148,48 @@ karvi job list --last 5
 folder, `artifacts=`, holds `output.NAME.txt` for each device, `failed-devices.txt` for the devices to run again, and
 `commands.jsonl` for programs. These files hold what the device sent, secrets included
 ([The job's output files](OPERATIONS.md#the-jobs-output-files)).
+
+### Take the device list from hirdir
+
+[hirdir](https://github.com/robert-patrick-texas/hirdir) keeps the record of a site's devices, and gives them to other
+tools as one JSON file, a bundle. An hourly job can fetch the file and keep your device list current. In hirdir, ask an
+administrator for a service account with the role View-only and its token. Save the token in a file that you alone can
+read:
+
+```bash
+touch ~/karvi-work/hirdir.header && chmod 600 ~/karvi-work/hirdir.header
+read -rsp 'Token: ' TOKEN; echo
+printf 'Authorization: Bearer %s\n' "$TOKEN" >~/karvi-work/hirdir.header; unset TOKEN
+```
+
+Add this as one line with `crontab -e`, with your own server's name. It writes to a second name first, so a failed fetch
+leaves the last good list in place, and its error is in `fetch-devices.err`. To try it now, run the part from `cd` by
+hand:
+
+```text
+5 * * * * cd $HOME/karvi-work && curl -fsS -H @hirdir.header -o devices.json.new https://inventory.example.net/hirdir/api/v1/exports/netops 2>>fetch-devices.err && mv devices.json.new devices.json
+```
+
+In `~/.config/karvi/config.toml`, put this source in the place of the CSV file's. `defaults.platform` is for a device
+whose platform hirdir does not know:
+
+```toml
+[[inventory-source]]
+name = "hirdir"
+type = "bundle"
+path = "~/karvi-work/devices.json"
+defaults.platform = "generic"
+```
+
+Then look at the list. `enabled` is hirdir's word for a device that should be online, so a device in maintenance is not
+in it:
+
+```bash
+karvi run --device-group enabled --dry-run --cmd 'show clock'
+```
+
+karvi leaves out each device that has no management address in hirdir. One warning gives their number and the first ten
+names. The rules are in [Target ranges and the inventory](OPERATIONS.md#target-ranges-and-the-inventory).
 
 ### Read the exit code
 

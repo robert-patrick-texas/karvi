@@ -2891,6 +2891,7 @@
     "config_includes_not_at_file_root",
     "config_includes_too_late",
     "config_inventory_source_delimiter_invalid",
+    "config_inventory_source_key_unsupported",
     "config_inventory_source_name_duplicate",
     "config_inventory_source_name_missing",
     "config_inventory_source_path_missing",

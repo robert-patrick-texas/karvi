@@ -61,6 +61,8 @@ var codeArgs = map[string]int{
 	"Classify": 2,
 	// askpass: the code of a refusal the broker serves on after.
 	"refuse": 1,
+	// configload: the code of a table's delimiter that is not one character.
+	"validateCSVKeys": 2,
 }
 
 // isCodeExpr reports whether e reads a code field, as in

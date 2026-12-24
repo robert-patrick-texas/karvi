@@ -369,13 +369,14 @@ karvi command --inv=boxes.csv box02 --cmd 'show clock'
 - A file is a CSV read with the loader's defaults: a header row, commas,
   and karvi's own column names (`name`, `management_address`, `platform`,
   `site`, `groups`, and the rest of an inventory row's fields, with hyphens
-  or underscores).
+  or underscores). A file that begins with `{` is read as a hirdir bundle
+  (below).
 - karvi resolves `~` and a glob in FILE as in a configured source's path
   (bash leaves `--inv=~/x.csv` and `--inv=*.csv` as typed). A missing file,
   or a glob matching none, is `inventory_missing`, never skipped.
 - Each value is a source named as typed: the plan's provenance and the
   notices name `pods/*.csv` (`inventory source pods/*.csv: 2 devices have no
-  platform`), each device with its own file, line, and digest.
+  platform`), each device with its own file, digest, and, from a CSV, line.
 - A file reached twice, named again or matched by a glob as well, is read
   once. A device in two files is one device, with the loader's coalesce
   warning, when its rows agree, and `inventory_conflict` when they differ.
@@ -391,6 +392,42 @@ karvi command --inv=boxes.csv box02 --cmd 'show clock'
 - Tab completion offers, for each device of the configured inventory, the
   word that names it alone: its name, else its full name, else its ID. It
   does not read the files given on the line.
+
+**A hirdir bundle is an inventory.**
+[hirdir](https://github.com/robert-patrick-texas/hirdir) keeps a site's record
+of its devices, and writes what it shares as a bundle: one JSON file in the
+format of [netops-contract](https://github.com/robert-patrick-texas/netops-contract).
+Give it with `--inv=FILE`, or as a source:
+
+```toml
+[[inventory-source]]
+name = "hirdir"
+type = "bundle"
+path = "~/karvi-work/devices.json"
+defaults.platform = "generic"
+mappings.attributes.serial = "serial_number"
+```
+
+- karvi takes each active device that has a management address. It leaves out
+  a draft, a retired device, and one removed from the tool that the bundle was
+  written for. A warning counts the devices with no management address and
+  names the first ten.
+- The address is the device's primary one, else its first. The site is the
+  site's code. The platform is the device's own, else its model's. Where both
+  are blank, `defaults.platform` applies, as for a CSV row.
+- The group is the device's `admin_state`: `enabled`, `maintenance`, `ping`
+  (watched by ping alone), `disabled`, or `retired`. So `--device-group
+  enabled` leaves out a device in maintenance, and one with no state.
+  `mappings.groups` names another field instead. Its value is one group,
+  spaces and all.
+- `name-transform`, `defaults`, and `mappings` work as for a CSV. A mapping
+  names a text field of the device (`serial_number`, `function`, `fqdn`), or
+  `management_address`, `network`, `site`, or `platform`. A key that only a CSV
+  has (`mode`, `delimiter`, `mandatory-fields`) is refused.
+- A file that is not a whole bundle is `inventory_bundle_invalid` (exit 5): cut
+  short, of another format, or a bundle of changes alone.
+- karvi does not fetch the file or check its age. The cookbook has a
+  [recipe](COOKBOOK.md#take-the-device-list-from-hirdir).
 
 **One name, one device.** A device's full name is its row's name after its
 name transform. Two devices with one full name and different IDs refuse the

@@ -106,7 +106,7 @@ func (CSVReader) Read(ctx context.Context, r io.Reader, spec Spec) (Iterator, er
 		if err != nil {
 			return nil, errorcodes.Errorf("tabular_header_unreadable", "read header: %w", err)
 		}
-		index := map[string]int{}
+		seen := map[string]bool{}
 		for i, h := range header {
 			key := canonicalHeader(h)
 			if key == "" {
@@ -117,23 +117,12 @@ func (CSVReader) Read(ctx context.Context, r io.Reader, spec Spec) (Iterator, er
 					return nil, err
 				}
 			}
-			if _, exists := index[key]; exists {
+			if seen[key] {
 				return nil, errorcodes.Errorf("tabular_header_duplicate", "duplicate header %q", h)
 			}
-			index[key] = i
+			seen[key] = true
 		}
-		for _, logical := range spec.Requested {
-			headers := spec.Aliases[logical]
-			if len(headers) == 0 {
-				headers = []string{logical}
-			}
-			for _, header := range headers {
-				if i, ok := index[canonicalHeader(header)]; ok {
-					mapping[logical] = i
-					break
-				}
-			}
-		}
+		mapping = Columns(header, spec.Requested, spec.Aliases)
 	} else {
 		for _, logical := range spec.Requested {
 			if col, ok := spec.NumericMappings[logical]; ok && col > 0 {
@@ -203,6 +192,32 @@ func (it *iterator) Next() bool {
 }
 func (it *iterator) Record() Record { return it.current }
 func (it *iterator) Err() error     { return it.err }
+
+// Columns is the column of each requested field that header holds: the first
+// of the field's aliases found there, or of its own name when it has none
+// (Spec.Aliases). Names compare with case ignored and a hyphen read as an
+// underscore.
+func Columns(header, requested []string, aliases map[string][]string) map[string]int {
+	index := make(map[string]int, len(header))
+	for i, h := range header {
+		index[canonicalHeader(h)] = i
+	}
+	columns := map[string]int{}
+	for _, field := range requested {
+		names := aliases[field]
+		if len(names) == 0 {
+			names = []string{field}
+		}
+		for _, name := range names {
+			if i, ok := index[canonicalHeader(name)]; ok {
+				columns[field] = i
+				break
+			}
+		}
+	}
+	return columns
+}
+
 func canonicalHeader(s string) string {
 	return strings.Map(func(r rune) rune {
 		if r == '-' {

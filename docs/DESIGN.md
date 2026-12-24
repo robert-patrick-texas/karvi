@@ -475,13 +475,13 @@ under the count, after ten "and N more", ahead of `inventory_empty_selection`;
 a range or glob creates nothing and selects the inventory's devices among its
 names, in inventory order, at any size, the limit not applied and missing
 numbers absent. Each `=FILE` adds a file in command-line order, and together
-they are the run's whole inventory, the configured sources unread: a CSV read
-with the loader's defaults, `~` and a glob resolved by karvi as for a
-configured path, a missing file or a glob matching none `inventory_missing`, a
-file reached twice read once under its first value, a device in two files one
-device, with the loader's coalesce warning, when its rows agree and
-`inventory_conflict` when they differ. Each
-value is a source named as typed (`--inv='pods/*.csv'` is the source
+they are the run's whole inventory, the configured sources unread: a CSV, or a
+hirdir bundle, read with the loader's defaults, `~` and a glob resolved by
+karvi as for a configured path, a missing file or a glob matching none
+`inventory_missing`, a file reached twice read once under its first value, a
+device in two files one device, with the loader's coalesce warning, when its
+rows agree and `inventory_conflict` when they differ. Each value is a source
+named as typed (`--inv='pods/*.csv'` is the source
 `pods/*.csv`), the name the plan's provenance and the notices carry; the
 inventory selectors draw from the files and add up as everywhere. The value
 attaches with `=` alone (`cli_option_value_detached`), and an empty `--inv=`
@@ -698,7 +698,31 @@ row, and each mapping, an attribute's too, is a column number from 1; under
 `header` it is a header name or a list of them. A mapping of the other kind is
 `config_type_error` when the configuration loads, in an inventory source as in
 a credential CSV. *Why:* such a mapping can find no column, and the devices ran
-without the field and without a word.
+without the field and without a word. An inventory source also refuses every
+other value of the wrong kind (`config_type_error`), and an unknown `mode`
+(`config_enum_value_invalid`). *Why:* `mode = 5` was read as `header`, and
+`required = "no"` as true.
+
+**A hirdir bundle is an inventory source.** `type = "bundle"` reads the file
+that [hirdir](https://github.com/robert-patrick-texas/hirdir) writes for other
+tools, in the format `netops/exchange/1` of
+[netops-contract](https://github.com/robert-patrick-texas/netops-contract).
+`--inventory=FILE` tells one by its first character, `{`; a configured source
+goes by its type alone. Its devices are those of that project's
+`contract.py devices`: active, not removed from the bundle's audience, and with a
+management address. A bundle is read as a table whose header is the text fields of its
+devices, so the rules for mappings, defaults, and conflicts are the CSV's. The
+secret-name rule holds only for a field that is read. A device's group is its
+`admin_state` unless `mappings.groups` says otherwise. Messages name a bundle's
+device by its ID or name, since it has no line. *Why:* a site had to turn the
+bundle into CSV first, on each host and after each change; with the state as the
+group, a device in maintenance is left out with no setting. *Not taken:*
+hirdir's API (a token among the credentials, and no run while the API is down,
+where a scheduled copy needs neither); a list of the fields a mapping may name
+(it would go stale at each new field of the format); the whole schema checked
+(karvi reads a few fields, and the format asks a reader to pass over what it
+does not know); the file's age checked (the site's schedule decides what is
+old).
 
 **An inventory file holds no secret column.** A header that is or ends with
 `password`, `passwd`, `secret`, `token`, `private_key`, or `passphrase` is
@@ -721,7 +745,7 @@ order.
 its name transform. Two devices with one full name, case ignored, and different
 IDs are refused at load, `inventory_name_conflict` (inventory, exit 5), in one
 source or across every source loaded together. The message names the full name,
-then each device's ID, file, and line. Rows of one ID, case ignored, merge or
+then each device's ID, file, and CSV line. Rows of one ID, case ignored, merge or
 conflict as above. A device whose ID is another device's name as written or
 full name, case ignored, is refused the same way, the message naming the ID.
 An ID may be its own device's name. *Why:* the target set, the trust store,

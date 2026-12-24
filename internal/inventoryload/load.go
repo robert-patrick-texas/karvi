@@ -1,5 +1,6 @@
-// Package inventoryload adapts configured CSV sources to the public inventory
-// model. It owns source expansion and duplicate/conflict accounting.
+// Package inventoryload adapts the configured sources, CSV files and hirdir
+// bundles, to the public inventory model. It owns source expansion and
+// duplicate/conflict accounting.
 package inventoryload
 
 import (
@@ -32,10 +33,10 @@ type Loader struct {
 	Home   string
 	// Files are the --inventory=FILE values in command-line order, as
 	// typed. When any is given they are the whole inventory and the
-	// configured sources are unread: each a required CSV source named by
-	// its value, read with the loader's defaults, its ~ and glob resolved as
-	// a configured path's, and a file reached twice read once, under the
-	// first value that reached it.
+	// configured sources are unread: each a required source named by its
+	// value, a CSV or a bundle by its content (isBundle), read with the
+	// loader's defaults, its ~ and glob resolved as a configured path's, and
+	// a file reached twice read once, under the first value that reached it.
 	Files []string
 	Warn  func(string)
 }
@@ -112,10 +113,10 @@ func (l Loader) Load(ctx context.Context) ([]inventory.Device, inventory.Provena
 				id := matching.FoldKey(d.ID)
 				if prior, ok := seen[id]; ok {
 					if sameDevice(prior, d) {
-						l.warning(fmt.Sprintf("duplicate inventory device %s coalesced (%s:%d and %s:%d)", d.ID, prior.Source.Path, prior.Source.Line, d.Source.Path, d.Source.Line))
+						l.warning(fmt.Sprintf("duplicate inventory device %s coalesced (%s and %s)", d.ID, place(prior), place(d)))
 						continue
 					}
-					return nil, prov, errorcodes.Errorf("inventory_conflict", "inventory conflict for id %s between %s:%d and %s:%d", d.ID, prior.Source.Path, prior.Source.Line, d.Source.Path, d.Source.Line)
+					return nil, prov, errorcodes.Errorf("inventory_conflict", "inventory conflict for id %s between %s and %s", d.ID, place(prior), place(d))
 				}
 				// A full name names one device: the target set, the trust
 				// store, the records, and crun's files key on it.
@@ -168,7 +169,16 @@ func idNameConflict(devices []inventory.Device) error {
 // padded to one width in characters, as fmt pads.
 func stackedRows(a, b inventory.Device) string {
 	w := max(utf8.RuneCountInString(a.ID), utf8.RuneCountInString(b.ID))
-	return fmt.Sprintf("\n  id %-*s  %s:%d\n  id %-*s  %s:%d", w, a.ID, a.Source.Path, a.Source.Line, w, b.ID, b.Source.Path, b.Source.Line)
+	return fmt.Sprintf("\n  id %-*s  %s\n  id %-*s  %s", w, a.ID, place(a), w, b.ID, place(b))
+}
+
+// place is where a device was read: its file, and a CSV row's line. A
+// bundle's device has no line: its ID finds it in the file.
+func place(d inventory.Device) string {
+	if d.Source.Line == 0 {
+		return d.Source.Path
+	}
+	return fmt.Sprintf("%s:%d", d.Source.Path, d.Source.Line)
 }
 
 func (l Loader) warning(s string) {
@@ -186,16 +196,9 @@ func (l Loader) readFile(ctx context.Context, index int, sourceName, path string
 	sum := sha256.Sum256(data)
 	ref := inventory.SourceRef{Name: sourceName, Path: path, Digest: hex.EncodeToString(sum[:])}
 	mode, _ := src["mode"].(string)
-	if mode == "" {
-		mode = "header"
-	}
-	delim := ','
+	var delim rune // 0 and no mode are the reader's defaults
 	if s, _ := src["delimiter"].(string); s != "" {
-		r := []rune(s)
-		if len(r) != 1 {
-			return nil, ref, errorcodes.Errorf("config_inventory_source_delimiter_invalid", "inventory source %s delimiter must be one rune", sourceName)
-		}
-		delim = r[0]
+		delim = []rune(s)[0]
 	}
 	aliases := map[string][]string{}
 	numeric := map[string]int{}
@@ -215,18 +218,24 @@ func (l Loader) readFile(ctx context.Context, index int, sourceName, path string
 		}
 		aliases[field] = append(append(toStrings(mapped), field), defaultAliases[field]...)
 	}
+	if body := bytes.TrimPrefix(data, []byte("\ufeff")); isBundle(src, body) {
+		devices, err := l.readBundle(body, ref, src, fields, aliases, profiles)
+		return devices, ref, err
+	}
 	mandatory := toStrings(src["mandatory-fields"])
 	if len(mandatory) == 0 {
 		mandatory = []string{"name"}
 	}
-	it, err := (tabular.CSVReader{}).Read(ctx, bytes.NewReader(data), tabular.Spec{Delimiter: delim, Mode: mode, CommentPrefix: '#', Requested: fields, Aliases: aliases, Mandatory: mandatory, NumericMappings: numeric, Trim: true, MaxPhysicalLineBytes: l.Config.Int("tabular.max-physical-line-bytes"), Warn: func(s string) { l.warning(path + ": " + s) }, CheckHeader: func(column int, header string) error { return secretColumn(path, column, header) }})
+	it, err := (tabular.CSVReader{}).Read(ctx, bytes.NewReader(data), tabular.Spec{Delimiter: delim, Mode: mode, CommentPrefix: '#', Requested: fields, Aliases: aliases, Mandatory: mandatory, NumericMappings: numeric, Trim: true, MaxPhysicalLineBytes: l.Config.Int("tabular.max-physical-line-bytes"), Warn: func(s string) { l.warning(path + ": " + s) }, CheckHeader: func(column int, header string) error {
+		return secretColumn(path, fmt.Sprintf("column %d", column), header)
+	}})
 	if err != nil {
 		return nil, ref, fmt.Errorf("inventory source %s: %w", sourceName, err)
 	}
 	out := []inventory.Device{}
 	for it.Next() {
 		row := it.Record()
-		d, err := rowDevice(row.Values, ref, row.Line, src, profiles)
+		d, err := rowDevice(row.Values, splitList(row.Values["groups"]), ref, row.Line, src, profiles)
 		if err != nil {
 			return nil, ref, fmt.Errorf("%s:%d: %w", path, row.Line, err)
 		}
@@ -242,23 +251,26 @@ func (l Loader) readFile(ctx context.Context, index int, sourceName, path string
 // header, mapped or not, whose name equals or ends with a listed word
 // (inventory.SecretColumnWord). It is a hard failure with no override; the
 // remedy is to move the secrets into a credential CSV and delete the column.
-// The message names the file, the column's number, and the word that
-// matched, and never the header's own text or a cell: a file without a
-// header row has its first row read as the header, and a first row of a file
-// that holds passwords is exactly where a password would be printed. The
-// word stays although in that case it is the password's
+// A bundle is held to it for each field that is read. The message names the
+// file, the place (a CSV column by its number, a bundle's field by its name),
+// and the word that matched, and never a CSV header's own text or a cell: a
+// file without a header row has its first row read as the header, and a first
+// row of a file that holds passwords is exactly where a password would be
+// printed. The word stays although in that case it is the password's
 // own tail: it is one of six public words, and for a real header it is what
-// tells the operator why the column was caught. The caller adds the
+// tells the operator why the column was caught. A CSV's caller adds the
 // source's name.
-func secretColumn(path string, column int, header string) error {
+func secretColumn(path, where, header string) error {
 	word, secret := inventory.SecretColumnWord(header)
 	if !secret {
 		return nil
 	}
-	return errorcodes.Errorf("inventory_secret_column", "%s: column %d names a secret (ends with %q); move it to a credential CSV", path, column, word)
+	return errorcodes.Errorf("inventory_secret_column", "%s: %s names a secret (ends with %q); move it to a credential CSV", path, where, word)
 }
 
-func rowDevice(v map[string]string, ref inventory.SourceRef, line int, src map[string]any, profiles map[string]transform.Sequence) (inventory.Device, error) {
+// rowDevice is the device of one row: v is its values by field, groups its
+// groups, and line its line, 0 for a bundle's device.
+func rowDevice(v map[string]string, groups []string, ref inventory.SourceRef, line int, src map[string]any, profiles map[string]transform.Sequence) (inventory.Device, error) {
 	name := v["name"]
 	profile := v["name_transform"]
 	if profile == "" {
@@ -275,7 +287,7 @@ func rowDevice(v map[string]string, ref inventory.SourceRef, line int, src map[s
 	if err != nil {
 		return inventory.Device{}, err
 	}
-	d := inventory.Device{SchemaVersion: 1, ID: v["id"], Name: name, CanonicalName: canonical, Platform: platform.Normalize(v["platform"]), Transport: strings.ToLower(v["transport"]), AddressAuthority: strings.ToLower(strings.TrimSpace(v["address_authority"])), Site: v["site"], Groups: splitList(v["groups"]), NameTransform: profile, RiskTier: v["risk_tier"], DeploymentRing: v["deployment_ring"], TopologyDomain: v["topology_domain"], Attributes: map[string]string{}, Source: ref}
+	d := inventory.Device{SchemaVersion: 1, ID: v["id"], Name: name, CanonicalName: canonical, Platform: platform.Normalize(v["platform"]), Transport: strings.ToLower(v["transport"]), AddressAuthority: strings.ToLower(strings.TrimSpace(v["address_authority"])), Site: v["site"], Groups: groups, NameTransform: profile, RiskTier: v["risk_tier"], DeploymentRing: v["deployment_ring"], TopologyDomain: v["topology_domain"], Attributes: map[string]string{}, Source: ref}
 	d.Source.Line = line
 	if d.AddressAuthority == "" {
 		if value, ok := src["defaults.address-authority"].(string); ok {

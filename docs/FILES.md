@@ -240,7 +240,7 @@ in a shared place and the operator's primary group in a private one.
 | The operator's configuration | `~/.config/karvi/config.toml` | the operator's | the operator's settings, unless the global file sets `config.allow-user-layer = false` |
 | `--config PATH` | as given: a file, or a directory whose `.toml` files are read | the operator's | read after the two above, in order |
 | An included file or directory | as a configuration's `include` directives name it | regular files; no directory symlinks | part of the including file |
-| An inventory source | `[[inventory-source]] path` | readable | the devices: name, address, platform, groups |
+| An inventory source (CSV, hirdir bundle) | `[[inventory-source]] path` | readable | the devices: name, address, platform, groups |
 | A credential file (CSV, `.cloginrc`) | its backend's `path` | user scope: the operator, `0600`; shared scope: root or an approved admin, `0640`, `security.shared-group` | the devices' credentials ([`docs/CREDENTIAL-CSV.md`, section 8](CREDENTIAL-CSV.md#8-the-files-owner-and-mode)) |
 | A command or target file | `--cf PATH`, `--tf PATH`, `--tfr PATH` | readable | the commands or targets of one run |
 | The trust store | `<basedir>/known_hosts` | written by karvi, `0600` | read before every SSH session (4.2) |

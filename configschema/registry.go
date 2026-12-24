@@ -291,7 +291,7 @@ func inventoryField(s string) bool {
 	// listed keys stay refused until a loader reads them. mappings.credkeyref
 	// is the pin column; a field of this dynamic table, so no registry
 	// number moves.
-	return oneOf(s, "name", "type", "path", "required", "mode", "delimiter", "comment-prefix", "mandatory-fields", "name-transform", "defaults.platform", "defaults.transport", "defaults.address-authority", "mappings.id", "mappings.name", "mappings.management_address", "mappings.addresses", "mappings.address_authority", "mappings.platform", "mappings.transport", "mappings.port", "mappings.site", "mappings.groups", "mappings.name_transform", "mappings.session_cap", "mappings.risk_tier", "mappings.deployment_ring", "mappings.topology_domain", "mappings.credkeyref") || strings.HasPrefix(s, "mappings.attributes.")
+	return oneOf(s, "name", "type", "path", "required", "mode", "delimiter", "mandatory-fields", "name-transform", "defaults.platform", "defaults.transport", "defaults.address-authority", "mappings.id", "mappings.name", "mappings.management_address", "mappings.addresses", "mappings.address_authority", "mappings.platform", "mappings.transport", "mappings.port", "mappings.site", "mappings.groups", "mappings.name_transform", "mappings.session_cap", "mappings.risk_tier", "mappings.deployment_ring", "mappings.topology_domain", "mappings.credkeyref") || strings.HasPrefix(s, "mappings.attributes.")
 }
 
 // credentialCSVFields are the nine logical fields of a credential CSV: the

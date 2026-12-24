@@ -17,6 +17,21 @@ they were published in.
 
 ## Unreleased
 
+### New features
+
+- **karvi reads its devices from a hirdir bundle.** hirdir keeps a site's
+  record of its devices and writes them as one JSON file, a bundle. A site had
+  to turn it into CSV first. Now `type = "bundle"` on an `[[inventory-source]]`
+  reads the file, and so does `--inventory=FILE` when the file begins with
+  `{`. karvi takes each active device that has a management address, and one
+  warning counts those that have none and names the first ten. A device's group
+  is its `admin_state`, so `--device-group enabled` leaves out a device in
+  maintenance. `name-transform`, `defaults` and `mappings` work as for a CSV,
+  and a mapping may name any text field of the device. A key that only a CSV has
+  is `config_inventory_source_key_unsupported` (exit 2), and a file that is not
+  a whole bundle is `inventory_bundle_invalid` (exit 5). karvi does not fetch
+  the file: `docs/COOKBOOK.md` has a crontab line that does.
+
 ### Bugs fixed
 
 - **A device is shown by its name, not its ID.** For a device from a list with
@@ -27,6 +42,18 @@ they were published in.
   last line of a failed `command` did the same. Now each shows the device's full
   name alone: `- router1: planned`. The JSON forms still hold the ID in
   `target_id`. A script that looks for `- name:` in the text looks for `- ` now.
+
+### Breaking changes
+
+- **An inventory source refuses a value of the wrong kind.** karvi read
+  `mode = 5` as `header` and `required = "no"` as true, and said nothing. Now
+  the configuration does not load: `config_type_error` (exit 2), which names the
+  key. An unknown or empty `mode` is `config_enum_value_invalid`, and an empty
+  `delimiter` is `config_inventory_source_delimiter_invalid` (both exit 2). For
+  the default, leave the key out.
+- **An inventory source has no `comment-prefix`.** karvi took the key and never
+  used it: a comment in a CSV begins with `#`, whatever the key said. Now it is
+  `config_unknown_key` (exit 2). Delete it.
 
 ## 0.49.0 - 2026-12-24
 

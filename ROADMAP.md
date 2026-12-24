@@ -646,15 +646,15 @@ karvi's seven) and NETCONF. An item that would reopen a settled decision of
   macro files (`--mf`, under [Later](#later)) are the planned middle ground,
   plain substitution from the inventory row. The item would reopen that
   decision. It waits on `--mf`, and on a change a second job cannot serve.
-- **Inventory from a source of truth.** Nornir's and Ansible's inventory
-  plugins read NetBox or Nautobot. karvi's inventory sources are CSV files
-  ([`docs/DESIGN.md`, section
-  3](docs/DESIGN.md#3-targets-inventory-and-platforms)). What it gains: one
-  list of devices, kept where the site keeps it, with no export between. The
-  plainest form needs nothing of karvi: the site's scheduled export to CSV;
-  the item is a source type that reads the API. The questions: the API's
-  token among the credentials, a run while the API is down, and the mapping
-  of its fields onto karvi's columns. It waits on a site that runs one.
+- **Inventory from a source of truth.** karvi reads a hirdir bundle and a CSV
+  file ([`docs/DESIGN.md`, section
+  3](docs/DESIGN.md#3-targets-inventory-and-platforms)). Nornir's and
+  Ansible's inventory plugins read NetBox or Nautobot. What is left: a source
+  type that reads the API of one of these. What it gains: no export between.
+  Until then, a site's scheduled export to CSV does the work. The questions:
+  the API's token among the credentials, a run while the API is down, and the
+  mapping of its fields onto karvi's columns. It waits on a site that runs
+  one.
 - **RESTCONF, gNMI, telemetry, and SNMP.** IOS XE answers RESTCONF (YANG
   over HTTPS), gNMI, and SNMP, and streams model-driven telemetry. karvi
   speaks SSH and Telnet, NETCONF being an item under [Later](#later). What it

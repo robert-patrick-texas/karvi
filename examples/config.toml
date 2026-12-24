@@ -13,7 +13,8 @@
 # refuses the file and names its own.
 schema-version = 6
 
-# The inventory: one or more CSV sources. Rows are matched by the
+# The inventory: one or more sources, each a CSV file (type = "csv") or a
+# hirdir bundle (type = "bundle", docs/OPERATIONS.md). Rows are matched by the
 # names given on the command line, by --tf files, or by selectors such as
 # --site nyc and --group access.
 [[inventory-source]]
