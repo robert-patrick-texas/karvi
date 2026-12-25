@@ -69,7 +69,7 @@ func TestSSHAlgorithmsProfileSelected(t *testing.T) {
 	for _, l := range debug() {
 		if strings.HasPrefix(l, "device ssh algorithms target=") {
 			found = true
-			if !strings.Contains(l, "profile=old rule=ssh-algorithms-map.1 ") || !strings.Contains(l, "ciphers=aes256-gcm@openssh.com,chacha20-poly1305@openssh.com,aes256-ctr,aes256-cbc,aes192-ctr,aes128-gcm@openssh.com,aes128-ctr,aes128-cbc ") {
+			if !strings.Contains(l, "profile=old rule=ssh-algorithms-map.1 ") || !strings.Contains(l, "ciphers=aes256-gcm@openssh.com,chacha20-poly1305@openssh.com,aes256-ctr,aes192-ctr,aes128-gcm@openssh.com,aes128-ctr,aes256-cbc,aes128-cbc ") {
 				t.Fatalf("debug line %q", l)
 			}
 		}

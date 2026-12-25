@@ -189,7 +189,7 @@ func draftOptions(commands []string) DraftOptions {
 // The pin is taken under the default prefix. Under another, pinnedSum puts
 // pinnedHome back before it sums: the pin then proves the draft is the
 // same but for the fixture home's path.
-const goldenK03Draft = "9b4e088e88837ff73a0ef8df3d35700ff8520591f3c316f8f187e7944c652047"
+const goldenK03Draft = "cfaa70c872da772143234759b2ccfb672e80846f684c7e6e162dd2ff78bef351"
 
 // pinnedSum is the draft's digest (executionplan.SumPlan) with the fixture
 // home's path, which carries the prefix in force, written as pinnedHome:

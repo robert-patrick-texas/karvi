@@ -725,9 +725,9 @@ first run `show incompatibility-all nxos bootflash:OLD-IMAGE`, and turn off each
 ## Turn off old SSH methods
 
 karvi offers three weak SSH methods, so that it can reach old devices: `diffie-hellman-group14-sha1` (key exchange),
-`ssh-rsa` (a host key signed with SHA-1), and `aes256-cbc` (cipher). It uses one of the first two only when the device offers
-nothing stronger. It puts `aes256-cbc` ahead of the 192-bit and 128-bit ciphers. `ssh-rsa` here is the SHA-1 signature. A device
-with an RSA key that signs with `rsa-sha2-256` or `rsa-sha2-512` is not affected.
+`ssh-rsa` (a host key signed with SHA-1), and `aes256-cbc` (cipher). It uses one only when the device offers nothing
+stronger that karvi has. `ssh-rsa` here is the SHA-1 signature. A device with an RSA key that signs with `rsa-sha2-256` or
+`rsa-sha2-512` is not affected.
 
 **1. Find the devices that need one.** This asks every device what it offers, with the three turned off for this command alone.
 It does not log in, and it changes nothing.

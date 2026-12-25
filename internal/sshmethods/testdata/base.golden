@@ -33,10 +33,10 @@ cipher                                  native  system
   aes256-gcm@openssh.com                on      on
   chacha20-poly1305@openssh.com         on      on
   aes256-ctr                            on      on
-  aes256-cbc                            -       on      weak
   aes192-ctr                            on      on
   aes128-gcm@openssh.com                on      on
   aes128-ctr                            on      on
+  aes256-cbc                            -       on      weak
   aes128-cbc                            off     off
   aes192-cbc                            -       off
   prohibited  3des-cbc blowfish-cbc cast128-cbc rijndael-cbc@lysator.liu.se

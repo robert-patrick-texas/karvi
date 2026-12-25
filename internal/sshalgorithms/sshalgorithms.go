@@ -44,8 +44,9 @@ func (k Kind) Label() string {
 }
 
 // ranked are karvi's lists, strongest first, post-quantum ahead; AES 256,
-// 192, then 128, each GCM, then CTR, then CBC. diffie-hellman-group14-sha1,
-// ssh-rsa, and aes256-cbc stay for devices that offer nothing stronger.
+// 192, then 128, each GCM, then CTR. The weak names come last, for devices
+// that offer nothing stronger: diffie-hellman-group14-sha1, ssh-rsa, and
+// aes256-cbc.
 var ranked = map[Kind][]string{
 	HostKey: {"ssh-mldsa-87", "ssh-mldsa-65", "ssh-mldsa44-ed25519", "ssh-mldsa-44", "ssh-ed25519",
 		"ecdsa-sha2-nistp521", "ecdsa-sha2-nistp384", "ecdsa-sha2-nistp256", "rsa-sha2-512", "rsa-sha2-256", "ssh-rsa"},
@@ -53,8 +54,8 @@ var ranked = map[Kind][]string{
 		"curve25519-sha256@libssh.org", "ecdh-sha2-nistp521", "ecdh-sha2-nistp384", "ecdh-sha2-nistp256",
 		"diffie-hellman-group18-sha512", "diffie-hellman-group16-sha512", "diffie-hellman-group-exchange-sha256",
 		"diffie-hellman-group14-sha256", "diffie-hellman-group14-sha1"},
-	Ciphers: {"aes256-gcm@openssh.com", "chacha20-poly1305@openssh.com", "aes256-ctr", "aes256-cbc", "aes192-ctr",
-		"aes128-gcm@openssh.com", "aes128-ctr"},
+	Ciphers: {"aes256-gcm@openssh.com", "chacha20-poly1305@openssh.com", "aes256-ctr", "aes192-ctr",
+		"aes128-gcm@openssh.com", "aes128-ctr", "aes256-cbc"},
 	MACs: {"hmac-sha2-512-etm@openssh.com", "hmac-sha2-256-etm@openssh.com", "hmac-sha2-512", "hmac-sha2-256", "hmac-sha1"},
 }
 

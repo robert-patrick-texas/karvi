@@ -500,7 +500,7 @@
     {
       "path": "ssh-algorithms.ciphers",
       "kind": "string_array",
-      "default_literal": "[\"aes256-gcm@openssh.com\", \"chacha20-poly1305@openssh.com\", \"aes256-ctr\", \"aes256-cbc\", \"aes192-ctr\", \"aes128-gcm@openssh.com\", \"aes128-ctr\"]",
+      "default_literal": "[\"aes256-gcm@openssh.com\", \"chacha20-poly1305@openssh.com\", \"aes256-ctr\", \"aes192-ctr\", \"aes128-gcm@openssh.com\", \"aes128-ctr\", \"aes256-cbc\"]",
       "required": false,
       "lock_eligible": true,
       "reload_class": "next-job",

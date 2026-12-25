@@ -27,6 +27,11 @@ they were published in.
 
 ### Bugs fixed
 
+- **karvi takes `aes256-cbc` last.** The list `ssh-algorithms.ciphers` put it
+  ahead of `aes192-ctr`, `aes128-gcm@openssh.com` and `aes128-ctr`. Over
+  `system`, a device that offered it beside those alone got the weak cipher.
+  Now it comes after them. A device that offers no other cipher still connects.
+  A site that sets `ciphers` itself keeps its own order.
 - **A session-init command that fails no longer keeps a device's old
   collection file.** Under `on-error = "continue"`, a session-init command that
   failed and left the session usable kept the previous file, though every

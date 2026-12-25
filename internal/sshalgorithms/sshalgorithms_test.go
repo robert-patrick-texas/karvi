@@ -78,8 +78,8 @@ func TestRankedStrongestFirst(t *testing.T) {
 			"curve25519-sha256@libssh.org", "ecdh-sha2-nistp521", "ecdh-sha2-nistp384", "ecdh-sha2-nistp256",
 			"diffie-hellman-group18-sha512", "diffie-hellman-group16-sha512", "diffie-hellman-group-exchange-sha256",
 			"diffie-hellman-group14-sha256", "diffie-hellman-group14-sha1"},
-		Ciphers: {"aes256-gcm@openssh.com", "chacha20-poly1305@openssh.com", "aes256-ctr", "aes256-cbc", "aes192-ctr",
-			"aes128-gcm@openssh.com", "aes128-ctr"},
+		Ciphers: {"aes256-gcm@openssh.com", "chacha20-poly1305@openssh.com", "aes256-ctr", "aes192-ctr",
+			"aes128-gcm@openssh.com", "aes128-ctr", "aes256-cbc"},
 		MACs: {"hmac-sha2-512-etm@openssh.com", "hmac-sha2-256-etm@openssh.com", "hmac-sha2-512", "hmac-sha2-256", "hmac-sha1"},
 	}
 	r := Ranked()
@@ -121,8 +121,8 @@ func TestOfferIsAnOrder(t *testing.T) {
 				"diffie-hellman-group18-sha512", "diffie-hellman-group16-sha512", "diffie-hellman-group-exchange-sha256",
 				"diffie-hellman-group14-sha256", "diffie-hellman-group14-sha1"},
 			HostKey: {"ssh-ed25519", "ecdsa-sha2-nistp521", "ecdsa-sha2-nistp384", "ecdsa-sha2-nistp256", "rsa-sha2-512", "rsa-sha2-256", "ssh-rsa"},
-			Ciphers: {"aes256-gcm@openssh.com", "chacha20-poly1305@openssh.com", "aes256-ctr", "aes256-cbc", "aes192-ctr",
-				"aes128-gcm@openssh.com", "aes128-ctr"},
+			Ciphers: {"aes256-gcm@openssh.com", "chacha20-poly1305@openssh.com", "aes256-ctr", "aes192-ctr",
+				"aes128-gcm@openssh.com", "aes128-ctr", "aes256-cbc"},
 			MACs: {"hmac-sha2-512-etm@openssh.com", "hmac-sha2-256-etm@openssh.com", "hmac-sha2-512", "hmac-sha2-256", "hmac-sha1",
 				"umac-128-etm@openssh.com", "hmac-sha1-etm@openssh.com", "umac-128@openssh.com"},
 		}},

@@ -224,7 +224,6 @@ cipher                                  native  system
   aes256-gcm@openssh.com                on      on
 …
   aes256-cbc                            -       on      weak
-…
   aes128-cbc                            off     off
   aes192-cbc                            -       off
   prohibited  3des-cbc blowfish-cbc cast128-cbc rijndael-cbc@lysator.liu.se

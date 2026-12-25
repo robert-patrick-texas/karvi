@@ -2076,7 +2076,8 @@ device adds learned through OpenSSH's `hostkeys-00@openssh.com` proof.
 
 **SSH algorithms are configured once for both transports.** `[ssh-algorithms]`
 holds ordered `host-key`, `kex`, `ciphers`, and `macs` lists with defaults
-strongest first (post-quantum first; AES by key size, GCM then CTR then CBC);
+strongest first (post-quantum first; AES by key size, GCM then CTR; a `weak`
+name last, below);
 a prohibited name is refused in every list. `[ssh-algorithms-profile.NAME]`
 sets or appends lists, and `[[ssh-algorithms-map]]` rules select a profile by
 name, CIDR, platform, site, or group; a legacy device is reached through a
