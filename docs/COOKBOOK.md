@@ -10,6 +10,7 @@ to the recipe you need:
 - [Collect configurations as RANCID does](#collect-configurations-as-rancid-does): git, mail, every night.
 - [Change a configuration](#change-a-configuration): one device first, then in waves.
 - [Upgrade a Catalyst switch](#upgrade-a-catalyst-switch): copy, verify, install, activate, commit. Nexus too.
+- [Turn off old SSH methods](#turn-off-old-ssh-methods): find the devices that need them, then prohibit them.
 - [Call karvi from a script](#call-karvi-from-a-script): shell, Python, cron, long jobs.
 - [Pipes](#pipes): other programs into karvi, and karvi into other programs.
 - [When something fails](#when-something-fails).
@@ -720,6 +721,70 @@ Afterwards, check `show install all status` and `show version`. In a vPC pair, d
 again, then do the other. Do not use the option `non-interruptive`: it skips the error checks too. To go back,
 first run `show incompatibility-all nxos bootflash:OLD-IMAGE`, and turn off each feature that it names. Then save, and run
 `install all` with the old image. It reloads the switch.
+
+## Turn off old SSH methods
+
+karvi offers three weak SSH methods, so that it can reach old devices: `diffie-hellman-group14-sha1` (key exchange),
+`ssh-rsa` (a host key signed with SHA-1), and `aes256-cbc` (cipher). It uses one of the first two only when the device offers
+nothing stronger. It puts `aes256-cbc` ahead of the 192-bit and 128-bit ciphers. `ssh-rsa` here is the SHA-1 signature. A device
+with an RSA key that signs with `rsa-sha2-256` or `rsa-sha2-512` is not affected.
+
+**1. Find the devices that need one.** This asks every device what it offers, with the three turned off for this command alone.
+It does not log in, and it changes nothing.
+
+```bash
+karvi --set 'ssh-algorithms.prohibit=["diffie-hellman-group14-sha1","ssh-rsa","aes256-cbc"]' ssh check --all
+```
+
+```text
+[nyc-sw1]:22   ok
+[old-rtr1]:22  incompatible  host key: device offers ssh-rsa
+[old-rtr2]:22  incompatible  kex: device offers diffie-hellman-group14-sha1
+3 devices: 1 ok, 2 incompatible
+```
+
+- **`incompatible`** names what the device offers instead. If it is one of the three, upgrade the device or give it a new key.
+- **`failed`** means that karvi did not read the device, so you do not know yet. Check it again.
+
+**2. If no device needs one, prohibit all three.** Add this to `~/.config/karvi/config.toml`. If the file has an `[ssh-algorithms]`
+table already, add only the `prohibit` line to it.
+
+```toml
+[ssh-algorithms]
+prohibit = ["diffie-hellman-group14-sha1", "ssh-rsa", "aes256-cbc"]
+```
+
+```bash
+karvi config validate
+karvi ssh methods
+```
+
+`karvi ssh methods` now shows the three on its `prohibited` lines. A device that offers nothing else fails with
+`ssh_algorithm_negotiation_failed` before the login, so no password goes to it.
+
+**3. If a few devices still need one, do not prohibit it:** nothing lifts `prohibit` for one device. Take the three out of karvi's
+lists instead, and give the old device a list of its own. This prints the lists without them:
+
+```bash
+echo '[ssh-algorithms]'
+karvi config show | grep -E '^ssh-algorithms\.(kex|host-key|ciphers) ' |
+  sed -E 's/^ssh-algorithms\.//; s/, "(diffie-hellman-group14-sha1|ssh-rsa|aes256-cbc)"//'
+```
+
+Add what it prints to `config.toml`, in place of the `prohibit` line. Then add a profile for the old device:
+
+```toml
+[ssh-algorithms-profile.old]
+kex = ["curve25519-sha256", "diffie-hellman-group14-sha256", "diffie-hellman-group14-sha1"]
+
+[[ssh-algorithms-map]]
+profile = "old"
+name = "old-rtr2"
+```
+
+Put the weak method last: karvi uses the first name in the list that the device offers too. For `ssh-rsa` the profile's line is
+`host-key`, and for `aes256-cbc` it is `ciphers`. Run `karvi ssh check --all` again: each device is `ok` or `new`. Take the profile
+out when the device is upgraded. More on the lists: [SSH methods and keys](SSH-TRANSPORTS.md#ssh-methods-and-keys).
 
 ## Call karvi from a script
 

@@ -17,6 +17,14 @@ they were published in.
 
 ## Unreleased
 
+### New features
+
+- **A cookbook recipe turns off the old SSH methods.** `docs/COOKBOOK.md`
+  shows how to find the devices that still need `diffie-hellman-group14-sha1`,
+  `ssh-rsa` (SHA-1) or `aes256-cbc`, with one `karvi ssh check --all` that
+  logs in to nothing. It then prohibits the three, or keeps one for an old
+  device alone. karvi's own lists still name them.
+
 ### Bugs fixed
 
 - **A session-init command that fails no longer keeps a device's old

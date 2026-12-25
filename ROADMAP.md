@@ -564,12 +564,15 @@ No item is next yet.
   credential sources; a file too large to read whole; and the words of its
   options, which say "canary". It finds only a value it is given: finding a
   secret no one named is another tool's work.
-- **The three `weak` methods off after 2026-12-31.** karvi's lists name
+- **The three `weak` methods off by default.** karvi's lists name
   `diffie-hellman-group14-sha1`, `ssh-rsa`, and `aes256-cbc` for older
   devices; no transport offers one a list leaves out. The item: a release
-  after 2026-12-31 takes them out of karvi's lists, a breaking change then.
-  A device that still needs one gets it from a list that names it. What it
-  gains: no SHA-1 key exchange or host key, and no CBC cipher, by default.
+  takes them out of karvi's lists, a breaking change. It waits for a
+  condition, not a date: the operator's own devices no longer need one, or
+  OpenSSH or x/crypto drops one. A device that still needs one gets it from a
+  list that names it. What it gains: no SHA-1 key exchange or host key, and no
+  CBC cipher, by default. A site can turn them off now
+  ([`docs/COOKBOOK.md`](docs/COOKBOOK.md#turn-off-old-ssh-methods)).
 - **A device name a trust store line would misread, refused when the
   inventory loads.** The inventory refuses only a blank name or a control
   character. A name that holds white space, a comma, `*`, `?`, `!`, `[`, `]`, or
