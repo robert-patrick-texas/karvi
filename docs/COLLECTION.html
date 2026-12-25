@@ -66,8 +66,8 @@
 <li><a href="BUILD-QUALIFICATION.html">Build qualification</a></li>
 <li><a href="CISCO-IOSXE-QUALIFICATION.html">Cisco IOS XE qualification</a></li>
 <li><a href="DEVICE-QUALIFICATION-RUNBOOK.html">Device qualification runbook</a></li>
-<li><a href="../release/BUILD-RESULT.html">karvi v0.50.0 build and qualification result</a></li>
-<li><a href="../release/DOWNLOADS.html">karvi v0.50.0 artifact index</a></li>
+<li><a href="../release/BUILD-RESULT.html">karvi v0.51.0 build and qualification result</a></li>
+<li><a href="../release/DOWNLOADS.html">karvi v0.51.0 artifact index</a></li>
 </ul>
 <p class="group">The project</p>
 <ul>
@@ -135,8 +135,8 @@
 <li><a href="BUILD-QUALIFICATION.html">Build qualification</a></li>
 <li><a href="CISCO-IOSXE-QUALIFICATION.html">Cisco IOS XE qualification</a></li>
 <li><a href="DEVICE-QUALIFICATION-RUNBOOK.html">Device qualification runbook</a></li>
-<li><a href="../release/BUILD-RESULT.html">karvi v0.50.0 build and qualification result</a></li>
-<li><a href="../release/DOWNLOADS.html">karvi v0.50.0 artifact index</a></li>
+<li><a href="../release/BUILD-RESULT.html">karvi v0.51.0 build and qualification result</a></li>
+<li><a href="../release/DOWNLOADS.html">karvi v0.51.0 artifact index</a></li>
 </ul>
 <p class="group">The project</p>
 <ul>
@@ -189,7 +189,10 @@ record could not be written, keeps its previous file and leaves nothing
 behind. The display ends, after the
 footer, with <code>! collection=DIR replace=N keep=M</code>
 (<code>display.collection.footer</code>; under jsonl the summary document carries
-the counts); <code>failed-devices.txt</code> in the job folder is the rerun.</li>
+the counts); <code>failed-devices.txt</code> in the job folder is the rerun. It also
+names a device whose collection file could not be written
+(<code>collection_write_failed</code>), which does not change the exit code, so it can
+name a device after a run that exits 0.</li>
 <li><strong>The directory</strong> is <code>crun.directory</code>: <code>auto</code> is the site's shared
 <code>/opt/karvi/shared/crun</code> when <code>sudo karvi setup shared</code> made it, else
 <code>&lt;basedir&gt;/crun</code>; <code>--cd=PATH</code> names another for one run. A shared
@@ -710,6 +713,7 @@ device.</li>
 to <code>sendmail</code>, one mail per collection with the subject in <code>rancid-run</code>'s
 form (<code>HOST config diffs</code>), the devices kept listed first from the job
 folder's <code>failed-devices.txt</code>; <code>KARVI_CRUN_MAIL_TO</code> names the recipient.
+The list can name a device after a run that exits 0 (section 1).
 With a device kept and no file changed, there is no commit, and the mail,
 <code>HOST devices not collected</code>, holds that list alone. With no device kept
 and no file changed, there is no mail.</li>
@@ -927,7 +931,7 @@ change to one changes both.</li>
 <code>/usr/share/karvi/cron/karvi-crun</code>: the schedule's two forms.</li>
 </ul>
 
-<footer>Generated from <code>docs/COLLECTION.md</code> at <code>karvi-v0.50.0</code>.</footer>
+<footer>Generated from <code>docs/COLLECTION.md</code> at <code>karvi-v0.51.0</code>.</footer>
 </main>
 </body>
 </html>

@@ -98,8 +98,8 @@
 <li><a href="BUILD-QUALIFICATION.html">Build qualification</a></li>
 <li><a href="CISCO-IOSXE-QUALIFICATION.html">Cisco IOS XE qualification</a></li>
 <li><a href="DEVICE-QUALIFICATION-RUNBOOK.html">Device qualification runbook</a></li>
-<li><a href="../release/BUILD-RESULT.html">karvi v0.50.0 build and qualification result</a></li>
-<li><a href="../release/DOWNLOADS.html">karvi v0.50.0 artifact index</a></li>
+<li><a href="../release/BUILD-RESULT.html">karvi v0.51.0 build and qualification result</a></li>
+<li><a href="../release/DOWNLOADS.html">karvi v0.51.0 artifact index</a></li>
 </ul>
 <p class="group">The project</p>
 <ul>
@@ -199,8 +199,8 @@
 <li><a href="BUILD-QUALIFICATION.html">Build qualification</a></li>
 <li><a href="CISCO-IOSXE-QUALIFICATION.html">Cisco IOS XE qualification</a></li>
 <li><a href="DEVICE-QUALIFICATION-RUNBOOK.html">Device qualification runbook</a></li>
-<li><a href="../release/BUILD-RESULT.html">karvi v0.50.0 build and qualification result</a></li>
-<li><a href="../release/DOWNLOADS.html">karvi v0.50.0 artifact index</a></li>
+<li><a href="../release/BUILD-RESULT.html">karvi v0.51.0 build and qualification result</a></li>
+<li><a href="../release/DOWNLOADS.html">karvi v0.51.0 artifact index</a></li>
 </ul>
 <p class="group">The project</p>
 <ul>
@@ -251,15 +251,15 @@ of its executable, equal the client's. The next submission (<code>run</code>, <c
 <code>--exercise</code>, <code>--detach</code>, a stream's job, or <code>daemon start</code>) drains a daemon of
 another build. Holding no job, it exits at once, and the client starts one of
 its own build in the same invocation:</p>
-<pre><code>daemon drained version=0.49.0 build=IsxA_GCAs9PznuKEIhmr
+<pre><code>daemon drained version=0.50.0 build=adiD6RNRDQKG2nimqQzR
 daemon started socket=/home/neteng/.local/share/karvi/socket/d.sock
 </code></pre>
 <p>Holding jobs, the drained daemon finishes them and exits after the last,
 killing nothing. Until then every submission is refused, the daemon's build
 over the client's:</p>
 <pre><code>daemon_draining: 1 job running; none submitted; retry when it exits, or --no-daemon
-  daemon build IsxA_GCAs9PznuKEIhmr 0.49.0
-  client build adiD6RNRDQKG2nimqQzR 0.50.0
+  daemon build adiD6RNRDQKG2nimqQzR 0.50.0
+  client build 41n1NfCY8fOrrPqwD3mp 0.51.0
 </code></pre>
 <p>Meanwhile <code>karvi run --no-daemon</code> runs in the foreground, and <code>karvi job follow</code> and <code>karvi job cancel</code> reach the draining daemon's jobs, as a client of
 any build does at the same IPC schema. <code>karvi daemon status</code> stacks each of the
@@ -514,6 +514,9 @@ and karvi's own column names (<code>name</code>, <code>management_address</code>
 <code>site</code>, <code>groups</code>, and the rest of an inventory row's fields, with hyphens
 or underscores). A file that begins with <code>{</code> is read as a hirdir bundle
 (below).</li>
+<li>A <code>;</code>, <code>|</code>, <code>,</code>, or tab separates the groups of a <code>groups</code> cell. A space does
+not: <code>voice gateway</code> is one group. Prefer a dash, <code>voice-gateway</code>, which needs
+no quotes in <code>--device-group voice-gateway</code>.</li>
 <li>karvi resolves <code>~</code> and a glob in FILE as in a configured source's path
 (bash leaves <code>--inv=~/x.csv</code> and <code>--inv=*.csv</code> as typed). A missing file,
 or a glob matching none, is <code>inventory_missing</code>, never skipped.</li>
@@ -2747,7 +2750,8 @@ previous file and leaves nothing behind. The text display ends, after
 the footer, with <code>! collection=DIR replace=N keep=M</code>
 (<code>display.collection.footer</code>), the summary's <code>collection</code> block
 names each device's file and outcome, and <code>failed-devices.txt</code> is the
-rerun as for any run. A <code>crun</code> runs a device's whole list past a
+rerun as for any run. It also names a device whose collection file could
+not be written, even when the run exits 0. A <code>crun</code> runs a device's whole list past a
 rejected statement.</p>
 </li>
 <li>
@@ -3059,7 +3063,7 @@ journald's and the forwarder's; <code>karvi-prune</code> never touches it (&quot
 records, and scoreboards as authoritative. Human headers, borders, and footers
 are projections only.</p>
 
-<footer>Generated from <code>docs/OPERATIONS.md</code> at <code>karvi-v0.50.0</code>.</footer>
+<footer>Generated from <code>docs/OPERATIONS.md</code> at <code>karvi-v0.51.0</code>.</footer>
 </main>
 </body>
 </html>
