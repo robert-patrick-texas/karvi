@@ -15,6 +15,20 @@ block headed Unreleased takes its table, and "None." under an empty heading,
 when the release is made. The blocks before the first table keep the form
 they were published in.
 
+## Unreleased
+
+### Bugs fixed
+
+- **A session-init command that fails no longer keeps a device's old
+  collection file.** Under `on-error = "continue"`, a session-init command that
+  failed and left the session usable kept the previous file, though every
+  requested command came back: on a Linux device one that timed out or was
+  ended by a signal, and on any device one whose output passed the limit. The run exited 0, and
+  `failed-devices.txt` did not name the device. Now the requested commands
+  alone decide, and the file is replaced. Under `on-error = "fail-device"`
+  nothing changes: the requested commands are not sent, the previous file
+  stays, and `failed-devices.txt` names the device.
+
 ## 0.51.0 - 2026-12-25
 
 ### New features

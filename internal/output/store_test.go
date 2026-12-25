@@ -621,6 +621,55 @@ func TestCollectionWriteFailureListsTheDevice(t *testing.T) {
 	}
 }
 
+// TestCollectionPassesOverSetUp: a session set-up command that failed does not
+// decide a device's collection file. The requested commands do: all came back
+// (on-error = "continue") and the file is replaced; none was sent
+// (fail-device), or one failed after a good one, and the previous file is kept.
+func TestCollectionPassesOverSetUp(t *testing.T) {
+	coll := t.TempDir()
+	for _, name := range []string{"went-on", "stopped", "cut-short"} {
+		if err := os.WriteFile(filepath.Join(coll, name), []byte("old\n"), 0o600); err != nil {
+			t.Fatal(err)
+		}
+	}
+	s, err := Create(Options{Folder: osutiltest.Claim(t, filepath.Join(t.TempDir(), "job")), ID: "261225-020000-00",
+		Collection: &CollectionOptions{Directory: coll, FileMode: 0o660}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, device := range []string{"went-on", "stopped", "cut-short"} {
+		setUp, requested := appendable(device, "set-up output\n"), appendable(device, "x\n")
+		setUp.CommandKind, setUp.SessionInitProfile, setUp.Status = "session_init", "first", "timeout"
+		setUp.Error = &records.StructuredError{Code: "command_timeout", Category: "timeout", Message: "m", Operation: "session_init"}
+		if device == "stopped" {
+			requested.Status, requested.Output = "not_attempted_session_init_failure", ""
+		}
+		all := []*records.CommandRecord{&setUp, &requested}
+		if device == "cut-short" {
+			late := requested
+			late.Status, late.Output, late.Error = "timeout", "", setUp.Error
+			all = append(all, &late)
+		}
+		for _, r := range all {
+			if _, err := appendRecord(s, r); err != nil {
+				t.Fatal(err)
+			}
+		}
+		s.EndDevice(device)
+	}
+	if err := s.Close(); err != nil {
+		t.Fatal(err)
+	}
+	for name, want := range map[string]string{"went-on": "! show clock\nx\n", "stopped": "old\n", "cut-short": "old\n"} {
+		if got, err := os.ReadFile(filepath.Join(coll, name)); err != nil || string(got) != want {
+			t.Errorf("%s: %q %v, want %q", name, got, err, want)
+		}
+	}
+	if got, err := os.ReadFile(s.Paths().FailedDevices); err != nil || string(got) != "cut-short\nstopped\n" {
+		t.Errorf("failed-devices.txt %q %v, want cut-short and stopped", got, err)
+	}
+}
+
 // TestCollectionExecBlocks: under exec a block is the marker, stdout, then
 // stderr, a root command's marker ! --sudo TEXT; a non-zero exit leaves its
 // error text in the block and the file is replaced, the status staying in

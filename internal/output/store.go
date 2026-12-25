@@ -795,10 +795,12 @@ func collectionOK(r *records.CommandRecord) bool {
 }
 
 // appendCollection is the collection's part of AppendRecord (12.3, 12.4):
-// every record of the device counts towards its outcome; a requested
-// record that is not a failure is written as a block under its marker,
-// into a temporary opened at the device's first block. A block that
-// cannot be written makes the device a failure, said once.
+// the device's requested records alone decide its outcome, since a set-up
+// command that fails either ends the device, its requested commands not
+// attempted, or is passed over (on-error = "continue"). One that is not a
+// failure is written as a block under its marker, into a temporary opened
+// at the device's first block. A block that cannot be written makes the
+// device a failure, said once.
 func (s *Store) appendCollection(r *records.CommandRecord, src Source) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
@@ -808,14 +810,11 @@ func (s *Store) appendCollection(r *records.CommandRecord, src Source) {
 		cf = &collectionFile{}
 		s.collections[name] = cf
 	}
-	if cf.failed {
+	if cf.failed || r.CommandKind != "requested" {
 		return
 	}
 	if !collectionOK(r) {
 		cf.failed = true
-		return
-	}
-	if r.CommandKind != "requested" {
 		return
 	}
 	if err := s.writeCollectionBlock(cf, name, r, src); err != nil {
@@ -913,7 +912,7 @@ func sweepTemporaries(dir, file string) {
 
 // EndDevice is the executor's word that a device's records are all
 // appended, the mirror of SetTextSetup before its first: a
-// device whose every record passed has its temporary synced and renamed
+// device whose every requested record passed has its temporary synced and renamed
 // into place in one step; any other device keeps its previous file and
 // its temporary goes. Nothing happens for a job without a collection.
 func (s *Store) EndDevice(name string) {

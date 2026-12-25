@@ -3316,8 +3316,9 @@ shared `crun` tree when usable, else `<basedir>/crun`) under one file name per
 device, the canonical name's first label lowercased under `output.crop-to-dot`,
 an address with its separators as hyphens, no suffix; two devices whose names
 collide end the draft at planning. The file is written as a hidden temporary
-and renamed into place at the device's last record; any status other than
-succeeded or a device-rejected statement leaves the previous file untouched.
+and renamed into place at the device's last record; any status of a requested
+command other than succeeded or a device-rejected statement leaves the previous
+file untouched.
 *Why:* RANCID and Oxidized write no suffix; a reader never sees a partial file,
 and one statement a platform lacks must not cost the rest. *Not taken:* the
 crop in the name-transform (it would rename the device everywhere); a `.cfg`
@@ -3357,8 +3358,10 @@ command's block and a blank line before every marker but the first, no header,
 set-up lines, prompt, timestamp, or error line; written as the hidden temporary
 `.NAME.JOBID` and renamed into place at the device's last record. A platform's
 `crun-filters` are not applied: the file holds every line the device sent. It
-is replaced only when every record of the device succeeded or is a statement
-the device rejected; any other outcome (connection, login, timeout, a command
+is replaced only when every requested command of the device succeeded or is a
+statement the device rejected. A session-init command that failed under
+`on-error = "continue"` does not keep the previous file: the site chose to go on
+without it. Any other outcome (connection, login, timeout, a command
 not attempted, a halt, a cancel, an interrupt, a block that cannot be written)
 leaves the previous file untouched and removes the temporary. A file that
 cannot be written or renamed into place is the warning
