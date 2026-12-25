@@ -75,8 +75,8 @@
 <li><a href="BUILD-QUALIFICATION.html">Build qualification</a></li>
 <li><a href="CISCO-IOSXE-QUALIFICATION.html">Cisco IOS XE qualification</a></li>
 <li><a href="DEVICE-QUALIFICATION-RUNBOOK.html">Device qualification runbook</a></li>
-<li><a href="../release/BUILD-RESULT.html">karvi v0.51.0 build and qualification result</a></li>
-<li><a href="../release/DOWNLOADS.html">karvi v0.51.0 artifact index</a></li>
+<li><a href="../release/BUILD-RESULT.html">karvi v0.51.1 build and qualification result</a></li>
+<li><a href="../release/DOWNLOADS.html">karvi v0.51.1 artifact index</a></li>
 </ul>
 <p class="group">The project</p>
 <ul>
@@ -153,8 +153,8 @@
 <li><a href="BUILD-QUALIFICATION.html">Build qualification</a></li>
 <li><a href="CISCO-IOSXE-QUALIFICATION.html">Cisco IOS XE qualification</a></li>
 <li><a href="DEVICE-QUALIFICATION-RUNBOOK.html">Device qualification runbook</a></li>
-<li><a href="../release/BUILD-RESULT.html">karvi v0.51.0 build and qualification result</a></li>
-<li><a href="../release/DOWNLOADS.html">karvi v0.51.0 artifact index</a></li>
+<li><a href="../release/BUILD-RESULT.html">karvi v0.51.1 build and qualification result</a></li>
+<li><a href="../release/DOWNLOADS.html">karvi v0.51.1 artifact index</a></li>
 </ul>
 <p class="group">The project</p>
 <ul>
@@ -2085,7 +2085,8 @@ key <code>native</code> learned would make <code>system</code> fail with <code>h
 device adds learned through OpenSSH's <code>hostkeys-00@openssh.com</code> proof.</p>
 <p><strong>SSH algorithms are configured once for both transports.</strong> <code>[ssh-algorithms]</code>
 holds ordered <code>host-key</code>, <code>kex</code>, <code>ciphers</code>, and <code>macs</code> lists with defaults
-strongest first (post-quantum first; AES by key size, GCM then CTR then CBC);
+strongest first (post-quantum first; AES by key size, GCM then CTR; a <code>weak</code>
+name last, below);
 a prohibited name is refused in every list. <code>[ssh-algorithms-profile.NAME]</code>
 sets or appends lists, and <code>[[ssh-algorithms-map]]</code> rules select a profile by
 name, CIDR, platform, site, or group; a legacy device is reached through a
@@ -3234,8 +3235,9 @@ shared <code>crun</code> tree when usable, else <code>&lt;basedir&gt;/crun</code
 device, the canonical name's first label lowercased under <code>output.crop-to-dot</code>,
 an address with its separators as hyphens, no suffix; two devices whose names
 collide end the draft at planning. The file is written as a hidden temporary
-and renamed into place at the device's last record; any status other than
-succeeded or a device-rejected statement leaves the previous file untouched.
+and renamed into place at the device's last record; any status of a requested
+command other than succeeded or a device-rejected statement leaves the previous
+file untouched.
 <em>Why:</em> RANCID and Oxidized write no suffix; a reader never sees a partial file,
 and one statement a platform lacks must not cost the rest. <em>Not taken:</em> the
 crop in the name-transform (it would rename the device everywhere); a <code>.cfg</code>
@@ -3270,8 +3272,10 @@ command's block and a blank line before every marker but the first, no header,
 set-up lines, prompt, timestamp, or error line; written as the hidden temporary
 <code>.NAME.JOBID</code> and renamed into place at the device's last record. A platform's
 <code>crun-filters</code> are not applied: the file holds every line the device sent. It
-is replaced only when every record of the device succeeded or is a statement
-the device rejected; any other outcome (connection, login, timeout, a command
+is replaced only when every requested command of the device succeeded or is a
+statement the device rejected. A session-init command that failed under
+<code>on-error = &quot;continue&quot;</code> does not keep the previous file: the site chose to go on
+without it. Any other outcome (connection, login, timeout, a command
 not attempted, a halt, a cancel, an interrupt, a block that cannot be written)
 leaves the previous file untouched and removes the temporary. A file that
 cannot be written or renamed into place is the warning
@@ -4916,7 +4920,7 @@ requirement identifiers, decision numbers, and worked sessions behind these
 entries are in the operator's private archive; a reader who needs a rule's
 evidence finds it in the code and its tests, which are the reference.</p>
 
-<footer>Generated from <code>docs/DESIGN.md</code> at <code>karvi-v0.51.0</code>.</footer>
+<footer>Generated from <code>docs/DESIGN.md</code> at <code>karvi-v0.51.1</code>.</footer>
 </main>
 </body>
 </html>

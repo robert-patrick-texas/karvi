@@ -66,8 +66,8 @@
 <li><a href="BUILD-QUALIFICATION.html">Build qualification</a></li>
 <li><a href="CISCO-IOSXE-QUALIFICATION.html">Cisco IOS XE qualification</a></li>
 <li><a href="DEVICE-QUALIFICATION-RUNBOOK.html">Device qualification runbook</a></li>
-<li><a href="../release/BUILD-RESULT.html">karvi v0.51.0 build and qualification result</a></li>
-<li><a href="../release/DOWNLOADS.html">karvi v0.51.0 artifact index</a></li>
+<li><a href="../release/BUILD-RESULT.html">karvi v0.51.1 build and qualification result</a></li>
+<li><a href="../release/DOWNLOADS.html">karvi v0.51.1 artifact index</a></li>
 </ul>
 <p class="group">The project</p>
 <ul>
@@ -135,8 +135,8 @@
 <li><a href="BUILD-QUALIFICATION.html">Build qualification</a></li>
 <li><a href="CISCO-IOSXE-QUALIFICATION.html">Cisco IOS XE qualification</a></li>
 <li><a href="DEVICE-QUALIFICATION-RUNBOOK.html">Device qualification runbook</a></li>
-<li><a href="../release/BUILD-RESULT.html">karvi v0.51.0 build and qualification result</a></li>
-<li><a href="../release/DOWNLOADS.html">karvi v0.51.0 artifact index</a></li>
+<li><a href="../release/BUILD-RESULT.html">karvi v0.51.1 build and qualification result</a></li>
+<li><a href="../release/DOWNLOADS.html">karvi v0.51.1 artifact index</a></li>
 </ul>
 <p class="group">The project</p>
 <ul>
@@ -184,7 +184,8 @@ else: no header, no prompt, no sent statement, no timestamp, no error
 line. A rejected statement's block is the device's own error text.</li>
 <li><strong>Replacement only on success.</strong> The file is written as a hidden
 temporary and renamed into place when every command of the device came
-back; a device not reached, timed out, halted, or cancelled, or one whose
+back. A session-init command that fails under <code>on-error = &quot;continue&quot;</code> does not
+stop that. A device not reached, timed out, halted, or cancelled, or one whose
 record could not be written, keeps its previous file and leaves nothing
 behind. The display ends, after the
 footer, with <code>! collection=DIR replace=N keep=M</code>
@@ -931,7 +932,7 @@ change to one changes both.</li>
 <code>/usr/share/karvi/cron/karvi-crun</code>: the schedule's two forms.</li>
 </ul>
 
-<footer>Generated from <code>docs/COLLECTION.md</code> at <code>karvi-v0.51.0</code>.</footer>
+<footer>Generated from <code>docs/COLLECTION.md</code> at <code>karvi-v0.51.1</code>.</footer>
 </main>
 </body>
 </html>

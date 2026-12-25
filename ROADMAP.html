@@ -62,8 +62,8 @@
 <li><a href="docs/BUILD-QUALIFICATION.html">Build qualification</a></li>
 <li><a href="docs/CISCO-IOSXE-QUALIFICATION.html">Cisco IOS XE qualification</a></li>
 <li><a href="docs/DEVICE-QUALIFICATION-RUNBOOK.html">Device qualification runbook</a></li>
-<li><a href="release/BUILD-RESULT.html">karvi v0.51.0 build and qualification result</a></li>
-<li><a href="release/DOWNLOADS.html">karvi v0.51.0 artifact index</a></li>
+<li><a href="release/BUILD-RESULT.html">karvi v0.51.1 build and qualification result</a></li>
+<li><a href="release/DOWNLOADS.html">karvi v0.51.1 artifact index</a></li>
 </ul>
 <p class="group">The project</p>
 <ul>
@@ -127,8 +127,8 @@
 <li><a href="docs/BUILD-QUALIFICATION.html">Build qualification</a></li>
 <li><a href="docs/CISCO-IOSXE-QUALIFICATION.html">Cisco IOS XE qualification</a></li>
 <li><a href="docs/DEVICE-QUALIFICATION-RUNBOOK.html">Device qualification runbook</a></li>
-<li><a href="release/BUILD-RESULT.html">karvi v0.51.0 build and qualification result</a></li>
-<li><a href="release/DOWNLOADS.html">karvi v0.51.0 artifact index</a></li>
+<li><a href="release/BUILD-RESULT.html">karvi v0.51.1 build and qualification result</a></li>
+<li><a href="release/DOWNLOADS.html">karvi v0.51.1 artifact index</a></li>
 </ul>
 <p class="group">The project</p>
 <ul>
@@ -693,12 +693,15 @@ a clean result means what it says; whether it takes a secret from karvi's
 credential sources; a file too large to read whole; and the words of its
 options, which say &quot;canary&quot;. It finds only a value it is given: finding a
 secret no one named is another tool's work.</li>
-<li><strong>The three <code>weak</code> methods off after 2026-12-31.</strong> karvi's lists name
+<li><strong>The three <code>weak</code> methods off by default.</strong> karvi's lists name
 <code>diffie-hellman-group14-sha1</code>, <code>ssh-rsa</code>, and <code>aes256-cbc</code> for older
 devices; no transport offers one a list leaves out. The item: a release
-after 2026-12-31 takes them out of karvi's lists, a breaking change then.
-A device that still needs one gets it from a list that names it. What it
-gains: no SHA-1 key exchange or host key, and no CBC cipher, by default.</li>
+takes them out of karvi's lists, a breaking change. It waits for a
+condition, not a date: the operator's own devices no longer need one, or
+OpenSSH or x/crypto drops one. A device that still needs one gets it from a
+list that names it. What it gains: no SHA-1 key exchange or host key, and no
+CBC cipher, by default. A site can turn them off now
+(<a href="docs/COOKBOOK.html#turn-off-old-ssh-methods"><code>docs/COOKBOOK.md</code></a>).</li>
 <li><strong>A device name a trust store line would misread, refused when the
 inventory loads.</strong> The inventory refuses only a blank name or a control
 character. A name that holds white space, a comma, <code>*</code>, <code>?</code>, <code>!</code>, <code>[</code>, <code>]</code>, or
@@ -897,7 +900,7 @@ for it.</li>
 2,500-device accounting gate waits on that run and on review by the network
 operations and security owners.</p>
 
-<footer>Generated from <code>ROADMAP.md</code> at <code>karvi-v0.51.0</code>.</footer>
+<footer>Generated from <code>ROADMAP.md</code> at <code>karvi-v0.51.1</code>.</footer>
 </main>
 </body>
 </html>

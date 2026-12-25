@@ -24,6 +24,7 @@
 <li><a href="#collect-configurations-as-rancid-does">Collect configurations as RANCID does</a></li>
 <li><a href="#change-a-configuration">Change a configuration</a></li>
 <li><a href="#upgrade-a-catalyst-switch">Upgrade a Catalyst switch</a></li>
+<li><a href="#turn-off-old-ssh-methods">Turn off old SSH methods</a></li>
 <li><a href="#call-karvi-from-a-script">Call karvi from a script</a></li>
 <li><a href="#pipes">Pipes</a></li>
 <li><a href="#when-something-fails">When something fails</a></li>
@@ -67,8 +68,8 @@
 <li><a href="BUILD-QUALIFICATION.html">Build qualification</a></li>
 <li><a href="CISCO-IOSXE-QUALIFICATION.html">Cisco IOS XE qualification</a></li>
 <li><a href="DEVICE-QUALIFICATION-RUNBOOK.html">Device qualification runbook</a></li>
-<li><a href="../release/BUILD-RESULT.html">karvi v0.51.0 build and qualification result</a></li>
-<li><a href="../release/DOWNLOADS.html">karvi v0.51.0 artifact index</a></li>
+<li><a href="../release/BUILD-RESULT.html">karvi v0.51.1 build and qualification result</a></li>
+<li><a href="../release/DOWNLOADS.html">karvi v0.51.1 artifact index</a></li>
 </ul>
 <p class="group">The project</p>
 <ul>
@@ -94,6 +95,7 @@
 <li><a href="#collect-configurations-as-rancid-does">Collect configurations as RANCID does</a></li>
 <li><a href="#change-a-configuration">Change a configuration</a></li>
 <li><a href="#upgrade-a-catalyst-switch">Upgrade a Catalyst switch</a></li>
+<li><a href="#turn-off-old-ssh-methods">Turn off old SSH methods</a></li>
 <li><a href="#call-karvi-from-a-script">Call karvi from a script</a></li>
 <li><a href="#pipes">Pipes</a></li>
 <li><a href="#when-something-fails">When something fails</a></li>
@@ -137,8 +139,8 @@
 <li><a href="BUILD-QUALIFICATION.html">Build qualification</a></li>
 <li><a href="CISCO-IOSXE-QUALIFICATION.html">Cisco IOS XE qualification</a></li>
 <li><a href="DEVICE-QUALIFICATION-RUNBOOK.html">Device qualification runbook</a></li>
-<li><a href="../release/BUILD-RESULT.html">karvi v0.51.0 build and qualification result</a></li>
-<li><a href="../release/DOWNLOADS.html">karvi v0.51.0 artifact index</a></li>
+<li><a href="../release/BUILD-RESULT.html">karvi v0.51.1 build and qualification result</a></li>
+<li><a href="../release/DOWNLOADS.html">karvi v0.51.1 artifact index</a></li>
 </ul>
 <p class="group">The project</p>
 <ul>
@@ -160,6 +162,7 @@ codes.</li>
 <li><a href="#collect-configurations-as-rancid-does">Collect configurations as RANCID does</a>: git, mail, every night.</li>
 <li><a href="#change-a-configuration">Change a configuration</a>: one device first, then in waves.</li>
 <li><a href="#upgrade-a-catalyst-switch">Upgrade a Catalyst switch</a>: copy, verify, install, activate, commit. Nexus too.</li>
+<li><a href="#turn-off-old-ssh-methods">Turn off old SSH methods</a>: find the devices that need them, then prohibit them.</li>
 <li><a href="#call-karvi-from-a-script">Call karvi from a script</a>: shell, Python, cron, long jobs.</li>
 <li><a href="#pipes">Pipes</a>: other programs into karvi, and karvi into other programs.</li>
 <li><a href="#when-something-fails">When something fails</a>.</li>
@@ -679,6 +682,51 @@ karvi command nyc-core1 --cmd &quot;show install all impact nxos bootflash:$NXIM
 again, then do the other. Do not use the option <code>non-interruptive</code>: it skips the error checks too. To go back,
 first run <code>show incompatibility-all nxos bootflash:OLD-IMAGE</code>, and turn off each feature that it names. Then save, and run
 <code>install all</code> with the old image. It reloads the switch.</p>
+<h2 id="turn-off-old-ssh-methods">Turn off old SSH methods <a class="anchor" href="#turn-off-old-ssh-methods" aria-label="Link to this section">#</a></h2>
+<p>karvi offers three weak SSH methods, so that it can reach old devices: <code>diffie-hellman-group14-sha1</code> (key exchange),
+<code>ssh-rsa</code> (a host key signed with SHA-1), and <code>aes256-cbc</code> (cipher). It uses one only when the device offers nothing
+stronger that karvi has. <code>ssh-rsa</code> here is the SHA-1 signature. A device with an RSA key that signs with <code>rsa-sha2-256</code> or
+<code>rsa-sha2-512</code> is not affected.</p>
+<p><strong>1. Find the devices that need one.</strong> This asks every device what it offers, with the three turned off for this command alone.
+It does not log in, and it changes nothing.</p>
+<pre><code class="language-bash">karvi --set 'ssh-algorithms.prohibit=[&quot;diffie-hellman-group14-sha1&quot;,&quot;ssh-rsa&quot;,&quot;aes256-cbc&quot;]' ssh check --all
+</code></pre>
+<pre><code class="language-text">[nyc-sw1]:22   ok
+[old-rtr1]:22  incompatible  host key: device offers ssh-rsa
+[old-rtr2]:22  incompatible  kex: device offers diffie-hellman-group14-sha1
+3 devices: 1 ok, 2 incompatible
+</code></pre>
+<ul>
+<li><strong><code>incompatible</code></strong> names what the device offers instead. If it is one of the three, upgrade the device or give it a new key.</li>
+<li><strong><code>failed</code></strong> means that karvi did not read the device, so you do not know yet. Check it again.</li>
+</ul>
+<p><strong>2. If no device needs one, prohibit all three.</strong> Add this to <code>~/.config/karvi/config.toml</code>. If the file has an <code>[ssh-algorithms]</code>
+table already, add only the <code>prohibit</code> line to it.</p>
+<pre><code class="language-toml">[ssh-algorithms]
+prohibit = [&quot;diffie-hellman-group14-sha1&quot;, &quot;ssh-rsa&quot;, &quot;aes256-cbc&quot;]
+</code></pre>
+<pre><code class="language-bash">karvi config validate
+karvi ssh methods
+</code></pre>
+<p><code>karvi ssh methods</code> now shows the three on its <code>prohibited</code> lines. A device that offers nothing else fails with
+<code>ssh_algorithm_negotiation_failed</code> before the login, so no password goes to it.</p>
+<p><strong>3. If a few devices still need one, do not prohibit it:</strong> nothing lifts <code>prohibit</code> for one device. Take the three out of karvi's
+lists instead, and give the old device a list of its own. This prints the lists without them:</p>
+<pre><code class="language-bash">echo '[ssh-algorithms]'
+karvi config show | grep -E '^ssh-algorithms\.(kex|host-key|ciphers) ' |
+  sed -E 's/^ssh-algorithms\.//; s/, &quot;(diffie-hellman-group14-sha1|ssh-rsa|aes256-cbc)&quot;//'
+</code></pre>
+<p>Add what it prints to <code>config.toml</code>, in place of the <code>prohibit</code> line. Then add a profile for the old device:</p>
+<pre><code class="language-toml">[ssh-algorithms-profile.old]
+kex = [&quot;curve25519-sha256&quot;, &quot;diffie-hellman-group14-sha256&quot;, &quot;diffie-hellman-group14-sha1&quot;]
+
+[[ssh-algorithms-map]]
+profile = &quot;old&quot;
+name = &quot;old-rtr2&quot;
+</code></pre>
+<p>Put the weak method last: karvi uses the first name in the list that the device offers too. For <code>ssh-rsa</code> the profile's line is
+<code>host-key</code>, and for <code>aes256-cbc</code> it is <code>ciphers</code>. Run <code>karvi ssh check --all</code> again: each device is <code>ok</code> or <code>new</code>. Take the profile
+out when the device is upgraded. More on the lists: <a href="SSH-TRANSPORTS.html#ssh-methods-and-keys">SSH methods and keys</a>.</p>
 <h2 id="call-karvi-from-a-script">Call karvi from a script <a class="anchor" href="#call-karvi-from-a-script" aria-label="Link to this section">#</a></h2>
 <p>Answers go to standard output. Warnings and failures go to standard error. Give a script its login in the three variables
 or in a <a href="#collect-every-night">credential file</a>, never on a command line.</p>
@@ -780,7 +828,7 @@ job that did not use a folder of files, give the job's own list of commands: <co
 hold an <code>--expect</code> or a <code>--timeout</code>. For a job that had one, write its line again, with <code>--tf &quot;$job/failed-devices.txt&quot;</code> in
 place of the devices.</p>
 
-<footer>Generated from <code>docs/COOKBOOK.md</code> at <code>karvi-v0.51.0</code>.</footer>
+<footer>Generated from <code>docs/COOKBOOK.md</code> at <code>karvi-v0.51.1</code>.</footer>
 </main>
 </body>
 </html>
