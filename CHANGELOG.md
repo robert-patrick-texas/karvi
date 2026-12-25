@@ -15,7 +15,7 @@ block headed Unreleased takes its table, and "None." under an empty heading,
 when the release is made. The blocks before the first table keep the form
 they were published in.
 
-## Unreleased
+## 0.51.1 - 2026-12-25
 
 ### New features
 
@@ -41,6 +41,17 @@ they were published in.
   alone decide, and the file is replaced. Under `on-error = "fail-device"`
   nothing changes: the requested commands are not sent, the previous file
   stays, and `failed-devices.txt` names the device.
+
+### Breaking changes
+
+None.
+
+|                      | 0.51.0  | 0.51.1  |
+| -------------------- | ------- | ------- |
+| Lines of Code: Go    | 171,431 | 171,480 |
+| Lines of Code: Other | 11,775  | 11,775  |
+
+Every other value is 0.51.0's.
 
 ## 0.51.0 - 2026-12-25
 
