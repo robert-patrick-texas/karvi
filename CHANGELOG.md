@@ -15,7 +15,11 @@ block headed Unreleased takes its table, and "None." under an empty heading,
 when the release is made. The blocks before the first table keep the form
 they were published in.
 
-## Unreleased
+## 0.51.0 - 2026-12-25
+
+### New features
+
+None.
 
 ### Bugs fixed
 
@@ -37,6 +41,13 @@ they were published in.
   write `access;production`. Until then a credential row or a policy map that
   names one of them does not match the device, and one that excludes it, such
   as `!production`, no longer leaves the device out.
+
+|                      | 0.50.0  | 0.51.0  |
+| -------------------- | ------- | ------- |
+| Lines of Code: Go    | 171,338 | 171,431 |
+| Lines of Code: Other | 11,774  | 11,775  |
+
+Every other value is 0.50.0's.
 
 ## 0.50.0 - 2026-12-24
 
