@@ -20,6 +20,7 @@ type document struct{ path, group, about string }
 var documents = []document{
 	{"README.md", "Start here", "What karvi is and does, part by part, with the guide for each."},
 	{"docs/QUICKSTART.md", "Start here", "A minimal configuration, then a login, one-device commands, and a fleet run."},
+	{"docs/TEAM-INSTALL.md", "Start here", "One host set up for a team, step by step: the package, the group, the shared folders, the site's settings, each person's own."},
 	{"docs/COOKBOOK.md", "Start here", "Common network operations tasks, one recipe each: collect output and configurations, change a configuration, upgrade a switch, call karvi from a script."},
 	{"examples/README.md", "Start here", "One commented example of each file karvi reads, in the shape a site keeps it."},
 

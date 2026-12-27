@@ -564,6 +564,8 @@ Operator guides:
   SYNOPSIS and DESCRIPTION are its `--help`, generated (`make generate`).
 - [`docs/QUICKSTART.md`](docs/QUICKSTART.md): inspect the executable, first
   configuration, first commands.
+- [`docs/TEAM-INSTALL.md`](docs/TEAM-INSTALL.md): one host set up for a team, step
+  by step.
 - [`docs/COOKBOOK.md`](docs/COOKBOOK.md): recipes for common network operations
   tasks: collect show output and configurations, change a configuration, upgrade
   a switch, call karvi from a script.
