@@ -15,6 +15,16 @@ block headed Unreleased takes its table, and "None." under an empty heading,
 when the release is made. The blocks before the first table keep the form
 they were published in.
 
+## Unreleased
+
+### New features
+
+- **A page shows how to install karvi for a team.** `docs/TEAM-INSTALL.md`
+  sets up one host step by step: the package, the group, the shared folders,
+  the site's settings with their locks, the daily clean-up, and each person's
+  password file. It also shows how to add or remove a person, and how to end
+  what a removed person left running.
+
 ## 0.51.1 - 2026-12-25
 
 ### New features
