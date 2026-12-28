@@ -32,7 +32,7 @@ func TestBuiltinCrunFiltersCompile(t *testing.T) {
 		}
 	}
 	res, _, _ := CompileFilters(builtins["cisco_ios"].CrunFilters)
-	for _, line := range []string{"Building configuration...", "Current configuration : 512 bytes", "ntp clock-period 17179869", "fake-iosxe uptime is 1 day", "Load for five secs: 1%/0%; one minute: 1%; five minutes: 1%", "Time source is NTP, 10:00:00.000 UTC Tue Sep 15 2026"} {
+	for _, line := range []string{"Building configuration...", "Current configuration : 512 bytes", "ntp clock-period 17179869", "fake-iosxe uptime is 1 day", "Load for five secs: 1%/0%; one minute: 1%; five minutes: 1%", "Time source is NTP, 10:00:00.000 UTC Tue Sep 15 2026", "No time source, *10:00:00.000 UTC Tue Sep 15 2026"} {
 		if !matchesAny(res, line) {
 			t.Fatalf("cisco_ios keeps %q", line)
 		}

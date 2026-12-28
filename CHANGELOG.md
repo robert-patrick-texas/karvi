@@ -31,6 +31,10 @@ they were published in.
   its SSH methods only after the client's, and the check sent none, so it
   ended with `KEXINIT: timed out` while logins worked. It now sends karvi's
   own.
+- **A `crun` file of a Cisco device with no time source stays the same.** With
+  `exec prompt timestamp` such a device writes `No time source, *TIME` before
+  each answer, and only `Time source is` was dropped, so the file changed at
+  every run. The built-in `crun-filters` of `cisco_ios` drop both.
 ### Other notes
 
 - **The fake device answers as real ones did.** Nine Cisco devices were read.

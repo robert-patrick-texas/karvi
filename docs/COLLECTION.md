@@ -610,7 +610,7 @@ the configuration last changed (`! Last configuration change at …`,
 
 | Platform | Built-in `crun-filters` |
 |---|---|
-| `cisco_ios` | `^Building configuration\.\.\.$`, `^Current configuration : \d+ bytes$`, `^ntp clock-period \d+$`, ` uptime is `, `^Load for five secs`, `^Time source is ` |
+| `cisco_ios` | `^Building configuration\.\.\.$`, `^Current configuration : \d+ bytes$`, `^ntp clock-period \d+$`, ` uptime is `, `^Load for five secs`, `^Time source is `, `^No time source, ` |
 | `cisco_xr` | `^Building configuration\.\.\.$`, ` uptime is ` |
 | `cisco_nxos` | `^!Time: `, ` uptime is ` |
 | `arista_eos` | `^! Time: `, `^Uptime: `, `^Free memory: ` |
@@ -632,6 +632,7 @@ crun-filters = [
   ' uptime is ',
   '^Load for five secs',
   '^Time source is ',
+  '^No time source, ',
   '^ip route-cache flow$',          # the site's own addition
 ]
 
