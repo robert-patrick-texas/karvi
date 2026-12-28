@@ -181,6 +181,44 @@ func TestReadOfferSendsNativesVersionLine(t *testing.T) {
 	}
 }
 
+// TestReadOfferFromADeviceThatWaits: Cisco IOS 15.2 sends its KEXINIT only
+// after the client's. The check sends one, so it reads that device too: a
+// whole packet (RFC 4253 6) with karvi's own names, none empty.
+func TestReadOfferFromADeviceThatWaits(t *testing.T) {
+	var sent []byte
+	d := newDevice(t, func(d *device, conn net.Conn, r *bufio.Reader) {
+		_ = conn.SetDeadline(time.Now().Add(5 * time.Second))
+		_, _ = conn.Write(version("SSH-2.0-Cisco-1.25"))
+		d.readLine(r)
+		payload, err := readPacket(r)
+		if err != nil {
+			return
+		}
+		d.mu.Lock()
+		sent = payload
+		d.mu.Unlock()
+		_, _ = conn.Write(packet(kexinit("diffie-hellman-group14-sha1", "rsa-sha2-512,ssh-rsa", "aes256-ctr", "aes256-ctr", "hmac-sha2-256", "hmac-sha2-256"), 4))
+		_, _ = io.Copy(io.Discard, r)
+	})
+	got, err := read(t, d.port())
+	if err != nil {
+		t.Fatal(err)
+	}
+	want := Offer{Version: "Cisco-1.25", Lists: lists([]string{"diffie-hellman-group14-sha1"}, []string{"rsa-sha2-512", "ssh-rsa"}, []string{"aes256-ctr"}, []string{"hmac-sha2-256"})}
+	if !reflect.DeepEqual(got, want) {
+		t.Errorf("ReadOffer:\n got %+v\nwant %+v", got, want)
+	}
+	d.mu.Lock()
+	defer d.mu.Unlock()
+	offered, err := parseKexInit(sent)
+	if err != nil || !reflect.DeepEqual(offered, sshalgorithms.Ranked()) {
+		t.Errorf("the check offered %+v, %v; want karvi's own lists", offered, err)
+	}
+	if size := len(kexInitPacket()); size%8 != 0 {
+		t.Errorf("the packet is %d bytes, not a multiple of 8", size)
+	}
+}
+
 // TestReadOfferVersionLine: lines before the version line are skipped (RFC
 // 4253 4.2); the version is the word after SSH-2.0- or SSH-1.99-, whatever
 // the line's end and comments. A device that is not SSH 2, a version word

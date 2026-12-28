@@ -6,6 +6,7 @@ package sshcheck
 import (
 	"bufio"
 	"context"
+	"crypto/rand"
 	"encoding/binary"
 	"errors"
 	"fmt"
@@ -14,6 +15,7 @@ import (
 	"os"
 	"strconv"
 	"strings"
+	"syscall"
 	"time"
 
 	"github.com/robert-patrick-texas/karvi/internal/sshalgorithms"
@@ -53,8 +55,10 @@ const (
 )
 
 // ReadOffer opens one TCP connection to address:port, sends karvi's version
-// line, reads the device's (skipping lines before it, RFC 4253 4.2), reads one
-// unencrypted packet, the KEXINIT, and closes. timeout bounds the whole read.
+// line, reads the device's (skipping lines before it, RFC 4253 4.2), sends
+// karvi's KEXINIT, reads one unencrypted packet, the device's KEXINIT, and
+// closes. A device may send its own only after the client's, as Cisco IOS
+// 15.2 does. timeout bounds the whole read.
 // A packet over 35000 bytes, or not a KEXINIT, is an error. IGNORE and
 // DEBUG messages before the KEXINIT are skipped (RFC 4253 11.2, 11.3), as
 // x/crypto and OpenSSH skip them.
@@ -78,6 +82,9 @@ func ReadOffer(ctx context.Context, address string, port int, timeout time.Durat
 	if err != nil {
 		return Offer{}, failed(ctx, bounded, "version line", err)
 	}
+	// A device that has closed its end can still have its KEXINIT to read, so
+	// the read below says what went wrong, not this write.
+	_, _ = conn.Write(kexInitPacket())
 	payload, err := readKexInit(r)
 	if err != nil {
 		return Offer{}, failed(ctx, bounded, "KEXINIT", err)
@@ -87,6 +94,31 @@ func ReadOffer(ctx context.Context, address string, port int, timeout time.Durat
 		return Offer{}, err
 	}
 	return Offer{Version: version, Lists: lists}, nil
+}
+
+// kexInitPacket is the KEXINIT the check sends, one unencrypted packet: the
+// names of karvi's own lists, no compression, no language, a random cookie.
+// Nothing is negotiated from it, since the check closes the connection once
+// it has the device's.
+func kexInitPacket() []byte {
+	payload := make([]byte, 17, 1024)
+	payload[0] = msgKexInit
+	_, _ = rand.Read(payload[1:]) // never fails (crypto/rand)
+	own := sshalgorithms.Ranked()
+	ciphers, macs := own[sshalgorithms.Ciphers], own[sshalgorithms.MACs]
+	none := []string{"none"}
+	for _, names := range [][]string{own[sshalgorithms.Kex], own[sshalgorithms.HostKey], ciphers, ciphers, macs, macs, none, none, nil, nil} {
+		list := strings.Join(names, ",")
+		payload = binary.BigEndian.AppendUint32(payload, uint32(len(list)))
+		payload = append(payload, list...)
+	}
+	payload = append(payload, 0, 0, 0, 0, 0) // no guessed packet follows; reserved
+	// At least four bytes of padding, the packet a multiple of eight (RFC 4253 6).
+	padding := 11 - len(payload)%8
+	packet := binary.BigEndian.AppendUint32(nil, uint32(1+len(payload)+padding))
+	packet = append(packet, byte(padding))
+	packet = append(packet, payload...)
+	return append(packet, make([]byte, padding)...)
 }
 
 // stepError is a step's failure in few words; Unwrap gives the cause.
@@ -109,7 +141,9 @@ func failed(ctx, bounded context.Context, step string, err error) error {
 	switch {
 	case bounded.Err() != nil:
 		return &stepError{step, "timed out", os.ErrDeadlineExceeded}
-	case errors.Is(err, io.EOF), errors.Is(err, io.ErrUnexpectedEOF):
+	case errors.Is(err, io.EOF), errors.Is(err, io.ErrUnexpectedEOF), step != "connect" && errors.Is(err, syscall.ECONNRESET):
+		// A device that closes before it reads the check's KEXINIT resets the
+		// connection: it is the same close.
 		return &stepError{step, "closed by the device", err}
 	case errors.As(err, &sys):
 		return &stepError{step, sys.Err.Error(), err}

@@ -2116,7 +2116,8 @@ when asked.** It finds each device as a run does and reads it in its own
 process, `dispatch.parallel-workers` at a time, with no daemon, job, or record.
 It asks this host's OpenSSH (`ssh -Q`, `ssh -G`) once for the check, whatever
 it answers, as an exercise does.
-It reads the device's offer, each host key by one key exchange per type (as
+It reads the device's offer, sending karvi's own first, since Cisco IOS 15.2
+waits for it, each host key by one key exchange per type (as
 `ssh-keyscan` does), and, through OpenSSH with no key, agent, or password, the
 login methods and `server-sig-algs`; `--keys` (one device) asks the device about
 each key and signs with none. Both ask as the user a run logs in as, found by a

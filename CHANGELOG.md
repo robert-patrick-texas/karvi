@@ -25,6 +25,12 @@ they were published in.
   password file. It also shows how to add or remove a person, and how to end
   what a removed person left running.
 
+### Bugs fixed
+
+- **`karvi ssh check` reads an older Cisco IOS device.** Cisco IOS 15.2 sends
+  its SSH methods only after the client's, and the check sent none, so it
+  ended with `KEXINIT: timed out` while logins worked. It now sends karvi's
+  own.
 ### Other notes
 
 - **The fake device answers as real ones did.** Nine Cisco devices were read.
