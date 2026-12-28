@@ -16,6 +16,7 @@
 <ul>
 <li><a href="../README.html">karvi</a></li>
 <li><a href="QUICKSTART.html">Quick start</a></li>
+<li><a href="TEAM-INSTALL.html">Install for a team</a></li>
 <li><a href="COOKBOOK.html">karvi cookbook</a></li>
 <li><a href="../examples/README.html">examples</a></li>
 </ul>
@@ -64,8 +65,8 @@
 <li><a href="BUILD-QUALIFICATION.html">Build qualification</a></li>
 <li><a href="CISCO-IOSXE-QUALIFICATION.html">Cisco IOS XE qualification</a></li>
 <li><a href="DEVICE-QUALIFICATION-RUNBOOK.html">Device qualification runbook</a></li>
-<li><a href="../release/BUILD-RESULT.html">karvi v0.51.1 build and qualification result</a></li>
-<li><a href="../release/DOWNLOADS.html">karvi v0.51.1 artifact index</a></li>
+<li><a href="../release/BUILD-RESULT.html">karvi v0.52.0 build and qualification result</a></li>
+<li><a href="../release/DOWNLOADS.html">karvi v0.52.0 artifact index</a></li>
 </ul>
 <p class="group">The project</p>
 <ul>
@@ -83,6 +84,7 @@
 <ul>
 <li><a href="../README.html">karvi</a></li>
 <li><a href="QUICKSTART.html">Quick start</a></li>
+<li><a href="TEAM-INSTALL.html">Install for a team</a></li>
 <li><a href="COOKBOOK.html">karvi cookbook</a></li>
 <li><a href="../examples/README.html">examples</a></li>
 </ul>
@@ -131,8 +133,8 @@
 <li><a href="BUILD-QUALIFICATION.html">Build qualification</a></li>
 <li><a href="CISCO-IOSXE-QUALIFICATION.html">Cisco IOS XE qualification</a></li>
 <li><a href="DEVICE-QUALIFICATION-RUNBOOK.html">Device qualification runbook</a></li>
-<li><a href="../release/BUILD-RESULT.html">karvi v0.51.1 build and qualification result</a></li>
-<li><a href="../release/DOWNLOADS.html">karvi v0.51.1 artifact index</a></li>
+<li><a href="../release/BUILD-RESULT.html">karvi v0.52.0 build and qualification result</a></li>
+<li><a href="../release/DOWNLOADS.html">karvi v0.52.0 artifact index</a></li>
 </ul>
 <p class="group">The project</p>
 <ul>
@@ -603,7 +605,7 @@ of 111, 106, 113, 114, 102, 103, 104, and 105 is the exit.</p>
 <td>usage</td>
 <td style="text-align:right">4</td>
 <td style="text-align:center">no</td>
-<td>An option that takes its value with <code>=</code> alone (<code>--of</code>, <code>--record</code>, <code>--cd</code>, <code>--fs</code>, <code>--inventory</code>) is followed by its value as a separate word: on the command line a word of a path's form after the bare option (beginning with <code>/</code>, <code>~</code>, <code>./</code>, or <code>../</code>, or <code>.</code> or <code>..</code> whole), on a stream line any text after a space. The message names the <code>--NAME=VALUE</code> form; refused before any device is contacted or transcript claimed.</td>
+<td>An option that takes its value with <code>=</code> alone (<code>--of</code>, <code>--record</code>, <code>--cd</code>, <code>--fs</code>, <code>--credcsv</code>, <code>--inventory</code>) is followed by its value as a separate word: on the command line a word of a path's form after the bare option (beginning with <code>/</code>, <code>~</code>, <code>./</code>, or <code>../</code>, or <code>.</code> or <code>..</code> whole), on a stream line any text after a space. The message names the <code>--NAME=VALUE</code> form; refused before any device is contacted or transcript claimed.</td>
 </tr>
 <tr>
 <td><code>cli_option_value_invalid</code></td>
@@ -617,7 +619,7 @@ of 111, 106, 113, 114, 102, 103, 104, and 105 is the exit.</p>
 <td>usage</td>
 <td style="text-align:right">4</td>
 <td style="text-align:center">no</td>
-<td>An option that takes a value is the last argument, or one whose value attaches with <code>=</code> alone is given none where it needs one: a bare or empty <code>--cd</code> or <code>--fs</code>, and an empty <code>--inventory=</code> (white space alone too), never read as a bare <code>--inventory</code>, which uses the configured inventory.</td>
+<td>An option that takes a value is the last argument, or one whose value attaches with <code>=</code> alone is given none where it needs one: a bare or empty <code>--cd</code>, <code>--fs</code>, or <code>--credcsv</code>, and an empty <code>--inventory=</code> (white space alone too), never read as a bare <code>--inventory</code>, which uses the configured inventory.</td>
 </tr>
 <tr>
 <td><code>cli_positional_missing</code></td>
@@ -1275,7 +1277,7 @@ of 111, 106, 113, 114, 102, 103, 104, and 105 is the exit.</p>
 <td>config</td>
 <td style="text-align:right">3</td>
 <td style="text-align:center">no</td>
-<td>A lower-authority layer writes a locked key, or defines a macro that a locked key's value takes.</td>
+<td>A lower-authority layer writes a locked key, or defines a macro that a locked key's value takes, or sets <code>creds.source</code> (<code>--credenv</code>, <code>--credcsv</code>) other than <code>policy</code> where a credential policy, the policy map, <code>creds.backend-sequence</code>, a backend, or a helper that is on is locked.</td>
 </tr>
 <tr>
 <td><code>config_lock_zero_coverage</code></td>
@@ -1758,7 +1760,14 @@ of 111, 106, 113, 114, 102, 103, 104, and 105 is the exit.</p>
 <td>credential</td>
 <td style="text-align:right">6</td>
 <td style="text-align:center">no</td>
-<td>A credential CSV row does not stand: no positive selector, a malformed selector or prefix, an illegal <code>credkey</code>, or no result at all (<code>username</code>, <code>password</code>, and <code>enable_password</code> all blank); the message names the line and the column and never the cell.</td>
+<td>A credential CSV row does not stand: no positive selector, a malformed selector or prefix, an illegal <code>credkey</code>, no result at all (<code>username</code>, <code>password</code>, and <code>enable_password</code> all blank), or an <code>env:</code> cell in the file <code>creds.source</code> names; the message names the line and the column and never the cell.</td>
+</tr>
+<tr>
+<td><code>credential_csv_unmatched</code></td>
+<td>credential</td>
+<td style="text-align:right">6</td>
+<td style="text-align:center">no</td>
+<td>No row of the credential CSV that <code>creds.source</code> (<code>--credcsv</code>) names matches a device; refused before any device is contacted, and the message names the file, and in a run the devices.</td>
 </tr>
 <tr>
 <td><code>credential_enable_missing</code></td>
@@ -1779,21 +1788,21 @@ of 111, 106, 113, 114, 102, 103, 104, and 105 is the exit.</p>
 <td>credential</td>
 <td style="text-align:right">6</td>
 <td style="text-align:center">no</td>
-<td>A user credential file's mode is not 0600, or the credential helper is writable by its group or others; the message names the backend or the helper and the path and gives the <code>chmod</code> remedy.</td>
+<td>A user credential file's mode is not 0600, the file <code>creds.source</code> names gives access to accounts outside its owner and group, or the credential helper is writable by its group or others; the message names the backend or the helper, if there is one, and the path and gives the <code>chmod</code> remedy.</td>
 </tr>
 <tr>
 <td><code>credential_file_not_regular</code></td>
 <td>credential</td>
 <td style="text-align:right">6</td>
 <td style="text-align:center">no</td>
-<td>A user or shared credential file's path, or the credential helper's, is not a regular file.</td>
+<td>A credential file's path, or the credential helper's, is not a regular file.</td>
 </tr>
 <tr>
 <td><code>credential_file_owner_mismatch</code></td>
 <td>credential</td>
 <td style="text-align:right">6</td>
 <td style="text-align:center">no</td>
-<td>A user credential file is owned by another user, or the credential helper by a user who is neither the operator, root, nor in <code>security.approved-admin-users</code>.</td>
+<td>A user credential file is owned by another user, the file <code>creds.source</code> names is neither the operator's nor root's and its group is not <code>security.shared-group</code>, or the credential helper is owned by a user who is neither the operator, root, nor in <code>security.approved-admin-users</code>.</td>
 </tr>
 <tr>
 <td><code>credential_file_owner_uninspectable</code></td>
@@ -1835,14 +1844,14 @@ of 111, 106, 113, 114, 102, 103, 104, and 105 is the exit.</p>
 <td>credential</td>
 <td style="text-align:right">6</td>
 <td style="text-align:center">no</td>
-<td>A user or shared credential file's path, or the credential helper's, is a symlink while <code>security.allow-credential-symlinks</code> is off.</td>
+<td>A credential file's path, or the credential helper's, is a symlink while <code>security.allow-credential-symlinks</code> is off.</td>
 </tr>
 <tr>
 <td><code>credential_file_unavailable</code></td>
 <td>credential</td>
 <td style="text-align:right">6</td>
 <td style="text-align:center">no</td>
-<td>A required user or shared credential file is absent, untraversable, or unreadable; the message names the backend and path only.</td>
+<td>A required user or shared credential file, or the file <code>creds.source</code> names, is absent, untraversable, or unreadable; the message names the backend, if one is configured, and the path only.</td>
 </tr>
 <tr>
 <td><code>credential_frame_malformed</code></td>
@@ -1906,6 +1915,13 @@ of 111, 106, 113, 114, 102, 103, 104, and 105 is the exit.</p>
 <td style="text-align:right">6</td>
 <td style="text-align:center">no</td>
 <td>The platform's fallback reached the operator's keys and none of <code>ssh.identities</code> is usable: each file is absent or was skipped (<code>operator_key_skipped</code>); the message lists the files examined.</td>
+</tr>
+<tr>
+<td><code>credential_options_conflict</code></td>
+<td>usage</td>
+<td style="text-align:right">4</td>
+<td style="text-align:center">no</td>
+<td><code>--credenv</code> and <code>--credcsv</code> were both given; they are mutually exclusive and refused before any configuration loads. In a stream, the line that gives the second is dropped.</td>
 </tr>
 <tr>
 <td><code>credential_package_expired</code></td>
@@ -2003,7 +2019,7 @@ of 111, 106, 113, 114, 102, 103, 104, and 105 is the exit.</p>
 <td>credential</td>
 <td style="text-align:right">6</td>
 <td style="text-align:center">no</td>
-<td>No backend answered and the platform's fallback (<code>NETUSER</code>, the terminal prompt, or the operator's keys, as its list says) supplied no username.</td>
+<td>No backend answered and the platform's fallback (<code>NETUSER</code>, the terminal prompt, or the operator's keys, as its list says) supplied no username, or, under <code>creds.source = &quot;env&quot;</code>, <code>NETUSER</code> is not set and no prompt asked for one.</td>
 </tr>
 <tr>
 <td><code>credkeyref_unresolved</code></td>
@@ -4647,6 +4663,13 @@ of 111, 106, 113, 114, 102, 103, 104, and 105 is the exit.</p>
 <td>A device's collection file could not be written or renamed into place (the temporary in the collection directory, the disk, the rename): the device's previous file is kept, the job continues, and the warning and <code>failed-devices.txt</code> name the device. A warning, not a failure of the job.</td>
 </tr>
 <tr>
+<td><code>credkeyref_unused</code></td>
+<td>notice</td>
+<td style="text-align:right">—</td>
+<td style="text-align:center">no</td>
+<td>A dry-run found an inventory row with a <code>credkeyref</code> under another <code>creds.source</code> (<code>--credenv</code>, <code>--credcsv</code>) than <code>policy</code>, which does not use the pin; the message names the key.</td>
+</tr>
+<tr>
 <td><code>crun_after_failed</code></td>
 <td>notice</td>
 <td style="text-align:right">—</td>
@@ -5564,7 +5587,7 @@ of 111, 106, 113, 114, 102, 103, 104, and 105 is the exit.</p>
 </tbody>
 </table>
 
-<footer>Generated from <code>docs/ERROR-CODES.md</code> at <code>karvi-v0.51.1</code>.</footer>
+<footer>Generated from <code>docs/ERROR-CODES.md</code> at <code>karvi-v0.52.0</code>.</footer>
 </main>
 </body>
 </html>

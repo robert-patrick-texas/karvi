@@ -16,6 +16,7 @@
 <ul>
 <li><a href="../README.html">karvi</a></li>
 <li><a href="QUICKSTART.html">Quick start</a></li>
+<li><a href="TEAM-INSTALL.html">Install for a team</a></li>
 <li><a href="COOKBOOK.html">karvi cookbook</a></li>
 <li><a href="../examples/README.html">examples</a></li>
 </ul>
@@ -64,8 +65,8 @@
 <li><a href="#required-evidence">Required evidence</a></li>
 </ul></li>
 <li><a href="DEVICE-QUALIFICATION-RUNBOOK.html">Device qualification runbook</a></li>
-<li><a href="../release/BUILD-RESULT.html">karvi v0.51.1 build and qualification result</a></li>
-<li><a href="../release/DOWNLOADS.html">karvi v0.51.1 artifact index</a></li>
+<li><a href="../release/BUILD-RESULT.html">karvi v0.52.0 build and qualification result</a></li>
+<li><a href="../release/DOWNLOADS.html">karvi v0.52.0 artifact index</a></li>
 </ul>
 <p class="group">The project</p>
 <ul>
@@ -83,6 +84,7 @@
 <ul>
 <li><a href="../README.html">karvi</a></li>
 <li><a href="QUICKSTART.html">Quick start</a></li>
+<li><a href="TEAM-INSTALL.html">Install for a team</a></li>
 <li><a href="COOKBOOK.html">karvi cookbook</a></li>
 <li><a href="../examples/README.html">examples</a></li>
 </ul>
@@ -131,8 +133,8 @@
 <li><a href="#required-evidence">Required evidence</a></li>
 </ul></li>
 <li><a href="DEVICE-QUALIFICATION-RUNBOOK.html">Device qualification runbook</a></li>
-<li><a href="../release/BUILD-RESULT.html">karvi v0.51.1 build and qualification result</a></li>
-<li><a href="../release/DOWNLOADS.html">karvi v0.51.1 artifact index</a></li>
+<li><a href="../release/BUILD-RESULT.html">karvi v0.52.0 build and qualification result</a></li>
+<li><a href="../release/DOWNLOADS.html">karvi v0.52.0 artifact index</a></li>
 </ul>
 <p class="group">The project</p>
 <ul>
@@ -167,7 +169,8 @@ escalate once, and record alike.</p>
 <p>The engineering fixture is the fake SSH device (<code>internal/fakedevice</code>,
 <code>cmd/karvi-fake-device</code>), whose default persona answers as IOS XE. It models the
 <code>&gt;</code> and <code>#</code> prompts, <code>enable</code> with and without a secret, the paging commands,
-the <code>% Invalid input</code> line, delays before the first prompt, the secret's answer,
+the <code>% Invalid input</code> line with its caret, <code>% Incomplete command.</code>,
+<code>% Ambiguous command</code>, the load and time lines of <code>terminal exec prompt timestamp</code>, exit status 0 at the session's end, delays before the first prompt, the secret's answer,
 and a command's answer, a peer gone silent (<code>show mute</code>), the <code>[confirm]</code> of
 <code>reload</code>, the <code>Destination filename</code> value prompt of <code>copy</code>, the <code>Save? [yes/no]:</code> prompt of an unsaved configuration, global configuration mode with
 its <code>(config)#</code> prompt (<code>configure terminal</code>, <code>end</code>; no configuration line is
@@ -318,7 +321,7 @@ the v0100 suite; <strong>device</strong> for the shell's end);</li>
 <li>ANSI and line-ending handling from a real terminal (<strong>device</strong>);</li>
 <li>an interactive <code>login</code> ended with <code>exit</code>: whether the device sends an
 exit status when the session ends (plain <code>ssh</code>'s exit), and <code>karvi login</code>'s exit and the transcript's classification (<strong>device</strong>, D15 by
-hand; the fake sends none, so its login ends 110);</li>
+hand; the fake sends status 0);</li>
 <li>a recorded login's transcript against the line editor's keys, a line wider
 than the terminal included: each command line as the device received it
 (<strong>device</strong>, D16 by hand; the fake has no line editor);</li>
@@ -345,7 +348,7 @@ disposition (the script's evidence directory,
 requires review by the network operations and security owners; the open gates
 are listed in <a href="../ROADMAP.html"><code>ROADMAP.md</code></a>.</p>
 
-<footer>Generated from <code>docs/CISCO-IOSXE-QUALIFICATION.md</code> at <code>karvi-v0.51.1</code>.</footer>
+<footer>Generated from <code>docs/CISCO-IOSXE-QUALIFICATION.md</code> at <code>karvi-v0.52.0</code>.</footer>
 </main>
 </body>
 </html>

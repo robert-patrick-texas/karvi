@@ -16,6 +16,7 @@
 <ul>
 <li><a href="../README.html">karvi</a></li>
 <li><a href="QUICKSTART.html">Quick start</a></li>
+<li><a href="TEAM-INSTALL.html">Install for a team</a></li>
 <li><a href="COOKBOOK.html">karvi cookbook</a></li>
 <li><a href="../examples/README.html">examples</a></li>
 </ul>
@@ -68,8 +69,8 @@
 <li><a href="BUILD-QUALIFICATION.html">Build qualification</a></li>
 <li><a href="CISCO-IOSXE-QUALIFICATION.html">Cisco IOS XE qualification</a></li>
 <li><a href="DEVICE-QUALIFICATION-RUNBOOK.html">Device qualification runbook</a></li>
-<li><a href="../release/BUILD-RESULT.html">karvi v0.51.1 build and qualification result</a></li>
-<li><a href="../release/DOWNLOADS.html">karvi v0.51.1 artifact index</a></li>
+<li><a href="../release/BUILD-RESULT.html">karvi v0.52.0 build and qualification result</a></li>
+<li><a href="../release/DOWNLOADS.html">karvi v0.52.0 artifact index</a></li>
 </ul>
 <p class="group">The project</p>
 <ul>
@@ -87,6 +88,7 @@
 <ul>
 <li><a href="../README.html">karvi</a></li>
 <li><a href="QUICKSTART.html">Quick start</a></li>
+<li><a href="TEAM-INSTALL.html">Install for a team</a></li>
 <li><a href="COOKBOOK.html">karvi cookbook</a></li>
 <li><a href="../examples/README.html">examples</a></li>
 </ul>
@@ -139,8 +141,8 @@
 <li><a href="BUILD-QUALIFICATION.html">Build qualification</a></li>
 <li><a href="CISCO-IOSXE-QUALIFICATION.html">Cisco IOS XE qualification</a></li>
 <li><a href="DEVICE-QUALIFICATION-RUNBOOK.html">Device qualification runbook</a></li>
-<li><a href="../release/BUILD-RESULT.html">karvi v0.51.1 build and qualification result</a></li>
-<li><a href="../release/DOWNLOADS.html">karvi v0.51.1 artifact index</a></li>
+<li><a href="../release/BUILD-RESULT.html">karvi v0.52.0 build and qualification result</a></li>
+<li><a href="../release/DOWNLOADS.html">karvi v0.52.0 artifact index</a></li>
 </ul>
 <p class="group">The project</p>
 <ul>
@@ -700,6 +702,12 @@ environment fallback and the prompt are reached. An unpinned device's walk
 is unchanged. A later keyed store joins by implementing the one method and
 honouring its contract: for a pinned request, the key's credential or
 <code>NotFound</code>, never a general one.</p>
+<p>A one-off login is the same resolver with less in it. Under another
+<code>creds.source</code> than <code>policy</code>, <code>New</code> builds one policy, <code>one-off</code>, with no
+transform and, for a path, one <code>credcsv.Backend</code>. <code>Resolve</code> clears the pin and
+takes <code>netvars</code>, then <code>prompt</code>, for the platform's fallback, which a path never
+reaches. <code>credentialInput</code> runs no helper. The file's rules are <code>credfile</code>'s
+third scope, and <code>configload</code>'s <code>validateSource</code> keeps the site's locks.</p>
 <p>The inventory secret-column refusal is one rule in one place,
 <code>inventory.SecretColumnWord</code> (the six
 words, matched at the end of a normalised name), asked from two. The shared
@@ -839,7 +847,7 @@ rehearsals detect the capability without probing and report it as
 device from the <code>display.ping.header</code> template, with details and the notice
 under <code>--debug</code>.</p>
 
-<footer>Generated from <code>docs/ARCHITECTURE.md</code> at <code>karvi-v0.51.1</code>.</footer>
+<footer>Generated from <code>docs/ARCHITECTURE.md</code> at <code>karvi-v0.52.0</code>.</footer>
 </main>
 </body>
 </html>

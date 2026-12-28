@@ -16,6 +16,7 @@
 <ul>
 <li><a href="README.html">karvi</a></li>
 <li><a href="docs/QUICKSTART.html">Quick start</a></li>
+<li><a href="docs/TEAM-INSTALL.html">Install for a team</a></li>
 <li><a href="docs/COOKBOOK.html">karvi cookbook</a></li>
 <li><a href="examples/README.html">examples</a></li>
 </ul>
@@ -62,8 +63,8 @@
 <li><a href="docs/BUILD-QUALIFICATION.html">Build qualification</a></li>
 <li><a href="docs/CISCO-IOSXE-QUALIFICATION.html">Cisco IOS XE qualification</a></li>
 <li><a href="docs/DEVICE-QUALIFICATION-RUNBOOK.html">Device qualification runbook</a></li>
-<li><a href="release/BUILD-RESULT.html">karvi v0.51.1 build and qualification result</a></li>
-<li><a href="release/DOWNLOADS.html">karvi v0.51.1 artifact index</a></li>
+<li><a href="release/BUILD-RESULT.html">karvi v0.52.0 build and qualification result</a></li>
+<li><a href="release/DOWNLOADS.html">karvi v0.52.0 artifact index</a></li>
 </ul>
 <p class="group">The project</p>
 <ul>
@@ -81,6 +82,7 @@
 <ul>
 <li><a href="README.html">karvi</a></li>
 <li><a href="docs/QUICKSTART.html">Quick start</a></li>
+<li><a href="docs/TEAM-INSTALL.html">Install for a team</a></li>
 <li><a href="docs/COOKBOOK.html">karvi cookbook</a></li>
 <li><a href="examples/README.html">examples</a></li>
 </ul>
@@ -127,8 +129,8 @@
 <li><a href="docs/BUILD-QUALIFICATION.html">Build qualification</a></li>
 <li><a href="docs/CISCO-IOSXE-QUALIFICATION.html">Cisco IOS XE qualification</a></li>
 <li><a href="docs/DEVICE-QUALIFICATION-RUNBOOK.html">Device qualification runbook</a></li>
-<li><a href="release/BUILD-RESULT.html">karvi v0.51.1 build and qualification result</a></li>
-<li><a href="release/DOWNLOADS.html">karvi v0.51.1 artifact index</a></li>
+<li><a href="release/BUILD-RESULT.html">karvi v0.52.0 build and qualification result</a></li>
+<li><a href="release/DOWNLOADS.html">karvi v0.52.0 artifact index</a></li>
 </ul>
 <p class="group">The project</p>
 <ul>
@@ -877,8 +879,9 @@ both transports before other IOS XE families; the rows the fake already
 evidences are marked there.</li>
 <li>Qualify how a login ends (runbook row D15, by hand): whether the
 device sends an exit status when a session ends with <code>exit</code>. If it
-does, the fake learns to send one, and nothing changes in karvi. If it
-closes the session without one, as the fake does (OpenSSH exits 255,
+does, as nine devices did for the device session's own logins and the
+fake does, nothing changes in karvi; <code>karvi login</code> itself is still to
+run on a device. If it closes the session without one (OpenSSH exits 255,
 and <code>karvi login</code> exits 110 as <code>ssh_process_failed</code>), the rule is: an
 interactive login that authenticated and ended with the device closing
 the session is a completed session, exit 0, with the notice
@@ -900,7 +903,7 @@ for it.</li>
 2,500-device accounting gate waits on that run and on review by the network
 operations and security owners.</p>
 
-<footer>Generated from <code>ROADMAP.md</code> at <code>karvi-v0.51.1</code>.</footer>
+<footer>Generated from <code>ROADMAP.md</code> at <code>karvi-v0.52.0</code>.</footer>
 </main>
 </body>
 </html>

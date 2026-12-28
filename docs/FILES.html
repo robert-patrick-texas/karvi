@@ -16,6 +16,7 @@
 <ul>
 <li><a href="../README.html">karvi</a></li>
 <li><a href="QUICKSTART.html">Quick start</a></li>
+<li><a href="TEAM-INSTALL.html">Install for a team</a></li>
 <li><a href="COOKBOOK.html">karvi cookbook</a></li>
 <li><a href="../examples/README.html">examples</a></li>
 </ul>
@@ -63,8 +64,8 @@
 <li><a href="BUILD-QUALIFICATION.html">Build qualification</a></li>
 <li><a href="CISCO-IOSXE-QUALIFICATION.html">Cisco IOS XE qualification</a></li>
 <li><a href="DEVICE-QUALIFICATION-RUNBOOK.html">Device qualification runbook</a></li>
-<li><a href="../release/BUILD-RESULT.html">karvi v0.51.1 build and qualification result</a></li>
-<li><a href="../release/DOWNLOADS.html">karvi v0.51.1 artifact index</a></li>
+<li><a href="../release/BUILD-RESULT.html">karvi v0.52.0 build and qualification result</a></li>
+<li><a href="../release/DOWNLOADS.html">karvi v0.52.0 artifact index</a></li>
 </ul>
 <p class="group">The project</p>
 <ul>
@@ -82,6 +83,7 @@
 <ul>
 <li><a href="../README.html">karvi</a></li>
 <li><a href="QUICKSTART.html">Quick start</a></li>
+<li><a href="TEAM-INSTALL.html">Install for a team</a></li>
 <li><a href="COOKBOOK.html">karvi cookbook</a></li>
 <li><a href="../examples/README.html">examples</a></li>
 </ul>
@@ -129,8 +131,8 @@
 <li><a href="BUILD-QUALIFICATION.html">Build qualification</a></li>
 <li><a href="CISCO-IOSXE-QUALIFICATION.html">Cisco IOS XE qualification</a></li>
 <li><a href="DEVICE-QUALIFICATION-RUNBOOK.html">Device qualification runbook</a></li>
-<li><a href="../release/BUILD-RESULT.html">karvi v0.51.1 build and qualification result</a></li>
-<li><a href="../release/DOWNLOADS.html">karvi v0.51.1 artifact index</a></li>
+<li><a href="../release/BUILD-RESULT.html">karvi v0.52.0 build and qualification result</a></li>
+<li><a href="../release/DOWNLOADS.html">karvi v0.52.0 artifact index</a></li>
 </ul>
 <p class="group">The project</p>
 <ul>
@@ -710,6 +712,12 @@ in a shared place and the operator's primary group in a private one.</p>
 <td>the devices' credentials (<a href="CREDENTIAL-CSV.html#8-the-files-owner-and-mode"><code>docs/CREDENTIAL-CSV.md</code>, section 8</a>)</td>
 </tr>
 <tr>
+<td>A one-off login's CSV</td>
+<td><code>--credcsv=FILE</code> (<code>creds.source</code>)</td>
+<td>the operator's or root's, or in <code>security.shared-group</code>; no access for others</td>
+<td>the devices' logins for one invocation (<a href="OPERATIONS.html#a-one-off-login"><code>docs/OPERATIONS.md</code>, &quot;A one-off login&quot;</a>)</td>
+</tr>
+<tr>
 <td>A command or target file</td>
 <td><code>--cf PATH</code>, <code>--tf PATH</code>, <code>--tfr PATH</code></td>
 <td>readable</td>
@@ -1222,7 +1230,7 @@ the home from the password database, so a run under another <code>HOME</code> st
 writes to the account's own.</li>
 </ul>
 
-<footer>Generated from <code>docs/FILES.md</code> at <code>karvi-v0.51.1</code>.</footer>
+<footer>Generated from <code>docs/FILES.md</code> at <code>karvi-v0.52.0</code>.</footer>
 </main>
 </body>
 </html>

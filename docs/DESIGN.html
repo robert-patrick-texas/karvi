@@ -16,6 +16,7 @@
 <ul>
 <li><a href="../README.html">karvi</a></li>
 <li><a href="QUICKSTART.html">Quick start</a></li>
+<li><a href="TEAM-INSTALL.html">Install for a team</a></li>
 <li><a href="COOKBOOK.html">karvi cookbook</a></li>
 <li><a href="../examples/README.html">examples</a></li>
 </ul>
@@ -75,8 +76,8 @@
 <li><a href="BUILD-QUALIFICATION.html">Build qualification</a></li>
 <li><a href="CISCO-IOSXE-QUALIFICATION.html">Cisco IOS XE qualification</a></li>
 <li><a href="DEVICE-QUALIFICATION-RUNBOOK.html">Device qualification runbook</a></li>
-<li><a href="../release/BUILD-RESULT.html">karvi v0.51.1 build and qualification result</a></li>
-<li><a href="../release/DOWNLOADS.html">karvi v0.51.1 artifact index</a></li>
+<li><a href="../release/BUILD-RESULT.html">karvi v0.52.0 build and qualification result</a></li>
+<li><a href="../release/DOWNLOADS.html">karvi v0.52.0 artifact index</a></li>
 </ul>
 <p class="group">The project</p>
 <ul>
@@ -94,6 +95,7 @@
 <ul>
 <li><a href="../README.html">karvi</a></li>
 <li><a href="QUICKSTART.html">Quick start</a></li>
+<li><a href="TEAM-INSTALL.html">Install for a team</a></li>
 <li><a href="COOKBOOK.html">karvi cookbook</a></li>
 <li><a href="../examples/README.html">examples</a></li>
 </ul>
@@ -153,8 +155,8 @@
 <li><a href="BUILD-QUALIFICATION.html">Build qualification</a></li>
 <li><a href="CISCO-IOSXE-QUALIFICATION.html">Cisco IOS XE qualification</a></li>
 <li><a href="DEVICE-QUALIFICATION-RUNBOOK.html">Device qualification runbook</a></li>
-<li><a href="../release/BUILD-RESULT.html">karvi v0.51.1 build and qualification result</a></li>
-<li><a href="../release/DOWNLOADS.html">karvi v0.51.1 artifact index</a></li>
+<li><a href="../release/BUILD-RESULT.html">karvi v0.52.0 build and qualification result</a></li>
+<li><a href="../release/DOWNLOADS.html">karvi v0.52.0 artifact index</a></li>
 </ul>
 <p class="group">The project</p>
 <ul>
@@ -264,11 +266,12 @@ every candidate. <em>Why:</em> the unique-error-code rule of the whole program (
 <p><strong>A device as the first word.</strong> A first word that reaches no command and is a
 plain name, none of <code>* ? [ \ ^ $</code> and no leading <code>!</code>, names a device: <code>karvi r1</code> is <code>karvi login r1</code>, and <code>karvi r1 show clock</code> is <code>karvi command r1 show clock</code>. The words after the device are read as <code>login</code>'s options; command
 text, <code>--</code> with words after it, or an option <code>login</code> does not know and
-<code>command</code> knows or finds ambiguous makes the line a command, and the mode
-chosen parses the whole line, its help included (<code>karvi r1 --help</code>). A command
-word, alias, or prefix keeps its meaning, an ambiguous prefix stays
-<code>cli_command_ambiguous</code>, and any other word is <code>cli_command_unknown</code> before the
-configuration is read; a device named as a command word is reached by <code>karvi login NAME</code>. Where the target set is assembled, before any claim or lookup, a
+<code>command</code> knows or finds ambiguous makes the line a command, as does one
+<code>login</code> finds ambiguous and <code>command</code> knows (<code>-c</code>), and the mode chosen parses
+the whole line, its help included (<code>karvi r1 --help</code>). A command word, alias, or
+prefix keeps its meaning, an ambiguous prefix stays <code>cli_command_ambiguous</code>, and
+any other word is <code>cli_command_unknown</code> before the configuration is read; a
+device named as a command word is reached by <code>karvi login NAME</code>. Where the target set is assembled, before any claim or lookup, a
 word one slip from a command word of four letters or more, ignoring case (a
 letter added, dropped, or changed, or two neighbours swapped), that is no
 inventory name is <code>cli_command_near_miss</code>. Where the mode looks the word up, a
@@ -328,16 +331,16 @@ executed examples showed <code>cmd --of xe-1 show clock</code> misread as a fold
 would make one line mean two things. <em>Not taken:</em> the space form; a new
 parser kind.</p>
 <p><strong>An option that takes its value with <code>=</code> alone refuses a detached value.</strong>
-<code>--of[=PATH]</code>, <code>--record[=PATH]</code>, <code>--cd=PATH</code>, and <code>--fs=SUFFIX</code> are written
-alone (<code>--cd</code> and <code>--fs</code> never) or as <code>--NAME=VALUE</code>. On a stream line, which
-holds one option, any text after a space is refused, the line dropped with its
-number; on the command line, a bare <code>--of</code>, <code>--record</code>, <code>--cd</code>, or <code>--fs</code>
-followed by a word of a path's form (<code>/</code>, <code>~</code>, <code>./</code>, <code>../</code> at its start, or <code>.</code>
-or <code>..</code> whole) is refused before any device is contacted or transcript claimed.
+<code>--of[=PATH]</code>, <code>--record[=PATH]</code>, <code>--cd=PATH</code>, <code>--fs=SUFFIX</code>, and
+<code>--credcsv=FILE</code> are written alone (the last three never) or as <code>--NAME=VALUE</code>.
+On a stream line, which holds one option, any text after a space is refused, the
+line dropped with its number; on the command line, any of them bare and followed
+by a word of a path's form (<code>/</code>, <code>~</code>, <code>./</code>, <code>../</code> at its start, or <code>.</code> or <code>..</code>
+whole) is refused before any device is contacted or transcript claimed.
 Both are <code>cli_option_value_detached</code>, the message naming <code>--NAME=WORD</code>; a bare
-<code>--cd</code> or <code>--fs</code> stays <code>cli_option_value_missing</code>. Any other word keeps its
-position's meaning (<code>command --of r1 'show clock'</code>), so a relative path without
-a prefix still reaches the device as text, and the documents say to write
+<code>--cd</code>, <code>--fs</code>, or <code>--credcsv</code> stays <code>cli_option_value_missing</code>. Any other word
+keeps its position's meaning (<code>command --of r1 'show clock'</code>), so a relative path
+without a prefix still reaches the device as text, and the documents say to write
 <code>--of=out</code>. <em>Why:</em> executed, <code>run --of /x --cmd 'show clock'</code> sent <code>/x --cmd show clock</code> to the device, <code>command --of /x r1</code> and <code>login --record /y r1</code> took
 the path for the device (the latter naming a transcript after it), and a
 stream's <code>--of PATH</code> line did the first at every job. The path form decides a
@@ -1491,6 +1494,38 @@ adapters. <em>Not taken:</em> a partial <code>netvars</code> credential failing 
 <code>[&quot;netvars&quot;, &quot;keys&quot;]</code>; the keys offered over telnet; a check that a password
 method remains on (it would refuse a key-only site); key parsing in the
 credential package itself.</p>
+<p><strong>A one-off login replaces every other source.</strong> <code>creds.source</code> says where every
+device's login comes from: <code>policy</code>, the default, <code>env</code>, or the path of a
+credential CSV. <code>--credenv</code> (<code>--ce</code>) and <code>--credcsv=FILE</code> set it for one
+invocation, wherever <code>--no-credh</code> works, and exclude each other
+(<code>credential_options_conflict</code>). Under <code>env</code> and under a path the resolver
+selects no policy and passes by the credential helper, the platform's
+<code>fallback</code>, the operator's keys, and a <code>credkeyref</code> pin. <code>env</code> is <code>netvars</code>,
+then <code>prompt</code>, on every platform. A path is that file alone, under karvi's own
+column names and commas; a device with no row refuses the run before any device
+is contacted (<code>credential_csv_unmatched</code>) and never reaches a variable or a
+prompt.
+No transform changes the name. The evidence shows the policy as <code>one-off</code>, with
+no warning, and the dry run names a pin not used. The file may be its group's to
+read and write, never others', it is the operator's, root's, or the shared
+group's, and an <code>env:</code> cell anywhere in it is refused. The key is lockable; a
+lock on <code>credential-policy</code>, <code>credential-policy-map</code>, <code>creds.backend-sequence</code>,
+or a <code>credential-backend</code>, and a credential helper locked on, refuse it too.
+<em>Why:</em> a new device, or one with a login of its own, took a <code>--set</code> of the
+backend sequence, which still failed for a pinned device, for a server, and
+where the helper answered first; a login that fell through to another source
+would send the site's password to a device the operator named another for; a
+transform made <code>oneoff</code> into <code>oneoff-adm</code>; a colleague who can edit the file
+could name <code>env:VAULT_TOKEN</code> as a user name and read the runner's token in the
+shared job folder; a site that fixed its credentials by a lock written before
+these options must not lose it to them. <em>Not taken:</em> <code>--username</code> and
+<code>--password</code> (a password on a command line shows in the process list and the
+shell's history); a short form for <code>--credcsv</code> (<code>--cc</code> is one key from <code>--cf</code>,
+which sends the file to the device as commands); a guard on wide runs
+(<code>--halt-on-error-count 1</code> stops after the first failure); a site's <code>mappings</code>
+and <code>delimiter</code> for the file (they are its backend's); the wider modes for the
+configured backends; a lock on a platform's <code>fallback</code> refusing the options (the
+site locks <code>creds.source</code>).</p>
 <p><strong>The credential CSV has its own guide.</strong>
 <a href="CREDENTIAL-CSV.html"><code>docs/CREDENTIAL-CSV.md</code></a> is the text an operator works from
 with the file open; the shared file rules stay in OPERATIONS with a table saying
@@ -1894,21 +1929,22 @@ suites against the host's <code>sshd</code>; captured transcripts committed as t
 <code>exit_signal</code> excluded from the comparison; a fake that holds its close back
 for the status, as <code>sshd</code> does (x/crypto answers a close itself).</p>
 <p><strong>A login's normal end is qualified on the devices before karvi classifies it
-differently.</strong> A device that ends a session on <code>exit</code> without an exit status,
-as the fake does, makes OpenSSH exit 255, and <code>karvi login</code> reports it as
+differently.</strong> A device that ends a session on <code>exit</code> without an exit status
+makes OpenSSH exit 255, and <code>karvi login</code> reports it as
 <code>ssh_process_failed</code>, exit 110, <code>ExitConnectionFailure</code> in its transcript's
 metadata and audit; from the client such an end and a device dying mid-session
 are the same, even in OpenSSH's own verbose log. The runbook's row D15 records,
 on each laboratory device, plain <code>ssh</code>'s exit after <code>exit</code> and <code>karvi login</code>'s.
-If the device sends a status, the fake learns to send one and karvi is
-unchanged; if it closes without one, an interactive login that authenticated
+If the device sends a status, karvi is unchanged. Nine IOS and IOS XE devices
+sent status 0 at the end of the device session's own logins, and the fake
+sends it; <code>karvi login</code> itself has not run on one. If a device closes without one, an interactive login that authenticated
 and ended with the device closing the session is a completed session, exit 0,
 with the notice <code>login_closed_without_status</code>, &quot;authenticated&quot; read from
 OpenSSH's log (<code>-E</code> at <code>VERBOSE</code>), and a device that dies mid-session ends 0
 too. <em>Why:</em> either change made without the device is a guess: the classifier
 loosened for a behaviour IOS XE may not have, or the fake changed to match a
 device nobody observed. <em>Not taken:</em> every 255 a success (a refused or lost
-connection is 255 as well); the fake changed now.</p>
+connection is 255 as well).</p>
 <h2 id="6-host-keys-and-ssh-algorithms">6. Host keys and SSH algorithms <a class="anchor" href="#6-host-keys-and-ssh-algorithms" aria-label="Link to this section">#</a></h2>
 <p><strong>Run until something breaks; judge no key or method ahead of the run.</strong> A
 transport uses any method that is not prohibited (below). A device that does
@@ -2122,7 +2158,8 @@ when asked.</strong> It finds each device as a run does and reads it in its own
 process, <code>dispatch.parallel-workers</code> at a time, with no daemon, job, or record.
 It asks this host's OpenSSH (<code>ssh -Q</code>, <code>ssh -G</code>) once for the check, whatever
 it answers, as an exercise does.
-It reads the device's offer, each host key by one key exchange per type (as
+It reads the device's offer, sending karvi's own first, since Cisco IOS 15.2
+waits for it, each host key by one key exchange per type (as
 <code>ssh-keyscan</code> does), and, through OpenSSH with no key, agent, or password, the
 login methods and <code>server-sig-algs</code>; <code>--keys</code> (one device) asks the device about
 each key and signs with none. Both ask as the user a run logs in as, found by a
@@ -3085,6 +3122,22 @@ the threshold plus small windows, a figure of keys the operator has, and a
 device dumping one 60 MB line is the case the spool exists for. <em>Not taken:</em>
 spooling the wire bytes and cleaning at the write; an unbounded last line; a
 memory budget key or a check against available memory.</p>
+<p><strong>An answer from Junos holds no line of the prompt and no echo.</strong> A Junos
+virtual chassis writes <code>{master:0}</code> above each prompt, and completes a
+shortened word as it is typed, so <code>sh ver</code> comes back as <code>show version</code>. The
+line above the prompt is dropped only where the prompt returned right after it;
+the first line is the echo when it has as many words as the command and each
+begins with the word sent. Both go by the platform's base
+(<code>platform.Definition.AbovePrompt</code>, <code>CompletesWords</code>), so an alias has them. A
+failure pattern that begins with a newline matches at a line's start:
+<code>error: </code>, Junos's refusal of a name it does not have. <em>Why:</em> a real EX4400
+showed all three: every record ended with the line, a collection
+would change when the other member became master, and a refused name was a
+success. The line's other forms (another role, <code>[edit]</code> in
+configuration mode) are from Juniper's documents. The telnet transport has a
+cleaner of its own and none of this. <em>Not taken:</em> the line dropped anywhere in an answer; <code>error: </code> anywhere
+in a line, which a log line holds; a key of the <code>[platform.NAME]</code> table for
+either.</p>
 <p><strong>One output source every consumer streams from, verified before commit.</strong> The
 record's output is a source (the string, plain text, or the spool file with its
 count and digest) that the <code>commands.jsonl</code> line, the <code>errors.jsonl</code> line, the
@@ -3533,21 +3586,34 @@ channel the same <code>exit_status</code>, <code>exit_signal</code>, and <code>s
 the header's values (name, address, platform, user, backend, transport), the
 prompt, the timings, the notices (a host-key notice is first contact, not the
 answer), and the error message (it names the device's address and port). The
-bytes are the device's, with no drop list and no white-space rule: the client
-hashes nothing, the record's digest being the key, and the device's <code>| include</code>
+bytes are the device's, with no drop list and no white-space rule, the
+record's digest being the key, and the device's <code>| include</code>
 or <code>| exclude</code> is the filter, so a real <code>show clock</code>, which differs every
 second, is a group per device, as a raw <code>show version</code> is until <code>| include</code>
-keeps the lines alike. <em>Why:</em> text and occurrence line up per-device lists by
+keeps the lines alike. One exception, a refused command: in a block, groups of
+status <code>device_error</code> and one error code, on the shell channel, are one group
+when their outputs are equal once each line that holds blanks and one <code>^</code>, and
+nothing else, is read as a bare <code>^</code>. The group shows the answer of the largest
+of them, the first by record on a tie, its caret where that device wrote it.
+The groups are compared at the job's end, each one's answer read back and
+checked, and only where two or more have the error code; an answer over 64 KiB
+is not compared. The records, their digests, and the job's files are unchanged.
+<em>Why:</em> text and occurrence line up per-device lists by
 what was asked, where a position would not, and keep a before-and-after
 <code>show clock</code> two blocks; the digest the job records already says whether two
 answers are the same, so the client reads no answer while the job runs; a
 failed setup command is the cause of its device's not-attempted records, which
-carry none. <em>Not taken:</em> by position (splits per-device lists); by text alone
+carry none; a device counts the caret's column from the start of its prompt, so
+one mistyped command gave a group for each length of host name; an answer that
+succeeded can hold such a line as data, and an exec channel has no prompt to
+count from. <em>Not taken:</em> by position (splits per-device lists); by text alone
 (merges a before-and-after <code>show clock</code>); after <code>crun-filters</code>, or with white
 space ignored (the client would read and hash every output; the device's filter
 or a post-processing does it); notices in the key; every session-init record
 shown (the text display hides a succeeded one); the cause in the not-attempted
-group's line (another record's).</p>
+group's line (another record's); the caret's line left out (a line the device
+wrote would be missing); the caret moved under the command in the block's
+marker (bytes no device sent).</p>
 <p><strong>A block opens with its marker, then each group under its header, the
 succeeded groups first.</strong> A block's first line is the collection file's marker,
 <code>! COMMAND</code>, a root command's <code>! --sudo COMMAND</code>, a failed session-init
@@ -3586,7 +3652,8 @@ footer, the answers and the failure lines kept. The job's files are unchanged.
 <em>Why:</em> the marker is the collection file's, one form for a command's block
 wherever karvi writes one; the header a template as karvi's other lines are,
 its names a value an operator gives back to <code>--tl</code>; a failed group's output is
-in its key, so it is every device's in the group, and where the message is
+in its key, so it is every device's in the group (a refusal's caret may stand in
+another column), and where the message is
 generic (&quot;device reported a command error&quot;) the output is the device's
 explanation (<code>% Invalid input detected at '^' marker.</code>); a failure message
 names its device's address and port, so a group of several shows none. <em>Not
@@ -3601,10 +3668,10 @@ While the job runs no block is printed, and the client holds, per group, its
 key and the line of its first device's record in <code>commands.jsonl</code> (the follow's
 <code>sequence</code>), and per device its name. When every record is in, it finds the
 groups' lines in one pass and reads each back in block order, an answer
-streamed as the text display streams a spooled one: none held whole, no copy
-written, the free-space check unchanged, and an answer the follow stream left
-out (<code>follow_output_omitted</code>) shown whole. In process the file is the one the
-store holds open, checked at its creation as the store's own
+streamed as the text display streams a spooled one: none over 64 KiB held
+whole, no copy written, the free-space check unchanged, and an answer the
+follow stream left out (<code>follow_output_omitted</code>) shown whole. In process the
+file is the one the store holds open, checked at its creation as the store's own
 (<code>store.CommandsReader()</code>), never opened by name, where a member of a group's
 0770 job folder may put another entry; the blocks are written once every record
 is in it, before the store's close, where the text display has shown its last
@@ -4433,8 +4500,9 @@ option that stands for one configuration key is applied as an override of the
 key in the lock-aware options layer of the invocation's read, so the key's type,
 range, cross-key checks, and lock apply to it as to <code>--set</code>: <code>--order</code>,
 <code>--blind-wait</code>, <code>--ssh-host-key-policy</code>, <code>--ssh-known-hosts-file</code>, <code>--ping</code> and
-<code>--noping</code>, <code>--4</code> and <code>--6</code>, <code>--of</code> and <code>--nof</code>, <code>--cd</code>, and <code>run</code>'s Dispatch
-options with them: <code>--dispatch</code> and <code>--dp</code>, <code>--dw</code>, <code>--ds</code> (<code>dispatch.default</code>),
+<code>--noping</code>, <code>--4</code> and <code>--6</code>, <code>--of</code> and <code>--nof</code>, <code>--cd</code>, <code>--credenv</code> and
+<code>--credcsv</code> (<code>creds.source</code>), and <code>run</code>'s Dispatch options with them:
+<code>--dispatch</code> and <code>--dp</code>, <code>--dw</code>, <code>--ds</code> (<code>dispatch.default</code>),
 <code>--workers</code> (<code>dispatch.parallel-workers</code>), <code>--start-width</code> and <code>--max-width</code>
 (<code>dispatch.wave-start-width</code>, <code>dispatch.wave-max-width</code>), the two halts and the
 two wave gates (<code>dispatch.halt-on-error-*</code>, <code>dispatch.wave-gate-error-*</code>), and
@@ -4920,7 +4988,7 @@ requirement identifiers, decision numbers, and worked sessions behind these
 entries are in the operator's private archive; a reader who needs a rule's
 evidence finds it in the code and its tests, which are the reference.</p>
 
-<footer>Generated from <code>docs/DESIGN.md</code> at <code>karvi-v0.51.1</code>.</footer>
+<footer>Generated from <code>docs/DESIGN.md</code> at <code>karvi-v0.52.0</code>.</footer>
 </main>
 </body>
 </html>

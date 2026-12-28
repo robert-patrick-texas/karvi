@@ -16,6 +16,7 @@
 <ul>
 <li><a href="../README.html">karvi</a></li>
 <li><a href="QUICKSTART.html">Quick start</a></li>
+<li><a href="TEAM-INSTALL.html">Install for a team</a></li>
 <li><a href="COOKBOOK.html" aria-current="page">karvi cookbook</a>
 <ul class="sections">
 <li><a href="#before-you-start">Before you start</a></li>
@@ -68,8 +69,8 @@
 <li><a href="BUILD-QUALIFICATION.html">Build qualification</a></li>
 <li><a href="CISCO-IOSXE-QUALIFICATION.html">Cisco IOS XE qualification</a></li>
 <li><a href="DEVICE-QUALIFICATION-RUNBOOK.html">Device qualification runbook</a></li>
-<li><a href="../release/BUILD-RESULT.html">karvi v0.51.1 build and qualification result</a></li>
-<li><a href="../release/DOWNLOADS.html">karvi v0.51.1 artifact index</a></li>
+<li><a href="../release/BUILD-RESULT.html">karvi v0.52.0 build and qualification result</a></li>
+<li><a href="../release/DOWNLOADS.html">karvi v0.52.0 artifact index</a></li>
 </ul>
 <p class="group">The project</p>
 <ul>
@@ -87,6 +88,7 @@
 <ul>
 <li><a href="../README.html">karvi</a></li>
 <li><a href="QUICKSTART.html">Quick start</a></li>
+<li><a href="TEAM-INSTALL.html">Install for a team</a></li>
 <li><a href="COOKBOOK.html" aria-current="page">karvi cookbook</a>
 <ul class="sections">
 <li><a href="#before-you-start">Before you start</a></li>
@@ -139,8 +141,8 @@
 <li><a href="BUILD-QUALIFICATION.html">Build qualification</a></li>
 <li><a href="CISCO-IOSXE-QUALIFICATION.html">Cisco IOS XE qualification</a></li>
 <li><a href="DEVICE-QUALIFICATION-RUNBOOK.html">Device qualification runbook</a></li>
-<li><a href="../release/BUILD-RESULT.html">karvi v0.51.1 build and qualification result</a></li>
-<li><a href="../release/DOWNLOADS.html">karvi v0.51.1 artifact index</a></li>
+<li><a href="../release/BUILD-RESULT.html">karvi v0.52.0 build and qualification result</a></li>
+<li><a href="../release/DOWNLOADS.html">karvi v0.52.0 artifact index</a></li>
 </ul>
 <p class="group">The project</p>
 <ul>
@@ -263,6 +265,14 @@ karvi job list --last 5
 folder, <code>artifacts=</code>, holds <code>output.NAME.txt</code> for each device, <code>failed-devices.txt</code> for the devices to run again, and
 <code>commands.jsonl</code> for programs. These files hold what the device sent, secrets included
 (<a href="OPERATIONS.html#the-jobs-output-files">The job's output files</a>).</p>
+<h3 id="log-in-once-with-another-name">Log in once with another name <a class="anchor" href="#log-in-once-with-another-name" aria-label="Link to this section">#</a></h3>
+<p>A new switch often has a login of its own. <code>--ce</code> asks for a user name and a password, for this command alone, and tries no
+other login. <code>--pi</code> says that the device runs IOS or IOS XE, since your list does not have it. The two empty variables put aside
+the login that you exported.</p>
+<pre><code class="language-bash">NETUSER= NETPASS= karvi login --ce --pi 192.0.2.50
+</code></pre>
+<p>For many such devices, put the logins in a file and give it with <code>--credcsv=FILE</code>
+(<a href="OPERATIONS.html#a-one-off-login">A one-off login</a>).</p>
 <h3 id="take-the-device-list-from-hirdir">Take the device list from hirdir <a class="anchor" href="#take-the-device-list-from-hirdir" aria-label="Link to this section">#</a></h3>
 <p><a href="https://github.com/robert-patrick-texas/hirdir">hirdir</a> keeps the record of a site's devices, and gives them to other
 tools as one JSON file, a bundle. An hourly job can fetch the file and keep your device list current. In hirdir, ask an
@@ -477,7 +487,7 @@ karvi run --tl 'nyc-sw2,iad-sw1,iad-sw2' --halt-on-error-count 1 --echo --cf ren
 </code></pre>
 <pre><code class="language-text">...
 iad-sw1(config)#interfce Loopback102
-     ^
+                      ^
 % Invalid input detected at '^' marker.
 karvi: target=iad-sw1 status=device_error error=device_command_error: device reported a command error
 karvi: target=iad-sw1 status=not_attempted_prior_command_failure command=3/3
@@ -828,7 +838,7 @@ job that did not use a folder of files, give the job's own list of commands: <co
 hold an <code>--expect</code> or a <code>--timeout</code>. For a job that had one, write its line again, with <code>--tf &quot;$job/failed-devices.txt&quot;</code> in
 place of the devices.</p>
 
-<footer>Generated from <code>docs/COOKBOOK.md</code> at <code>karvi-v0.51.1</code>.</footer>
+<footer>Generated from <code>docs/COOKBOOK.md</code> at <code>karvi-v0.52.0</code>.</footer>
 </main>
 </body>
 </html>

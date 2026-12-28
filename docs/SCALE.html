@@ -16,6 +16,7 @@
 <ul>
 <li><a href="../README.html">karvi</a></li>
 <li><a href="QUICKSTART.html">Quick start</a></li>
+<li><a href="TEAM-INSTALL.html">Install for a team</a></li>
 <li><a href="COOKBOOK.html">karvi cookbook</a></li>
 <li><a href="../examples/README.html">examples</a></li>
 </ul>
@@ -64,8 +65,8 @@
 <li><a href="BUILD-QUALIFICATION.html">Build qualification</a></li>
 <li><a href="CISCO-IOSXE-QUALIFICATION.html">Cisco IOS XE qualification</a></li>
 <li><a href="DEVICE-QUALIFICATION-RUNBOOK.html">Device qualification runbook</a></li>
-<li><a href="../release/BUILD-RESULT.html">karvi v0.51.1 build and qualification result</a></li>
-<li><a href="../release/DOWNLOADS.html">karvi v0.51.1 artifact index</a></li>
+<li><a href="../release/BUILD-RESULT.html">karvi v0.52.0 build and qualification result</a></li>
+<li><a href="../release/DOWNLOADS.html">karvi v0.52.0 artifact index</a></li>
 </ul>
 <p class="group">The project</p>
 <ul>
@@ -83,6 +84,7 @@
 <ul>
 <li><a href="../README.html">karvi</a></li>
 <li><a href="QUICKSTART.html">Quick start</a></li>
+<li><a href="TEAM-INSTALL.html">Install for a team</a></li>
 <li><a href="COOKBOOK.html">karvi cookbook</a></li>
 <li><a href="../examples/README.html">examples</a></li>
 </ul>
@@ -131,8 +133,8 @@
 <li><a href="BUILD-QUALIFICATION.html">Build qualification</a></li>
 <li><a href="CISCO-IOSXE-QUALIFICATION.html">Cisco IOS XE qualification</a></li>
 <li><a href="DEVICE-QUALIFICATION-RUNBOOK.html">Device qualification runbook</a></li>
-<li><a href="../release/BUILD-RESULT.html">karvi v0.51.1 build and qualification result</a></li>
-<li><a href="../release/DOWNLOADS.html">karvi v0.51.1 artifact index</a></li>
+<li><a href="../release/BUILD-RESULT.html">karvi v0.52.0 build and qualification result</a></li>
+<li><a href="../release/DOWNLOADS.html">karvi v0.52.0 artifact index</a></li>
 </ul>
 <p class="group">The project</p>
 <ul>
@@ -664,8 +666,8 @@ status and signal), the line of its first record in the job's
 <code>commands.jsonl</code> and, for a failure, that record's error message, and per
 device its name. At the end it reads back from that file the record of each
 group that has output and streams the answer as the text display streams a
-spooled one, none held whole and no copy written; the daemon formats nothing
-for a display, so its memory is the budget above.
+spooled one, none over 64 KiB held whole and no copy written; the daemon
+formats nothing for a display, so its memory is the budget above.
 Measured with <code>scripts/output-scale-run.sh</code> (<code>FORMAT=text</code>, <code>GATHER=1</code> for
 the gathered display, the default <code>FORMAT=jsonl</code> for <code>--format jsonl</code>)
 through one daemon on the native transport, the client's peak resident set
@@ -706,7 +708,7 @@ trees&quot;</a>,
 check per volume); <a href="PRUNE.html"><code>docs/PRUNE.md</code></a>. <code>karvi-run(1)</code> (<code>man karvi run</code>), DISPATCH, restates &quot;The width&quot; for the terminal (the modes, the widths at
 0, the cap, the halts, and the gates); a change to one changes both.</p>
 
-<footer>Generated from <code>docs/SCALE.md</code> at <code>karvi-v0.51.1</code>.</footer>
+<footer>Generated from <code>docs/SCALE.md</code> at <code>karvi-v0.52.0</code>.</footer>
 </main>
 </body>
 </html>

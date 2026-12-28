@@ -1,0 +1,385 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Install for a team — karvi</title>
+<link rel="stylesheet" href="../style.css">
+</head>
+<body>
+<details class="nav-narrow">
+<summary>Documents</summary>
+<nav aria-label="Documents">
+<p class="home"><a href="../index.html">karvi</a></p>
+<p class="repo"><a href="https://github.com/robert-patrick-texas/karvi">GitHub repository</a></p>
+<p class="group">Start here</p>
+<ul>
+<li><a href="../README.html">karvi</a></li>
+<li><a href="QUICKSTART.html">Quick start</a></li>
+<li><a href="TEAM-INSTALL.html" aria-current="page">Install for a team</a>
+<ul class="sections">
+<li><a href="#before-you-start">Before you start</a></li>
+<li><a href="#1-install-the-package">1. Install the package</a></li>
+<li><a href="#2-make-the-group">2. Make the group</a></li>
+<li><a href="#3-make-the-shared-folders">3. Make the shared folders</a></li>
+<li><a href="#4-write-the-sites-settings">4. Write the site&#39;s settings</a></li>
+<li><a href="#5-remove-old-work-every-day">5. Remove old work every day</a></li>
+<li><a href="#6-set-up-each-person">6. Set up each person</a></li>
+<li><a href="#7-check-it">7. Check it</a></li>
+<li><a href="#add-or-remove-a-person">Add or remove a person</a></li>
+<li><a href="#read-the-teams-audit-trail">Read the team&#39;s audit trail</a></li>
+<li><a href="#run-jobs-with-nobody-signed-in">Run jobs with nobody signed in</a></li>
+<li><a href="#upgrade">Upgrade</a></li>
+<li><a href="#when-something-fails">When something fails</a></li>
+<li><a href="#related-pages">Related pages</a></li>
+</ul></li>
+<li><a href="COOKBOOK.html">karvi cookbook</a></li>
+<li><a href="../examples/README.html">examples</a></li>
+</ul>
+<p class="group">Operating karvi</p>
+<ul>
+<li><a href="OPERATIONS.html">Operations guide</a></li>
+<li><a href="COLLECTION.html">The collection run: karvi crun</a></li>
+<li><a href="CREDENTIAL-CSV.html">The credential CSV</a></li>
+<li><a href="COMMAND-SESSION.html">Command-session behavior</a></li>
+<li><a href="COMMAND-TROUBLESHOOTING.html">Command-mode troubleshooting</a></li>
+<li><a href="SSH-TROUBLE.html">SSH troubleshooting</a></li>
+<li><a href="DISPLAY-CONFIGURATION.html">Display configuration</a></li>
+<li><a href="LOGIN-TRANSCRIPTS.html">Login transcript behavior</a></li>
+<li><a href="PRUNE.html">karvi-prune: retention</a></li>
+<li><a href="SCALE.html">Scaling karvi up</a></li>
+<li><a href="SSH-HOST-KEY-POLICY.html">SSH host-key policy</a></li>
+<li><a href="SSH-TRANSPORTS.html">SSH transports and selection</a></li>
+<li><a href="TIMEOUTS.html">Timeouts and keepalives</a></li>
+</ul>
+<p class="group">Reference</p>
+<ul>
+<li><a href="FILES.html">Files and directories</a></li>
+<li><a href="ERROR-CODES.html">karvi error codes</a></li>
+</ul>
+<p class="group">Design and records</p>
+<ul>
+<li><a href="ARCHITECTURE.html">Architecture of the karvi implementation</a></li>
+<li><a href="DESIGN.html">karvi design: why it does what it does</a></li>
+<li><a href="TRANSPORT-DRIVER-ARCHITECTURE.html">Transport and driver architecture</a></li>
+<li><a href="EXAMPLES.html">karvi worked examples</a></li>
+<li><a href="../CHANGELOG.html">Changelog</a></li>
+<li><a href="../ROADMAP.html">Roadmap</a></li>
+</ul>
+<p class="group">Building, qualification, and release</p>
+<ul>
+<li><a href="../BUILDING.html">Building karvi</a></li>
+<li><a href="../BUILD-HOWTO.html">BUILD-HOWTO</a></li>
+<li><a href="BUILD-QUALIFICATION.html">Build qualification</a></li>
+<li><a href="CISCO-IOSXE-QUALIFICATION.html">Cisco IOS XE qualification</a></li>
+<li><a href="DEVICE-QUALIFICATION-RUNBOOK.html">Device qualification runbook</a></li>
+<li><a href="../release/BUILD-RESULT.html">karvi v0.52.0 build and qualification result</a></li>
+<li><a href="../release/DOWNLOADS.html">karvi v0.52.0 artifact index</a></li>
+</ul>
+<p class="group">The project</p>
+<ul>
+<li><a href="../CONTRIBUTING.html">Contributing</a></li>
+<li><a href="../SECURITY.html">karvi security</a></li>
+<li><a href="../LICENSE.html">MIT License</a></li>
+<li><a href="../NOTICE.html">Notice</a></li>
+</ul>
+</nav>
+</details>
+<nav class="nav-wide" aria-label="Documents">
+<p class="home"><a href="../index.html">karvi</a></p>
+<p class="repo"><a href="https://github.com/robert-patrick-texas/karvi">GitHub repository</a></p>
+<p class="group">Start here</p>
+<ul>
+<li><a href="../README.html">karvi</a></li>
+<li><a href="QUICKSTART.html">Quick start</a></li>
+<li><a href="TEAM-INSTALL.html" aria-current="page">Install for a team</a>
+<ul class="sections">
+<li><a href="#before-you-start">Before you start</a></li>
+<li><a href="#1-install-the-package">1. Install the package</a></li>
+<li><a href="#2-make-the-group">2. Make the group</a></li>
+<li><a href="#3-make-the-shared-folders">3. Make the shared folders</a></li>
+<li><a href="#4-write-the-sites-settings">4. Write the site&#39;s settings</a></li>
+<li><a href="#5-remove-old-work-every-day">5. Remove old work every day</a></li>
+<li><a href="#6-set-up-each-person">6. Set up each person</a></li>
+<li><a href="#7-check-it">7. Check it</a></li>
+<li><a href="#add-or-remove-a-person">Add or remove a person</a></li>
+<li><a href="#read-the-teams-audit-trail">Read the team&#39;s audit trail</a></li>
+<li><a href="#run-jobs-with-nobody-signed-in">Run jobs with nobody signed in</a></li>
+<li><a href="#upgrade">Upgrade</a></li>
+<li><a href="#when-something-fails">When something fails</a></li>
+<li><a href="#related-pages">Related pages</a></li>
+</ul></li>
+<li><a href="COOKBOOK.html">karvi cookbook</a></li>
+<li><a href="../examples/README.html">examples</a></li>
+</ul>
+<p class="group">Operating karvi</p>
+<ul>
+<li><a href="OPERATIONS.html">Operations guide</a></li>
+<li><a href="COLLECTION.html">The collection run: karvi crun</a></li>
+<li><a href="CREDENTIAL-CSV.html">The credential CSV</a></li>
+<li><a href="COMMAND-SESSION.html">Command-session behavior</a></li>
+<li><a href="COMMAND-TROUBLESHOOTING.html">Command-mode troubleshooting</a></li>
+<li><a href="SSH-TROUBLE.html">SSH troubleshooting</a></li>
+<li><a href="DISPLAY-CONFIGURATION.html">Display configuration</a></li>
+<li><a href="LOGIN-TRANSCRIPTS.html">Login transcript behavior</a></li>
+<li><a href="PRUNE.html">karvi-prune: retention</a></li>
+<li><a href="SCALE.html">Scaling karvi up</a></li>
+<li><a href="SSH-HOST-KEY-POLICY.html">SSH host-key policy</a></li>
+<li><a href="SSH-TRANSPORTS.html">SSH transports and selection</a></li>
+<li><a href="TIMEOUTS.html">Timeouts and keepalives</a></li>
+</ul>
+<p class="group">Reference</p>
+<ul>
+<li><a href="FILES.html">Files and directories</a></li>
+<li><a href="ERROR-CODES.html">karvi error codes</a></li>
+</ul>
+<p class="group">Design and records</p>
+<ul>
+<li><a href="ARCHITECTURE.html">Architecture of the karvi implementation</a></li>
+<li><a href="DESIGN.html">karvi design: why it does what it does</a></li>
+<li><a href="TRANSPORT-DRIVER-ARCHITECTURE.html">Transport and driver architecture</a></li>
+<li><a href="EXAMPLES.html">karvi worked examples</a></li>
+<li><a href="../CHANGELOG.html">Changelog</a></li>
+<li><a href="../ROADMAP.html">Roadmap</a></li>
+</ul>
+<p class="group">Building, qualification, and release</p>
+<ul>
+<li><a href="../BUILDING.html">Building karvi</a></li>
+<li><a href="../BUILD-HOWTO.html">BUILD-HOWTO</a></li>
+<li><a href="BUILD-QUALIFICATION.html">Build qualification</a></li>
+<li><a href="CISCO-IOSXE-QUALIFICATION.html">Cisco IOS XE qualification</a></li>
+<li><a href="DEVICE-QUALIFICATION-RUNBOOK.html">Device qualification runbook</a></li>
+<li><a href="../release/BUILD-RESULT.html">karvi v0.52.0 build and qualification result</a></li>
+<li><a href="../release/DOWNLOADS.html">karvi v0.52.0 artifact index</a></li>
+</ul>
+<p class="group">The project</p>
+<ul>
+<li><a href="../CONTRIBUTING.html">Contributing</a></li>
+<li><a href="../SECURITY.html">karvi security</a></li>
+<li><a href="../LICENSE.html">MIT License</a></li>
+<li><a href="../NOTICE.html">Notice</a></li>
+</ul>
+</nav>
+<main>
+<h1 id="install-for-a-team">Install for a team <a class="anchor" href="#install-for-a-team" aria-label="Link to this section">#</a></h1>
+<p>This page sets up karvi on one host for a team. Each person signs in to the host with their own account, and karvi
+runs as that person. The team shares its work. Each person keeps their own secrets.</p>
+<table>
+<thead>
+<tr>
+<th>The team shares</th>
+<th>Each person keeps</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>jobs and their output</td>
+<td>device passwords</td>
+</tr>
+<tr>
+<td>collected configurations</td>
+<td>trusted host keys</td>
+</tr>
+<tr>
+<td>login transcripts</td>
+<td>their own daemon</td>
+</tr>
+<tr>
+<td>the watch screen</td>
+<td>their own settings</td>
+</tr>
+</tbody>
+</table>
+<p>Do not give the team one shared login. The audit trail would then name one account for everyone's work.</p>
+<p>Do these steps before people use karvi on the host. karvi does not move the jobs and host keys that are already in a
+person's home folder.</p>
+<h2 id="before-you-start">Before you start <a class="anchor" href="#before-you-start" aria-label="Link to this section">#</a></h2>
+<p>You need:</p>
+<ul>
+<li>an Ubuntu 24.04 or 26.04 host (amd64) that reaches your devices by SSH;</li>
+<li>room under <code>/opt</code> for 31 days of job output;</li>
+<li><code>sudo</code> on that host, for steps 1 to 5;</li>
+<li>an account on the host for each person;</li>
+<li>the package, <code>karvi_&lt;version&gt;_amd64.deb</code>, and its <code>.sha256</code> file, from the
+<a href="https://github.com/robert-patrick-texas/karvi/releases">releases page</a>.</li>
+</ul>
+<p>The examples use the group <code>netops</code> and the people <code>alice</code> and <code>bob</code>. Put your own names in their place. The output
+shown is karvi's own, from its practice device, not a real switch.</p>
+<h2 id="1-install-the-package">1. Install the package <a class="anchor" href="#1-install-the-package" aria-label="Link to this section">#</a></h2>
+<pre><code class="language-bash">sha256sum -c karvi_&lt;version&gt;_amd64.deb.sha256
+sudo apt install ./karvi_&lt;version&gt;_amd64.deb
+</code></pre>
+<h2 id="2-make-the-group">2. Make the group <a class="anchor" href="#2-make-the-group" aria-label="Link to this section">#</a></h2>
+<p>Everyone who uses karvi on this host must be in the group. karvi refuses anyone else once step 3 is done.</p>
+<pre><code class="language-bash">sudo groupadd netops
+sudo usermod -aG netops alice
+sudo usermod -aG netops bob
+</code></pre>
+<p>Each person then signs out and signs in again. Until then, their session is not in the group.</p>
+<h2 id="3-make-the-shared-folders">3. Make the shared folders <a class="anchor" href="#3-make-the-shared-folders" aria-label="Link to this section">#</a></h2>
+<pre><code class="language-bash">sudo karvi setup shared --group netops
+sudo karvi setup tab
+</code></pre>
+<p>The first command prints each folder it makes:</p>
+<pre><code class="language-text">created  /opt/karvi/shared  group netops  mode 2770
+created  /opt/karvi/shared/jobs  group netops  mode 2770
+created  /opt/karvi/shared/crun  group netops  mode 2770
+created  /opt/karvi/shared/transcripts  group netops  mode 2770
+created  /opt/karvi/users  group netops  mode 1770
+created  /dev/shm/karvi  group netops  mode 3770
+created  /dev/shm/karvi/scoreboards  group netops  mode 3770
+created  /dev/shm/karvi/capacity  group netops  mode 2770
+created  /dev/shm/karvi/capacity/devices  group netops  mode 2770
+created  /etc/tmpfiles.d/karvi.conf  mode 0644
+</code></pre>
+<p>The second command turns on Tab completion for bash.</p>
+<p>Everyone in the group can read the output of every job, and that output can hold secrets. Other accounts on the host
+cannot read it. Keep the mode <code>2770</code>: with <code>--mode 2775</code>, they can list the job IDs and the collected devices.</p>
+<p>Everyone in the group can also change or delete the collected configurations.</p>
+<h2 id="4-write-the-sites-settings">4. Write the site's settings <a class="anchor" href="#4-write-the-sites-settings" aria-label="Link to this section">#</a></h2>
+<p>Save your device list as <code>inventory.csv</code>. Put no password in it.</p>
+<pre><code class="language-csv">name,management_address,platform,site,groups
+nyc-sw1,192.0.2.11,cisco_ios,nyc,access
+iad-sw1,198.51.100.11,cisco_ios,iad,access
+</code></pre>
+<p>Save the settings as <code>config.toml</code>:</p>
+<pre><code class="language-toml">[config]
+schema-version = 6
+
+[[inventory-source]]
+name = &quot;site&quot;
+type = &quot;csv&quot;
+path = &quot;/etc/karvi/inventory.csv&quot;
+required = true
+
+# Each person's own file (step 6).
+[credential-backend.personal]
+type = &quot;csv&quot;
+scope = &quot;user&quot;
+path = &quot;~/.karvi/credentials.csv&quot;
+
+[credential-policy.default]
+backend-sequence = [&quot;personal&quot;]
+
+[[credential-policy-map]]
+policy = &quot;default&quot;
+name = &quot;*&quot;
+
+# Nobody can change these for their own runs. The first two keep every job in
+# the shared folders. The third keeps the default, accept-new: karvi trusts a
+# new device's first key, and refuses a changed key.
+[config-lock]
+&quot;sharedroot&quot; = true
+&quot;output.root&quot; = true
+&quot;ssh.host-key-policy&quot; = true
+</code></pre>
+<p>Put both files in place:</p>
+<pre><code class="language-bash">sudo install -d -m 0755 /etc/karvi
+sudo install -m 0640 -g netops inventory.csv /etc/karvi/inventory.csv
+sudo install -m 0644 config.toml /etc/karvi/config.toml
+</code></pre>
+<h2 id="5-remove-old-work-every-day">5. Remove old work every day <a class="anchor" href="#5-remove-old-work-every-day" aria-label="Link to this section">#</a></h2>
+<p>This timer removes jobs and transcripts after 31 days. When the disk has less than 5% free, it removes the oldest
+finished ones sooner. It never removes running jobs or collected configurations.</p>
+<pre><code class="language-bash">sudo cp /usr/share/karvi/systemd/system/karvi-prune.service /etc/systemd/system/
+sudo cp /usr/share/karvi/systemd/system/karvi-prune.timer /etc/systemd/system/
+sudo systemctl daemon-reload
+sudo systemctl enable --now karvi-prune.timer
+</code></pre>
+<h2 id="6-set-up-each-person">6. Set up each person <a class="anchor" href="#6-set-up-each-person" aria-label="Link to this section">#</a></h2>
+<p>Each person makes their own password file. These commands leave a file that is already there as it is:</p>
+<pre><code class="language-bash">install -d -m 0700 ~/.karvi
+[ -e ~/.karvi/credentials.csv ] || install -m 0600 /dev/null ~/.karvi/credentials.csv
+</code></pre>
+<p>Then they add their device login to it with an editor. The <code>*</code> means every device:</p>
+<pre><code class="language-csv">device_name,username,password,enable_password
+*,alice,********,********
+</code></pre>
+<p>The file holds the passwords as plain text, so anyone with <code>sudo</code> on the host can read them.
+<a href="CREDENTIAL-CSV.html">The credential CSV</a> shows how to use another login for some devices.</p>
+<p>To log in once with another user name or password, leave the file as it is and add <code>--ce</code> to the command: karvi asks for
+both. For a file of logins, your own or a colleague's, add <code>--credcsv=FILE</code>. The rules, and how a site forbids both options:
+<a href="OPERATIONS.html#a-one-off-login">A one-off login</a>.</p>
+<h2 id="7-check-it">7. Check it <a class="anchor" href="#7-check-it" aria-label="Link to this section">#</a></h2>
+<p>Alice runs:</p>
+<pre><code class="language-bash">karvi config validate
+karvi config show basedir output.root scoreboards | grep resolved
+karvi run --target nyc-sw1 --cmd 'show clock'
+</code></pre>
+<pre><code class="language-text">valid: true
+digest: 16a91c56618223555e0ea1354701f944adfc46cf962a33d08c2d90aa197a9c13
+sources: /etc/karvi/config.toml
+warnings: 0
+resolved:   /opt/karvi/users/alice
+resolved:   /opt/karvi/shared/jobs
+resolved:   /dev/shm/karvi/scoreboards
+daemon started socket=/opt/karvi/users/alice/socket/d.sock
+! ssh accepted new host-key nyc-sw1 (ED25519)
+! nyc-sw1 [192.0.2.11] platform=cisco_ios user=alice backend=personal transport=native
+*10:00:00.000 UTC Tue Sep 15 2026
+! exit=0 elapsed=760ms artifacts=/opt/karvi/shared/jobs/261227/261227-211729-00
+</code></pre>
+<p>Bob runs:</p>
+<pre><code class="language-bash">karvi job list
+</code></pre>
+<pre><code class="language-text">  JOB-ID            TIME      STATUS      OPERATOR  MODE    DONE   FAIL  TARGET
+  261227-211729-00  0m01s     complete    alice     run     1/1       0  nyc-sw1
+</code></pre>
+<p>Bob sees Alice's job, so the team is set up. <code>karvi job follow JOB-ID</code> shows Bob its output. Only Alice can cancel it.</p>
+<h2 id="add-or-remove-a-person">Add or remove a person <a class="anchor" href="#add-or-remove-a-person" aria-label="Link to this section">#</a></h2>
+<p>To add a person, put them in the group. Then they do <a href="#6-set-up-each-person">step 6</a>.</p>
+<pre><code class="language-bash">sudo usermod -aG netops carol
+</code></pre>
+<p>To remove a person, take them out of the group. Then end what they left running: it keeps its access, even after they
+sign out. The second command stops all their programs on the host, running jobs too.</p>
+<pre><code class="language-bash">sudo gpasswd -d bob netops
+sudo loginctl terminate-user bob
+</code></pre>
+<p>If you added them to <code>adm</code> (below), also run <code>sudo gpasswd -d bob adm</code>. Their jobs stay in the shared folders until
+the timer removes them.</p>
+<h2 id="read-the-teams-audit-trail">Read the team's audit trail <a class="anchor" href="#read-the-teams-audit-trail" aria-label="Link to this section">#</a></h2>
+<p><code>karvi-audit</code> shows each person their own jobs. A member of the group <code>adm</code> sees everyone's. That group can also read
+the host's other system logs, so add only the people who need it.</p>
+<pre><code class="language-bash">sudo usermod -aG adm alice
+</code></pre>
+<h2 id="run-jobs-with-nobody-signed-in">Run jobs with nobody signed in <a class="anchor" href="#run-jobs-with-nobody-signed-in" aria-label="Link to this section">#</a></h2>
+<p>This step is optional. It makes an account named <code>karvi</code> for scheduled work, with a daemon that systemd keeps running:</p>
+<pre><code class="language-bash">sudo karvi-sysutil daemon install --group netops
+</code></pre>
+<p>The team can read this account's jobs. Only the account itself can send jobs to its daemon. With the settings of step 4,
+it needs its own password file, <code>/opt/karvi/users/karvi/.karvi/credentials.csv</code>, owned by <code>karvi</code> with mode <code>0600</code>.
+See <a href="OPERATIONS.html#a-service-accounts-daemon-under-systemd">A service account's daemon under systemd</a>.</p>
+<h2 id="upgrade">Upgrade <a class="anchor" href="#upgrade" aria-label="Link to this section">#</a></h2>
+<p>The host needs <code>curl</code> and a way to reach GitHub:</p>
+<pre><code class="language-bash">sudo karvi-sysutil package update
+</code></pre>
+<p>The team does nothing. Each person's next job starts a daemon of the new version. If their old daemon still runs a job,
+karvi refuses with <code>daemon_draining</code>: they try again when that job ends.</p>
+<p>If you made the <code>karvi</code> account, restart its daemon when it runs no job. A restart cancels a job that does not end
+within 60 seconds.</p>
+<pre><code class="language-bash">sudo systemctl restart karvi-daemon@karvi.service
+</code></pre>
+<p>See <a href="OPERATIONS.html#upgrade">Upgrade</a>.</p>
+<h2 id="when-something-fails">When something fails <a class="anchor" href="#when-something-fails" aria-label="Link to this section">#</a></h2>
+<ul>
+<li><strong><code>base_directory_unavailable ... permission denied</code>:</strong> the person is not in the group, or has not signed in again
+since you added them. <code>id</code> shows the groups of their session.</li>
+<li><strong><code>credential_file_mode_unsafe</code>:</strong> the password file's mode is not <code>0600</code>. Run
+<code>chmod 600 ~/.karvi/credentials.csv</code>.</li>
+<li><strong><code>credential_csv_row_invalid ... the row has no selector</code>:</strong> the row names no device. Put <code>*</code> in <code>device_name</code>.</li>
+<li><strong><code>config_lock_violation</code>:</strong> the site locked that setting in <code>/etc/karvi/config.toml</code>.</li>
+<li><strong>A shared folder has the wrong group or mode:</strong> run <code>sudo karvi setup shared --group netops</code> again. It repairs the
+folder and prints <code>repaired</code>.</li>
+</ul>
+<h2 id="related-pages">Related pages <a class="anchor" href="#related-pages" aria-label="Link to this section">#</a></h2>
+<ul>
+<li><a href="OPERATIONS.html#the-shared-trees">The shared trees</a>: what <code>setup shared</code> makes, and why.</li>
+<li><a href="FILES.html">Files and directories</a>: every place karvi uses, with its owner and mode.</li>
+<li><a href="SSH-HOST-KEY-POLICY.html">SSH host keys</a>: how each person's trusted keys work.</li>
+<li><a href="COOKBOOK.html">The cookbook</a>: what to do next.</li>
+</ul>
+
+<footer>Generated from <code>docs/TEAM-INSTALL.md</code> at <code>karvi-v0.52.0</code>.</footer>
+</main>
+</body>
+</html>

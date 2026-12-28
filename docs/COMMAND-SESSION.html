@@ -16,6 +16,7 @@
 <ul>
 <li><a href="../README.html">karvi</a></li>
 <li><a href="QUICKSTART.html">Quick start</a></li>
+<li><a href="TEAM-INSTALL.html">Install for a team</a></li>
 <li><a href="COOKBOOK.html">karvi cookbook</a></li>
 <li><a href="../examples/README.html">examples</a></li>
 </ul>
@@ -72,8 +73,8 @@
 <li><a href="BUILD-QUALIFICATION.html">Build qualification</a></li>
 <li><a href="CISCO-IOSXE-QUALIFICATION.html">Cisco IOS XE qualification</a></li>
 <li><a href="DEVICE-QUALIFICATION-RUNBOOK.html">Device qualification runbook</a></li>
-<li><a href="../release/BUILD-RESULT.html">karvi v0.51.1 build and qualification result</a></li>
-<li><a href="../release/DOWNLOADS.html">karvi v0.51.1 artifact index</a></li>
+<li><a href="../release/BUILD-RESULT.html">karvi v0.52.0 build and qualification result</a></li>
+<li><a href="../release/DOWNLOADS.html">karvi v0.52.0 artifact index</a></li>
 </ul>
 <p class="group">The project</p>
 <ul>
@@ -91,6 +92,7 @@
 <ul>
 <li><a href="../README.html">karvi</a></li>
 <li><a href="QUICKSTART.html">Quick start</a></li>
+<li><a href="TEAM-INSTALL.html">Install for a team</a></li>
 <li><a href="COOKBOOK.html">karvi cookbook</a></li>
 <li><a href="../examples/README.html">examples</a></li>
 </ul>
@@ -147,8 +149,8 @@
 <li><a href="BUILD-QUALIFICATION.html">Build qualification</a></li>
 <li><a href="CISCO-IOSXE-QUALIFICATION.html">Cisco IOS XE qualification</a></li>
 <li><a href="DEVICE-QUALIFICATION-RUNBOOK.html">Device qualification runbook</a></li>
-<li><a href="../release/BUILD-RESULT.html">karvi v0.51.1 build and qualification result</a></li>
-<li><a href="../release/DOWNLOADS.html">karvi v0.51.1 artifact index</a></li>
+<li><a href="../release/BUILD-RESULT.html">karvi v0.52.0 build and qualification result</a></li>
+<li><a href="../release/DOWNLOADS.html">karvi v0.52.0 artifact index</a></li>
 </ul>
 <p class="group">The project</p>
 <ul>
@@ -484,8 +486,11 @@ the trailing prompt removed, every line ending in <code>\n</code>, a space the d
 wrote kept on an inner line, and the last line before the prompt without its
 trailing blanks. The prompt the command was typed at holds its columns on the
 first line and is no part of the text. A repeated line matching the
-command later in legitimate device output is not silently discarded. A
-device-reported command error is the platform definition's failure
+command later in legitimate device output is not silently discarded. On
+Junos, over SSH, the line above the prompt (<code>{master:0}</code> on a virtual
+chassis, <code>[edit]</code> in configuration mode) is removed with it, and an echo
+whose shortened words the switch completed (<code>sh ver</code>, echoed <code>show version</code>)
+is the echo. A device-reported command error is the platform definition's failure
 patterns (<code>% Invalid input detected</code> and its siblings for <code>cisco_ios</code>);
 <code>generic</code> reports none.</p>
 <h2 id="echo">Echo <a class="anchor" href="#echo" aria-label="Link to this section">#</a></h2>
@@ -616,7 +621,7 @@ refused channel or exec request, a lost connection, the device timeout, a
 keepalive expiry, a command timeout before the channel opened, and a channel
 the device does not close within 2 s of a command given up end the session.</p>
 
-<footer>Generated from <code>docs/COMMAND-SESSION.md</code> at <code>karvi-v0.51.1</code>.</footer>
+<footer>Generated from <code>docs/COMMAND-SESSION.md</code> at <code>karvi-v0.52.0</code>.</footer>
 </main>
 </body>
 </html>

@@ -37,6 +37,7 @@
 <li><a href="#license">License</a></li>
 </ul></li>
 <li><a href="docs/QUICKSTART.html">Quick start</a></li>
+<li><a href="docs/TEAM-INSTALL.html">Install for a team</a></li>
 <li><a href="docs/COOKBOOK.html">karvi cookbook</a></li>
 <li><a href="examples/README.html">examples</a></li>
 </ul>
@@ -77,8 +78,8 @@
 <li><a href="docs/BUILD-QUALIFICATION.html">Build qualification</a></li>
 <li><a href="docs/CISCO-IOSXE-QUALIFICATION.html">Cisco IOS XE qualification</a></li>
 <li><a href="docs/DEVICE-QUALIFICATION-RUNBOOK.html">Device qualification runbook</a></li>
-<li><a href="release/BUILD-RESULT.html">karvi v0.51.1 build and qualification result</a></li>
-<li><a href="release/DOWNLOADS.html">karvi v0.51.1 artifact index</a></li>
+<li><a href="release/BUILD-RESULT.html">karvi v0.52.0 build and qualification result</a></li>
+<li><a href="release/DOWNLOADS.html">karvi v0.52.0 artifact index</a></li>
 </ul>
 <p class="group">The project</p>
 <ul>
@@ -117,6 +118,7 @@
 <li><a href="#license">License</a></li>
 </ul></li>
 <li><a href="docs/QUICKSTART.html">Quick start</a></li>
+<li><a href="docs/TEAM-INSTALL.html">Install for a team</a></li>
 <li><a href="docs/COOKBOOK.html">karvi cookbook</a></li>
 <li><a href="examples/README.html">examples</a></li>
 </ul>
@@ -157,8 +159,8 @@
 <li><a href="docs/BUILD-QUALIFICATION.html">Build qualification</a></li>
 <li><a href="docs/CISCO-IOSXE-QUALIFICATION.html">Cisco IOS XE qualification</a></li>
 <li><a href="docs/DEVICE-QUALIFICATION-RUNBOOK.html">Device qualification runbook</a></li>
-<li><a href="release/BUILD-RESULT.html">karvi v0.51.1 build and qualification result</a></li>
-<li><a href="release/DOWNLOADS.html">karvi v0.51.1 artifact index</a></li>
+<li><a href="release/BUILD-RESULT.html">karvi v0.52.0 build and qualification result</a></li>
+<li><a href="release/DOWNLOADS.html">karvi v0.52.0 artifact index</a></li>
 </ul>
 <p class="group">The project</p>
 <ul>
@@ -318,18 +320,22 @@ color = &quot;auto&quot;                 # auto, always, never
 timestamp = &quot;hh:mm:ss yyyy-mm-dd&quot;
 
 [display.colors]
-target = &quot;default&quot;
-address = &quot;default&quot;
-label = &quot;default&quot;
-value = &quot;default&quot;
-timestamp = &quot;default&quot;
-border = &quot;default&quot;
-dynamic-border = &quot;default&quot;
-success = &quot;default&quot;
-warning = &quot;default&quot;
-error = &quot;default&quot;
-muted = &quot;default&quot;
-accent = &quot;default&quot;
+# Colors: black, red, green, yellow, blue, magenta, cyan, white, gray, orange,
+# or default, the theme's own. Each line shows the dark theme's color, then an
+# example of a change. The light theme differs in four: target and accent are
+# blue, label is gray, and value is black.
+target = &quot;default&quot;         # yellow;  example: target = &quot;cyan&quot;
+address = &quot;default&quot;        # magenta; example: address = &quot;green&quot;
+label = &quot;default&quot;          # blue;    example: label = &quot;gray&quot;
+value = &quot;default&quot;          # white;   example: value = &quot;yellow&quot;
+timestamp = &quot;default&quot;      # gray;    example: timestamp = &quot;white&quot;
+border = &quot;default&quot;         # gray;    example: border = &quot;blue&quot;
+dynamic-border = &quot;default&quot; # gray;    example: dynamic-border = &quot;cyan&quot;
+success = &quot;default&quot;        # green;   example: success = &quot;blue&quot;
+warning = &quot;default&quot;        # orange;  example: warning = &quot;yellow&quot;
+error = &quot;default&quot;          # red;     example: error = &quot;magenta&quot;
+muted = &quot;default&quot;          # gray;    example: muted = &quot;white&quot;
+accent = &quot;default&quot;         # cyan;    example: accent = &quot;orange&quot;
 
 [display.login]
 header = &quot;! &lt;target&gt; [&lt;address&gt;] platform=&lt;platform&gt; user=&lt;user&gt; backend=&lt;auth-backend&gt; transport=&lt;transport&gt;&quot;
@@ -619,12 +625,14 @@ statuses), <code>man karvi WORD</code> for each command word (<code>man karvi ru
 SYNOPSIS and DESCRIPTION are its <code>--help</code>, generated (<code>make generate</code>).</li>
 <li><a href="docs/QUICKSTART.html"><code>docs/QUICKSTART.md</code></a>: inspect the executable, first
 configuration, first commands.</li>
+<li><a href="docs/TEAM-INSTALL.html"><code>docs/TEAM-INSTALL.md</code></a>: one host set up for a team, step
+by step.</li>
 <li><a href="docs/COOKBOOK.html"><code>docs/COOKBOOK.md</code></a>: recipes for common network operations
 tasks: collect show output and configurations, change a configuration, upgrade
 a switch, call karvi from a script.</li>
 <li><a href="docs/OPERATIONS.html"><code>docs/OPERATIONS.md</code></a>: upgrade, the daemon, retention,
-configuration macros, the credential backends and files, the credential
-helper, the audit trail and <code>karvi-audit</code>.</li>
+configuration macros, the credential backends and files, a one-off login, the
+credential helper, the audit trail and <code>karvi-audit</code>.</li>
 <li><a href="docs/FILES.html"><code>docs/FILES.md</code></a>: every directory and file karvi reads or
 writes, in shared and in individual mode, with its mode, owner, and group,
 and how karvi chooses each place.</li>
@@ -687,7 +695,7 @@ under <code>internal/</code>.</p>
 <h2 id="license">License <a class="anchor" href="#license" aria-label="Link to this section">#</a></h2>
 <p>MIT. See <a href="LICENSE.html"><code>LICENSE.md</code></a>.</p>
 
-<footer>Generated from <code>README.md</code> at <code>karvi-v0.51.1</code>.</footer>
+<footer>Generated from <code>README.md</code> at <code>karvi-v0.52.0</code>.</footer>
 </main>
 </body>
 </html>
