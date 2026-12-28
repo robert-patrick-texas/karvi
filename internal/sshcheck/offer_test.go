@@ -82,7 +82,9 @@ func (d *device) lines() []string {
 	return append([]string(nil), d.sent...)
 }
 
-// says is a device that reads the client's version line and writes out.
+// says is a device that reads the client's version line, writes out, and ends
+// its side. It reads on until the client leaves: a close with the client's
+// KEXINIT unread resets the connection, and out can be lost with it.
 func says(t *testing.T, out ...[]byte) *device {
 	t.Helper()
 	return newDevice(t, func(d *device, conn net.Conn, r *bufio.Reader) {
@@ -93,6 +95,8 @@ func says(t *testing.T, out ...[]byte) *device {
 				return
 			}
 		}
+		_ = conn.(*net.TCPConn).CloseWrite()
+		_, _ = io.Copy(io.Discard, r)
 	})
 }
 

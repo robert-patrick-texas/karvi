@@ -36,6 +36,8 @@ they were published in.
 
 - **The schema tests check each JSON type.** They compared names and values, so
   a number written as a string would have passed.
+- **A test of `karvi ssh check` no longer fails by chance.** Its stand-in device
+  closed with the check's own KEXINIT unread, and so could lose its answer.
 
 ## 0.52.0 - 2026-12-28
 
