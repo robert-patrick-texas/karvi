@@ -274,8 +274,8 @@ status and signal), the line of its first record in the job's
 `commands.jsonl` and, for a failure, that record's error message, and per
 device its name. At the end it reads back from that file the record of each
 group that has output and streams the answer as the text display streams a
-spooled one, none held whole and no copy written; the daemon formats nothing
-for a display, so its memory is the budget above.
+spooled one, none over 64 KiB held whole and no copy written; the daemon
+formats nothing for a display, so its memory is the budget above.
 Measured with `scripts/output-scale-run.sh` (`FORMAT=text`, `GATHER=1` for
 the gathered display, the default `FORMAT=jsonl` for `--format jsonl`)
 through one daemon on the native transport, the client's peak resident set

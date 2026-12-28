@@ -666,3 +666,141 @@ karvi: status=not_attempted_session_init_failure
 		t.Errorf("%v\ngot\n%s\nwant\n%s", err, got, want)
 	}
 }
+
+// refused is device's answer to a command it does not know: a caret at
+// column, then text.
+func refused(device string, position, column int, text string) records.CommandRecord {
+	return withError(shellAnswer(device, position, 1, 1, "show bogus", "device_error", strings.Repeat(" ", column)+"^\n"+text), "device_command_error", "device reported a command error")
+}
+
+const invalidInput = "% Invalid input detected at '^' marker.\n"
+
+// TestGatheredCaretColumn: refusals alike but for the caret's column are
+// one group, which shows one device's answer as it wrote it: the largest
+// group's, the first by record on a tie. The block's order is by the joined
+// groups, and one of several devices shows no message. Line mode and
+// --quiet show the same group.
+func TestGatheredCaretColumn(t *testing.T) {
+	const failed = "karvi: status=device_error error=device_command_error\n"
+	two := []records.CommandRecord{refused("edge1", 1, 13, invalidInput), refused("router01", 2, 16, invalidInput), refused("router02", 3, 16, invalidInput)}
+	three := []records.CommandRecord{refused("rtr1", 1, 12, invalidInput), refused("austin-rtr1", 2, 19, invalidInput), refused("router1", 3, 15, invalidInput)}
+	junos := "syntax error, expecting <command>.\n"
+	other := func(device string, position int) records.CommandRecord {
+		return withError(shellAnswer(device, position, 1, 1, "show bogus", "timeout", ""), "command_timeout", "timed out")
+	}
+	caret := func(column int) string { return strings.Repeat(" ", column) + "^\n" }
+	for _, c := range []struct {
+		name string
+		recs []records.CommandRecord
+		sets []string
+		want string
+	}{
+		{"two lengths", two, nil, "! show bogus\n! edge1,router[01-02] (3)\n" + caret(16) + invalidInput + failed},
+		{"three lengths, a tie", three, nil, "! show bogus\n! austin-rtr1,router1,rtr1 (3)\n" + caret(12) + invalidInput + failed},
+		{"Junos", []records.CommandRecord{refused("ex1", 1, 11, junos), refused("switch1", 2, 15, junos)}, nil,
+			"! show bogus\n! ex1,switch1 (2)\n" + caret(11) + junos + failed},
+		{"a later line, blanks on both sides", []records.CommandRecord{refused("edge1", 1, 0, "% Bad command\n\t^ \n"), refused("router01", 2, 0, "% Bad command\n   ^\n")}, nil,
+			"! show bogus\n! edge1,router01 (2)\n^\n% Bad command\n\t^ \n" + failed},
+		{"the order", []records.CommandRecord{other("branch1", 1), other("branch2", 2), other("branch3", 3), refused("edge1", 4, 13, invalidInput), refused("edge2", 5, 13, invalidInput), refused("router01", 6, 16, invalidInput), refused("router02", 7, 16, invalidInput)}, nil,
+			"! show bogus\n! edge[1-2],router[01-02] (4)\n" + caret(13) + invalidInput + failed + "\n! branch[1-3] (3)\nkarvi: status=timeout error=command_timeout\n"},
+		{"the order, a tie", []records.CommandRecord{refused("router1", 1, 15, invalidInput), refused("edge1", 2, 13, invalidInput), other("router2", 3), other("router3", 4)}, nil,
+			"! show bogus\n! edge1,router1 (2)\n" + caret(15) + invalidInput + failed + "\n! router[2-3] (2)\nkarvi: status=timeout error=command_timeout\n"},
+		{"--prefix", two, []string{"display.run.prefix=true"},
+			"! show bogus\nedge1,router[01-02]: " + caret(16) + "edge1,router[01-02]: " + invalidInput + "edge1,router[01-02]: " + failed},
+	} {
+		if got, err := gatherRecords(t, c.recs, c.sets...); err != nil || got != c.want {
+			t.Errorf("%s: %v\n%s\nwant\n%s", c.name, err, got, c.want)
+		}
+	}
+	path, _ := writeJob(t, two)
+	if got, err := gathered(t, path, true); err != nil || got != caret(16)+invalidInput+failed {
+		t.Errorf("--quiet: %v\n%s", err, got)
+	}
+}
+
+// TestGatheredCaretColumnKept: answers that differ in more than the
+// caret's column stay apart, and so do the ones whose caret may be data: a
+// success, an exec channel's, and one over 64 KiB (of 64 KiB it is not).
+func TestGatheredCaretColumnKept(t *testing.T) {
+	edge1, router01 := refused("edge1", 1, 13, invalidInput), refused("router01", 2, 16, invalidInput)
+	exec := func(device string, position int, stdout string) records.CommandRecord {
+		rec := withError(execAnswer(device, position, 1, 1, "show bogus", stdout, "", 1), "command_exit_nonzero", "exited 1")
+		rec.Status = "device_error"
+		return rec
+	}
+	long := func(device string, position, column, size int) records.CommandRecord {
+		return refused(device, position, column, strings.Repeat("x", size-column-len("^\n")))
+	}
+	for _, c := range []struct {
+		name   string
+		recs   []records.CommandRecord
+		groups int
+	}{
+		{"another text", []records.CommandRecord{edge1, refused("router01", 2, 16, "% Unknown command\n")}, 2},
+		{"another code", []records.CommandRecord{edge1, router01, withError(refused("edge2", 3, 13, invalidInput), "paging_disable_failed", "refused"),
+			withError(refused("router02", 4, 16, invalidInput), "paging_disable_failed", "refused")}, 2},
+		{"a success", []records.CommandRecord{shellAnswer("edge1", 1, 1, 1, "show bogus", "success", "  ^\n"), shellAnswer("router01", 2, 1, 1, "show bogus", "success", "    ^\n")}, 2},
+		{"text beside the caret", []records.CommandRecord{refused("edge1", 1, 0, "  ^ here\n"), refused("router01", 2, 0, "    ^ here\n")}, 2},
+		{"two carets", []records.CommandRecord{refused("edge1", 1, 0, "  ^ ^\n"), refused("router01", 2, 0, "    ^ ^\n")}, 2},
+		{"exec", []records.CommandRecord{exec("edge1", 1, "  ^\n"), exec("router01", 2, "    ^\n")}, 2},
+		{"no output", []records.CommandRecord{refused("edge1", 1, 13, invalidInput), withError(shellAnswer("router01", 2, 1, 1, "show bogus", "device_error", ""), "device_command_error", "refused")}, 2},
+		{"over 64 KiB", []records.CommandRecord{long("edge1", 1, 13, 64<<10+1), long("router01", 2, 16, 64<<10+4)}, 2},
+		{"64 KiB", []records.CommandRecord{long("edge1", 1, 13, 64<<10-3), long("router01", 2, 16, 64<<10)}, 1},
+	} {
+		got, err := gatherRecords(t, c.recs)
+		if groups := strings.Count(got, "\n! "); err != nil || groups != c.groups {
+			t.Errorf("%s: %v, %d groups, want %d\n%.200s", c.name, err, groups, c.groups, got)
+		}
+	}
+}
+
+// TestGatheredCaretColumnReadBack: a refusal compared is checked as a shown
+// answer is: one that does not match its record's digest is
+// run_output_digest_mismatch, nothing of its block shown, the block before
+// it standing; the invocation's interrupt stops the comparison before it.
+// A refusal with no other of its code is not read to compare: the group
+// shown before it stands.
+func TestGatheredCaretColumnReadBack(t *testing.T) {
+	first := func(device string, position int) records.CommandRecord {
+		return shellAnswer(device, position, 1, 2, "show clock", "success", "12:00\n")
+	}
+	second := func(rec records.CommandRecord) records.CommandRecord {
+		rec.CommandIndex, rec.CommandCount = 2, 2
+		return rec
+	}
+	const before = "! show clock\n! edge1,router[01-02] (3)\n12:00\n"
+	for _, c := range []struct {
+		name      string
+		edge1     records.CommandRecord
+		interrupt int
+		code      string
+		want      string
+	}{
+		{"compared", refused("edge1", 1, 13, invalidInput), 0, "run_output_digest_mismatch", before},
+		{"interrupted", refused("edge1", 1, 13, invalidInput), 2, "cancelled", before},
+		{"not compared", withError(refused("edge1", 1, 13, invalidInput), "paging_disable_failed", "refused"), 0, "run_output_digest_mismatch",
+			before + "\n! show bogus\n! router02 (1)\nok\n"},
+	} {
+		path, recs := writeJob(t, []records.CommandRecord{first("edge1", 1), first("router01", 2), first("router02", 3), second(c.edge1),
+			second(shellAnswer("router02", 3, 1, 1, "show bogus", "success", "ok\n")), second(refused("router01", 2, 16, invalidInput))})
+		data, err := os.ReadFile(path)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if err := os.WriteFile(path, bytes.ReplaceAll(data, []byte("% Invalid"), []byte("% CHANGED")), 0o640); err != nil {
+			t.Fatal(err)
+		}
+		out := &interruptAfter{n: c.interrupt, stop: make(chan struct{})}
+		r, err := newRecordRenderer(out, "text", progressConfig(t), false, false, "", "/srv/jobs/x", "run", false, false, false)
+		if err != nil {
+			t.Fatal(err)
+		}
+		r.gatherFrom(openPath(path), out.stop, nil)
+		for _, rec := range recs {
+			r.OnRecord(rec)
+		}
+		if err := r.WriteFooter(time.Now(), 0, 0, nil); errorcodes.Of(err) != c.code || out.String() != c.want {
+			t.Errorf("%s: %v\n%s\nwant %s\n%s", c.name, err, out.String(), c.code, c.want)
+		}
+	}
+}

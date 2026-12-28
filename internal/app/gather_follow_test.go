@@ -214,6 +214,49 @@ func TestDaemonFollowGathered(t *testing.T) {
 	}
 }
 
+// TestDaemonFollowGatheredCaretColumn: through the daemon, a refusal whose
+// caret stands in another column joins the lab job's group, which shows as
+// before.
+func TestDaemonFollowGatheredCaretColumn(t *testing.T) {
+	golden := filepath.Join("..", "jobexec", "testdata", "gather", "device-error")
+	raw, err := os.ReadFile(golden + ".jsonl")
+	if err != nil {
+		t.Fatal(err)
+	}
+	want, err := os.ReadFile(golden + ".gathered")
+	if err != nil {
+		t.Fatal(err)
+	}
+	var (
+		rec  records.CommandRecord
+		file bytes.Buffer
+	)
+	lines := bytes.Split(bytes.TrimSpace(raw), []byte("\n"))
+	for i := range lines {
+		rec = records.CommandRecord{}
+		if err := json.Unmarshal(lines[i], &rec); err != nil {
+			t.Fatal(err)
+		}
+		if rec.Device.CanonicalName == "router01" {
+			rec.Output, rec.OutputEncoding, rec.OutputSHA256 = output.EncodeOutput([]byte("   " + rec.Output))
+			rec.OutputBytes += 3
+		}
+		from := file.Len()
+		if _, err := output.WriteRecordLine(&file, &rec, output.FromRecord(&rec)); err != nil {
+			t.Fatal(err)
+		}
+		lines[i] = bytes.TrimSpace(bytes.Clone(file.Bytes()[from:]))
+	}
+	dir := t.TempDir()
+	if err := os.WriteFile(filepath.Join(dir, "commands.jsonl"), file.Bytes(), 0o640); err != nil {
+		t.Fatal(err)
+	}
+	summaryOfDevices(t, dir, len(lines), "")
+	if got, stderr, err := gatherFollow(t, followDaemon(t, rec.JobID, dir, lines, nil), rec.JobID, gatherSets...); err != nil || got != string(want) {
+		t.Fatalf("follow: %v (stderr %q)\n%s\nwant:\n%s", err, stderr, got, want)
+	}
+}
+
 // TestDaemonFollowGatheredEndFails: a commands.jsonl that cannot be read
 // back at the job's end (another file renamed over it, at mode 0644: the
 // name is there at every moment, so the follow gathers whenever it looks)

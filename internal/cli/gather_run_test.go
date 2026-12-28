@@ -28,7 +28,8 @@ import (
 // close fails after every record is written. `show empty` empties the
 // store's own file in place (its name opened, cut to nothing): the records
 // before it are gone from the file. `show big` answers 20,000 lines
-// (about 1.5 MB), a read-back of many pieces.
+// (about 1.5 MB), a read-back of many pieces. `show bogus` is refused, the
+// caret in another column on 127.0.0.2, as under a longer name.
 
 // gatherSets are the sets of a run over the fake device under base, the
 // footer left out so a display is its blocks alone, and the variables of
@@ -58,7 +59,7 @@ func gatherDevice(t *testing.T, base string) []string {
 	t.Helper()
 	sets := dryRunSets(t, base)
 	device := filepath.Join(base, "fake-device")
-	body := "#!/bin/sh\ncase \" $* \" in *' -O '*) exit 1;; esac\nprintf 'dev#'\nwhile IFS= read -r line; do\n" +
+	body := "#!/bin/sh\npad='  '\ncase \" $* \" in *' -O '*) exit 1;; *' 127.0.0.2 '*) pad='    ';; esac\nprintf 'dev#'\nwhile IFS= read -r line; do\n" +
 		"  case \"$line\" in\n" +
 		"    exit) exit 0;;\n" +
 		"    'show gone') rm -f \"" + base + "\"/jobs/*/*/commands.jsonl; printf '%s\\r\\nok\\r\\ndev#' \"$line\";;\n" +
@@ -66,6 +67,7 @@ func gatherDevice(t *testing.T, base string) []string {
 		"    'show empty') for d in \"" + base + "\"/jobs/*/*/; do : >\"${d}commands.jsonl\"; done; printf '%s\\r\\nok\\r\\ndev#' \"$line\";;\n" +
 		"    'show close') for d in \"" + base + "\"/jobs/*/*/; do mkdir -p \"${d}failed-devices.txt/x\"; done; printf '%s\\r\\nok\\r\\ndev#' \"$line\";;\n" +
 		"    'show big') printf '%s\\r\\n' \"$line\"; i=0; while [ $i -lt 20000 ]; do printf 'line %06d xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\\r\\n' $i; i=$((i+1)); done; printf 'dev#';;\n" +
+		"    'show bogus') printf '%s\\r\\n%s^\\r\\n%% Invalid input detected\\r\\ndev#' \"$line\" \"$pad\";;\n" +
 		"    *) printf '%s\\r\\nok\\r\\ndev#' \"$line\";;\n" +
 		"  esac\ndone\n"
 	if err := os.WriteFile(device, []byte(body), 0o755); err != nil {
@@ -111,7 +113,8 @@ func jobSummary(t *testing.T, base string) (records.Summary, string) {
 // TestRunNoDaemonGathered: in process the two devices' alike answers are
 // one group; under --nof the key true shows today's display (a header per
 // device); an echo asked for beside the key alone, by --echo or by
-// display.run.echo, is accepted and not applied (no echo line). The answers are read back through the file the store holds
+// display.run.echo, is accepted and not applied (no echo line). A command
+// both refuse, the caret in two columns, is one group. The answers are read back through the file the store holds
 // open, never its name: the file removed or a link put at the name during
 // the run changes nothing. The store's own file changed in place (`show
 // empty` on the second device, serial, after the first's record) is
@@ -159,6 +162,12 @@ func TestRunNoDaemonGathered(t *testing.T) {
 			}
 		})
 	}
+	alone("show bogus", func(t *testing.T, _ string, sets []string) {
+		code, stdout, stderr := gatherRun(sets, "show bogus", "--no-daemon", "--dispatch", "serial")
+		if stdout != "! show bogus\n! 127.0.0.[1-2] (2)\n  ^\n% Invalid input detected\nkarvi: status=device_error error=device_command_error\n" {
+			t.Fatalf("exit=%d stderr=%q\nstdout:\n%s", code, stderr, stdout)
+		}
+	})
 	alone("show empty", func(t *testing.T, base string, sets []string) {
 		code, stdout, stderr := gatherRun(sets, "show empty", "--no-daemon", "--dispatch", "serial")
 		summary, dir := jobSummary(t, base)

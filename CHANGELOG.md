@@ -47,6 +47,11 @@ they were published in.
 - **A shortened Junos command leaves no echo.** Junos completes words as they
   are typed, so `sh ver` came back as `show version` and stayed as the first
   line of the output.
+- **`--gather` shows one refused command once.** A device counts the caret (`^`)
+  under a refused command from the start of its prompt, so `edge1` and
+  `router01` put it in different columns, and each length of name was a group
+  of its own. Such answers are now one group, which shows the answer that the
+  most devices gave. The records and the job's files do not change.
 
 ### Other notes
 

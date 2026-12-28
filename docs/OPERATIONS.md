@@ -1818,12 +1818,13 @@ karvi: status=connection_error error=native_session_open_failed: dial tcp 127.0.
   another second, and a list's two `show clock` are two blocks.
 - **A group per answer.** In a block the devices whose records have the same
   status, error code, and output (on the exec channel the same exit status,
-  signal, and stderr too) are one group under one header,
+  signal, and stderr too) are one group, the column of a refusal's caret aside
+  (below), under one header,
   `display.gather.header` ([`docs/DISPLAY-CONFIGURATION.md`, "The gathered
   display's header"](DISPLAY-CONFIGURATION.md#the-gathered-displays-header)):
   the devices' names folded, and their count. The succeeded groups come
   first, then the failures, each the largest first, a tie by the first name;
-  a group shows its first device's answer, stdout then stderr.
+  a group shows one device's answer, stdout then stderr.
 - **A failed group** shows its output first when it has some, then the
   failure line without the `target=` its header names: `karvi: status=S
   error=CODE`, with `: MESSAGE` when the group is one device; for several the
@@ -1849,12 +1850,7 @@ them:
 ```text
 $ karvi run --all --gather -c 'show bogus' -c 'show clock'
 ! show bogus
-! edge[1-2] (2)
-             ^
-% Invalid input detected at '^' marker.
-karvi: status=device_error error=device_command_error
-
-! router[01-04,10] (5)
+! edge[1-2],router[01-04,10] (7)
                 ^
 % Invalid input detected at '^' marker.
 karvi: status=device_error error=device_command_error
@@ -1867,9 +1863,6 @@ karvi: status=connection_error error=native_session_open_failed: dial tcp 127.0.
 karvi: status=not_attempted_prior_command_failure
 ! exit=101 elapsed=4.62s artifacts=/srv/karvi/jobs/261110/261110-173113-00
 ```
-
-A device counts the caret's column from the start of its prompt, so names of
-different lengths make different groups of one refusal.
 
 **The header is a `--tl` value.** Names alike but for their digits fold into
 ranges written at the names' width (`router[01-04,10]`), an address the same way
@@ -1892,14 +1885,23 @@ targets: 5 (client 5, daemon 0)
 - router10: planned
 ```
 
-**Raw bytes make the group.** Two answers are alike when their bytes are: no
-line is dropped and no white space ignored, and the header's values, the
-prompt, the timings, the notices, and the error's message take no part (the
-client hashes nothing; the record's `output_sha256` is the key). An answer
-holding a value of its own is a group per device: a real `show clock`, which
-differs every second, and a `show version`, whose uptime differs. The
-device's own filter (`| include`, `| exclude`) makes the answers alike. Four
-devices answering for themselves:
+**Raw bytes make the group, but for a refusal's caret.** Two answers are alike
+when their bytes are: no line is dropped and no white space ignored, and the
+header's values, the prompt, the timings, the notices, and the error's message
+take no part (the record's `output_sha256` is the key). An answer holding a
+value of its own is a group per device: a real `show clock`, which differs
+every second, and a `show version`, whose uptime differs. The device's own
+filter (`| include`, `| exclude`) makes the answers alike.
+
+The one exception is the caret (`^`) of a refused command. A device counts its
+column from the start of the prompt, so the caret moves with the length of the
+device's name. `device_error` answers that differ only in the blanks around a
+caret alone on its line are one group. The group shows the answer that the most
+devices gave, as they wrote it. Devices that refused different words of the
+command are one group too: each device's `output.NAME.txt` shows its own caret.
+An answer over 64 KiB, or from an exec channel, keeps its own group.
+
+Four devices answering for themselves:
 
 ```text
 $ karvi run --tl '192.0.2.[11-14]' --gather -c 'show clock' -c 'show version' -c 'show version | include Version'

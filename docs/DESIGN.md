@@ -3658,21 +3658,34 @@ channel the same `exit_status`, `exit_signal`, and `stderr_sha256`. Left out:
 the header's values (name, address, platform, user, backend, transport), the
 prompt, the timings, the notices (a host-key notice is first contact, not the
 answer), and the error message (it names the device's address and port). The
-bytes are the device's, with no drop list and no white-space rule: the client
-hashes nothing, the record's digest being the key, and the device's `| include`
+bytes are the device's, with no drop list and no white-space rule, the
+record's digest being the key, and the device's `| include`
 or `| exclude` is the filter, so a real `show clock`, which differs every
 second, is a group per device, as a raw `show version` is until `| include`
-keeps the lines alike. *Why:* text and occurrence line up per-device lists by
+keeps the lines alike. One exception, a refused command: in a block, groups of
+status `device_error` and one error code, on the shell channel, are one group
+when their outputs are equal once each line that holds blanks and one `^`, and
+nothing else, is read as a bare `^`. The group shows the answer of the largest
+of them, the first by record on a tie, its caret where that device wrote it.
+The groups are compared at the job's end, each one's answer read back and
+checked, and only where two or more have the error code; an answer over 64 KiB
+is not compared. The records, their digests, and the job's files are unchanged.
+*Why:* text and occurrence line up per-device lists by
 what was asked, where a position would not, and keep a before-and-after
 `show clock` two blocks; the digest the job records already says whether two
 answers are the same, so the client reads no answer while the job runs; a
 failed setup command is the cause of its device's not-attempted records, which
-carry none. *Not taken:* by position (splits per-device lists); by text alone
+carry none; a device counts the caret's column from the start of its prompt, so
+one mistyped command gave a group for each length of host name; an answer that
+succeeded can hold such a line as data, and an exec channel has no prompt to
+count from. *Not taken:* by position (splits per-device lists); by text alone
 (merges a before-and-after `show clock`); after `crun-filters`, or with white
 space ignored (the client would read and hash every output; the device's filter
 or a post-processing does it); notices in the key; every session-init record
 shown (the text display hides a succeeded one); the cause in the not-attempted
-group's line (another record's).
+group's line (another record's); the caret's line left out (a line the device
+wrote would be missing); the caret moved under the command in the block's
+marker (bytes no device sent).
 
 **A block opens with its marker, then each group under its header, the
 succeeded groups first.** A block's first line is the collection file's marker,
@@ -3712,7 +3725,8 @@ footer, the answers and the failure lines kept. The job's files are unchanged.
 *Why:* the marker is the collection file's, one form for a command's block
 wherever karvi writes one; the header a template as karvi's other lines are,
 its names a value an operator gives back to `--tl`; a failed group's output is
-in its key, so it is every device's in the group, and where the message is
+in its key, so it is every device's in the group (a refusal's caret may stand in
+another column), and where the message is
 generic ("device reported a command error") the output is the device's
 explanation (`% Invalid input detected at '^' marker.`); a failure message
 names its device's address and port, so a group of several shows none. *Not
@@ -3728,10 +3742,10 @@ While the job runs no block is printed, and the client holds, per group, its
 key and the line of its first device's record in `commands.jsonl` (the follow's
 `sequence`), and per device its name. When every record is in, it finds the
 groups' lines in one pass and reads each back in block order, an answer
-streamed as the text display streams a spooled one: none held whole, no copy
-written, the free-space check unchanged, and an answer the follow stream left
-out (`follow_output_omitted`) shown whole. In process the file is the one the
-store holds open, checked at its creation as the store's own
+streamed as the text display streams a spooled one: none over 64 KiB held
+whole, no copy written, the free-space check unchanged, and an answer the
+follow stream left out (`follow_output_omitted`) shown whole. In process the
+file is the one the store holds open, checked at its creation as the store's own
 (`store.CommandsReader()`), never opened by name, where a member of a group's
 0770 job folder may put another entry; the blocks are written once every record
 is in it, before the store's close, where the text display has shown its last

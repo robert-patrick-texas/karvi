@@ -1,11 +1,13 @@
 package jobexec
 
 import (
+	"bytes"
 	"cmp"
 	"context"
 	"errors"
 	"io"
 	"os"
+	"regexp"
 	"slices"
 	"strconv"
 	"strings"
@@ -25,7 +27,8 @@ import (
 // its privilege, and its occurrence in the device's list; in a block a
 // group per answer, the devices whose records have the same status, error
 // code, output digest, and on the exec channel exit status, signal, and
-// stderr digest. A failed session-init record, which today's display
+// stderr digest; refusals alike but for their caret's column are joined at
+// the end (joinRefusals). A failed session-init record, which today's display
 // shows, is gathered as a requested one in a block of its own ahead of
 // them, by its profile and its command's place in the profile; a succeeded
 // or stopped one is hidden, as today. While the job runs the renderer holds
@@ -73,17 +76,18 @@ type gatherBlock struct {
 	groups          map[answerKey]*gatherGroup
 }
 
-// gatherGroup is the devices that answered one way. first is the line of
-// its first record in commands.jsonl, device and index that record's
+// gatherGroup is the devices that answered one way. first is the line in
+// commands.jsonl of the record it shows, device and index that record's
 // device and command, to check the line read back; answer says the record
-// has output or stderr to show; message is its error's, shown for a group
-// of one.
+// has output or stderr to show; refusal says joinRefusals may compare it;
+// message is its error's, shown for a group of one.
 type gatherGroup struct {
 	key     answerKey
 	first   int64
 	device  int32
 	index   int
 	answer  bool
+	refusal bool
 	failed  bool
 	message string
 	devices []int32
@@ -198,7 +202,8 @@ func (g *gatherer) add(rec *records.CommandRecord) {
 	group := b.groups[answer]
 	if group == nil {
 		group = &gatherGroup{key: answer, first: rec.Sequence, device: device, index: rec.CommandIndex,
-			answer: rec.OutputBytes > 0 || (rec.StderrBytes != nil && *rec.StderrBytes > 0), failed: rec.Error != nil}
+			answer: rec.OutputBytes > 0 || (rec.StderrBytes != nil && *rec.StderrBytes > 0), failed: rec.Error != nil,
+			refusal: rec.Status == "device_error" && rec.Channel != records.ChannelExec && rec.OutputBytes > 0 && rec.OutputBytes <= refusalMax}
 		if rec.Error != nil {
 			group.message = rec.Error.Message
 		}
@@ -259,6 +264,58 @@ func answerOf(rec *records.CommandRecord) answerKey {
 	return k
 }
 
+// refusalMax is the longest answer joinRefusals compares: a refusal is a
+// few lines.
+const refusalMax = 64 << 10
+
+// caretLine is a line of blanks and one ^, which points at the word a
+// device refused.
+var caretLine = regexp.MustCompile(`(?m)^[ \t]*\^[ \t]*$`)
+
+// joinRefusals makes one group of b's refusals that are alike but for the
+// caret's column: a device counts it from the start of its prompt, so it
+// moves with the length of the device's name. The largest group stays, the
+// first by record on a tie, its answer the one shown, and takes the others'
+// devices. An exec channel has no prompt, so its answers are not compared,
+// and a refusal with no other of its error code is not read. The answers are
+// compared by their digests, so that one is held at a time.
+func (g *gatherer) joinRefusals(f *os.File, spans map[int64]output.LineSpan, b *gatherBlock) error {
+	var refusals []*gatherGroup
+	ofCode := map[string]int{}
+	for _, group := range b.groups {
+		if group.refusal {
+			refusals = append(refusals, group)
+			ofCode[group.key.code]++
+		}
+	}
+	slices.SortFunc(refusals, func(x, y *gatherGroup) int {
+		return cmp.Or(cmp.Compare(len(y.devices), len(x.devices)), cmp.Compare(x.first, y.first))
+	})
+	shown := map[answerKey]*gatherGroup{}
+	for _, group := range refusals {
+		if ofCode[group.key.code] < 2 {
+			continue
+		}
+		_, src, err := g.readBack(f, spans, group)
+		if err != nil {
+			return err
+		}
+		var answer bytes.Buffer
+		if err := src.WriteRaw(&answer); err != nil {
+			return err
+		}
+		key := group.key
+		_, _, key.output = output.EncodeOutput(caretLine.ReplaceAll(answer.Bytes(), []byte("^")))
+		if larger := shown[key]; larger != nil {
+			larger.devices = append(larger.devices, group.devices...)
+			delete(b.groups, group.key)
+		} else {
+			shown[key] = group
+		}
+	}
+	return nil
+}
+
 // sortedBlocks is the blocks in the plan's order, the session-init blocks
 // first (setup runs first on every device).
 func (g *gatherer) sortedBlocks() []*gatherBlock {
@@ -278,7 +335,7 @@ func (g *gatherer) sortedBlocks() []*gatherBlock {
 	return blocks
 }
 
-// names is a group's device names, in the order their records came.
+// namesOf is a group's device names.
 func (g *gatherer) namesOf(group *gatherGroup) []string {
 	names := make([]string, len(group.devices))
 	for i, d := range group.devices {
@@ -533,6 +590,9 @@ func (r *recordRenderer) writeGatheredLocked(g *gatherer) error {
 		}
 	}
 	for _, b := range blocks {
+		if err := g.joinRefusals(f, spans, b); err != nil {
+			return err
+		}
 		var lead []byte
 		if !r.quiet {
 			lead = appendLine(r.appendBorderLocked(nil), r.markerLine(b.key))
@@ -559,11 +619,8 @@ func (r *recordRenderer) writeGatheredLocked(g *gatherer) error {
 				data = appendLine(data, line)
 			}
 			if group.answer {
-				rec, src, err := output.ReadRecordAt(stopReaderAt{r: f, g: g}, f.Name(), group.first, spans[group.first])
+				rec, src, err := g.readBack(f, spans, group)
 				if err != nil {
-					return err
-				}
-				if err := g.check(f.Name(), group, &rec); err != nil {
 					return err
 				}
 				// The notice is the follow stream's, which the store never
@@ -587,7 +644,16 @@ func (r *recordRenderer) writeGatheredLocked(g *gatherer) error {
 	return r.err
 }
 
-// check is the line read back against the group's first record as the
+// readBack is the record group shows, read back from f and checked (check).
+func (g *gatherer) readBack(f *os.File, spans map[int64]output.LineSpan, group *gatherGroup) (records.CommandRecord, output.Source, error) {
+	rec, src, err := output.ReadRecordAt(stopReaderAt{r: f, g: g}, f.Name(), group.first, spans[group.first])
+	if err == nil {
+		err = g.check(f.Name(), group, &rec)
+	}
+	return rec, src, err
+}
+
+// check is the line read back against the record the group shows, as the
 // job's stream carried it: its sequence, device, command, and answer (the
 // group's key: status, error code, output digest, and on the exec channel
 // exit status, signal, and stderr digest); another record is
