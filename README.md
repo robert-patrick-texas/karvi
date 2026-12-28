@@ -195,18 +195,22 @@ color = "auto"                 # auto, always, never
 timestamp = "hh:mm:ss yyyy-mm-dd"
 
 [display.colors]
-target = "default"
-address = "default"
-label = "default"
-value = "default"
-timestamp = "default"
-border = "default"
-dynamic-border = "default"
-success = "default"
-warning = "default"
-error = "default"
-muted = "default"
-accent = "default"
+# Colors: black, red, green, yellow, blue, magenta, cyan, white, gray, orange,
+# or default, the theme's own. Each line shows the dark theme's color, then an
+# example of a change. The light theme differs in four: target and accent are
+# blue, label is gray, and value is black.
+target = "default"         # yellow;  example: target = "cyan"
+address = "default"        # magenta; example: address = "green"
+label = "default"          # blue;    example: label = "gray"
+value = "default"          # white;   example: value = "yellow"
+timestamp = "default"      # gray;    example: timestamp = "white"
+border = "default"         # gray;    example: border = "blue"
+dynamic-border = "default" # gray;    example: dynamic-border = "cyan"
+success = "default"        # green;   example: success = "blue"
+warning = "default"        # orange;  example: warning = "yellow"
+error = "default"          # red;     example: error = "magenta"
+muted = "default"          # gray;    example: muted = "white"
+accent = "default"         # cyan;    example: accent = "orange"
 
 [display.login]
 header = "! <target> [<address>] platform=<platform> user=<user> backend=<auth-backend> transport=<transport>"
