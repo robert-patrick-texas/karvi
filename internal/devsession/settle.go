@@ -7,6 +7,8 @@ import (
 	"hash"
 	"os"
 	"path/filepath"
+	"regexp"
+	"slices"
 	"strconv"
 	"strings"
 	"sync/atomic"
@@ -310,7 +312,8 @@ func (u *utf8Check) valid() bool { return !u.invalid && u.ncarry == 0 }
 // piece is searched on its own and, with the carry of the longest pattern
 // less one byte before it, across the border it shares
 // with the previous piece, so a pattern cut by a chunk border is found
-// without the whole response.
+// without the whole response. The carry starts as a newline, so a pattern
+// that begins with one matches the first line.
 type failureScan struct {
 	patterns []string
 	keep     int // the longest pattern less one byte
@@ -319,7 +322,7 @@ type failureScan struct {
 }
 
 func newFailureScan(patterns []string) failureScan {
-	f := failureScan{}
+	f := failureScan{carry: []byte{'\n'}}
 	for _, p := range patterns {
 		if p != "" {
 			f.patterns = append(f.patterns, p)
@@ -379,6 +382,11 @@ type response struct {
 	// overflow says the last line gave up its front: it is no prompt
 	// candidate until its newline arrives.
 	overflow bool
+	// above matches the line the platform's devices write above each prompt
+	// (platform.Definition.AbovePrompt; nil for none), and completes says
+	// that they complete a command's words in its echo (CompletesWords).
+	above     *regexp.Regexp
+	completes bool
 	// lines counts the finished lines; markLines and markCol are the
 	// expecter's mark, the line and the offset in it a declaration is
 	// matched after.
@@ -417,12 +425,28 @@ func (t lineTaker) Write(p []byte) (int, error) {
 // isEcho says whether the first line, trimmed, is the echoed command alone
 // or after the previous prompt: an exact match, never a substring, so
 // legitimate output is not discarded. A read without a command has none.
+// Where the device completes words, a line of as many words is the echo too
+// when each begins with the word that was sent.
 func (r *response) isEcho(line []byte) bool {
 	if r.echo == nil {
 		return false
 	}
 	t := bytes.TrimSpace(line)
-	return bytes.Equal(t, r.echo) || (r.promptEcho != nil && bytes.Equal(t, r.promptEcho))
+	if bytes.Equal(t, r.echo) || (r.promptEcho != nil && bytes.Equal(t, r.promptEcho)) {
+		return true
+	}
+	return r.completes && slices.EqualFunc(bytes.Fields(t), bytes.Fields(r.echo), bytes.HasPrefix)
+}
+
+// abovePrompt is where the line above the prompt begins in b, finished lines
+// without the last one's newline: their last line, when it is one. It is
+// len(b) when it is not.
+func (r *response) abovePrompt(b []byte) int {
+	i := bytes.LastIndexByte(b, '\n') + 1
+	if r.above == nil || !r.above.Match(bytes.TrimRight(b[i:], " \t")) {
+		return len(b)
+	}
+	return i
 }
 
 // feed takes one chunk of the device's bytes: rendered, the lines it
@@ -491,13 +515,14 @@ func (r *response) take(c []byte) error {
 
 // settle moves to the sink what the ending can no longer trim: everything
 // up to the last non-blank byte that a newline follows. What remains is
-// the trailing whitespace and the front of a last line that gave it up,
-// bounded by tailMax.
+// the trailing whitespace, the line above the prompt when the last finished
+// line is one, and the front of a last line that gave it up, bounded by
+// tailMax.
 func (r *response) settle() error {
 	nl := bytes.LastIndexByte(r.tail, '\n')
 	if nl >= 0 {
 		r.overflow = false
-		if k := lastNonBlank(r.tail[:nl]); k >= 0 {
+		if k := lastNonBlank(r.tail[:r.abovePrompt(r.tail[:nl])]); k >= 0 {
 			if err := r.settleFront(k + 1); err != nil {
 				return err
 			}
@@ -589,7 +614,7 @@ func (r *response) candidate(level *compiledLevel, p *Prompts) (prompt, observed
 }
 
 // finish ends the read: the unfinished line joins the tail, which gives up
-// the returned prompt and the trailing blanks, a held first line that is the
+// the returned prompt with the line above it and the trailing blanks, a held first line that is the
 // echo goes, what remains settles, and the closing newline follows any
 // settled byte. The error is the sink's: a limit passed by this last
 // settling is the limit after the prompt, and the store holds exactly the
@@ -605,6 +630,7 @@ func (r *response) finish(returned string) error {
 	t = bytes.TrimRight(append(r.tail, t...), " \t\n")
 	if returned != "" {
 		t = bytes.TrimRight(bytes.TrimSuffix(t, []byte(returned)), " \t\n")
+		t = bytes.TrimRight(t[:r.abovePrompt(t)], " \t\n")
 	}
 	if r.first && r.isEcho(t) {
 		t = nil

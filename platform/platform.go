@@ -87,14 +87,37 @@ type Definition struct {
 	// the broad prompt shape (a line ending in >, #, or $).
 	PromptPattern string `json:"prompt_pattern,omitempty"`
 	// FailurePatterns are the substrings a command's output contains when
-	// the device rejected it (device_command_error). Empty means the
-	// platform reports no command errors (generic).
+	// the device rejected it (device_command_error). One that begins with a
+	// newline matches at the start of a line, the first line too. Empty means
+	// the platform reports no command errors (generic).
 	FailurePatterns []string `json:"failure_patterns,omitempty"`
 	// Base is the built-in the definition is resolved from: a built-in's own
 	// base (its name, or linux for linux_shell), an alias's driver's base, or
 	// generic. Transport admission reads it, never Driver.
 	Base string `json:"-"`
 }
+
+// junosAbovePrompt is the line Junos writes above a prompt: the member's role
+// on a virtual chassis or a cluster ("{master:0}", seen on an EX4400;
+// "{master:member0-re0}" and "{secondary-hold:node1}" from Juniper's
+// documents), the place in the configuration in configuration mode ("[edit]",
+// from the documents too), or both.
+var junosAbovePrompt = regexp.MustCompile(`^(?:\{[a-z-]+(?::[a-z0-9-]+)?\}(?:\[edit.*\])?|\[edit.*\])$`)
+
+// AbovePrompt matches the line the platform's devices write above each
+// prompt, which is no part of an answer; nil when they write none. It goes
+// by the base, so an alias of the platform has it too.
+func (d Definition) AbovePrompt() *regexp.Regexp {
+	if d.Base == "juniper_junos" {
+		return junosAbovePrompt
+	}
+	return nil
+}
+
+// CompletesWords says whether the platform's devices complete a shortened
+// word of a command as it is typed, so that the echo holds the whole word:
+// "sh ver" comes back as "show version".
+func (d Definition) CompletesWords() bool { return d.Base == "juniper_junos" }
 
 // The words of a platform's channel.
 const (
@@ -502,7 +525,7 @@ var aristaEOSLevels = []PrivilegeLevel{
 var (
 	ciscoFailures = []string{"% Ambiguous command", "% Incomplete command", "% Invalid input detected", "% Unknown command"}
 	nxosFailures  = []string{"% Ambiguous command", "% Incomplete command", "% Invalid input detected", "% Unknown command", "% Invalid command", "ERROR:"}
-	junosFailures = []string{"is ambiguous", "No valid completions", "unknown command", "syntax error"}
+	junosFailures = []string{"is ambiguous", "No valid completions", "unknown command", "syntax error", "\nerror: "}
 	eosFailures   = []string{"% Ambiguous command", "% Error", "% Incomplete command", "% Invalid input", "% Cannot commit", "% Unavailable command"}
 )
 

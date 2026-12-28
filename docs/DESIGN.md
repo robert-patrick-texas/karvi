@@ -3157,6 +3157,23 @@ device dumping one 60 MB line is the case the spool exists for. *Not taken:*
 spooling the wire bytes and cleaning at the write; an unbounded last line; a
 memory budget key or a check against available memory.
 
+**An answer from Junos holds no line of the prompt and no echo.** A Junos
+virtual chassis writes `{master:0}` above each prompt, and completes a
+shortened word as it is typed, so `sh ver` comes back as `show version`. The
+line above the prompt is dropped only where the prompt returned right after it;
+the first line is the echo when it has as many words as the command and each
+begins with the word sent. Both go by the platform's base
+(`platform.Definition.AbovePrompt`, `CompletesWords`), so an alias has them. A
+failure pattern that begins with a newline matches at a line's start:
+`error: `, Junos's refusal of a name it does not have. *Why:* a real EX4400
+showed all three: every record ended with the line, a collection
+would change when the other member became master, and a refused name was a
+success. The line's other forms (another role, `[edit]` in
+configuration mode) are from Juniper's documents. The telnet transport has a
+cleaner of its own and none of this. *Not taken:* the line dropped anywhere in an answer; `error: ` anywhere
+in a line, which a log line holds; a key of the `[platform.NAME]` table for
+either.
+
 **One output source every consumer streams from, verified before commit.** The
 record's output is a source (the string, plain text, or the spool file with its
 count and digest) that the `commands.jsonl` line, the `errors.jsonl` line, the

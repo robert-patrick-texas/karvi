@@ -393,8 +393,11 @@ the trailing prompt removed, every line ending in `\n`, a space the device
 wrote kept on an inner line, and the last line before the prompt without its
 trailing blanks. The prompt the command was typed at holds its columns on the
 first line and is no part of the text. A repeated line matching the
-command later in legitimate device output is not silently discarded. A
-device-reported command error is the platform definition's failure
+command later in legitimate device output is not silently discarded. On
+Junos, over SSH, the line above the prompt (`{master:0}` on a virtual
+chassis, `[edit]` in configuration mode) is removed with it, and an echo
+whose shortened words the switch completed (`sh ver`, echoed `show version`)
+is the echo. A device-reported command error is the platform definition's failure
 patterns (`% Invalid input detected` and its siblings for `cisco_ios`);
 `generic` reports none.
 

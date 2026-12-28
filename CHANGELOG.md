@@ -35,6 +35,19 @@ they were published in.
   `exec prompt timestamp` such a device writes `No time source, *TIME` before
   each answer, and only `Time source is` was dropped, so the file changed at
   every run. The built-in `crun-filters` of `cisco_ios` drop both.
+- **A Junos answer no longer ends with `{master:0}`.** An EX virtual chassis
+  writes that line above each prompt, and every record, text file, and
+  collection file held it. The first `crun` after the upgrade shows it gone,
+  as it does `[edit]`, the line of configuration mode. This and the two
+  Junos entries below are for SSH: over telnet nothing changes.
+- **A Junos `error:` is a device error.** `show interfaces NAME` for a name the
+  switch does not have was recorded as `success`. A line that begins with
+  `error: ` is now `device_command_error`, so it stops the commands after it
+  unless `--continue-device-on-error` is given.
+- **A shortened Junos command leaves no echo.** Junos completes words as they
+  are typed, so `sh ver` came back as `show version` and stayed as the first
+  line of the output.
+
 ### Other notes
 
 - **The fake device answers as real ones did.** Nine Cisco devices were read.

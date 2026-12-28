@@ -192,7 +192,15 @@ func (s *Session) SetupLines() []platform.SetupLine {
 // streaming cleaner as a command's, settling into memory only, the
 // failure patterns scanned for the paging answer.
 func (s *Session) setupResponse(statement, before string) *response {
-	return newResponse(statement, before, newSettled(s.opts.MaxOutputBytes, Spool{}, 0, s.opts.Definition.FailurePatterns, nil))
+	return s.newResponse(statement, before, newSettled(s.opts.MaxOutputBytes, Spool{}, 0, s.opts.Definition.FailurePatterns, nil))
+}
+
+// newResponse starts the cleaner of one read, told what the platform's
+// devices add to an answer.
+func (s *Session) newResponse(statement, before string, sink *settled) *response {
+	r := newResponse(statement, before, sink)
+	r.above, r.completes = s.opts.Definition.AbovePrompt(), s.opts.Definition.CompletesWords()
+	return r
 }
 
 // noteSetup keeps one set-up statement that was written to the device and
@@ -423,7 +431,7 @@ func (s *Session) Execute(ctx context.Context, command platform.Command) platfor
 	if sink.progress != nil {
 		defer sink.progress.Store(0) // no command in flight once Execute returns
 	}
-	resp := newResponse(command.Text, before, sink)
+	resp := s.newResponse(command.Text, before, sink)
 	prompt, level, _, err := s.readUntil(commandCtx, nil, resp, ex)
 	ended := time.Now()
 	observed := err == nil
