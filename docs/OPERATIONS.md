@@ -1849,8 +1849,13 @@ them:
 ```text
 $ karvi run --all --gather -c 'show bogus' -c 'show clock'
 ! show bogus
-! edge[1-2],router[01-04,10] (7)
-     ^
+! edge[1-2] (2)
+             ^
+% Invalid input detected at '^' marker.
+karvi: status=device_error error=device_command_error
+
+! router[01-04,10] (5)
+                ^
 % Invalid input detected at '^' marker.
 karvi: status=device_error error=device_command_error
 
@@ -1862,6 +1867,9 @@ karvi: status=connection_error error=native_session_open_failed: dial tcp 127.0.
 karvi: status=not_attempted_prior_command_failure
 ! exit=101 elapsed=4.62s artifacts=/srv/karvi/jobs/261110/261110-173113-00
 ```
+
+A device counts the caret's column from the start of its prompt, so names of
+different lengths make different groups of one refusal.
 
 **The header is a `--tl` value.** Names alike but for their digits fold into
 ranges written at the names' width (`router[01-04,10]`), an address the same way

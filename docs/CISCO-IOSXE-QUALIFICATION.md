@@ -27,7 +27,9 @@ escalate once, and record alike.
 The engineering fixture is the fake SSH device (`internal/fakedevice`,
 `cmd/karvi-fake-device`), whose default persona answers as IOS XE. It models the
 `>` and `#` prompts, `enable` with and without a secret, the paging commands,
-the `% Invalid input` line, delays before the first prompt, the secret's answer,
+the `% Invalid input` line with its caret, `% Incomplete command.`,
+`% Ambiguous command`, the load and time lines of `terminal exec prompt
+timestamp`, exit status 0 at the session's end, delays before the first prompt, the secret's answer,
 and a command's answer, a peer gone silent (`show mute`), the `[confirm]` of
 `reload`, the `Destination filename` value prompt of `copy`, the `Save?
 [yes/no]:` prompt of an unsaved configuration, global configuration mode with
@@ -150,7 +152,7 @@ Record evidence, on both transports, for:
 - an interactive `login` ended with `exit`: whether the device sends an
   exit status when the session ends (plain `ssh`'s exit), and `karvi
   login`'s exit and the transcript's classification (**device**, D15 by
-  hand; the fake sends none, so its login ends 110);
+  hand; the fake sends status 0);
 - a recorded login's transcript against the line editor's keys, a line wider
   than the terminal included: each command line as the device received it
   (**device**, D16 by hand; the fake has no line editor);

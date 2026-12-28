@@ -988,9 +988,47 @@ func (s *Server) record(line string) {
 	s.mu.Unlock()
 }
 
-// answer is the device's response body to one command line, without the
-// prompt.
-func (s *Server) answer(text string) string {
+// The command lines the shell knows: at every prompt, at the privileged
+// prompt and below it, and in configuration mode. caret alone reads them, so
+// they also hold "show boot", which the shell refuses and a device has, and
+// not "quit", which it takes: IOS XE puts the caret of a word like "qzxv"
+// under its first letter.
+var (
+	execCommands = []string{
+		"clear counters", "copy running-config startup-config", "disable", "enable", "end", "exit", "logout", "reload",
+		"show big", "show clock", "show close", "show drip", "show hold", "show mute", "show privilege", "show reset", "show slow", "show users", "show version",
+		"terminal exec prompt timestamp", "terminal length 0", "terminal width 511", "terminal width 512",
+	}
+	privilegedCommands = []string{"configure terminal", "show boot", "show running-config"}
+	configCommands     = []string{"interface "}
+)
+
+// caret is the column of the caret under a refused line, from the prompt's
+// first column as a device counts it: the first letter that no command known
+// at the prompt has there.
+func caret(prompt, text string) int {
+	known := execCommands
+	if strings.HasSuffix(prompt, "#") {
+		known = slices.Concat(known, privilegedCommands)
+	}
+	if strings.HasSuffix(prompt, "(config)#") {
+		known = slices.Concat(known, configCommands)
+	}
+	typed := strings.TrimLeft(text, " ")
+	matched := 0
+	for _, command := range known {
+		n := 0
+		for n < min(len(command), len(typed)) && command[n] == typed[n] {
+			n++
+		}
+		matched = max(matched, n)
+	}
+	return len(prompt) + len(text) - len(typed) + matched
+}
+
+// answer is the device's response body to one command line typed at prompt,
+// without the prompt that follows.
+func (s *Server) answer(prompt, text string) string {
 	switch strings.TrimSpace(text) {
 	case "", "terminal length 0", "terminal width 512", "terminal width 511":
 		return ""
@@ -999,6 +1037,9 @@ func (s *Server) answer(text string) string {
 	case "show version":
 		return "Cisco IOS XE Software, Version 17.09.04a\r\nfake-iosxe uptime is 1 day\r\n"
 	case "show running-config":
+		if strings.HasSuffix(prompt, ">") {
+			break // refused below, as a device refuses it at the user prompt
+		}
 		// A small configuration for the collection run: a hostname, one
 		// interface, and the two lines the volatile-line filter will want
 		// to remove.
@@ -1011,10 +1052,14 @@ func (s *Server) answer(text string) string {
 		return sb.String()
 	case "show slow":
 		return "slow output\r\n"
+	case "show ip":
+		return "% Incomplete command.\r\n\r\n"
+	case "show i":
+		return "% Ambiguous command:  \"show i\"\r\n" // no empty line follows
 	case "show users":
 		return "    Line       User       Host(s)              Idle       Location\r\n*  1 vty 0     " + s.opts.Username + "     idle                 00:00:00 127.0.0.1\r\n"
 	}
-	return strings.Repeat(" ", 5) + "^\r\n% Invalid input detected at '^' marker.\r\n\r\n"
+	return strings.Repeat(" ", caret(prompt, text)) + "^\r\n% Invalid input detected at '^' marker.\r\n\r\n"
 }
 
 func (s *Server) shell(l *link, ch ssh.Channel) {
@@ -1044,7 +1089,7 @@ func (s *Server) shell(l *link, ch ssh.Channel) {
 		return err == nil
 	}
 	time.Sleep(s.opts.LoginDelay)
-	if !w("\r\n" + prompt()) {
+	if !w(prompt()) { // no banner, so nothing before the prompt
 		return
 	}
 	reader := bufio.NewReader(ch)
@@ -1058,6 +1103,7 @@ func (s *Server) shell(l *link, ch ssh.Channel) {
 	// takes the prompt's default.
 	value := ""
 	unsaved := s.opts.Unsaved // the running configuration is modified
+	stamps := ""              // what "terminal exec prompt timestamp" puts before a show command's answer
 	// reloadPrompt writes the D3 [confirm] of reload and enters that state.
 	reloadPrompt := func() bool {
 		confirm = "reload"
@@ -1120,7 +1166,7 @@ func (s *Server) shell(l *link, ch ssh.Channel) {
 				if !w("\r\n" + prompt()) {
 					return
 				}
-			} else if !w("\r\n% Bad secrets\r\n\r\n" + prompt()) {
+			} else if !w("\r\n% Access denied\r\n\r\n" + prompt()) {
 				return
 			}
 			continue
@@ -1227,7 +1273,7 @@ func (s *Server) shell(l *link, ch ssh.Channel) {
 			// slow"'s delay: a response still open that long after its last
 			// line, so a shorter command timeout cuts it on a host of any
 			// speed.
-			if !w("\r\n" + s.answer("show big")) {
+			if !w("\r\n" + s.answer(prompt(), "show big")) {
 				return
 			}
 			time.Sleep(s.opts.Delay["show slow"])
@@ -1241,6 +1287,11 @@ func (s *Server) shell(l *link, ch ssh.Channel) {
 			// The device ends the connection during the command.
 			l.end(strings.TrimPrefix(strings.TrimSpace(text), "show "))
 			return
+		case "terminal exec prompt timestamp":
+			stamps = "Load for five secs: 1%/0%; one minute: 1%; five minutes: 1%\r\nNo time source, *10:00:00.000 UTC Tue Sep 15 2026\r\n\r\n"
+			if !w("\r\n" + prompt()) {
+				return
+			}
 		case "disable":
 			privileged = false
 			if !w("\r\n" + prompt()) {
@@ -1248,7 +1299,7 @@ func (s *Server) shell(l *link, ch ssh.Channel) {
 			}
 		case "configure terminal":
 			if !privileged {
-				if !w("\r\n" + s.answer(text) + prompt()) {
+				if !w("\r\n" + s.answer(prompt(), text) + prompt()) {
 					return
 				}
 				continue
@@ -1284,6 +1335,8 @@ func (s *Server) shell(l *link, ch ssh.Channel) {
 				continue
 			}
 			w("\r\n")
+			// The device ends the session with status 0, so ssh does too.
+			_, _ = ch.SendRequest("exit-status", false, ssh.Marshal(struct{ Status uint32 }{0}))
 			return
 		default:
 			if config && strings.HasPrefix(strings.TrimSpace(text), "interface ") {
@@ -1293,7 +1346,11 @@ func (s *Server) shell(l *link, ch ssh.Channel) {
 				}
 				continue
 			}
-			if !w("\r\n" + s.answer(text) + prompt()) {
+			answer := s.answer(prompt(), text)
+			if strings.HasPrefix(text, "show ") && !strings.Contains(answer, "% ") {
+				answer = stamps + answer
+			}
+			if !w("\r\n" + answer + prompt()) {
 				return
 			}
 		}

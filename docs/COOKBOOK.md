@@ -446,7 +446,7 @@ karvi run --tl 'nyc-sw2,iad-sw1,iad-sw2' --halt-on-error-count 1 --echo --cf ren
 ```text
 ...
 iad-sw1(config)#interfce Loopback102
-     ^
+                      ^
 % Invalid input detected at '^' marker.
 karvi: target=iad-sw1 status=device_error error=device_command_error: device reported a command error
 karvi: target=iad-sw1 status=not_attempted_prior_command_failure command=3/3

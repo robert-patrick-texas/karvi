@@ -25,6 +25,17 @@ they were published in.
   password file. It also shows how to add or remove a person, and how to end
   what a removed person left running.
 
+### Other notes
+
+- **The fake device answers as real ones did.** Nine Cisco devices were read.
+  The fake ends a session with exit status 0, so a `karvi login` to it exits 0,
+  not 110. It writes nothing before its first prompt, and knows `show ip`
+  (incomplete), `show i` (ambiguous), and `terminal exec prompt timestamp`. It
+  answers a wrong enable secret with `% Access denied`, in place of `% Bad
+  secrets`, and refuses `show running-config` at the user prompt. The caret of
+  `% Invalid input` stands under the first letter not matched, where it had a
+  fixed column.
+
 ## 0.51.1 - 2026-12-25
 
 ### New features

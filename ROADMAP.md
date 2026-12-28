@@ -752,8 +752,9 @@ device; the laboratory run needs the operator and a device:
    evidences are marked there.
 5. Qualify how a login ends (runbook row D15, by hand): whether the
    device sends an exit status when a session ends with `exit`. If it
-   does, the fake learns to send one, and nothing changes in karvi. If it
-   closes the session without one, as the fake does (OpenSSH exits 255,
+   does, as nine devices did for the device session's own logins and the
+   fake does, nothing changes in karvi; `karvi login` itself is still to
+   run on a device. If it closes the session without one (OpenSSH exits 255,
    and `karvi login` exits 110 as `ssh_process_failed`), the rule is: an
    interactive login that authenticated and ended with the device closing
    the session is a completed session, exit 0, with the notice

@@ -281,6 +281,118 @@ func TestConfigurationModeAndTheQualificationShowCommands(t *testing.T) {
 	}
 }
 
+// TestRefusalsAreADevices: refusals as real IOS XE devices wrote them, the
+// column of the caret included; the host name here is as long as the first of
+// those devices'. The caret stands under the first letter not matched,
+// counted from the prompt's first column: "show bogus" is matched as far as
+// "show bo" at the privileged prompt, a word no command starts with not at
+// all. A command cut short is incomplete or ambiguous, the second with no
+// empty line after it. A wrong enable secret is refused at once, with no
+// second Password: prompt.
+func TestRefusalsAreADevices(t *testing.T) {
+	const host = "austin-rtr1-lab-switch1"
+	srv, err := Start(Options{Hostname: host, Enable: "en"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer srv.Close()
+	c := dial(t, srv)
+	if got := c.expect(host + ">"); got != host+">" {
+		t.Fatalf("the shell begins with %q, want the prompt alone", got)
+	}
+	refused := func(line string, column int, prompt string) {
+		t.Helper()
+		c.send(line + "\n")
+		want := line + "\r\n" + strings.Repeat(" ", column) + "^\r\n% Invalid input detected at '^' marker.\r\n\r\n" + prompt
+		if got := c.expect(prompt); got != want {
+			t.Fatalf("%s:\n got %q\nwant %q", line, got, want)
+		}
+	}
+	refused("show run", 30, host+">")
+	refused("show running-config", 30, host+">")
+	refused("show bogus", 30, host+">")
+	c.send("enable\n")
+	c.expect("Password: ")
+	c.send("wrong\n")
+	if got, want := c.expect(host+">"), "\r\n% Access denied\r\n\r\n"+host+">"; got != want {
+		t.Fatalf("a wrong secret: got %q, want %q", got, want)
+	}
+	c.send("enable\n")
+	c.expect("Password: ")
+	c.send("en\n")
+	c.expect(host + "#")
+	c.send("show running-config\n")
+	if got := c.expect(host + "#"); !strings.Contains(got, "\r\nhostname "+host+"\r\n") {
+		t.Fatalf("show running-config after enable: %q", got)
+	}
+	refused("show bogus", 31, host+"#")
+	refused(" show bogus", 32, host+"#")
+	refused("qzxv", 24, host+"#")
+	for line, answer := range map[string]string{
+		"show ip": "% Incomplete command.\r\n\r\n",
+		"show i":  "% Ambiguous command:  \"show i\"\r\n",
+	} {
+		c.send(line + "\n")
+		if got, want := c.expect(host+"#"), line+"\r\n"+answer+host+"#"; got != want {
+			t.Fatalf("%s: got %q, want %q", line, got, want)
+		}
+	}
+	c.send("configure terminal\n")
+	c.expect(host + "(config)#")
+	refused("interfce Loopback102", 38, host+"(config)#")
+}
+
+// TestPromptTimestamps: after "terminal exec prompt timestamp" a show
+// command's answer begins with the load and the time, as a real device with
+// no time source wrote them; a refusal does not.
+func TestPromptTimestamps(t *testing.T) {
+	srv, err := Start(Options{StartPrivileged: true})
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer srv.Close()
+	c := dial(t, srv)
+	c.expect("Router#")
+	c.send("terminal exec prompt timestamp\n")
+	c.expect("timestamp\r\nRouter#")
+	c.send("show clock\n")
+	want := "show clock\r\nLoad for five secs: 1%/0%; one minute: 1%; five minutes: 1%\r\n" +
+		"No time source, *10:00:00.000 UTC Tue Sep 15 2026\r\n\r\n*10:00:00.000 UTC Tue Sep 15 2026\r\nRouter#"
+	if got := c.expect("Router#"); got != want {
+		t.Fatalf("got %q, want %q", got, want)
+	}
+	c.send("show bogus\n")
+	if got := c.expect("Router#"); strings.Contains(got, "Load for") {
+		t.Fatalf("a refusal has the load: %q", got)
+	}
+}
+
+// TestExitSendsAStatus: a session ended by exit sends exit status 0 before
+// its channel closes, as every real device did, so ssh ends 0.
+func TestExitSendsAStatus(t *testing.T) {
+	srv, err := Start(Options{StartPrivileged: true})
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer srv.Close()
+	conn, err := ssh.Dial("tcp", srv.Addr(), &ssh.ClientConfig{User: "netops", Auth: []ssh.AuthMethod{ssh.Password("pw")}, HostKeyCallback: ssh.InsecureIgnoreHostKey(), Timeout: 5 * time.Second})
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer conn.Close()
+	sess, err := conn.NewSession()
+	if err != nil {
+		t.Fatal(err)
+	}
+	sess.Stdin = strings.NewReader("exit\n")
+	if err := sess.Shell(); err != nil {
+		t.Fatal(err)
+	}
+	if err := sess.Wait(); err != nil {
+		t.Fatalf("the session ended with %v, want status 0", err)
+	}
+}
+
 // TestEndEndsConnectionsAsADevice:
 // End ends every open connection, by a TCP reset or by a close with no
 // message; the shell's "show reset" and "show close" end their own

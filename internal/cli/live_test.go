@@ -101,7 +101,7 @@ func TestCommandLiveShowsTheSessionAsItArrives(t *testing.T) {
 		t.Fatalf("drip 1 was not shown while the command ran: %q", out)
 	}
 	for _, want := range []string{
-		"! 127.0.0.1 [127.0.0.1] platform=cisco_ios user=u backend=builtin-env-fallback transport=native\n\r\nRouter>",
+		"! 127.0.0.1 [127.0.0.1] platform=cisco_ios user=u backend=builtin-env-fallback transport=native\nRouter>",
 		"enable\r\nPassword: <removed>",
 		"terminal length 0\r\n",
 		"show drip\r\ndrip 1\r\ndrip 2\r\ndrip 3\r\nRouter#",
@@ -238,7 +238,7 @@ func TestRunLiveFollowsEachDeviceInTurn(t *testing.T) {
 	}
 	session := "Router#terminal length 0\r\nRouter#terminal width 512\r\nRouter#show drip\r\ndrip 1\r\ndrip 2\r\ndrip 3\r\nRouter#exit\r\n"
 	header := func(device string) string {
-		return "! " + device + " [127.0.0.1] platform=cisco_ios user=u backend=builtin-env-fallback transport=native\n\r\n"
+		return "! " + device + " [127.0.0.1] platform=cisco_ios user=u backend=builtin-env-fallback transport=native\n"
 	}
 	if !strings.HasPrefix(out, header("router1")+session+header("router2")+session+"! exit=0 elapsed=") || strings.Count(out, "! exit=") != 1 {
 		t.Fatalf("stdout:\n%q", out)

@@ -876,7 +876,7 @@ directory = \"$TMP/crun\""
   ! grep -q 'collection=' "$TMP/err.s33" || fail "S33: a collection line on stderr: $(grep 'collection=' "$TMP/err.s33")"
   s33_run s33b run --target fake-iosxe --cmd 'show bogus' --cmd 'show clock'
   [ "$CODE" -eq 101 ] || fail "S33 rejected: exit $CODE"
-  printf '! show bogus\n     ^\n%% Invalid input detected at '"'"'^'"'"' marker.\n\n! show clock\n*10:00:00.000 UTC Tue Sep 15 2026\n' >"$TMP/s33b.want"
+  printf '! show bogus\n%18s^\n%% Invalid input detected at '"'"'^'"'"' marker.\n\n! show clock\n*10:00:00.000 UTC Tue Sep 15 2026\n' '' >"$TMP/s33b.want"
   cmp -s "$TMP/crun/fake-iosxe" "$TMP/s33b.want" || fail "S33 rejected: the file differs: $(diff "$TMP/s33b.want" "$TMP/crun/fake-iosxe" | head -3)"
   [ -f "$JOB_DIR/commands.txt" ] && [ ! -f "$JOB_DIR/commands.cisco_ios.txt" ] || fail "S33 rejected: the command files are $(job_files)"
   s33_run s33c daemon --target fake-iosxe --cd="$TMP/crun2"
@@ -1049,7 +1049,7 @@ after = \"$TMP/after34.sh\""
   s34_run s34b run --no-daemon --transport native --target fake-iosxe --cmd 'show bogus' --cmd 'show clock' --cd="$TMP/cd"
   [ "$CODE" -ne 0 ] && cmp -s "$TMP/cd/fake-iosxe" "$TMP/s34.want" && [ "$(tail -1 "$TMP/out.s34b")" = "! collection=$TMP/cd replace=0 keep=1" ] || fail "S34 rejected: exit $CODE, $(tail -1 "$TMP/out.s34b")"
   s34_run s34c run --no-daemon --continue --transport native --target fake-iosxe --cmd 'show bogus' --cmd 'show clock' --cd="$TMP/cd"
-  printf '! show bogus\n     ^\n%% Invalid input detected at '"'"'^'"'"' marker.\n\n! show clock\n*10:00:00.000 UTC Tue Sep 15 2026\n' >"$TMP/s34c.want"
+  printf '! show bogus\n%18s^\n%% Invalid input detected at '"'"'^'"'"' marker.\n\n! show clock\n*10:00:00.000 UTC Tue Sep 15 2026\n' '' >"$TMP/s34c.want"
   cmp -s "$TMP/cd/fake-iosxe" "$TMP/s34c.want" || fail "S34 --continue: the file differs: $(diff "$TMP/s34c.want" "$TMP/cd/fake-iosxe" | head -3)"
   # Through the daemon: the line follows the footer on stdout.
   s34_run s34d run --transport native --target fake-iosxe --cmd 'show clock' --cd="$TMP/cd"
@@ -1118,7 +1118,7 @@ default = \"parallel\""
     s36_no_secret "s36$s36_transport"
     s36_out=$(tr -d '\r' <"$TMP/out.s36$s36_transport" | tr '\n' '|')
     case $s36_out in
-      "! fake-iosxe [127.0.0.1] platform=cisco_ios user=netops backend=builtin-env-fallback transport=$s36_transport||$s36_session! exit=0 elapsed="*) ;;
+      "! fake-iosxe [127.0.0.1] platform=cisco_ios user=netops backend=builtin-env-fallback transport=$s36_transport|$s36_session! exit=0 elapsed="*) ;;
       *) fail "S36 $s36_transport: the display is $s36_out" ;;
     esac
     [ "$(sed -n '2,3p' "$JOB_DIR/output.fake-iosxe.txt" | tr '\n' '|')" = 'Router>enable|Password:|' ] || fail "S36 $s36_transport: the text file's set-up lines are $(sed -n '2,3p' "$JOB_DIR/output.fake-iosxe.txt" | tr '\n' '|')"
@@ -1126,7 +1126,7 @@ default = \"parallel\""
   s36_run s36run run --no-daemon --live --transport native --target fake-iosxe --target fake2 --cmd 'show drip'
   [ "$CODE" -eq 0 ] || fail "S36 run: exit $CODE: $(head -1 "$TMP/err.s36run")"
   s36_no_secret s36run
-  s36_head() { printf '! %s [127.0.0.1] platform=cisco_ios user=netops backend=builtin-env-fallback transport=native||' "$1"; }
+  s36_head() { printf '! %s [127.0.0.1] platform=cisco_ios user=netops backend=builtin-env-fallback transport=native|' "$1"; }
   s36_out=$(tr -d '\r' <"$TMP/out.s36run" | tr '\n' '|')
   case $s36_out in
     "$(s36_head fake-iosxe)$s36_session$(s36_head fake2)$s36_session! exit=0 elapsed="*) ;;

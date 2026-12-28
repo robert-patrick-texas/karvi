@@ -168,11 +168,9 @@ Rows the script does not run, and how they are done:
     `exit_classification` in the end line of the transcript's
     `.meta.jsonl` under `transcripts/`.
 
-  The fake, for comparison, closes without a status: `ssh.exit` 255, both log
-  lines present, `karvi.exit` 110, `ssh_process_failed`,
-  `ExitConnectionFailure`. A device that sends a status should give 0 and 0; the
-  fake is then corrected to send one, and karvi is unchanged. A device that
-  gives the fake's figures takes the rule on the roadmap's device-qualification
+  A device that sends a status should give 0 and 0, as the fake does. One that
+  closes without a status gives `ssh.exit` 255, both log lines present,
+  `karvi.exit` 110, `ssh_process_failed`, `ExitConnectionFailure`. It takes the rule on the roadmap's device-qualification
   track ([`ROADMAP.md`](../ROADMAP.md), item 5): an authenticated login the
   device closed is a completed session, exit 0, with the notice
   `login_closed_without_status`.
