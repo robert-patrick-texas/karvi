@@ -11,9 +11,11 @@ import (
 	"os"
 	"os/signal"
 	"runtime/debug"
+	"slices"
 	"strings"
 	"syscall"
 
+	"github.com/robert-patrick-texas/karvi/configschema"
 	"github.com/robert-patrick-texas/karvi/credentials"
 	"github.com/robert-patrick-texas/karvi/internal/app"
 	"github.com/robert-patrick-texas/karvi/internal/buildinfo"
@@ -33,9 +35,11 @@ type globalOptions struct {
 	configs, sets                          []string
 	quiet, debug, debugShow, help, version bool
 	ipv4, ipv6                             bool
-	// noCredh is --no-credh: on a word that takes it, or on a stream's
-	// command line for every job.
-	noCredh bool
+	// noCredh is --no-credh, credEnv --credenv, and credCSV --credcsv's
+	// FILE: on a word that takes them, or on a stream's command line for
+	// every job.
+	noCredh, credEnv bool
+	credCSV          string
 	// noColor is --nocolor: display.theme = "nocolor" in the read's
 	// options layer, and for a refusal before the read (unread).
 	noColor        bool
@@ -76,6 +80,15 @@ func (g globalOptions) flags() map[string]configload.FlagValue {
 	}
 	if g.noCredh {
 		setKey(values, "--no-credh", "creds.helper-enabled", false)
+	}
+	if g.credEnv {
+		setKey(values, "--credenv", "creds.source", "env")
+	} else if path := g.credCSV; path != "" {
+		// A file named as one of the key's words (env) is still a file.
+		if words, _ := configschema.Place("creds.source"); slices.Contains(words, path) {
+			path = "./" + path
+		}
+		setKey(values, "--credcsv", "creds.source", path)
 	}
 	return values
 }
@@ -174,6 +187,9 @@ func Main(args []string, stdin io.Reader, stdout, stderr io.Writer) (code int) {
 	if inv.Flag(optPing) && inv.Flag(optNoPing) {
 		return inv.Global.usageError(stderr, "ping_flag_conflict", "--ping and --noping are mutually exclusive")
 	}
+	if err := credentialOptionsError(inv); err != nil {
+		return inv.Global.reportError(stderr, errorcodes.Of(err), err)
+	}
 	if inv.Path == "login" && inv.Record != nil && inv.Global.debugShow {
 		return inv.Global.usageError(stderr, "record_debug_show_secrets_conflict", "--debug-show-secrets is incompatible with transcript recording")
 	}
@@ -254,7 +270,8 @@ func Main(args []string, stdin io.Reader, stdout, stderr io.Writer) (code int) {
 }
 
 // global merges the global options with the same options given after the
-// command word (--quiet, --debug, --ipv4, --ipv6 are accepted in both places).
+// command word (--quiet, --debug, --ipv4, --ipv6 are accepted in both places)
+// and a stream's credential options with a job's.
 func (inv *Invocation) global() globalOptions {
 	g := inv.Global
 	g.quiet = g.quiet || inv.Flag(optQuiet)
@@ -262,6 +279,10 @@ func (inv *Invocation) global() globalOptions {
 	g.ipv4 = g.ipv4 || inv.Flag(optIPv4)
 	g.ipv6 = g.ipv6 || inv.Flag(optIPv6)
 	g.noCredh = g.noCredh || inv.Flag(optNoCredh)
+	g.credEnv = g.credEnv || inv.Flag(optCredEnv)
+	if inv.Set(optCredCSV) {
+		g.credCSV = inv.String(optCredCSV)
+	}
 	return g
 }
 

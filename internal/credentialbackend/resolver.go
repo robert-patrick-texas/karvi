@@ -108,6 +108,9 @@ type credentialsBackend = credentials.Backend
 // environment and terminal as its input provider (SetInput changes it).
 func New(cfg configload.Snapshot, operator credentials.Operator, warn func(string)) (*Resolver, error) {
 	r := &Resolver{cfg: cfg, backends: map[string]credentials.Backend{}, formulas: map[string]formulaSpec{}, backendProfile: map[string]string{}, warn: warn, input: TTYInput{}, keyRules: OperatorKeyRules(cfg, operator)}
+	if OneOff(cfg) {
+		return r, r.buildOneOff(operator)
+	}
 	profiles, err := transform.Credentials(cfg.NamedTables("credential-transform"))
 	if err != nil {
 		return nil, err
@@ -176,12 +179,46 @@ func New(cfg configload.Snapshot, operator credentials.Operator, warn func(strin
 	return r, nil
 }
 
+// PolicyOneOff is the policy that a login from another creds.source than
+// policy shows in the records, the audit log, and the dry run.
+const PolicyOneOff = "one-off"
+
+// oneOffFile is the backend that reads the file creds.source names.
+const oneOffFile = "builtin-credcsv"
+
+// OneOff reports whether creds.source (--credenv, --credcsv) replaces every
+// other source of a login: the credential policies and their backends, the
+// credential helper, the platform's fallback, the operator's keys, and an
+// inventory's pin.
+func OneOff(cfg configload.Snapshot) bool { return cfg.String("creds.source") != "policy" }
+
+// buildOneOff gives r one policy for every device and no transform, so a
+// name goes to the device as typed. The policy has no backend under env,
+// and else the CSV file, read here: one that does not stand refuses the run
+// once, by its path alone.
+func (r *Resolver) buildOneOff(operator credentials.Operator) error {
+	p := policy{Name: PolicyOneOff}
+	if source := r.cfg.String("creds.source"); source != "env" {
+		file := credcsv.New(fileRules(r.cfg, operator, oneOffFile, string(credfile.ScopeOneOff), true), map[string]any{"path": source}, r.cfg.Int("tabular.max-physical-line-bytes"))
+		if failed := file.Load(context.Background()); failed != nil {
+			return &Error{Code: failed.ErrorCode, Message: strings.TrimPrefix(failed.Message, "credential backend "+oneOffFile+": ")}
+		}
+		r.backends[oneOffFile], p.Sequence = file, []string{oneOffFile}
+	}
+	r.policies = map[string]policy{"default": p}
+	return nil
+}
+
 func (r *Resolver) Resolve(ctx context.Context, operator credentials.Operator, device inventory.Device) (credentials.Resolved, error) {
 	p, err := r.selectPolicy(device)
 	if err != nil {
 		return credentials.Resolved{}, err
 	}
 	def := usedDefinition(device, r.cfg)
+	if OneOff(r.cfg) {
+		// No pin counts, and every platform's list is the same.
+		device.CredKeyRef, def.Fallback = "", []string{platform.FallbackNetvars, platform.FallbackPrompt}
+	}
 	n := r.enableNeed(device, def)
 	// A backend's credential has no key yet (the credential CSV's keyfile
 	// is later work), so it needs a password.
@@ -232,6 +269,9 @@ func (r *Resolver) Resolve(ctx context.Context, operator credentials.Operator, d
 	// exclude the device, which the code's description names.
 	if pinned {
 		return credentials.Resolved{}, &Error{Code: "credkeyref_unresolved", Message: fmt.Sprintf("device %s: credkeyref %q: no keyed backend answered (asked: %s; skipped, unkeyed: %s)", device.CanonicalName, device.CredKeyRef, listOrNone(asked), listOrNone(skipped)), Policy: p.Name}
+	}
+	if OneOff(r.cfg) && len(p.Sequence) > 0 {
+		return credentials.Resolved{}, &Error{Code: "credential_csv_unmatched", Message: "no row of " + r.cfg.String("creds.source") + " matches"}
 	}
 	// What follows the policy's backends is the platform's fallback.
 	return r.fallback(ctx, operator, device, def, p.Name, n)
@@ -417,7 +457,11 @@ func (r *Resolver) fallback(ctx context.Context, operator credentials.Operator, 
 	if failure != nil {
 		return credentials.Resolved{}, failure
 	}
-	return credentials.Resolved{}, &Error{Code: "credential_username_missing", Message: fmt.Sprintf("no backend answered and the platform's fallback (%s) supplied no username", listOrNone(list)), Policy: policyName}
+	message := fmt.Sprintf("no backend answered and the platform's fallback (%s) supplied no username", listOrNone(list))
+	if OneOff(r.cfg) {
+		message = "NETUSER is not set, and no prompt asked for a username"
+	}
+	return credentials.Resolved{}, &Error{Code: "credential_username_missing", Message: message, Policy: policyName}
 }
 
 // prompt asks the terminal for the fields still empty: the username when

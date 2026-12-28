@@ -117,12 +117,12 @@ plain name, none of `* ? [ \ ^ $` and no leading `!`, names a device: `karvi
 r1` is `karvi login r1`, and `karvi r1 show clock` is `karvi command r1 show
 clock`. The words after the device are read as `login`'s options; command
 text, `--` with words after it, or an option `login` does not know and
-`command` knows or finds ambiguous makes the line a command, and the mode
-chosen parses the whole line, its help included (`karvi r1 --help`). A command
-word, alias, or prefix keeps its meaning, an ambiguous prefix stays
-`cli_command_ambiguous`, and any other word is `cli_command_unknown` before the
-configuration is read; a device named as a command word is reached by `karvi
-login NAME`. Where the target set is assembled, before any claim or lookup, a
+`command` knows or finds ambiguous makes the line a command, as does one
+`login` finds ambiguous and `command` knows (`-c`), and the mode chosen parses
+the whole line, its help included (`karvi r1 --help`). A command word, alias, or
+prefix keeps its meaning, an ambiguous prefix stays `cli_command_ambiguous`, and
+any other word is `cli_command_unknown` before the configuration is read; a
+device named as a command word is reached by `karvi login NAME`. Where the target set is assembled, before any claim or lookup, a
 word one slip from a command word of four letters or more, ignoring case (a
 letter added, dropped, or changed, or two neighbours swapped), that is no
 inventory name is `cli_command_near_miss`. Where the mode looks the word up, a
@@ -187,16 +187,16 @@ would make one line mean two things. *Not taken:* the space form; a new
 parser kind.
 
 **An option that takes its value with `=` alone refuses a detached value.**
-`--of[=PATH]`, `--record[=PATH]`, `--cd=PATH`, and `--fs=SUFFIX` are written
-alone (`--cd` and `--fs` never) or as `--NAME=VALUE`. On a stream line, which
-holds one option, any text after a space is refused, the line dropped with its
-number; on the command line, a bare `--of`, `--record`, `--cd`, or `--fs`
-followed by a word of a path's form (`/`, `~`, `./`, `../` at its start, or `.`
-or `..` whole) is refused before any device is contacted or transcript claimed.
+`--of[=PATH]`, `--record[=PATH]`, `--cd=PATH`, `--fs=SUFFIX`, and
+`--credcsv=FILE` are written alone (the last three never) or as `--NAME=VALUE`.
+On a stream line, which holds one option, any text after a space is refused, the
+line dropped with its number; on the command line, any of them bare and followed
+by a word of a path's form (`/`, `~`, `./`, `../` at its start, or `.` or `..`
+whole) is refused before any device is contacted or transcript claimed.
 Both are `cli_option_value_detached`, the message naming `--NAME=WORD`; a bare
-`--cd` or `--fs` stays `cli_option_value_missing`. Any other word keeps its
-position's meaning (`command --of r1 'show clock'`), so a relative path without
-a prefix still reaches the device as text, and the documents say to write
+`--cd`, `--fs`, or `--credcsv` stays `cli_option_value_missing`. Any other word
+keeps its position's meaning (`command --of r1 'show clock'`), so a relative path
+without a prefix still reaches the device as text, and the documents say to write
 `--of=out`. *Why:* executed, `run --of /x --cmd 'show clock'` sent `/x --cmd
 show clock` to the device, `command --of /x r1` and `login --record /y r1` took
 the path for the device (the latter naming a transcript after it), and a
@@ -1437,6 +1437,39 @@ adapters. *Not taken:* a partial `netvars` credential failing at once under
 `["netvars", "keys"]`; the keys offered over telnet; a check that a password
 method remains on (it would refuse a key-only site); key parsing in the
 credential package itself.
+
+**A one-off login replaces every other source.** `creds.source` says where every
+device's login comes from: `policy`, the default, `env`, or the path of a
+credential CSV. `--credenv` (`--ce`) and `--credcsv=FILE` set it for one
+invocation, wherever `--no-credh` works, and exclude each other
+(`credential_options_conflict`). Under `env` and under a path the resolver
+selects no policy and passes by the credential helper, the platform's
+`fallback`, the operator's keys, and a `credkeyref` pin. `env` is `netvars`,
+then `prompt`, on every platform. A path is that file alone, under karvi's own
+column names and commas; a device with no row refuses the run before any device
+is contacted (`credential_csv_unmatched`) and never reaches a variable or a
+prompt.
+No transform changes the name. The evidence shows the policy as `one-off`, with
+no warning, and the dry run names a pin not used. The file may be its group's to
+read and write, never others', it is the operator's, root's, or the shared
+group's, and an `env:` cell anywhere in it is refused. The key is lockable; a
+lock on `credential-policy`, `credential-policy-map`, `creds.backend-sequence`,
+or a `credential-backend`, and a credential helper locked on, refuse it too.
+*Why:* a new device, or one with a login of its own, took a `--set` of the
+backend sequence, which still failed for a pinned device, for a server, and
+where the helper answered first; a login that fell through to another source
+would send the site's password to a device the operator named another for; a
+transform made `oneoff` into `oneoff-adm`; a colleague who can edit the file
+could name `env:VAULT_TOKEN` as a user name and read the runner's token in the
+shared job folder; a site that fixed its credentials by a lock written before
+these options must not lose it to them. *Not taken:* `--username` and
+`--password` (a password on a command line shows in the process list and the
+shell's history); a short form for `--credcsv` (`--cc` is one key from `--cf`,
+which sends the file to the device as commands); a guard on wide runs
+(`--halt-on-error-count 1` stops after the first failure); a site's `mappings`
+and `delimiter` for the file (they are its backend's); the wider modes for the
+configured backends; a lock on a platform's `fallback` refusing the options (the
+site locks `creds.source`).
 
 **The credential CSV has its own guide.**
 [`docs/CREDENTIAL-CSV.md`](CREDENTIAL-CSV.md) is the text an operator works from
@@ -4631,8 +4664,9 @@ option that stands for one configuration key is applied as an override of the
 key in the lock-aware options layer of the invocation's read, so the key's type,
 range, cross-key checks, and lock apply to it as to `--set`: `--order`,
 `--blind-wait`, `--ssh-host-key-policy`, `--ssh-known-hosts-file`, `--ping` and
-`--noping`, `--4` and `--6`, `--of` and `--nof`, `--cd`, and `run`'s Dispatch
-options with them: `--dispatch` and `--dp`, `--dw`, `--ds` (`dispatch.default`),
+`--noping`, `--4` and `--6`, `--of` and `--nof`, `--cd`, `--credenv` and
+`--credcsv` (`creds.source`), and `run`'s Dispatch options with them:
+`--dispatch` and `--dp`, `--dw`, `--ds` (`dispatch.default`),
 `--workers` (`dispatch.parallel-workers`), `--start-width` and `--max-width`
 (`dispatch.wave-start-width`, `dispatch.wave-max-width`), the two halts and the
 two wave gates (`dispatch.halt-on-error-*`, `dispatch.wave-gate-error-*`), and

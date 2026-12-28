@@ -150,6 +150,19 @@ folder, `artifacts=`, holds `output.NAME.txt` for each device, `failed-devices.t
 `commands.jsonl` for programs. These files hold what the device sent, secrets included
 ([The job's output files](OPERATIONS.md#the-jobs-output-files)).
 
+### Log in once with another name
+
+A new switch often has a login of its own. `--ce` asks for a user name and a password, for this command alone, and tries no
+other login. `--pi` says that the device runs IOS or IOS XE, since your list does not have it. The two empty variables put aside
+the login that you exported.
+
+```bash
+NETUSER= NETPASS= karvi login --ce --pi 192.0.2.50
+```
+
+For many such devices, put the logins in a file and give it with `--credcsv=FILE`
+([A one-off login](OPERATIONS.md#a-one-off-login)).
+
 ### Take the device list from hirdir
 
 [hirdir](https://github.com/robert-patrick-texas/hirdir) keeps the record of a site's devices, and gives them to other

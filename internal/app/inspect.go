@@ -13,6 +13,7 @@ import (
 	"github.com/robert-patrick-texas/karvi/credentials"
 	"github.com/robert-patrick-texas/karvi/executionplan"
 	"github.com/robert-patrick-texas/karvi/internal/commandfile"
+	"github.com/robert-patrick-texas/karvi/internal/credentialbackend"
 	"github.com/robert-patrick-texas/karvi/internal/daemon"
 	"github.com/robert-patrick-texas/karvi/internal/errorcodes"
 	"github.com/robert-patrick-texas/karvi/internal/exitcode"
@@ -199,6 +200,13 @@ func (cd *clientDraft) inspectionReport(activityID string, daemons []executionpl
 			pingFinding = &executionplan.Finding{Code: errorcodes.Of(err), Severity: executionplan.SeverityWarning, Stage: "ping", Message: errorcodes.Text(err)}
 		}
 	}
+	// The inventory's pins that a one-off login passes by.
+	unusedPins := map[string]string{}
+	if credentialbackend.OneOff(cd.cfg) {
+		for _, d := range cd.set.Devices {
+			unusedPins[d.ID] = d.CredKeyRef
+		}
+	}
 	targets := make([]records.TargetReport, 0, len(draft.Targets))
 	byReadiness, byAuthority := map[string]int{}, map[string]int{}
 	for _, t := range draft.Targets {
@@ -235,6 +243,9 @@ func (cd *clientDraft) inspectionReport(activityID string, daemons []executionpl
 		// draft has not yet taken.
 		for _, n := range cd.planner.Notices(t.TargetID) {
 			tr.Findings = append(tr.Findings, jobexec.NoticeFinding(t.TargetID, n))
+		}
+		if pin := unusedPins[t.TargetID]; pin != "" {
+			tr.Findings = append(tr.Findings, executionplan.Finding{Code: "credkeyref_unused", Severity: executionplan.SeverityInfo, Stage: "client_credential", TargetID: t.TargetID, Message: fmt.Sprintf("credkeyref %q not used", pin)})
 		}
 		byReadiness[tr.Readiness]++
 		byAuthority[string(t.AddressPlan.Authority)]++

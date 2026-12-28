@@ -295,12 +295,19 @@ func pathForm(word string) bool {
 }
 
 // detachedValue is the refusal of a value given to an option that takes
-// its value with = alone (--of, --record, --cd, --fs, --inventory) as a separate word: on the
-// command line a word of a path's form, on a stream line any text after a
-// space.
+// its value with = alone (--of, --record, --cd, --fs, --credcsv, --inventory)
+// as a separate word: on the command line a word of a path's form, on a
+// stream line any text after a space.
 func detachedValue(o *option, value string) error {
 	name := strings.Trim(o.placeholder, "[]=")
 	return errorcodes.Errorf("cli_option_value_detached", "--%s takes its %s with =: --%s=%s", o.name, name, o.name, value)
+}
+
+// missingValue is the refusal of an option that needs a value and takes it
+// with = alone, given none (--cd, --fs, --credcsv).
+func missingValue(o *option) error {
+	name := strings.Trim(o.placeholder, "[]=")
+	return errorcodes.Errorf("cli_option_value_missing", "--%s takes its %s with =: --%s=%s (the next word may be a device)", o.name, name, o.name, name)
 }
 
 func checkValueType(o *option, value string) error {
@@ -768,9 +775,10 @@ func (p *parser) parseShortcut(args []string) error {
 
 // shortcutCommand reports whether the words after a shortcut's device make
 // the line a command (rule 3). They are read as login's options; a command
-// begins at the first word of command text, at -- with words after it, or at
-// an option login does not know and command knows or finds ambiguous.
-// Anything else is a login, a refusal of login's among it.
+// begins at the first word of command text, at -- with words after it, at an
+// option login does not know and command knows or finds ambiguous, or at one
+// login finds ambiguous and command knows (-c, command's alias). Anything else
+// is a login, a refusal of login's among it.
 func shortcutCommand(args []string) bool {
 	login, command := lookupCommand("login"), lookupCommand("command")
 	for i := 0; i < len(args); i++ {
@@ -783,11 +791,9 @@ func shortcutCommand(args []string) bool {
 		_, name, _, hasInline := splitOptionArg(args[i])
 		canon, candidates := resolveWord(name, "--", optionWords(login.options))
 		if canon == "" {
-			if len(candidates) > 1 {
-				return false
-			}
+			ambiguous := len(candidates) > 1
 			canon, candidates = resolveWord(name, "--", optionWords(command.options))
-			return canon != "" || len(candidates) > 1
+			return canon != "" || len(candidates) > 1 && !ambiguous
 		}
 		o := findOption(login.options, canon)
 		switch {

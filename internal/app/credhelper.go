@@ -15,11 +15,12 @@ import (
 // 56, issues 8 and 9). The helper runs here, once per invocation, or its
 // values come from common.Helper, which holds them for a stream's later jobs
 // until --restart; a job whose snapshot has the helper off (--no-credh)
-// neither runs nor reads it. A helper that fails refuses the invocation, or
+// neither runs nor reads it, nor does one whose logins come from another
+// creds.source than policy. A helper that fails refuses the invocation, or
 // the stream's job, here, before any device is reached.
 func credentialInput(ctx context.Context, common CommonOptions, streams IO) (credentialbackend.InputProvider, error) {
 	cfg := common.Config
-	if !cfg.Bool("creds.helper-enabled") {
+	if !cfg.Bool("creds.helper-enabled") || credentialbackend.OneOff(cfg) {
 		return credentialbackend.TTYInput{}, nil
 	}
 	holder := common.Helper

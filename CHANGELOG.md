@@ -24,6 +24,18 @@ they were published in.
   the site's settings with their locks, the daily clean-up, and each person's
   password file. It also shows how to add or remove a person, and how to end
   what a removed person left running.
+- **Log in once with another user name or password.** `--credenv`, or `--ce`,
+  reads `NETUSER`, `NETPASS`, and `NETENABLE`, then asks at the terminal for a
+  missing user name or password. `--credcsv=FILE` reads the logins from that
+  file alone, and a device with no row refuses the run before any device is
+  contacted. Either option replaces every other source of a login: the
+  credential policy, the credential helper, the platform's `fallback`, the
+  operator's SSH keys, and a `credkeyref` pin. They work on `login`, `command`,
+  `run`, `crun`, `ssh check`, and `stream`, for a device in the inventory or
+  not. The records and the audit log show the policy as `one-off`; the audit
+  events of every login now name its policy. The new key `creds.source` holds
+  the choice, and a site forbids both options by locking it. The rules are in
+  `docs/OPERATIONS.md`, "A one-off login".
 
 ### Bugs fixed
 

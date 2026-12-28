@@ -303,6 +303,16 @@ transport; skip a target that answers neither
 Send no ICMP probes (the default unless
 network.ping\-targets is true)
 .TP
+\fB\-\-credenv\fR, \fB\-\-ce\fR
+One\-off login: NETUSER, NETPASS, NETENABLE, the
+terminal for a missing name or password, and
+no other source (creds.source=env)
+.TP
+\fB\-\-credcsv=FILE\fR
+One\-off login from this credential CSV alone;
+a device with no row has no login
+(creds.source=FILE); not with \-\-credenv
+.TP
 \fB\-\-no\-credh\fR
 Run no credential helper this invocation
 (creds.helper\-enabled=false)

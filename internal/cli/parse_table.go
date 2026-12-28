@@ -179,7 +179,13 @@ var (
 	// flag-origin value as --nof's key is: login, command, run, crun, ssh
 	// check, and stream, where a draft line gives it to the jobs that hold
 	// it.
-	optNoCredh       = flagOpt("no-credh")
+	optNoCredh = flagOpt("no-credh")
+	// --credenv and --credcsv=FILE are creds.source for the invocation, on
+	// the words --no-credh is on, and exclude each other. --credcsv takes
+	// its FILE with = alone, as --cd its PATH: credentialOptionsError
+	// refuses the bare form.
+	optCredEnv       = flagOpt("credenv", "ce")
+	optCredCSV       = &option{name: "credcsv", kind: kindOptional, placeholder: "=FILE"}
 	optAddrAuthority = enumOpt("address-authority", "client", "daemon") // command, login: the first device
 	// In run the value names the target: TARGET=client|daemon.
 	optAddrAuthorityRun = valueOpt("address-authority", "TARGET=client|daemon")
@@ -307,13 +313,13 @@ var (
 
 // ssh check options: run's target inputs, its pool and address
 // authority, command's --platform, --management-address, and --port, the
-// store, --keys, --enroll or --replace, which write the store, and
-// --no-credh.
+// store, --keys, --enroll or --replace, which write the store, and the
+// credential options.
 var (
 	optKeys             = flagOpt("keys")
 	optEnroll           = flagOpt("enroll")
 	optReplace          = flagOpt("replace")
-	sshCheckOptionTable = []*option{optTarget, optTl, optTf, optTfr, optSite, optGroup, optSelectPlatform, optAll, optExclude, optInventory, optOrder, optWorkers, optAddrAuthorityRun, optIPv4, optIPv6, optKeys, optEnroll, optReplace, optPlatform, optPI, optPN, optPR, optPJ, optPA, optPL, optPS, optPG, optAddress, optPort, optHostKeyPolicy, optKnownHosts, optNoCredh, optDebug, optHelp}
+	sshCheckOptionTable = []*option{optTarget, optTl, optTf, optTfr, optSite, optGroup, optSelectPlatform, optAll, optExclude, optInventory, optOrder, optWorkers, optAddrAuthorityRun, optIPv4, optIPv6, optKeys, optEnroll, optReplace, optPlatform, optPI, optPN, optPR, optPJ, optPA, optPL, optPS, optPG, optAddress, optPort, optHostKeyPolicy, optKnownHosts, optNoCredh, optCredEnv, optCredCSV, optDebug, optHelp}
 )
 
 // setup shared options.
@@ -355,14 +361,14 @@ var commandTable = []*command{
 	// although config and crun begin with it, s is stream although setup
 	// does, and a word added later never makes r or l ambiguous.
 	{path: "login", word: "login", aliases: []string{"l"}, shape: shapePlain, maxPos: -1, help: func() string { return loginHelp },
-		options: []*option{optPlatform, optPI, optPN, optPR, optPJ, optPA, optPL, optPS, optPG, optTarget, optTf, optTfr, optExclude, optSite, optGroup, optSelectPlatform, optAll, optInventory, optOrder, optAddress, optPort, optTransport, optHostKeyPolicy, optKnownHosts, optRecord, optSSHOption, optQuiet, optDebug, optIPv4, optIPv6, optPing, optNoPing, optNoCredh, optAddrAuthority, optHelp}},
+		options: []*option{optPlatform, optPI, optPN, optPR, optPJ, optPA, optPL, optPS, optPG, optTarget, optTf, optTfr, optExclude, optSite, optGroup, optSelectPlatform, optAll, optInventory, optOrder, optAddress, optPort, optTransport, optHostKeyPolicy, optKnownHosts, optRecord, optSSHOption, optQuiet, optDebug, optIPv4, optIPv6, optPing, optNoPing, optNoCredh, optCredEnv, optCredCSV, optAddrAuthority, optHelp}},
 	{path: "command", word: "command", aliases: []string{"cmd", "c"}, shape: shapeFreeformDevice, help: func() string { return commandHelp },
-		options: []*option{optTarget, optTl, optTf, optTfr, optSite, optGroup, optSelectPlatform, optAll, optExclude, optInventory, optOrder, optCmd, optSudo, optCf, optSleep, optPlatform, optPI, optPN, optPR, optPJ, optPA, optPL, optPS, optPG, optAddress, optPort, optTransport, optHostKeyPolicy, optKnownHosts, optFormat, optEcho, optGather, optPrefix, optLive, optBorder, optNoBorder, optQuiet, optDebug, optContinue, optExpect, optBlind, optBlindReturn, optTimeout, optMaxBytes, optBlindWait, optLiteral, optNof, optOf, optCd, optFs, optIPv4, optIPv6, optPing, optNoPing, optNoCredh, optAddrAuthority, optHelp}},
+		options: []*option{optTarget, optTl, optTf, optTfr, optSite, optGroup, optSelectPlatform, optAll, optExclude, optInventory, optOrder, optCmd, optSudo, optCf, optSleep, optPlatform, optPI, optPN, optPR, optPJ, optPA, optPL, optPS, optPG, optAddress, optPort, optTransport, optHostKeyPolicy, optKnownHosts, optFormat, optEcho, optGather, optPrefix, optLive, optBorder, optNoBorder, optQuiet, optDebug, optContinue, optExpect, optBlind, optBlindReturn, optTimeout, optMaxBytes, optBlindWait, optLiteral, optNof, optOf, optCd, optFs, optIPv4, optIPv6, optPing, optNoPing, optNoCredh, optCredEnv, optCredCSV, optAddrAuthority, optHelp}},
 	{path: "run", word: "run", aliases: []string{"r"}, shape: shapeFreeform, help: runHelpText, options: runOptions},
 	// stream, s, or -, reads a run line by line from standard input: the
-	// lines carry run's options and the commands; the word itself takes
-	// --no-credh, every job's, and --help.
-	{path: "stream", word: "stream", aliases: []string{"s", "-"}, shape: shapePlain, options: []*option{optNoCredh, optHelp}, help: func() string { return streamHelp }},
+	// lines carry run's options and the commands; the word itself takes the
+	// credential options, every job's, and --help.
+	{path: "stream", word: "stream", aliases: []string{"s", "-"}, shape: shapePlain, options: []*option{optNoCredh, optCredEnv, optCredCSV, optHelp}, help: func() string { return streamHelp }},
 	// crun, the collection run: a command word sharing run's option slice,
 	// --cd=PATH among them, so every run option means on crun what it
 	// means on run and a new one reaches crun by construction; the handler
@@ -436,4 +442,4 @@ func lookupCommand(path string) *command {
 }
 
 // runOptions is run's option slice, shared with crun.
-var runOptions = []*option{optTarget, optTl, optTf, optTfr, optSite, optGroup, optSelectPlatform, optAll, optExclude, optInventory, optOrder, optCmd, optSudo, optCf, optSleep, optPlatform, optPI, optPN, optPR, optPJ, optPA, optPL, optPS, optPG, optDispatch, optDP, optDW, optDS, optWorkers, optStartWidth, optMaxWidth, optHaltCount, optHaltPercent, optGateCount, optGatePercent, optWaveDelay, optContinue, optExpect, optBlind, optBlindReturn, optTimeout, optMaxBytes, optBlindWait, optLiteral, optTransport, optHostKeyPolicy, optKnownHosts, optAddress, optFormat, optEcho, optGather, optPrefix, optLive, optBorder, optNoBorder, optNoDaemon, optNof, optOf, optCd, optFs, optDetach, optFollow, optDryRun, optExercise, optDebug, optIPv4, optIPv6, optPing, optNoPing, optNoCredh, optAddrAuthorityRun, optHelp}
+var runOptions = []*option{optTarget, optTl, optTf, optTfr, optSite, optGroup, optSelectPlatform, optAll, optExclude, optInventory, optOrder, optCmd, optSudo, optCf, optSleep, optPlatform, optPI, optPN, optPR, optPJ, optPA, optPL, optPS, optPG, optDispatch, optDP, optDW, optDS, optWorkers, optStartWidth, optMaxWidth, optHaltCount, optHaltPercent, optGateCount, optGatePercent, optWaveDelay, optContinue, optExpect, optBlind, optBlindReturn, optTimeout, optMaxBytes, optBlindWait, optLiteral, optTransport, optHostKeyPolicy, optKnownHosts, optAddress, optFormat, optEcho, optGather, optPrefix, optLive, optBorder, optNoBorder, optNoDaemon, optNof, optOf, optCd, optFs, optDetach, optFollow, optDryRun, optExercise, optDebug, optIPv4, optIPv6, optPing, optNoPing, optNoCredh, optCredEnv, optCredCSV, optAddrAuthorityRun, optHelp}

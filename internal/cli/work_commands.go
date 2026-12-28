@@ -332,17 +332,29 @@ func ofRemedy(cfg configload.Snapshot) string {
 // name is crun_suffix_invalid.
 func collectionOptionsError(inv *Invocation) error {
 	if inv.Set(optCd) && inv.String(optCd) == "" {
-		return errorcodes.Errorf("cli_option_value_missing", "--cd takes its PATH with =: --cd=PATH (the next word may be a device)")
+		return missingValue(optCd)
 	}
 	if inv.Set(optFs) {
 		// A bare --fs and --fs= are one to the parser, as --cd's are.
 		suffix := inv.String(optFs)
 		if suffix == "" {
-			return errorcodes.Errorf("cli_option_value_missing", "--fs takes its SUFFIX with =: --fs=SUFFIX (the next word may be a device)")
+			return missingValue(optFs)
 		}
 		if problem := executionplan.SuffixProblem(suffix); problem != "" {
 			return errorcodes.Errorf("crun_suffix_invalid", "--fs=%q %s; the suffix is appended as written to each collection file's name, so it is not empty and holds no /, NUL, or control character", suffix, problem)
 		}
+	}
+	return nil
+}
+
+// credentialOptionsError refuses --credcsv with no FILE, and --credenv
+// beside --credcsv, a stream's own options counted for each of its lines.
+func credentialOptionsError(inv *Invocation) error {
+	if inv.Set(optCredCSV) && strings.TrimSpace(inv.String(optCredCSV)) == "" {
+		return missingValue(optCredCSV)
+	}
+	if g := inv.global(); g.credEnv && g.credCSV != "" {
+		return errorcodes.Errorf("credential_options_conflict", "--%s and --%s are mutually exclusive", optCredEnv.name, optCredCSV.name)
 	}
 	return nil
 }

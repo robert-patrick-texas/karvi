@@ -341,7 +341,7 @@ func (l *loader) assign(key string, value any, src SourceRef, authority bool) er
 			return newError("config_lock_equal_specificity", err.Error(), key, src, nil)
 		}
 		if lock != nil {
-			return newError("config_lock_violation", fmt.Sprintf("write blocked by lock %q declared at %s", lock.Pattern, lock.Source.String()), key, src, nil)
+			return newError("config_lock_violation", lock.blocks(), key, src, nil)
 		}
 	}
 	old, exists := l.snap.Values[key]

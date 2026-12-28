@@ -245,6 +245,7 @@ its reference, and nothing else.
   and `NETPASS`, or to a prompt: a mistyped reference that quietly took a
   general credential would show up as failed logins, on some devices
   lockouts, with nothing naming the cause.
+- Only [a one-off login](OPERATIONS.md#a-one-off-login) passes a pin by.
 
 ```
 credkeyref_unresolved: 1 of 1 targets failed credential resolution: sw-nyc-09 (device sw-nyc-09: credkeyref "break-glas": no keyed backend answered (asked: site-creds; skipped, unkeyed: none); policy=default)
@@ -415,6 +416,11 @@ its check and is not treated as absent.
 | `credential_file_shared_owner_unapproved` | is a shared file owned by neither root nor an approved administrator |
 | `credential_file_shared_group_unknown` | is a shared file and `security.shared-group` names no group |
 | `credential_file_shared_group_mismatch` | is a shared file in another group |
+
+A file given with `--credcsv=FILE` belongs to no backend and has rules of its
+own: its group may read and write it, and it holds no `env:` cell. It is refused
+with the first six codes above, and the message names the file alone
+([`docs/OPERATIONS.md`, "A one-off login"](OPERATIONS.md#a-one-off-login)).
 
 ## 9. An inventory file holds no secrets
 

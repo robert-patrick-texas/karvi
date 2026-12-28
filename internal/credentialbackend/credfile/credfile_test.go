@@ -4,8 +4,11 @@ import (
 	"context"
 	"errors"
 	"io"
+	"io/fs"
 	"os"
+	"os/user"
 	"path/filepath"
+	"strconv"
 	"strings"
 	"syscall"
 	"testing"
@@ -101,6 +104,59 @@ func TestOpenCodes(t *testing.T) {
 	write(t, tight, "x", 0o600)
 	if _, _, err := other.Open(tight); errorcodes.Of(err) != "credential_file_owner_mismatch" {
 		t.Errorf("owner: %v", err)
+	}
+}
+
+// metadata is a regular file's mode, owner, and group.
+type metadata struct {
+	fs.FileInfo
+	mode     fs.FileMode
+	uid, gid int
+}
+
+func (m metadata) Mode() fs.FileMode { return m.mode }
+func (m metadata) Sys() any          { return &syscall.Stat_t{Uid: uint32(m.uid), Gid: uint32(m.gid)} }
+
+// TestOneOffFileRules: under the one-off scope a file with no access for
+// others passes when it is the operator's, root's, or the shared group's;
+// the owner is judged first. A group that does not exist is no file's.
+func TestOneOffFileRules(t *testing.T) {
+	shared, err := user.LookupGroupId(strconv.Itoa(os.Getgid()))
+	if err != nil {
+		t.Fatal(err)
+	}
+	gid := os.Getgid()
+	const me, other = 1001, 1002
+	const unsafe, stranger = "credential_file_mode_unsafe", "credential_file_owner_mismatch"
+	for _, c := range []struct {
+		mode     fs.FileMode
+		uid, gid int
+		group    string
+		code     string
+	}{
+		{0o400, me, gid + 1, shared.Name, ""},
+		{0o440, me, gid + 1, shared.Name, ""},
+		{0o600, me, gid + 1, shared.Name, ""},
+		{0o640, me, gid + 1, shared.Name, ""},
+		{0o660, me, gid + 1, shared.Name, ""},
+		{0o644, me, gid + 1, shared.Name, unsafe},
+		{0o664, me, gid, shared.Name, unsafe},
+		{0o602, me, gid, shared.Name, unsafe},
+		{0o601, me, gid, shared.Name, unsafe},
+		{0o640, 0, gid + 1, shared.Name, ""},
+		{0o644, 0, gid + 1, shared.Name, unsafe},
+		{0o660, other, gid, shared.Name, ""},
+		{0o664, other, gid, shared.Name, unsafe},
+		{0o660, other, gid + 1, shared.Name, stranger},
+		{0o664, other, gid + 1, shared.Name, stranger},
+		{0o660, me, gid, "no-such-group", ""},
+		{0o660, other, gid, "no-such-group", stranger},
+		{0o660, other, 0, "", stranger},
+	} {
+		rules := Rules{BackendName: "creds", Scope: ScopeOneOff, UID: me, SharedGroup: c.group}
+		if err := rules.check("/p", metadata{mode: c.mode, uid: c.uid, gid: c.gid}); errorcodes.Of(err) != c.code {
+			t.Errorf("%04o uid %d gid %d, group %q: %v, want %q", c.mode, c.uid, c.gid, c.group, err, c.code)
+		}
 	}
 }
 

@@ -2346,6 +2346,22 @@
       "documentation": "Names only; secret values not shown by config explain."
     },
     {
+      "path": "creds.source",
+      "kind": "string",
+      "default_literal": "\"policy\"",
+      "required": false,
+      "lock_eligible": true,
+      "reload_class": "next-job",
+      "environment": "KARVI__CREDS__SOURCE",
+      "cli_flags": null,
+      "place": true,
+      "words": [
+        "policy",
+        "env"
+      ],
+      "documentation": "Where every device's login comes from. `policy`: the credential policy and its backends, then the platform's `fallback`. `env`: `NETUSER`, `NETPASS` and `NETENABLE`, then the terminal, and nothing else. A path: that credential CSV, and nothing else. `--credenv` sets `env`, and `--credcsv=FILE` a path, for one invocation. A site forbids both by locking the key; a lock on a credential policy, `credential-policy-map`, `creds.backend-sequence`, a credential backend, or a helper that is on refuses them too."
+    },
+    {
       "path": "creds.backend-sequence",
       "kind": "string_array",
       "default_literal": "[]",

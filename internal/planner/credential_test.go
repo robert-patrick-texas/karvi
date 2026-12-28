@@ -249,6 +249,42 @@ func TestPromptOnceForThreeTargets(t *testing.T) {
 	}
 }
 
+// TestOneOffForEveryTarget: under creds.source = "env" one answer serves
+// every target, in one grant under the policy one-off; under a file with no
+// row for one target of two, the run is refused and names it.
+func TestOneOffForEveryTarget(t *testing.T) {
+	once := filepath.Join(t.TempDir(), "once.csv")
+	if err := os.WriteFile(once, []byte("device_name,username,password\n10.0.0.1,svc,pw\n"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	op := operator
+	op.UID = os.Getuid()
+	devices := []inventory.Device{direct("10.0.0.1"), direct("10.0.0.2")}
+	resolve := func(source string, input *fakeInput) (*CredentialPlanner, executionplan.ExecutionPlan, error) {
+		t.Helper()
+		cfg := testConfig(t, "creds.source="+source)
+		p, err := NewCredentialPlanner(cfg, op, devices, plantest.DraftedAt, CredentialOptions{Input: input})
+		if err != nil {
+			t.Fatal(err)
+		}
+		t.Cleanup(p.Destroy)
+		plan := planFor(t, cfg, devices, nil)
+		return p, plan, p.Resolve(context.Background(), plan)
+	}
+	input := &fakeInput{noEnv: true}
+	p, plan, err := resolve("env", input)
+	if err != nil || strings.Join(input.prompts, ", ") != "Username for 2 targets, Password for 2 targets" {
+		t.Fatalf("prompts=%v err=%v", input.prompts, err)
+	}
+	if _, _, pkg := finish(t, p, plan); len(pkg.Grants) != 1 || len(pkg.Grants[0].Scope.TargetIDs) != 2 || pkg.Grants[0].Policy != credentialbackend.PolicyOneOff {
+		t.Fatalf("grants=%d", len(pkg.Grants))
+	}
+	input = &fakeInput{}
+	if _, _, err := resolve(once, input); errorcodes.Of(err) != "credential_csv_unmatched" || !strings.Contains(errorcodes.Message(err), "1 of 2 targets failed credential resolution: 10.0.0.2 (no row of "+once+" matches)") || len(input.prompts) != 0 {
+		t.Fatalf("prompts=%v err=%v", input.prompts, err)
+	}
+}
+
 // TestPromptStopsTheRun: no job runs without the credential a prompt asks
 // for, so Ctrl-C at the prompt is credential_prompt_interrupted (exit 113),
 // Ctrl-D on an empty line credential_prompt_unavailable, and an empty

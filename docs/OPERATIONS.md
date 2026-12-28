@@ -1175,6 +1175,95 @@ credential_prompt_interrupted: 1 of 1 targets failed credential resolution: rout
 A script that runs karvi without a terminal sets the three variables, or
 names a backend, since nothing can be asked.
 
+## A one-off login
+
+Two options log in with another user name or password, for one invocation, to
+any device, in the inventory or not:
+
+```bash
+karvi login --ce --pi 192.0.2.50                  # asks for the user name and the password
+NETUSER=oneoff karvi login --ce --pi 192.0.2.50   # asks for the password
+karvi run --credcsv=once.csv --pi --tf new.txt --cmd 'show clock'
+```
+
+- **Where.** `login`, `command`, `run`, `crun`, `ssh check`, `karvi DEVICE`,
+  and `stream` take them. On the stream's command line an option is for every
+  job. As a line, it is for the jobs whose draft holds it.
+- **The option replaces every other source of a login,** for every device of the
+  job: the credential policy and its backends, the credential helper, the
+  platform's `fallback`, the operator's SSH keys, and a `credkeyref` pin.
+- **`--credenv`, or `--ce`,** reads `NETUSER`, `NETPASS`, and `NETENABLE`, for a
+  Linux server too. An empty variable counts as unset. karvi then asks at the
+  terminal for a missing user name or password, once for all devices ([the
+  credential prompts](#the-credential-prompts)). A stream asks at each `--go`.
+  karvi asks for the enable secret only where the platform requires one, and
+  never for a `sudo` password ([root
+  commands](#root-commands-and-their-password)).
+- **`--credcsv=FILE`** reads that file alone. The first row that matches a
+  device wins. `credkey` is not read as a pin, so a row that holds only a
+  `credkey` matches nothing. If a device has no row, karvi refuses the run
+  before it contacts any device (`credential_csv_unmatched`, exit 6).
+- **Not both.** The two options together are refused
+  (`credential_options_conflict`, exit 4).
+- **The user name goes to the device as written.** No transform changes it. A
+  blank `username` cell is the operator's login name, unchanged too.
+- **The record says it.** The dry run, the job's records, and the audit log show
+  the policy as `one-off`. The dry run also names a pin that was not used.
+- **`ssh check`** asks nothing and does not stop. A user name that it cannot
+  find is `unknown`, with the code.
+
+One wrong password fails on every device of a wide run and can lock the account.
+`--halt-on-error-count 1` starts no further device after the first failure;
+those in flight finish.
+
+### The one-off login's file
+
+The file is [a credential CSV](CREDENTIAL-CSV.md#3-the-file) with a header row,
+karvi's own column names, and commas. The `mappings` and the `delimiter` of a
+configured backend do not apply to it.
+
+```csv
+device_name,username,password,enable_password
+192.0.2.51,oneoff,********,********
+```
+
+These rules are the option's alone. A configured backend keeps [its
+own](#credential-files).
+
+- **Mode:** accounts outside the file's owner and group have no access. `0600`,
+  `0640`, and `0660` pass; `0644` does not (`credential_file_mode_unsafe`).
+- **Owner:** the file is the operator's or root's, or its group is
+  `security.shared-group`, `netops` by default
+  (`credential_file_owner_mismatch`).
+- **No `env:` cell,** anywhere in the file (`credential_csv_row_invalid`). A
+  colleague who can edit the file could name any variable of the person who runs
+  karvi, and its value would go to the device.
+- **It must be there.** A missing or unreadable file is refused
+  (`credential_file_unavailable`).
+- **A symbolic link** follows `security.allow-credential-symlinks`.
+
+### How a site forbids it
+
+The options set one key, `creds.source`: `"policy"` (the default), `"env"`, or
+the path of a CSV file. A person may set it in their own file too, where a file
+named `env` is `"./env"`. One line in the global configuration forbids every
+value but the site's own:
+
+```toml
+[config-lock]
+"creds.source" = true
+```
+
+These locks forbid it too, so it is no way around a site's rule:
+
+- any lock on `credential-policy`, `credential-policy-map`, or
+  `creds.backend-sequence`;
+- any lock on a `credential-backend`;
+- a lock on `creds.helper-enabled` that holds it at `true`.
+
+A refusal is `config_lock_violation` (exit 3). A lock on a platform's `fallback`
+does not forbid it: lock `creds.source`.
+
 ## The environment backend
 
 A backend of `type = "env"` reads one credential from environment variables in
@@ -1485,7 +1574,7 @@ helper = "/usr/local/lib/karvi/credh"
   `version`, and the daemon never run it. A `stream` runs it at its first job
   and holds its values for every later job until `--restart`, after which the
   next job runs it again, so a rotated secret is fetched without leaving the
-  stream. A failure refuses the invocation, or the stream's job, at planning,
+  stream. [A one-off login](#a-one-off-login) never runs it. A failure refuses the invocation, or the stream's job, at planning,
   before any device is reached; nothing is held, and the stream's next job runs
   it again. `ssh check` alone goes on after any helper failure: each device's
   user is `unknown` with the helper's code.
@@ -1667,7 +1756,8 @@ code each, the message naming the backend and the path and never a value:
 
 The credential helper's file takes the first five codes under its own owner
 and mode rule, its message naming `credential helper PATH` ([the credential
-helper](#the-credential-helper)).
+helper](#the-credential-helper)), and so does the file of `--credcsv` under its
+own ([the one-off login's file](#the-one-off-logins-file)).
 
 karvi opens the file first and checks the file it opened, so the file that
 passed the checks is the file that is read. A file that is present but cannot be
@@ -1693,9 +1783,10 @@ says where to look in it:
 
 An inventory file with a column named like a secret (`password`,
 `enable-password`, `api_token`) does not load (exit 5): the secrets belong in a
-credential CSV. A pinned device never falls to a general row, to
-`NETUSER`/`NETPASS`, or to a prompt: a mistyped `credkeyref` stops that device
-with `credkeyref_unresolved`, naming the device and the key.
+credential CSV. Outside [a one-off login](#a-one-off-login), a pinned device never
+falls to a general row, to `NETUSER`/`NETPASS`, or to a prompt: a mistyped
+`credkeyref` stops that device with `credkeyref_unresolved`, naming the device and
+the key.
 
 ## The operator's name and the credential transforms
 
@@ -2877,7 +2968,9 @@ shows it:
 - `cancel`, when a cancel is asked;
 - `crun.after`, a collection's hook.
 
-A login writes `login.start` and `login.end`. `karvi ssh check --enroll` or
+A login writes `login.start` and `login.end`. The JSON of both, and of a
+`command` event, names the credential's policy (`credential_policy`), which is
+`one-off` for [a one-off login](#a-one-off-login). `karvi ssh check --enroll` or
 `--replace` writes `ssh.enroll` or `ssh.replace` for each device whose trust
 store lines it changed. That event has no job or login ID; its JSON holds the
 store's path and each key added and removed.

@@ -574,8 +574,8 @@ Operator guides:
   tasks: collect show output and configurations, change a configuration, upgrade
   a switch, call karvi from a script.
 - [`docs/OPERATIONS.md`](docs/OPERATIONS.md): upgrade, the daemon, retention,
-  configuration macros, the credential backends and files, the credential
-  helper, the audit trail and `karvi-audit`.
+  configuration macros, the credential backends and files, a one-off login, the
+  credential helper, the audit trail and `karvi-audit`.
 - [`docs/FILES.md`](docs/FILES.md): every directory and file karvi reads or
   writes, in shared and in individual mode, with its mode, owner, and group,
   and how karvi chooses each place.

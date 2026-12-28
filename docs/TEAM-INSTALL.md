@@ -160,6 +160,10 @@ device_name,username,password,enable_password
 The file holds the passwords as plain text, so anyone with `sudo` on the host can read them.
 [The credential CSV](CREDENTIAL-CSV.md) shows how to use another login for some devices.
 
+To log in once with another user name or password, leave the file as it is and add `--ce` to the command: karvi asks for
+both. For a file of logins, your own or a colleague's, add `--credcsv=FILE`. The rules, and how a site forbids both options:
+[A one-off login](OPERATIONS.md#a-one-off-login).
+
 ## 7. Check it
 
 Alice runs:

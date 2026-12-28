@@ -61,6 +61,9 @@ func (l *loader) validate() error {
 	if l.snap.String("creds.helper") == "" {
 		return l.semantic("config_type_error", "creds.helper", "must not be empty")
 	}
+	if l.snap.String("creds.source") == "" {
+		return l.semantic("config_type_error", "creds.source", "must not be empty")
+	}
 	if l.snap.Int("config.schema-version") != configschema.ConfigSchemaVersion {
 		return l.semantic("config_schema_version", "config.schema-version", fmt.Sprintf("must equal %d", configschema.ConfigSchemaVersion))
 	}
@@ -121,6 +124,9 @@ func (l *loader) validate() error {
 		}
 	}
 	if err := l.validateLocks(); err != nil {
+		return err
+	}
+	if err := l.validateSource(); err != nil {
 		return err
 	}
 	if err := l.validateDynamic(); err != nil {
@@ -199,6 +205,32 @@ func (l *loader) validateLocks() error {
 	for _, k := range concrete {
 		if _, err := winningLock(l.snap.Locks, k); err != nil {
 			return newError("config_lock_equal_specificity", err.Error(), k, SourceRef{}, err)
+		}
+	}
+	return nil
+}
+
+// validateSource refuses a creds.source that a layer below the global graph
+// sets, other than policy, where that graph locks what the source replaces:
+// a credential policy, the policy map, the backend sequence, a backend, or
+// a helper that is on. A lock on creds.source itself refuses the write.
+func (l *loader) validateSource() error {
+	source := l.snap.Values["creds.source"]
+	if source.Data == "policy" || source.Source.Layer == authorityLayer {
+		return nil
+	}
+	keys := []string{"creds.backend-sequence"}
+	if l.snap.Bool("creds.helper-enabled") {
+		keys = append(keys, "creds.helper-enabled")
+	}
+	for _, table := range []string{"credential-policy", "credential-policy-map", "credential-backend"} {
+		for _, key := range sortedKeys(l.snap.Prefix(table)) {
+			keys = append(keys, table+"."+key)
+		}
+	}
+	for _, key := range keys {
+		if lock, _ := winningLock(l.snap.Locks, key); lock != nil {
+			return newError("config_lock_violation", lock.blocks(), "creds.source", source.Source, nil)
 		}
 	}
 	return nil

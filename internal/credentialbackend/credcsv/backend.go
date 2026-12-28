@@ -127,6 +127,13 @@ type row struct {
 // fields are read.
 var resultColumns = []string{"username", "password", "enable_password"}
 
+// Load reads and checks the file, once, before any device is resolved; nil
+// is a file that stands.
+func (b *Backend) Load(ctx context.Context) *credentials.BackendResult {
+	_, failed := b.load(ctx)
+	return failed
+}
+
 // load reads and checks the whole file once per backend and caches the
 // table or the classified failure. Every row is checked
 // here, not when a device happens to reach it, so a bad row fails every run
@@ -173,7 +180,11 @@ func (b *Backend) read(ctx context.Context, path string) (*table, error) {
 		// row, and a row whose username and password are equal would put
 		// the password in the message; this one reason is restated.
 		if errorcodes.Of(err) == "tabular_header_duplicate" {
-			reason = "a header appears twice (a file with no header row needs mode = \"numeric\")"
+			remedy := "a file with no header row needs mode = \"numeric\""
+			if b.Rules.Scope == credfile.ScopeOneOff {
+				remedy = "the file needs a header row"
+			}
+			reason = "a header appears twice (" + remedy + ")"
 		}
 		return errorcodes.Errorf("credential_csv_malformed", "credential backend %s: %s: %s", b.Rules.BackendName, canonical, reason)
 	}
@@ -206,6 +217,11 @@ func (b *Backend) read(ctx context.Context, path string) (*table, error) {
 		r := row{line: rec.Line, env: map[string]string{}}
 		for _, column := range resultColumns {
 			name, ref, valid := envindirect.Reference(rec.Values[column])
+			// A colleague who may write a one-off file could name a
+			// variable of the operator who runs karvi.
+			if ref && b.Rules.Scope == credfile.ScopeOneOff {
+				return nil, invalid("column " + column + ": env: is refused in this file; write the value")
+			}
 			if ref && !valid {
 				return nil, invalid("column " + column + ": env: is not followed by a variable name (letters, digits, and underscores, not beginning with a digit)")
 			}

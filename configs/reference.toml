@@ -691,6 +691,13 @@ allow-telnet = false
 child-environment-allowlist = ["LANG", "LC_ALL", "LC_CTYPE", "TERM", "COLORTERM", "SSH_AUTH_SOCK"]
 
 [creds]
+# Where every device's login comes from. policy: the credential policy and its backends, then
+# the platform's fallback. env: NETUSER, NETPASS and NETENABLE, then the terminal, and nothing
+# else. A path: that credential CSV, and nothing else. --credenv sets env, and --credcsv=FILE
+# a path, for one invocation. A site forbids both by locking the key; a lock on a credential
+# policy, credential-policy-map, creds.backend-sequence, a credential backend, or a helper
+# that is on refuses them too.
+source = "policy"
 # Existing backends; built-in env fallback remains last.
 backend-sequence = []
 # /dev/tty only; after all backends/fallback.

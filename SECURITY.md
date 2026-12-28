@@ -106,9 +106,12 @@ A credential helper (`creds.helper`) runs as the operator in the client. Its
 file is checked as a credential file is (the owner, no write by group or
 others, no symlink unless allowed) and run through the descriptor checked; its
 values are held as secrets for the invocation and put into no child's
-environment, and its standard error is discarded. A Redis or Vault store's
-certificate is verified, against `ca-file` alone when one is named, unless
-`tls-verify = false`.
+environment, and its standard error is discarded. The file of `--credcsv` may be
+readable and writable by its group, never by others, and may name no variable
+([A one-off login](docs/OPERATIONS.md#a-one-off-login)).
+
+A Redis or Vault store's certificate is verified, against `ca-file` alone when
+one is named, unless `tls-verify = false`.
 
 ## Legacy cryptography
 

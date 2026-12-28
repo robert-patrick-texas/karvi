@@ -77,12 +77,22 @@ ambiguous, naming the words it begins, so a mistyped \-\-go never becomes
 failure or a line over 1 MiB ends the stream with stream_input_read_failed,
 and a \-\-restart whose reading fails ends it with the reading's code. A
 restart keeps the line count, the last exit, and the recalled lines. Global
-options go before the word: karvi \-\-quiet \-\-config FILE stream.
+options go before the word: karvi \-\-quiet \-\-config FILE stream. A credential
+option below is for every job; as a line, for the jobs whose draft holds it.
 .SS "Options"
 .TP
+\fB\-\-credenv\fR, \fB\-\-ce\fR
+One\-off login: NETUSER, NETPASS, NETENABLE, the
+terminal for a missing name or password, and
+no other source (creds.source=env)
+.TP
+\fB\-\-credcsv=FILE\fR
+One\-off login from this credential CSV alone;
+a device with no row has no login
+(creds.source=FILE); not with \-\-credenv
+.TP
 \fB\-\-no\-credh\fR
-Run no credential helper for any job; as a
-line, for the jobs whose draft holds it
+Run no credential helper this invocation
 (creds.helper\-enabled=false)
 .TP
 \fB\-\-help\fR, \fB\-h\fR

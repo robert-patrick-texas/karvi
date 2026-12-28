@@ -321,7 +321,7 @@ func ExecuteLogin(ctx context.Context, opts LoginOptions, streams IO) ActivityRe
 	// every watch.refresh while the session runs, so a login longer than
 	// watch.stale-after is not shown stale.
 	stopHeartbeat := sb.Heartbeat(cfg.Duration("watch.refresh"), func() records.ScoreboardSnapshot { return snap })
-	if err := writeLoginAudit(auditSink, operator, cfg, id, d, resolved.DeviceUsername, resolved.Credential.Backend, "start", "", 0, map[string]any{"diagnostic": ""}); err != nil {
+	if err := writeLoginAudit(auditSink, operator, cfg, id, d, resolved, "start", "", 0, map[string]any{"diagnostic": ""}); err != nil {
 		// The login ends before its session starts, as one whose header
 		// cannot be written does: the final snapshot, the target failed.
 		// The audit's failure is the login's, so a snapshot that cannot be
@@ -357,7 +357,7 @@ func ExecuteLogin(ctx context.Context, opts LoginOptions, streams IO) ActivityRe
 	details := executor.AuditDetails(keyNotices.list)
 	keyNotices.Unlock()
 	details["diagnostic"] = safeError(err)
-	if aerr := writeLoginAudit(auditSink, operator, cfg, id, d, resolved.DeviceUsername, resolved.Credential.Backend, "end", status, exit, details); aerr != nil && exit == 0 {
+	if aerr := writeLoginAudit(auditSink, operator, cfg, id, d, resolved, "end", status, exit, details); aerr != nil && exit == 0 {
 		exit, result.Error = siteFailure("audit_write_failed", aerr)
 	}
 	// The footer is the final operator-facing line. Render it after scoreboard
@@ -477,15 +477,15 @@ func endLoginSnapshot(snap *records.ScoreboardSnapshot, ended time.Time, err err
 }
 
 // writeLoginAudit writes the login's login.start or login.end under its ID,
-// LoginID; a start passes no outcome.
-func writeLoginAudit(s *audit.Sink, operator credentials.Operator, cfg configload.Snapshot, id string, d inventory.Device, username, backend, event, outcome string, code int, details map[string]any) error {
+// LoginID, by the credential resolved; a start passes no outcome.
+func writeLoginAudit(s *audit.Sink, operator credentials.Operator, cfg configload.Snapshot, id string, d inventory.Device, resolved credentials.Resolved, event, outcome string, code int, details map[string]any) error {
 	eventID, _ := osutil.NewID(time.Now())
 	return s.WriteAudit(records.AuditRecord{EventID: eventID, EventName: "login." + event, Timestamp: time.Now(), Outcome: outcome, Severity: func() string {
 		if code == 0 {
 			return "info"
 		}
 		return "warning"
-	}(), Operator: osutil.RecordOperator(operator), LoginUser: operator.LoginUser, Process: map[string]any{"pid": os.Getpid(), "version": buildinfo.Version, "host": hostname()}, LoginID: id, Device: &records.AuditDevice{ID: d.ID, CanonicalName: d.CanonicalName, Platform: d.Platform}, DeviceIdentity: map[string]any{"device_username": username, "backend": backend}, Action: map[string]any{"mode": "login", "operation": "interactive"}, Policy: map[string]any{"telnet": false, "ssh_host_key_policy": cfg.String("ssh.host-key-policy")}, Result: map[string]any{"exit_code": code, "code": exitcode.ExitName(code)}, Source: map[string]any{"client": "karvi"}, Details: details})
+	}(), Operator: osutil.RecordOperator(operator), LoginUser: operator.LoginUser, Process: map[string]any{"pid": os.Getpid(), "version": buildinfo.Version, "host": hostname()}, LoginID: id, Device: &records.AuditDevice{ID: d.ID, CanonicalName: d.CanonicalName, Platform: d.Platform}, DeviceIdentity: map[string]any{"device_username": resolved.DeviceUsername, "backend": resolved.Credential.Backend}, Action: map[string]any{"mode": "login", "operation": "interactive"}, Policy: map[string]any{"credential_policy": resolved.Credential.Policy, "telnet": false, "ssh_host_key_policy": cfg.String("ssh.host-key-policy")}, Result: map[string]any{"exit_code": code, "code": exitcode.ExitName(code)}, Source: map[string]any{"client": "karvi"}, Details: details})
 }
 
 func writeGeneratedLine(w io.Writer, line string) error {

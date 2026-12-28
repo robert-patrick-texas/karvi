@@ -242,6 +242,7 @@ in a shared place and the operator's primary group in a private one.
 | An included file or directory | as a configuration's `include` directives name it | regular files; no directory symlinks | part of the including file |
 | An inventory source (CSV, hirdir bundle) | `[[inventory-source]] path` | readable | the devices: name, address, platform, groups |
 | A credential file (CSV, `.cloginrc`) | its backend's `path` | user scope: the operator, `0600`; shared scope: root or an approved admin, `0640`, `security.shared-group` | the devices' credentials ([`docs/CREDENTIAL-CSV.md`, section 8](CREDENTIAL-CSV.md#8-the-files-owner-and-mode)) |
+| A one-off login's CSV | `--credcsv=FILE` (`creds.source`) | the operator's or root's, or in `security.shared-group`; no access for others | the devices' logins for one invocation ([`docs/OPERATIONS.md`, "A one-off login"](OPERATIONS.md#a-one-off-login)) |
 | A command or target file | `--cf PATH`, `--tf PATH`, `--tfr PATH` | readable | the commands or targets of one run |
 | The trust store | `<basedir>/known_hosts` | written by karvi, `0600` | read before every SSH session (4.2) |
 

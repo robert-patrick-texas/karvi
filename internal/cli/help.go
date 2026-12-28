@@ -60,6 +60,18 @@ const hostKeyPolicyHelp = `  --ssh-host-key-policy accept-new|secure|insecure
                                  keys with prominent warnings
 `
 
+// credentialOptionsHelp is the credential options' lines, in the help of each
+// word that takes them.
+const credentialOptionsHelp = `  --credenv, --ce                One-off login: NETUSER, NETPASS, NETENABLE, the
+                                 terminal for a missing name or password, and
+                                 no other source (creds.source=env)
+  --credcsv=FILE                 One-off login from this credential CSV alone;
+                                 a device with no row has no login
+                                 (creds.source=FILE); not with --credenv
+  --no-credh                     Run no credential helper this invocation
+                                 (creds.helper-enabled=false)
+`
+
 const streamHelp = `Usage:
   karvi stream
   karvi s
@@ -110,13 +122,11 @@ ambiguous, naming the words it begins, so a mistyped --go never becomes
 failure or a line over 1 MiB ends the stream with stream_input_read_failed,
 and a --restart whose reading fails ends it with the reading's code. A
 restart keeps the line count, the last exit, and the recalled lines. Global
-options go before the word: karvi --quiet --config FILE stream.
+options go before the word: karvi --quiet --config FILE stream. A credential
+option below is for every job; as a line, for the jobs whose draft holds it.
 
 Options:
-  --no-credh                     Run no credential helper for any job; as a
-                                 line, for the jobs whose draft holds it
-                                 (creds.helper-enabled=false)
-  --help, -h                     Show this help
+` + credentialOptionsHelp + `  --help, -h                     Show this help
 `
 
 // inventoryHelp is the --inventory line, in each command's target inputs
@@ -373,9 +383,7 @@ Options:
                                  transport; skip a target that answers neither
   --noping                       Send no ICMP probes (the default unless
                                  network.ping-targets is true)
-  --no-credh                     Run no credential helper this invocation
-                                 (creds.helper-enabled=false)
-  --ipv4, --4                    Prefer IPv4 when both families are available
+` + credentialOptionsHelp + `  --ipv4, --4                    Prefer IPv4 when both families are available
   --ipv6, --6                    Prefer IPv6 when both families are available
   --help, --h                    Show this help
 
@@ -626,9 +634,7 @@ Options:
                                  transport; skip a target that answers neither
   --noping                       Send no ICMP probes (the default unless
                                  network.ping-targets is true)
-  --no-credh                     Run no credential helper this invocation
-                                 (creds.helper-enabled=false)
-  --debug                        Safe transport, resolution, timing diagnostics
+` + credentialOptionsHelp + `  --debug                        Safe transport, resolution, timing diagnostics
   --help, --h                    Show this help
 
 Options are recognized until the first device command word; after it every
@@ -687,9 +693,7 @@ Options:
                                  transport; skip a target that answers neither
   --noping                       Send no ICMP probes (the default unless
                                  network.ping-targets is true)
-  --no-credh                     Run no credential helper this invocation
-                                 (creds.helper-enabled=false)
-  --quiet                        Suppress configured login header and footer
+` + credentialOptionsHelp + `  --quiet                        Suppress configured login header and footer
   --debug                        Safe transport, resolution, timing diagnostics
   --help, --h                    Show this help
   Specified, not yet available:  --ssh-option KEY=VALUE
@@ -869,9 +873,7 @@ Options:
   --port N                       Destination port of every device
 ` + hostKeyPolicyHelp + `  --ssh-known-hosts-file PATH|auto
                                  Unified karvi trust store
-  --no-credh                     Run no credential helper this invocation
-                                 (creds.helper-enabled=false)
-  --ipv4, --4                    Prefer IPv4 when both families are available
+` + credentialOptionsHelp + `  --ipv4, --4                    Prefer IPv4 when both families are available
   --ipv6, --6                    Prefer IPv6 when both families are available
   --debug                        What each read found, on standard error
   --help, --h                    Show this help

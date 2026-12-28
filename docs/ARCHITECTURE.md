@@ -609,6 +609,13 @@ is unchanged. A later keyed store joins by implementing the one method and
 honouring its contract: for a pinned request, the key's credential or
 `NotFound`, never a general one.
 
+A one-off login is the same resolver with less in it. Under another
+`creds.source` than `policy`, `New` builds one policy, `one-off`, with no
+transform and, for a path, one `credcsv.Backend`. `Resolve` clears the pin and
+takes `netvars`, then `prompt`, for the platform's fallback, which a path never
+reaches. `credentialInput` runs no helper. The file's rules are `credfile`'s
+third scope, and `configload`'s `validateSource` keeps the site's locks.
+
 The inventory secret-column refusal is one rule in one place,
 `inventory.SecretColumnWord` (the six
 words, matched at the end of a normalised name), asked from two. The shared

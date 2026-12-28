@@ -112,7 +112,7 @@ func (l *loader) lockedMacros(key string, trace []string) error {
 		if def.Source.Layer == authorityLayer {
 			continue
 		}
-		return newError("config_lock_violation", fmt.Sprintf("%s takes %%%s%%: write blocked by lock %q declared at %s", key, name, lock.Pattern, lock.Source.String()), "macros."+name, def.Source, nil)
+		return newError("config_lock_violation", fmt.Sprintf("%s takes %%%s%%: %s", key, name, lock.blocks()), "macros."+name, def.Source, nil)
 	}
 	return nil
 }

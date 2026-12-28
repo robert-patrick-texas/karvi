@@ -186,10 +186,12 @@ func draftOptions(commands []string) DraftOptions {
 // Re-pinned when the fixture home took the tests' prefix, pinnedHome:
 // the output root and the configuration block's paths under the home, and
 // its digest; nothing else moved.
+// Re-pinned at creds.source: the configuration block's new key and its
+// digest; nothing else moved.
 // The pin is taken under the default prefix. Under another, pinnedSum puts
 // pinnedHome back before it sums: the pin then proves the draft is the
 // same but for the fixture home's path.
-const goldenK03Draft = "cfaa70c872da772143234759b2ccfb672e80846f684c7e6e162dd2ff78bef351"
+const goldenK03Draft = "9e06b5ac461c4777d01e418f74916618f73756e3f6327422e8f62919dccfa2d0"
 
 // pinnedSum is the draft's digest (executionplan.SumPlan) with the fixture
 // home's path, which carries the prefix in force, written as pinnedHome:

@@ -35,6 +35,11 @@ type Scope string
 const (
 	ScopeUser   Scope = "user"
 	ScopeShared Scope = "shared"
+	// ScopeOneOff is the file creds.source names (--credcsv), which a
+	// configured backend cannot declare: no access for accounts outside
+	// its owner and group, and the operator's, root's, or the shared
+	// group's.
+	ScopeOneOff Scope = "one-off"
 )
 
 // Rules is what a file backend declares about its files. One Rules value
@@ -46,7 +51,7 @@ type Rules struct {
 	Required           bool     // a shared file is always required
 	Home               string   // the operator's home, for ~/ under user scope
 	UID                int      // the operator's uid, the owner a user file must have
-	SharedGroup        string   // security.shared-group; unchecked when empty
+	SharedGroup        string   // security.shared-group; unchecked under shared scope when empty
 	ApprovedAdminUsers []string // security.approved-admin-users; root is always approved
 	AllowSymlink       bool     // security.allow-credential-symlinks
 	ReadOnlyAllowed    bool     // a user file may also be 0400 (an operator's key)
@@ -54,8 +59,8 @@ type Rules struct {
 
 // EffectiveScope is the declared scope, user when none is declared.
 func (r Rules) EffectiveScope() Scope {
-	if r.Scope == ScopeShared {
-		return ScopeShared
+	if r.Scope == ScopeShared || r.Scope == ScopeOneOff {
+		return r.Scope
 	}
 	return ScopeUser
 }
@@ -170,8 +175,8 @@ func (r Rules) canonical(path string) (string, error) {
 // check is the check set over one file's metadata: a user file is a regular
 // file owned by the operator with mode 0600 (or 0400 where ReadOnlyAllowed); a shared file is a regular file
 // with mode 0640, owned by root or an approved administrator, in the shared
-// group when one is configured. A message names the backend and the path and
-// never a value.
+// group when one is configured; a one-off file is as ScopeOneOff says. A
+// message names the backend and the path and never a value.
 func (r Rules) check(path string, fi fs.FileInfo) error {
 	kind := string(r.EffectiveScope())
 	if !fi.Mode().IsRegular() {
@@ -181,7 +186,18 @@ func (r Rules) check(path string, fi fs.FileInfo) error {
 	if !ok {
 		return errorcodes.Errorf("credential_file_owner_uninspectable", "credential backend %s: cannot inspect the ownership of %s credential file %s", r.BackendName, kind, path)
 	}
-	if r.EffectiveScope() == ScopeUser {
+	switch r.EffectiveScope() {
+	case ScopeOneOff:
+		if int(st.Uid) != r.UID && st.Uid != 0 {
+			if gid, err := groupID(r.SharedGroup); err != nil || int(st.Gid) != gid {
+				return errorcodes.Errorf("credential_file_owner_mismatch", "credential backend %s: %s: its owner is neither you nor root, and its group is not %q (security.shared-group)", r.BackendName, path, r.SharedGroup)
+			}
+		}
+		if perm := fi.Mode().Perm(); perm&0o007 != 0 {
+			return errorcodes.Errorf("credential_file_mode_unsafe", "credential backend %s: %s mode is %04o; remediation: chmod o= %s", r.BackendName, path, perm, path)
+		}
+		return nil
+	case ScopeUser:
 		if int(st.Uid) != r.UID {
 			return errorcodes.Errorf("credential_file_owner_mismatch", "credential backend %s: user credential file %s must be owned by uid %d", r.BackendName, path, r.UID)
 		}
@@ -197,16 +213,24 @@ func (r Rules) check(path string, fi fs.FileInfo) error {
 		return errorcodes.Errorf("credential_file_shared_owner_unapproved", "credential backend %s: shared credential file %s owner uid %d is not root or in security.approved-admin-users", r.BackendName, path, st.Uid)
 	}
 	if r.SharedGroup != "" {
-		g, err := user.LookupGroup(r.SharedGroup)
+		gid, err := groupID(r.SharedGroup)
 		if err != nil {
 			return errorcodes.Errorf("credential_file_shared_group_unknown", "credential backend %s: shared group %s: %w", r.BackendName, r.SharedGroup, err)
 		}
-		gid, _ := strconv.Atoi(g.Gid)
 		if int(st.Gid) != gid {
 			return errorcodes.Errorf("credential_file_shared_group_mismatch", "credential backend %s: shared credential file %s group %d is not %s", r.BackendName, path, st.Gid, r.SharedGroup)
 		}
 	}
 	return nil
+}
+
+// groupID is the gid of the group name.
+func groupID(name string) (int, error) {
+	g, err := user.LookupGroup(name)
+	if err != nil {
+		return 0, err
+	}
+	return strconv.Atoi(g.Gid)
 }
 
 // ApprovedUID reports whether uid is root or a name in

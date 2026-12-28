@@ -171,6 +171,8 @@ func TestCompleteCases(t *testing.T) {
 		{name: "config generate file", line: []string{"config", "generate"}, current: "", files: true, exact: []string{"--force", "--full", "--help", "--minimal"}},
 		{name: "path option", line: []string{"--config"}, current: "", files: true, exact: nil},
 		{name: "path option inline", line: []string{"run"}, current: "--cf=", files: true, exact: nil},
+		{name: "credential options", line: []string{"ssh", "check"}, current: "--cred", exact: []string{"--credcsv", "--credenv"}},
+		{name: "--credcsv's file", line: []string{"stream"}, current: "--credcsv=", files: true, exact: nil},
 		{name: "setup words", line: []string{"setup"}, current: "", exact: []string{"--help", "shared", "tab"}},
 		{name: "setup tab options", line: []string{"setup", "tab"}, current: "", exact: []string{"--help"}},
 		{name: "s words", line: nil, current: "s", exact: []string{"setup", "ssh", "stream"}},

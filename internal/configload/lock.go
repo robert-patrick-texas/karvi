@@ -10,6 +10,11 @@ type LockDecl struct {
 	Source  SourceRef `json:"source"`
 }
 
+// blocks is what every refusal by the lock says.
+func (d LockDecl) blocks() string {
+	return fmt.Sprintf("write blocked by lock %q declared at %s", d.Pattern, d.Source.String())
+}
+
 func lockMatches(pattern, key string) bool {
 	p := strings.Split(strings.ToLower(pattern), ".")
 	k := strings.Split(strings.ToLower(key), ".")
