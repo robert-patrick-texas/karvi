@@ -118,6 +118,30 @@ func TestStreamCredentialLines(t *testing.T) {
 	}
 }
 
+// TestStreamExclusiveOptions: a line that gives the second of two options that
+// exclude each other is dropped, as run refuses the two, and the draft keeps
+// the first; the stream's own global option counts.
+func TestStreamExclusiveOptions(t *testing.T) {
+	for _, tc := range []struct {
+		g                  globalOptions
+		first, second, err string
+	}{
+		{globalOptions{}, "--ping", "--noping", "ping_flag_conflict: --ping and --noping are mutually exclusive"},
+		{globalOptions{}, "--noping", "--ping", "ping_flag_conflict: --ping and --noping are mutually exclusive"},
+		{globalOptions{}, "--4", "--ipv6", "address_family_conflict: --ipv4/--4 and --ipv6/--6 are mutually exclusive"},
+		{globalOptions{ipv4: true}, "--order=sorted", "--6", "address_family_conflict: --ipv4/--4 and --ipv6/--6 are mutually exclusive"},
+	} {
+		var runs [][]string
+		var stderr bytes.Buffer
+		execute := func(_ int, argv []string) int { runs = append(runs, slices.Clone(argv)); return 0 }
+		in := strings.Join([]string{tc.first, tc.second, "--target box01", "show clock", "--go"}, "\n") + "\n"
+		streamLoop(context.Background(), streamScanner(strings.NewReader(in)), tc.g, &stderr, execute, restartNone)
+		if want := [][]string{{"run", tc.first, "--target", "box01", "--cmd", "show clock"}}; !reflect.DeepEqual(runs, want) || stderr.String() != "stream line 2 dropped: "+tc.err+"\n" {
+			t.Errorf("%s, %s: runs %q, want %q\n%s", tc.first, tc.second, runs, want, stderr.String())
+		}
+	}
+}
+
 // TestStreamCredentialOptionIsEveryJobs: an option on the stream's command
 // line reaches the plan of every job, past --reset, and a line with the
 // other option is dropped. A line's option reaches the jobs whose draft

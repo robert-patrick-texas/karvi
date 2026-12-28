@@ -627,6 +627,27 @@ func (f resolverFunc) Resolve(ctx context.Context, op credentials.Operator, d in
 	return f(ctx, op, d)
 }
 
+// Destroy is nothing: a resolverFunc holds no answer.
+func (resolverFunc) Destroy() {}
+
+// destroyedResolver counts its Destroy calls.
+type destroyedResolver struct {
+	resolverFunc
+	destroyed int
+}
+
+func (r *destroyedResolver) Destroy() { r.destroyed++ }
+
+// TestDestroyReachesTheResolver: the planner's Destroy wipes the answers the
+// resolver holds with the grants.
+func TestDestroyReachesTheResolver(t *testing.T) {
+	r := &destroyedResolver{}
+	(&CredentialPlanner{resolver: r}).Destroy()
+	if r.destroyed != 1 {
+		t.Errorf("the resolver was destroyed %d times, want 1", r.destroyed)
+	}
+}
+
 // TestBindFailureWipesTheLaterTargets: when the first target's credential
 // cannot be bound, the secrets resolved for the targets after it are wiped
 // before Resolve returns.

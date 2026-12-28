@@ -19,9 +19,9 @@ const (
 	// The schema number is in every stage's digest, so the three pins move
 	// at each plan schema bump and with a field added under an unreleased
 	// one; goldenFinal also binds the job ID through the package reference.
-	goldenDraft    = "763ee4e73202becf25768fe7da4e89373eec4a830d654de2d804938f09e9bcd1"
-	goldenPrepared = "0898cc9ea0c807ea2d8b2c7c9e127e30f536a9cb317204d836d821e9abdf8c6c"
-	goldenFinal    = "a146fa19731857f84c759252c0b86e10ba32f450bba2505ec079f8a831c6f7c3"
+	goldenDraft    = "5389ae12dcddf056af8ac6ef113ae3ecbc0981e13bcdb01d9375a7045f127068"
+	goldenPrepared = "9b51f0aeb12abbea112502aef3808a70f457c729a98886f43dafa37b05bccff2"
+	goldenFinal    = "b373ad8478eb077252595c91e63837dc177aa51cf8b1ca1bae45ae0572c64f3d"
 )
 
 var fixtureCommands = []string{"show clock", "show version", "show ip interface brief", "show running-config | include hostname"}
@@ -37,7 +37,7 @@ func fixtureDraftPlan(t *testing.T) ExecutionPlan {
 		SessionInit: map[string]SessionInitProfile{},
 		Dispatch:    DispatchSettings{Mode: DispatchSerial, Width: 1, DispatchOrder: OrderDefault},
 		Output:      OutputSettings{Format: FormatText, Follow: true, Root: "/tmp/karvi/jobs"},
-		Sources: SourceDigests{ConfigDigest: strings.Repeat("cd", 32),
+		Sources: SourceDigests{ConfigDigest: strings.Repeat("cd", 32), Inputs: []ScopeInput{},
 			Selectors: inventory.Provenance{Sources: []inventory.SourceRef{{Name: "smoke", Path: "/tmp/inv.csv", Digest: strings.Repeat("ab", 32)}}}},
 		Configuration: Configuration{"ssh.host-key-policy": "accept-new"},
 		Planning:      PlanningTimestamps{DraftedAt: time.Date(2026, 9, 14, 12, 0, 0, 0, time.UTC)},

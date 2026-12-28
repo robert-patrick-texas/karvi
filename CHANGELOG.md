@@ -15,6 +15,28 @@ block headed Unreleased takes its table, and "None." under an empty heading,
 when the release is made. The blocks before the first table keep the form
 they were published in.
 
+## Unreleased
+
+### Bugs fixed
+
+- **A stream refuses `--ping` with `--noping`, and `--ipv4` with `--ipv6`.** It
+  took both in one draft, and the first of each pair named here won with no
+  message. The line that gives the second is now dropped with its number, as
+  `run` refuses the two.
+- **`karvi job follow` says why a job's own output failed.** For such a job, one
+  over `output.max-job-bytes` for example, it ended with exit 111 and no
+  reason. `karvi job cancel` of a job that has ended names the reason too.
+- **karvi wipes its second copy of a password sooner.** With an `env`, Redis,
+  or Vault backend, a login kept that copy in memory for the whole session,
+  and a run did not wipe it at its end.
+- **A login refuses a `KARVI_LOGIN_SESSION_ID` that is not a job ID.** The
+  variable is karvi's own, for a recorded login, and names files.
+
+### Other notes
+
+- **The schema tests check each JSON type.** They compared names and values, so
+  a number written as a string would have passed.
+
 ## 0.52.0 - 2026-12-28
 
 ### New features

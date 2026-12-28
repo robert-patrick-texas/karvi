@@ -69,6 +69,7 @@ type CredentialPlanner struct {
 // backend resolver, credentialbackend.Resolver.
 type credentialResolver interface {
 	Resolve(context.Context, credentials.Operator, inventory.Device) (credentials.Resolved, error)
+	Destroy()
 }
 
 // NewCredentialPlanner prepares the planner for the set's devices. The
@@ -460,13 +461,14 @@ func (p *CredentialPlanner) Grants() int {
 	return len(p.grants)
 }
 
-// Destroy wipes every grant's secrets.
+// Destroy wipes every grant's secrets, and the answers the resolver holds.
 func (p *CredentialPlanner) Destroy() {
 	p.mu.Lock()
 	defer p.mu.Unlock()
 	for _, g := range p.grants {
 		g.Destroy()
 	}
+	p.resolver.Destroy()
 }
 
 // PackageReference is the header's pointer to the package: its safe

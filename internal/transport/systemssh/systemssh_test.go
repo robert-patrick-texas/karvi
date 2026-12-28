@@ -166,7 +166,7 @@ func TestClassifyTakesOpenSSHsLastFailureLine(t *testing.T) {
 		{"a key file unreadable, then refused", "Load key \"/keys/k\": Permission denied\r\noperator@192.0.2.10: Permission denied (publickey).\r\n", "authentication_failed"},
 		{"GSSAPI", "Mutual authentication failed\r\n", "ssh_process_failed"},
 	} {
-		if code, _, _, _ := classify(tc.stderr, nil); code != tc.code {
+		if _, code := lastFailure(tc.stderr); code != tc.code {
 			t.Errorf("%s: %s, want %s", tc.name, code, tc.code)
 		}
 	}

@@ -123,7 +123,7 @@ func DraftPlan() executionplan.ExecutionPlan {
 		SessionInit: map[string]executionplan.SessionInitProfile{},
 		Dispatch:    executionplan.DispatchSettings{Mode: executionplan.DispatchSerial, Width: 1, DispatchOrder: executionplan.OrderDefault},
 		Output:      executionplan.OutputSettings{Format: executionplan.FormatText, Follow: true, Root: "/tmp/karvi/jobs"},
-		Sources: executionplan.SourceDigests{ConfigDigest: ConfigDigest(),
+		Sources: executionplan.SourceDigests{ConfigDigest: ConfigDigest(), Inputs: []executionplan.ScopeInput{},
 			Selectors: inventory.Provenance{Sources: []inventory.SourceRef{{Name: "smoke", Path: "/tmp/inv.csv", Digest: strings.Repeat("ab", 32)}}}},
 		Configuration: Configuration(),
 		Planning:      executionplan.PlanningTimestamps{DraftedAt: DraftedAt},

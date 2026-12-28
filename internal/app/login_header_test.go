@@ -87,6 +87,20 @@ func loginCommon(t *testing.T, dir, ssh string, roots []string, sets ...string) 
 	return CommonOptions{Config: cfg, Operator: credentials.Operator{Username: "jsmith", UID: os.Getuid(), Home: dir}}
 }
 
+// TestLoginRefusesAMalformedSessionID: the ID the recording wrapper hands its
+// child names files, so one that is not a job ID ends the login.
+func TestLoginRefusesAMalformedSessionID(t *testing.T) {
+	t.Setenv("NETUSER", "u")
+	t.Setenv("NETPASS", "p")
+	t.Setenv(RecorderSessionIDEnv, "../router1")
+	dir := t.TempDir()
+	common := loginCommon(t, dir, fakeSSH(t, dir, "exit 1\n"), nil)
+	result := ExecuteLogin(context.Background(), LoginOptions{CommonOptions: common, Targets: []records.TargetInput{{Kind: "target", Value: "127.0.0.1"}}, Platform: "cisco_ios", Transport: "system"}, IO{Stdin: strings.NewReader(""), Stdout: io.Discard, Stderr: io.Discard})
+	if want := RecorderSessionIDEnv + `: "../router1" is not a job ID (YYMMDD-HHMMSS-xx)`; !strings.HasPrefix(result.Error, "job_request_malformed: ") || !strings.HasSuffix(result.Error, want) {
+		t.Errorf("exit %d, %q, want %s", result.ExitCode, result.Error, want)
+	}
+}
+
 // loginSnapshot is the one scoreboard file in boards, decoded.
 func loginSnapshot(t *testing.T, boards string) records.ScoreboardSnapshot {
 	t.Helper()

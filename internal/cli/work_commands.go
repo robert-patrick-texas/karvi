@@ -347,14 +347,21 @@ func collectionOptionsError(inv *Invocation) error {
 	return nil
 }
 
-// credentialOptionsError refuses --credcsv with no FILE, and --credenv
-// beside --credcsv, a stream's own options counted for each of its lines.
-func credentialOptionsError(inv *Invocation) error {
+// exclusiveOptionsError refuses both of --ipv4 and --ipv6, --ping and
+// --noping, or --credenv and --credcsv, a stream's own options counted for
+// each of its lines, and --credcsv with no FILE.
+func exclusiveOptionsError(inv *Invocation) error {
 	if inv.Set(optCredCSV) && strings.TrimSpace(inv.String(optCredCSV)) == "" {
 		return missingValue(optCredCSV)
 	}
-	if g := inv.global(); g.credEnv && g.credCSV != "" {
-		return errorcodes.Errorf("credential_options_conflict", "--%s and --%s are mutually exclusive", optCredEnv.name, optCredCSV.name)
+	g := inv.global()
+	switch {
+	case g.ipv4 && g.ipv6:
+		return errorcodes.Errorf("address_family_conflict", "--ipv4/--4 and --ipv6/--6 are mutually exclusive")
+	case inv.Flag(optPing) && inv.Flag(optNoPing):
+		return errorcodes.Errorf("ping_flag_conflict", "--ping and --noping are mutually exclusive")
+	case g.credEnv && g.credCSV != "":
+		return errorcodes.Errorf("credential_options_conflict", "--credenv and --credcsv are mutually exclusive")
 	}
 	return nil
 }

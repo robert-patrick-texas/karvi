@@ -3,17 +3,19 @@ package canarytest
 import (
 	"encoding/json"
 	"fmt"
+	"math"
 	"os"
 	"path/filepath"
 	"regexp"
+	"slices"
 	"strings"
 	"testing"
 )
 
 // SchemaParity marshals value and checks its JSON against the schema file:
 // every emitted key must be a declared property, every required key must be
-// present, enum and const values must match, a string must match its
-// "pattern", and arrays and nested objects recurse. It resolves "$ref" to
+// present, a value must be of its "type", enum and const values must match, a
+// string must match its "pattern", and arrays and nested objects recurse. It resolves "$ref" to
 // "#/$defs/..." in the same file and to "<file>.json#/$defs/..." relative
 // to the schema's directory. It is a producer-drift test, not a validator:
 // additionalProperties is ignored on purpose, so an emitted key the schema
@@ -99,6 +101,10 @@ func (l *schemaLoader) check(t testing.TB, file string, doc, schema map[string]a
 		l.check(t, f, d, s, value, path)
 		return
 	}
+	if want, ok := schema["type"]; ok && !ofType(value, want) {
+		t.Errorf("%s: value %v is not of the type %v", path, value, want)
+		return
+	}
 	if c, ok := schema["const"]; ok && fmt.Sprint(c) != fmt.Sprint(value) {
 		t.Errorf("%s: value %v is not const %v", path, value, c)
 	}
@@ -158,6 +164,27 @@ func (l *schemaLoader) check(t testing.TB, file string, doc, schema map[string]a
 			l.check(t, file, doc, items, e, fmt.Sprintf("%s[%d]", path, i))
 		}
 	}
+}
+
+// ofType says whether a decoded value is of a schema's "type": one name, or
+// a list of them.
+func ofType(value, want any) bool {
+	if names, ok := want.([]any); ok {
+		return slices.ContainsFunc(names, func(name any) bool { return ofType(value, name) })
+	}
+	switch v := value.(type) {
+	case nil:
+		return want == "null"
+	case bool:
+		return want == "boolean"
+	case string:
+		return want == "string"
+	case float64:
+		return want == "number" || want == "integer" && v == math.Trunc(v)
+	case []any:
+		return want == "array"
+	}
+	return want == "object"
 }
 
 // absent is the keys schema's "required" lists that v does not hold.

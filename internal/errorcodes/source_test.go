@@ -113,8 +113,6 @@ func isClassifier(rel string, fn *ast.FuncDecl) bool {
 	switch fn.Name.Name {
 	case "classifyOpen", "validateRule":
 		return true
-	case "classify":
-		return filepath.ToSlash(filepath.Dir(rel)) == "internal/transport/systemssh"
 	case "CheckList", "CheckProhibit":
 		return filepath.ToSlash(filepath.Dir(rel)) == "internal/sshalgorithms"
 	}

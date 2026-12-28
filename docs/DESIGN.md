@@ -267,10 +267,12 @@ ran. `--cd` and `--fs` are option lines of the part that stays: `--go` and
 file per device per directory means a later job to a device replaces the earlier
 job's file, which `--fs` keeps apart (`--fs=.ver`, then `--fs=.run`). An
 `=`-only option line takes its value with `=` alone, text after a space refused
-when the line is read; the value checks of `--cd` and `--fs` run when the line
-is read too, so a bad line is dropped with its number and the draft stands; at
-`--go`, a draft with `--fs` and no `--cd` takes the stream's working directory.
-Typed at a terminal, a line is edited with the usual keys, the Delete key among
+when the line is read; the value checks of `--cd` and `--fs`, and the check for
+both of `--ping` and `--noping`, `--ipv4` and `--ipv6`, or `--credenv` and
+`--credcsv`, run when the line is read too, so a bad line is dropped with its
+number and the draft stands; at `--go`, a draft with `--fs` and no `--cd` takes
+the stream's working directory. Typed at a terminal, a line is edited with the
+usual keys, the Delete key among
 them, and the up arrow recalls earlier lines (the line editor
 `internal/termline` over `golang.org/x/term`, vendored, which the credential
 prompts share): the terminal is in raw mode for one line's read alone, through

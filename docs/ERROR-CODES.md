@@ -57,7 +57,7 @@ Active failure causes.
 | `activity_id_generation_failed` | internal | 1 | no | A random activity or event identifier cannot be generated. |
 | `activity_scope_empty` | internal | 4 | no | An activity was started with no device or no command. |
 | `address_authority_target_unknown` | usage | 4 | no | A `run --address-authority TARGET=...` value names a target that is not in the assembled target set. |
-| `address_family_conflict` | usage | 4 | no | `--ipv4` and `--ipv6`, in any spelling or position, are both given. |
+| `address_family_conflict` | usage | 4 | no | `--ipv4` and `--ipv6`, in any spelling or position, are both given. In a stream, the line that gives the second is dropped. |
 | `address_family_unavailable` | name_resolution | 7 | no | The management address uses an IP family with no usable sockets, or neither IPv4 nor IPv6 is available. |
 | `askpass_auth_failed` | authentication | 108 | no | A request to the askpass broker bears the wrong token: the broker answers nothing more and ends the SSH connection. |
 | `askpass_material_missing` | internal | 1 | no | The askpass broker was started without credential material. |
@@ -452,7 +452,7 @@ Active failure causes.
 | `job_id_conflict` | usage | 112 | no | commit_job names a job ID the daemon already holds. |
 | `job_orphaned` | dependency | 112 | no | job follow found the job without a final summary and its scoreboard gone, stale by `watch.stale-after`, or naming the job's end that long ago: the process that ran it is gone, or ended without its summary, and crash recovery is open. |
 | `job_rejected` | capacity | 112 | yes | The daemon's accepted-job limit is in use. |
-| `job_request_malformed` | internal | 112 | no | A job submission payload is not valid JSON. |
+| `job_request_malformed` | internal | 112 | no | A job submission payload is not valid JSON, or a job ID, `KARVI_LOGIN_SESSION_ID` among them, is not of the form `YYMMDD-HHMMSS-xx`. |
 | `job_unknown` | usage | 112 | no | follow_job or cancel_job names a job the daemon does not hold, or one evicted from its bounded job table. |
 | `jsonl_short_write` | output | 111 | no | A JSON line is only partly appended to its file. |
 | `karvi_executable_unlocatable` | dependency | 8 | no | The path of the running karvi executable cannot be determined. |
@@ -495,7 +495,7 @@ Active failure causes.
 | `paging_disable_failed` | device | 107 | no | The platform's paging-disable command fails: the device rejects it or no prompt returns. |
 | `path_other_user_home_unsupported` | config | 2 | no | A configured path uses `~otheruser`; only the operator's own `~` is expanded. |
 | `peer_uid_denied` | permission | 112 | no | An IPC peer's effective UID differs from the daemon's. |
-| `ping_flag_conflict` | usage | 4 | no | `--ping` and `--noping` were both given; they are mutually exclusive and refused before any configuration loads. |
+| `ping_flag_conflict` | usage | 4 | no | `--ping` and `--noping` were both given; they are mutually exclusive and refused before any configuration loads. In a stream, the line that gives the second is dropped. |
 | `plan_digest_mismatch` | internal | 112 | no | The committed plan digest differs from the prepared plan, or a plan no longer hashes to its recorded digest. |
 | `plan_not_enumerated` | inventory | 112 | no | A job plan does not enumerate its targets. |
 | `plan_report_invalid` | internal | 1 | no | A dry-run or exercise report fails the plan-report contract; the message names the field first. |
@@ -697,7 +697,7 @@ Warnings that do not fail the activity.
 | `host_key_enrollment` | notice | — | no | An exercise reports whether the target's host key is enrolled in the daemon's trust store under a policy that does not require it. |
 | `host_key_mismatch_accepted` | notice | — | no | Under `ssh.host-key-policy = "insecure"` the device presented a host key different from the one the trust store holds for it, and the session went on: the device's first record carries it with the stored and presented keys' fingerprints, the client shows `! ssh host-key mismatch DEVICE proceeding at risk` on standard error in the error colour, the device's name in the target colour, `--quiet` included, and the audit event's `details.host_key_mismatch_accepted` names both. |
 | `host_key_not_compared` | notice | — | no | Under `ssh.host-key-policy = "insecure"` over `system` the trust store holds the device, enrolled or `@revoked`, and the `ssh-keyscan` that compares its key beside the connection failed (not installed, past five seconds, refused, no usable key), the session going on uncompared: the device's first record carries it with a short cause and the whole reason, the client shows `! ssh host-key DEVICE not compared: CAUSE` (`ssh-keyscan not installed`, `ssh-keyscan timed out`, `ssh-keyscan failed`, `no usable key`, `trust store unreadable`), and the audit event's `details.host_key_not_compared` holds the reason. |
-| `host_key_policy_insecure` | notice | — | no | A job runs under `ssh.host-key-policy = "insecure"`, the daemon's own policy for a daemon's job: said once, at the job's admission (and before a login's contact), as two lines on standard error in the warning colour, `--quiet` included; through the daemon it rides the receipt as an admission warning. |
+| `host_key_policy_insecure` | notice | — | no | A job runs under `ssh.host-key-policy = "insecure"`, the daemon's own policy for a daemon's job: said once, at the job's admission (and before a login's contact), as two lines on standard error in the warning colour, `--quiet` included; through the daemon it rides the receipt, or the refusal of a job refused later, as an admission warning. |
 | `icmp_assessment` | notice | — | no | An exercise detected the ICMP gate's method (ping socket or system ping) without sending a probe. |
 | `icmp_packet_loss` | notice | — | no | The ICMP gate received one validated reply of two; the device proceeds and its first record carries the notice. |
 | `operator_key_skipped` | notice | — | no | A file of `ssh.identities` exists and is not used: a symbolic link while `security.allow-credential-symlinks` is false, not a regular file, not the operator's, a mode other than 0600 or 0400, unreadable, over 64 KiB, a DSA key, protected by a passphrase, or a hardware-backed (`sk-`) key. The notice names the file and the reason, never the contents, on the dry run and the device's first record. Planning does not judge a key's type: every other key goes to both transports, and each passes over a key it cannot read. |
@@ -709,7 +709,7 @@ Warnings that do not fail the activity.
 | `remote_command_not_stopped` | notice | — | no | A command on an exec channel of the system transport was given up (its timeout, a cancel, or the output limit): karvi killed its OpenSSH client, which closes the channel, and the command may still be running on the device, since OpenSSH's client cannot ask the device to end it. |
 | `resolution_notice` | notice | — | no | Name resolution reports a non-fatal notice for the target; a planning warning on stderr, not a record field. |
 | `session_init_command_failed` | notice | — | no | A session-init profile command failed under `on-error = "continue"` with the session usable; the rest was sent and the device's first requested record carries the notice, with the profile, `command_index`, and code. |
-| `spool_width_narrowed` | notice | — | no | `freecheck` is `auto` and the volume holding `spooldir` has less free space than the job's worst case, its width × `output.max-command-bytes` above the other places' estimates and the floor, but at least one limit: the job runs at the width that fits and the warning names the volume's paths, the free bytes, the limit, the fixed bytes, and the width chosen, on the client's standard error in process and on the receipt and the follow start under the daemon. Below one limit the job is refused with `output_preflight_space`. |
+| `spool_width_narrowed` | notice | — | no | `freecheck` is `auto` and the volume holding `spooldir` has less free space than the job's worst case, its width × `output.max-command-bytes` above the other places' estimates and the floor, but at least one limit: the job runs at the width that fits and the warning names the volume's paths, the free bytes, the limit, the fixed bytes, and the width chosen, on the client's standard error in process and on the receipt, the follow start, or the refusal of a job refused later, under the daemon. Below one limit the job is refused with `output_preflight_space`. |
 | `transcript_timing_unreadable` | notice | — | no | A recorded login's `script(1)` timing log cannot be read at the session's end; the transcript is rendered at the columns the session started with, without its resizes. |
 | `transport_assessment` | notice | — | no | An exercise located the target's transport implementation and, for the system kind, the askpass helper, without opening a session. |
 

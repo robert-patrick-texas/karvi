@@ -392,10 +392,12 @@ func jobFollowResult(g globalOptions, streams app.IO, format, jobID, artifactDir
 // printCauses names each of a finished job's terminal causes that carries its
 // own message ("code: message"), on its own line as a run names its own
 // failure (refusalLine, which shows controls as text), under --quiet too: an
-// error is not routine narration. The summary's markers (device_failures,
-// halt:..., gate:...) stand for what the display has shown.
+// error is not routine narration. A failure of the job's own output stands
+// there behind "output:". The summary's markers (device_failures, halt:...,
+// gate:...) stand for what the display has shown.
 func (g globalOptions) printCauses(w io.Writer, summary records.Summary) {
 	for _, cause := range summary.TerminalCauses {
+		cause = strings.TrimPrefix(cause, "output:")
 		if code, message, ok := strings.Cut(cause, ": "); ok && message != "" && errorcodes.Of(errors.New(cause)) == code {
 			fmt.Fprintln(w, refusalLine(cause, g.style(w)))
 		}

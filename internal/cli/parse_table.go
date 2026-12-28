@@ -182,7 +182,7 @@ var (
 	optNoCredh = flagOpt("no-credh")
 	// --credenv and --credcsv=FILE are creds.source for the invocation, on
 	// the words --no-credh is on, and exclude each other. --credcsv takes
-	// its FILE with = alone, as --cd its PATH: credentialOptionsError
+	// its FILE with = alone, as --cd its PATH: exclusiveOptionsError
 	// refuses the bare form.
 	optCredEnv       = flagOpt("credenv", "ce")
 	optCredCSV       = &option{name: "credcsv", kind: kindOptional, placeholder: "=FILE"}

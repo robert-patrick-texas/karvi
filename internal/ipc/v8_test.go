@@ -37,7 +37,11 @@ func TestSchema8FollowPayloadsMatchTheSchema(t *testing.T) {
 		t.Fatal(err)
 	}
 	canarytest.SchemaParityAt(t, ipcSchema, "#/$defs/record_frame", frame)
-	canarytest.SchemaParityAt(t, ipcSchema, "#/$defs/follow_terminal", FollowTerminal{Cursor: 5, Outcome: ActivityOutcome{ExitCode: 0, ExitName: "ExitSuccess", ActivityID: plantest.JobID, JobID: plantest.JobID, ArtifactDir: start.ArtifactDir, Summary: records.Summary{SchemaVersion: records.JobSchemaVersion, JobID: plantest.JobID, ActivityID: plantest.JobID, PlanDigest: executionplan.Sum([]byte("plan")).String(), FinalStatus: "complete", Mode: "live", Kind: "run"}, Warnings: []string{"output_directory_moved: the job's folder was moved while it ran"}}})
+	summary := records.Summary{
+		AcceptedSummary: records.AcceptedSummary{SchemaVersion: records.JobSchemaVersion, JobID: plantest.JobID, ActivityID: plantest.JobID, PlanDigest: executionplan.Sum([]byte("plan")).String(), Mode: "live", Kind: "run", AddressAuthorityCounts: map[string]int{}, Devices: []records.SummaryDevice{}, Paths: map[string]string{}},
+		FinalStatus:     "complete", TerminalCauses: []string{}, DeviceCounts: map[string]int{}, RequestedCommandCounts: map[string]int{}, SessionInitCounts: map[string]int{},
+	}
+	canarytest.SchemaParityAt(t, ipcSchema, "#/$defs/follow_terminal", FollowTerminal{Cursor: 5, Outcome: ActivityOutcome{ExitCode: 0, ExitName: "ExitSuccess", ActivityID: plantest.JobID, JobID: plantest.JobID, ArtifactDir: start.ArtifactDir, Summary: summary, Warnings: []string{"output_directory_moved: the job's folder was moved while it ran"}}})
 	req, err := NewRequest("r1", OpFollowJob, fr)
 	if err != nil {
 		t.Fatal(err)

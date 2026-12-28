@@ -1261,8 +1261,8 @@ These locks forbid it too, so it is no way around a site's rule:
 - any lock on a `credential-backend`;
 - a lock on `creds.helper-enabled` that holds it at `true`.
 
-A refusal is `config_lock_violation` (exit 3). A lock on a platform's `fallback`
-does not forbid it: lock `creds.source`.
+A refusal is `config_lock_violation` (exit 3). A lock on a platform's `fallback`,
+or on a `credential-transform`, does not forbid it: lock `creds.source`.
 
 ## The environment backend
 
@@ -2904,7 +2904,9 @@ or a heredoc it drives several jobs through one karvi. The rules:
   `--of=/tmp/x` is the line. A line that would leave text no option
   takes is dropped as `cli_positional_unexpected`: `--no-daemon yes`,
   `-- foo`, or `- foo`, which `run` would read as freeform command text
-  taking every command after it.
+  taking every command after it. A line that gives the second of
+  `--ping` and `--noping`, of `--ipv4` and `--ipv6`, or of `--credenv` and
+  `--credcsv` is dropped too.
 - The directives are whole lines, one dash or two alike. `--go` or
   `--sendit` executes the draft; the bare-line commands clear and
   everything else stays, so a command given as `--cmd show clock` is

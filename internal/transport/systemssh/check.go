@@ -237,7 +237,7 @@ func names(list string) []string {
 // own line for it (lastFailure), else its last line that is no debug line,
 // else how ssh ended (state, or runErr when it did not start or end well).
 func loginFailure(text string, state *os.ProcessState, runErr error) error {
-	if line, _, ok := lastFailure(text); ok {
+	if line, _ := lastFailure(text); line != "" {
 		return errors.New(line)
 	}
 	lines := strings.Split(text, "\n")

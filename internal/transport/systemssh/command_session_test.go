@@ -125,22 +125,6 @@ done
 	}
 }
 
-func TestMasterSessionRefusalIsNotAuthenticationFailure(t *testing.T) {
-	code, category, _, _ := classify("Master refused session request: Permission denied", os.ErrPermission)
-	if code != "ssh_session_channel_refused" || category != "connection" {
-		t.Fatalf("classification = %s/%s", code, category)
-	}
-}
-
-// TestUnansweredKeepalivesAreTheirOwnCode: OpenSSH's ServerAliveCountMax
-// exit is session_keepalive_timeout, retryable, not the fallback.
-func TestUnansweredKeepalivesAreTheirOwnCode(t *testing.T) {
-	code, category, _, retryable := classify("Timeout, server 127.0.0.1 not responding.", os.ErrPermission)
-	if code != "session_keepalive_timeout" || category != "connection" || !retryable {
-		t.Fatalf("classification = %s/%s retryable=%t", code, category, retryable)
-	}
-}
-
 // TestShellSessionsEndTheOptionsBeforeTheDevice: the command session and
 // the interactive login each end OpenSSH's options with "--" before the
 // device, and give nothing after it; ssh -G, for OpenSSH's own lists, runs

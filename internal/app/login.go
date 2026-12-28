@@ -100,11 +100,13 @@ func ExecuteLogin(ctx context.Context, opts LoginOptions, streams IO) ActivityRe
 	if err != nil {
 		return failedResult("scoreboard_directory_unavailable", err)
 	}
-	id := strings.TrimSpace(os.Getenv(RecorderSessionIDEnv))
+	id := os.Getenv(RecorderSessionIDEnv)
 	if id == "" {
 		if id, err = ClaimActivityID(cfg, operator, time.Now()); err != nil {
 			return failedResult("activity_id_generation_failed", err)
 		}
+	} else if err := CheckJobID(id); err != nil {
+		return failedResult("job_request_malformed", fmt.Errorf("%s: %w", RecorderSessionIDEnv, err))
 	}
 	sb.Use(id)
 	result := ActivityResult{ActivityID: id}
@@ -189,6 +191,8 @@ func ExecuteLogin(ctx context.Context, opts LoginOptions, streams IO) ActivityRe
 	credResolver.OmitEnable()
 	d.PlatformUsed = platformUsed // the fallback reads the platform used
 	resolved, err := credResolver.Resolve(ctx, operator, d)
+	// The session has its own copy: the resolver's is wiped.
+	credResolver.Destroy()
 	if err != nil {
 		return failedResult("credential_resolution_failed", err)
 	}

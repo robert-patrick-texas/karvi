@@ -637,12 +637,11 @@ func failed(start time.Time, code, cat string, external bool, err error) platfor
 }
 
 // openSSHFailure is one of the forms of OpenSSH's own lines saying why a
-// session failed, matched to the whole line as OpenSSH prints it, and the
-// classification it gives.
+// session failed, matched to the whole line as OpenSSH prints it, and its
+// code.
 type openSSHFailure struct {
-	form           *regexp.Regexp
-	code, category string
-	retryable      bool
+	form *regexp.Regexp
+	code string
 }
 
 // connectPrefix starts OpenSSH's line for a connection it could not make:
@@ -656,9 +655,9 @@ const (
 // hostKeyFailures are OpenSSH's lines naming why it refused the device's
 // key, in the order a key is judged: revoked, changed, unknown.
 var hostKeyFailures = []openSSHFailure{
-	{form: regexp.MustCompile(`^(@ +WARNING: REVOKED HOST KEY DETECTED! +@|The \S+ host key for .+ is marked as revoked\.|\S+ host key for .+ was revoked and you have requested strict checking\.|Host key \S+ \S+ revoked by file .+)$`), code: "host_key_revoked", category: "connection", retryable: false},
-	{form: regexp.MustCompile(`^(@ +WARNING: REMOTE HOST IDENTIFICATION HAS CHANGED! +@|Host key for .+ has changed and you have requested strict checking\.|Offending \S+ key in .+:\d+)$`), code: "host_key_changed", category: "connection", retryable: false},
-	{form: regexp.MustCompile(`^No \S+ host key is known for .+ and you have requested strict checking\.$`), code: "host_key_not_enrolled", category: "connection", retryable: false},
+	{form: regexp.MustCompile(`^(@ +WARNING: REVOKED HOST KEY DETECTED! +@|The \S+ host key for .+ is marked as revoked\.|\S+ host key for .+ was revoked and you have requested strict checking\.|Host key \S+ \S+ revoked by file .+)$`), code: "host_key_revoked"},
+	{form: regexp.MustCompile(`^(@ +WARNING: REMOTE HOST IDENTIFICATION HAS CHANGED! +@|Host key for .+ has changed and you have requested strict checking\.|Offending \S+ key in .+:\d+)$`), code: "host_key_changed"},
+	{form: regexp.MustCompile(`^No \S+ host key is known for .+ and you have requested strict checking\.$`), code: "host_key_not_enrolled"},
 }
 
 // hostKeyVerificationFailed is OpenSSH's last line of every host-key
@@ -674,24 +673,24 @@ var hostKeyVerificationFailed = regexp.MustCompile(`^Host key verification faile
 // another reason, and a failed negotiation, whose offer sessionFailure
 // reads, end the session with no specific cause.
 var openSSHFailures = []openSSHFailure{
-	{form: regexp.MustCompile(`^(Master refused session request: .*|channel \d+: open failed: administratively prohibited(: .*)?)$`), code: "ssh_session_channel_refused", category: "connection", retryable: false},
-	{form: regexp.MustCompile(`^((\S+@\S+: )?Permission denied \(.*\)\.|Permission denied, please try again\.|Authentication failed\.|Received disconnect from \S+ port \d+:\d+: (Authentication failed|Too many authentication failures)\b.*)$`), code: "authentication_failed", category: "authentication", retryable: false},
-	{form: regexp.MustCompile(`^Timeout, server \S+ not responding\.$`), code: "session_keepalive_timeout", category: "connection", retryable: true},
-	{form: regexp.MustCompile(`^(` + errorPrefix + `: (Connection|Operation) timed out|Connection timed out during banner exchange)$`), code: "connection_timeout", category: "connection", retryable: true},
-	{form: regexp.MustCompile(`^` + connectPrefix + `: Connection refused$`), code: "connection_refused", category: "connection", retryable: true},
+	{form: regexp.MustCompile(`^(Master refused session request: .*|channel \d+: open failed: administratively prohibited(: .*)?)$`), code: "ssh_session_channel_refused"},
+	{form: regexp.MustCompile(`^((\S+@\S+: )?Permission denied \(.*\)\.|Permission denied, please try again\.|Authentication failed\.|Received disconnect from \S+ port \d+:\d+: (Authentication failed|Too many authentication failures)\b.*)$`), code: "authentication_failed"},
+	{form: regexp.MustCompile(`^Timeout, server \S+ not responding\.$`), code: "session_keepalive_timeout"},
+	{form: regexp.MustCompile(`^(` + errorPrefix + `: (Connection|Operation) timed out|Connection timed out during banner exchange)$`), code: "connection_timeout"},
+	{form: regexp.MustCompile(`^` + connectPrefix + `: Connection refused$`), code: "connection_refused"},
 	// Permission denied on the connect is this host's refusal (a local
 	// firewall or security policy): the device is unreachable from here.
-	{form: regexp.MustCompile(`^(` + connectPrefix + `: (No route to host|Network is unreachable)|ssh: connect to host \S+ port \S+: Permission denied)$`), code: "network_unreachable", category: "connection", retryable: true},
-	{form: regexp.MustCompile(`^\S+: Could not resolve hostname .+: .+$`), code: "ssh_name_resolution_error", category: "name_resolution", retryable: false},
-	{form: regexp.MustCompile(`^(Received disconnect from \S+ port \d+:\d+: .*|Unable to negotiate with \S+ port \d+: .+\. Their offer: .*)$`), code: "ssh_process_failed", category: "connection", retryable: false},
+	{form: regexp.MustCompile(`^(` + connectPrefix + `: (No route to host|Network is unreachable)|ssh: connect to host \S+ port \S+: Permission denied)$`), code: "network_unreachable"},
+	{form: regexp.MustCompile(`^\S+: Could not resolve hostname .+: .+$`), code: "ssh_name_resolution_error"},
+	{form: regexp.MustCompile(`^(Received disconnect from \S+ port \d+:\d+: .*|Unable to negotiate with \S+ port \d+: .+\. Their offer: .*)$`), code: "ssh_process_failed"},
 }
 
 // lastFailure is the last line of diagnostic in one of OpenSSH's forms for
-// a failure, and its classification; ok is false when there is none. A
+// a failure, and its code; none is no line and ssh_process_failed. A
 // device's banner, which OpenSSH writes during authentication on the same
 // stream, comes before OpenSSH's own failure, and a line in no form (the
 // device's text, OpenSSH's closing lines) decides nothing.
-func lastFailure(diagnostic string) (line string, failure openSSHFailure, ok bool) {
+func lastFailure(diagnostic string) (line, code string) {
 	lines := strings.Split(diagnostic, "\n")
 	for i := len(lines) - 1; i >= 0; i-- {
 		text := strings.TrimRight(lines[i], "\r")
@@ -699,31 +698,21 @@ func lastFailure(diagnostic string) (line string, failure openSSHFailure, ok boo
 			for j := i - 1; j >= 0; j-- {
 				for _, f := range hostKeyFailures {
 					if f.form.MatchString(strings.TrimRight(lines[j], "\r")) {
-						return text, f, true
+						return text, f.code
 					}
 				}
 			}
-			return text, hostKeyFailures[len(hostKeyFailures)-1], true
+			return text, hostKeyFailures[len(hostKeyFailures)-1].code
 		}
 		for _, forms := range [][]openSSHFailure{hostKeyFailures, openSSHFailures} {
 			for _, f := range forms {
 				if f.form.MatchString(text) {
-					return text, f, true
+					return text, f.code
 				}
 			}
 		}
 	}
-	return "", openSSHFailure{}, false
-}
-
-// classify is the code, category, externality, and retryability of the
-// failure OpenSSH's diagnostics say (lastFailure), ssh_process_failed when
-// none is said.
-func classify(stderr string, err error) (string, string, bool, bool) {
-	if _, f, ok := lastFailure(stderr); ok {
-		return f.code, f.category, true, f.retryable
-	}
-	return "ssh_process_failed", "connection", true, false
+	return "", "ssh_process_failed"
 }
 
 func safeDiagnostic(stderr string, err error) string {

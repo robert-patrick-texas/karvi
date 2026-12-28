@@ -107,9 +107,8 @@ func TestHostKeyFailureClassification(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			code, category, external, retryable := classify(tt.stderr, os.ErrPermission)
-			if code != tt.code || category != "connection" || !external || retryable {
-				t.Fatalf("classify() = %q %q %v %v", code, category, external, retryable)
+			if _, code := lastFailure(tt.stderr); code != tt.code {
+				t.Fatalf("code %q, want %q", code, tt.code)
 			}
 		})
 	}

@@ -425,7 +425,7 @@ func TestMasterDiagnosticsStartAtAuthentication(t *testing.T) {
 	if got := diagnostics.String(); got != "Timeout, server 192.0.2.10 not responding.\n" {
 		t.Fatalf("diagnostics %.200q", got)
 	}
-	if code, _, _, _ := classify(diagnostics.String(), nil); code != "session_keepalive_timeout" {
+	if _, code := lastFailure(diagnostics.String()); code != "session_keepalive_timeout" {
 		t.Fatalf("code %s", code)
 	}
 }

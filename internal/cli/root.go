@@ -179,15 +179,9 @@ func Main(args []string, stdin io.Reader, stdout, stderr io.Writer) (code int) {
 	if inv.Global.debugShow && !inv.Global.debug {
 		return inv.Global.usageError(stderr, "debug_show_secrets_requires_debug", "--debug-show-secrets requires --debug")
 	}
-	if inv.Flag(optIPv4) && inv.Flag(optIPv6) {
-		return inv.Global.usageError(stderr, "address_family_conflict", "--ipv4/--4 and --ipv6/--6 are mutually exclusive")
-	}
-	// Both ping flags are refused here, before any configuration loads,
-	// hence before DNS, credentials, submission, ICMP, or a device.
-	if inv.Flag(optPing) && inv.Flag(optNoPing) {
-		return inv.Global.usageError(stderr, "ping_flag_conflict", "--ping and --noping are mutually exclusive")
-	}
-	if err := credentialOptionsError(inv); err != nil {
+	// Refused here, before any configuration loads, hence before DNS,
+	// credentials, submission, ICMP, or a device.
+	if err := exclusiveOptionsError(inv); err != nil {
 		return inv.Global.reportError(stderr, errorcodes.Of(err), err)
 	}
 	if inv.Path == "login" && inv.Record != nil && inv.Global.debugShow {

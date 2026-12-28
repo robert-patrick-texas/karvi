@@ -304,13 +304,18 @@ func TestRunNoDaemonGatheredBeforeTheStoresCloseFailure(t *testing.T) {
 // device's record, the job's output_job_limit_exceeded) shows the gathered
 // blocks of the records it kept, then the job's error, as today's display
 // shows those records before it; the display is not dropped for the job's
-// failure.
+// failure. A later job follow names the failure too, once.
 func TestRunNoDaemonGatheredBeforeTheJobsOwnFailure(t *testing.T) {
 	base, _, _ := daemonTestRuntime(t)
 	sets := append(gatherSets(t, base), "--set", "output.max-command-bytes=1024", "--set", "output.spool-threshold-bytes=1024", "--set", "output.max-job-bytes=4096")
 	code, stdout, stderr := gatherRun(sets, "show version", "--no-daemon")
 	if code != exitcode.ExitOutputFailure || stdout != "! show version\n! 127.0.0.1 (1)\nok\n" || !strings.Contains(stderr, "output_job_limit_exceeded: ") {
 		t.Fatalf("exit=%d stderr=%q\nstdout:\n%s", code, stderr, stdout)
+	}
+	summary, _ := jobSummary(t, base)
+	var out, errOut bytes.Buffer
+	if code := Main(append(sets, "job", "follow", summary.JobID), strings.NewReader(""), &out, &errOut); code != exitcode.ExitOutputFailure || !strings.HasPrefix(errOut.String(), "output_job_limit_exceeded: ") || strings.Count(errOut.String(), "\n") != 1 {
+		t.Errorf("job follow: exit=%d causes=%q stderr=%q", code, summary.TerminalCauses, errOut.String())
 	}
 }
 

@@ -436,12 +436,13 @@ func streamLoop(ctx context.Context, next func() (string, error), g globalOption
 			if err == nil {
 				// The collection options' values are checked as the line
 				// is read, so a bad one never stays in the draft, and so
-				// are the credential options, the stream's own among them.
+				// are the pairs of exclusiveOptionsError, the stream's own
+				// options among them.
 				err = collectionOptionsError(probed)
 			}
 			if err == nil {
 				probed.Global = g
-				err = credentialOptionsError(probed)
+				err = exclusiveOptionsError(probed)
 			}
 			if err != nil {
 				g.dropped(stderr, "stream line %d dropped: %s", n, errorcodes.Message(err))

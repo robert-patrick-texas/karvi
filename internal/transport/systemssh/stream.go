@@ -90,7 +90,7 @@ type sessionFailure struct {
 // connection_refused, ...); a failed negotiation is read from OpenSSH's
 // last failure line alone (lastFailure).
 func (f sessionFailure) classify(diagnostic string, cause error) error {
-	line, _, _ := lastFailure(diagnostic)
+	line, code := lastFailure(diagnostic)
 	if f.typesNotOffered != nil {
 		if offered, ok := hostKeyTypesOffered(line); ok {
 			return f.typesNotOffered(offered)
@@ -99,7 +99,6 @@ func (f sessionFailure) classify(diagnostic string, cause error) error {
 	if _, failure, ok := negotiationFailure(line, f.offered); ok {
 		return failure
 	}
-	code, _, _, _ := classify(diagnostic, cause)
 	if code == "session_keepalive_timeout" {
 		return devsession.KeepaliveTimeout(f.aliveCountMax, f.aliveInterval, "OpenSSH: "+safeDiagnostic(diagnostic, cause))
 	}
