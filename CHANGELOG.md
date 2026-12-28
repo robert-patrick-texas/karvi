@@ -15,7 +15,7 @@ block headed Unreleased takes its table, and "None." under an empty heading,
 when the release is made. The blocks before the first table keep the form
 they were published in.
 
-## Unreleased
+## 0.52.0 - 2026-12-28
 
 ### New features
 
@@ -65,6 +65,10 @@ they were published in.
   of its own. Such answers are now one group, which shows the answer that the
   most devices gave. The records and the job's files do not change.
 
+### Breaking changes
+
+None.
+
 ### Other notes
 
 - **The fake device answers as real ones did.** Nine Cisco devices were read.
@@ -75,6 +79,13 @@ they were published in.
   secrets`, and refuses `show running-config` at the user prompt. The caret of
   `% Invalid input` stands under the first letter not matched, where it had a
   fixed column.
+
+|                      | 0.51.1  | 0.52.0  |
+| -------------------- | ------- | ------- |
+| Lines of Code: Go    | 171,480 | 172,977 |
+| Lines of Code: Other | 11,775  | 11,775  |
+
+Every other value is 0.51.1's.
 
 ## 0.51.1 - 2026-12-25
 
