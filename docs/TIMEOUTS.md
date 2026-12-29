@@ -18,7 +18,7 @@ grace).
 |---|---|---|---|
 | `ssh.connect-timeout` (`KARVI__SSH__CONNECT_TIMEOUT`) | 10s | 1s–5m | `system`: the TCP connect (OpenSSH `ConnectTimeout`); also part of its first-prompt allowance |
 | `native-ssh.connect-timeout` (`KARVI__NATIVE_SSH__CONNECT_TIMEOUT`) | 10s | 1s–5m | `native`: the TCP dial |
-| `native-ssh.handshake-timeout` (`KARVI__NATIVE_SSH__HANDSHAKE_TIMEOUT`) | 10s | 1s–5m | `native`: the SSH handshake, authentication, and the PTY and shell requests |
+| `native-ssh.handshake-timeout` (`KARVI__NATIVE_SSH__HANDSHAKE_TIMEOUT`) | 10s | 1s–5m | `native`: the SSH handshake, authentication, and the PTY and shell requests; not the check of the device's host key, nor its wait for the trust store |
 | `telnet.connect-timeout` (`KARVI__TELNET__CONNECT_TIMEOUT`) | 10s | 1s–5m | telnet: the TCP connect |
 | `execution.prompt-timeout` (`KARVI__EXECUTION__PROMPT_TIMEOUT`) | 10s | 1s–5m | the first prompt after login; the prompt after each paging command |
 | `execution.enable-timeout` (`KARVI__EXECUTION__ENABLE_TIMEOUT`) | 10s | 1s–5m | one privilege level's whole step, from the escalate command to that level's prompt |

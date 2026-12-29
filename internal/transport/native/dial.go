@@ -8,6 +8,7 @@ import (
 	"io/fs"
 	"net"
 	"os"
+	"regexp"
 	"slices"
 	"strconv"
 	"strings"
@@ -50,7 +51,8 @@ type DialRequest struct {
 	// KbdInteractiveAuthentication and PasswordAuthentication do.
 	NoKeyboardInteractive, NoPassword bool
 	// ConnectTimeout bounds the TCP dial; HandshakeTimeout the SSH
-	// handshake, authentication, and the PTY and shell requests.
+	// handshake, authentication, and the PTY and shell requests, less the
+	// check of the host key.
 	ConnectTimeout, HandshakeTimeout time.Duration
 	// KeepaliveInterval, when positive, sends an SSH keepalive request on
 	// the interval once the shell has started; after KeepaliveCountMax
@@ -255,7 +257,8 @@ func (c *connection) open() error {
 
 	// The handshake through the shell request is bounded by the handshake
 	// timeout and ends at once on a cancel.
-	_ = raw.SetDeadline(time.Now().Add(req.HandshakeTimeout))
+	deadline := time.Now().Add(req.HandshakeTimeout)
+	_ = raw.SetDeadline(deadline)
 	opened := make(chan struct{})
 	defer close(opened)
 	go func() {
@@ -284,6 +287,7 @@ func (c *connection) open() error {
 			auth = append(auth, ssh.PasswordCallback(c.passwordMethod))
 		}
 	}
+	judged := false
 	config := &ssh.ClientConfig{
 		User: req.Username,
 		Auth: auth,
@@ -297,6 +301,7 @@ func (c *connection) open() error {
 		},
 		HostKeyAlgorithms: offered[sshalgorithms.HostKey],
 		HostKeyCallback: func(_ string, _ net.Addr, key ssh.PublicKey) error {
+			began := time.Now()
 			verdict, err := hostkey.Verify(req.Policy, req.Host, req.Port, key.Type(), key.Marshal())
 			if req.HostKeyNotice != nil {
 				if verdict.Stored {
@@ -305,6 +310,13 @@ func (c *connection) open() error {
 				if m := verdict.Mismatch; m != nil {
 					req.HostKeyNotice(platform.HostKeyNotice{Code: platform.HostKeyMismatchAccepted, Enrolled: m.Enrolled, Presented: m.Presented})
 				}
+			}
+			// The wait for the trust store is not the device's: the deadline
+			// moves by it. Only at the first key: a device may show another
+			// in an open session, which has no deadline.
+			if !judged {
+				judged = true
+				_ = raw.SetDeadline(deadline.Add(time.Since(began)))
 			}
 			return err
 		},
@@ -670,21 +682,29 @@ func (c *connection) handshakeError(target string, port int, err error) error {
 			return sshalgorithms.NegotiationFailed(kind, c.offered[kind], deviceOffer)
 		}
 	}
+	said := fmt.Sprintf("SSH handshake with %s: %v", target, err)
 	switch {
-	case authFailed(err):
+	case authFailed(err), refusedDisconnect.MatchString(err.Error()):
 		passed := ""
 		if len(c.passed) > 0 {
 			passed = "; native passed over: " + strings.Join(c.passed, ", ")
 		}
 		c.debugf("native SSH connection login refused target=%q: %v", c.req.Host, err)
-		// x/crypto names publickey only where the device allowed it.
-		keyOffered := strings.Contains(err.Error(), authPublicKey)
-		return errorcodes.Errorf("authentication_failed", "%s%s", askpass.Refused(c.req.Username, target, c.sentPassword.Load(), keyOffered), passed)
+		if authFailed(err) {
+			// x/crypto names publickey only where the device allowed it.
+			keyOffered := strings.Contains(err.Error(), authPublicKey)
+			said = askpass.Refused(c.req.Username, target, c.sentPassword.Load(), keyOffered)
+		}
+		return errorcodes.Errorf("authentication_failed", "%s%s", said, passed)
 	case errors.Is(err, os.ErrDeadlineExceeded):
 		return errorcodes.Errorf("native_session_open_failed", "SSH handshake with %s did not complete within %s", target, c.req.HandshakeTimeout)
 	}
-	return errorcodes.Errorf("native_session_open_failed", "SSH handshake with %s: %v", target, err)
+	return errorcodes.Errorf("native_session_open_failed", "%s", said)
 }
+
+// refusedDisconnect is x/crypto's text of a device's disconnect that refuses
+// the login; its type is not exported.
+var refusedDisconnect = regexp.MustCompile(`ssh: disconnect, reason \d+: "` + askpass.RefusedDisconnect)
 
 // authFailed says whether err is x/crypto's end of an authentication that
 // no method passed: the device refused each one tried, or allows none.

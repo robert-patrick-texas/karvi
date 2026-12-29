@@ -3,6 +3,7 @@ package systemssh
 import (
 	"bytes"
 	"context"
+	"encoding/binary"
 	"fmt"
 	"io"
 	"net"
@@ -22,7 +23,9 @@ import (
 	"github.com/robert-patrick-texas/karvi/internal/testprompts"
 	"github.com/robert-patrick-texas/karvi/internal/testpty"
 	"github.com/robert-patrick-texas/karvi/internal/testsocket"
+	"github.com/robert-patrick-texas/karvi/internal/transport/native"
 	"github.com/robert-patrick-texas/karvi/platform"
+	xssh "golang.org/x/crypto/ssh"
 	"golang.org/x/sys/unix"
 )
 
@@ -199,6 +202,67 @@ func TestARefusedLoginSaysWhy(t *testing.T) {
 			if want := fmt.Sprintf("authentication_failed: SSH authentication failed for netops at 127.0.0.1:%d: %s", srv.Port(), tc.want); errorcodes.Message(err) != want {
 				t.Errorf("%s: %v, want %s", way, err, want)
 			}
+		}
+	}
+}
+
+// disconnecting is the port of a device that ends each connection with an SSH
+// disconnect in these words, as OpenSSH's server at its MaxAuthTries. x/crypto's
+// server sends no words but its own, so this one speaks before the key exchange,
+// where both transports read a disconnect as they do after it.
+func disconnecting(t *testing.T, words string) int {
+	t.Helper()
+	listener, err := net.Listen("tcp", "127.0.0.1:0")
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { listener.Close() })
+	payload := xssh.Marshal(struct {
+		Reason          uint32 `sshtype:"1"`
+		Words, Language string
+	}{2, words, ""})
+	padding := 16 - (5+len(payload))%8
+	packet := append(binary.BigEndian.AppendUint32(nil, uint32(1+len(payload)+padding)), byte(padding))
+	packet = append(append(packet, payload...), make([]byte, padding)...)
+	go func() {
+		for {
+			conn, err := listener.Accept()
+			if err != nil {
+				return
+			}
+			fmt.Fprintf(conn, "SSH-2.0-fake\r\n%s", packet)
+			// A close with data unread would reset the connection.
+			_, _ = io.Copy(io.Discard, conn)
+			conn.Close()
+		}
+	}()
+	return listener.Addr().(*net.TCPAddr).Port
+}
+
+// TestADisconnectThatRefusesTheLogin: a device that ends the login with a
+// disconnect gives one code over both transports, and each message holds the
+// device's own words. A disconnect for another reason is no refused login.
+func TestADisconnectThatRefusesTheLogin(t *testing.T) {
+	absent := filepath.Join(t.TempDir(), "id_absent")
+	for _, tc := range []struct{ words, system, native, passed string }{
+		{"Too many authentication failures", "authentication_failed", "authentication_failed", "; native passed over: " + absent + " (absent)"},
+		{"too many authentication failures", "authentication_failed", "authentication_failed", "; native passed over: " + absent + " (absent)"},
+		{"Authentication failed", "authentication_failed", "authentication_failed", "; native passed over: " + absent + " (absent)"},
+		{"Idle timeout, not Authentication failed", "ssh_process_failed", "native_session_open_failed", ""},
+	} {
+		d, _ := promptDriver(t, nil, false)
+		port := disconnecting(t, tc.words)
+		d.req.Port, d.req.Keys = uint16(port), []string{absent}
+		if err := d.Prepare(context.Background()); errorcodes.Of(err) != tc.system || !strings.Contains(err.Error(), tc.words) {
+			t.Errorf("%s over system: %v, want %s", tc.words, err, tc.system)
+		}
+		n, err := native.Factory{Config: d.f.Config, Home: d.f.Home, BaseDir: d.f.BaseDir}.Open(context.Background(), d.req)
+		if err != nil {
+			t.Fatal(err)
+		}
+		want := fmt.Sprintf("%s: SSH handshake with 127.0.0.1:%d: ssh: handshake failed: ssh: disconnect, reason 2: %q%s", tc.native, port, tc.words, tc.passed)
+		if err := n.Prepare(context.Background()); errorcodes.Message(err) != want {
+			t.Errorf("%s over native:\n%v\nwant\n%s", tc.words, err, want)
 		}
 	}
 }

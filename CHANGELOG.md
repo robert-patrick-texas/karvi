@@ -15,6 +15,32 @@ block headed Unreleased takes its table, and "None." under an empty heading,
 when the release is made. The blocks before the first table keep the form
 they were published in.
 
+## Unreleased
+
+### Bugs fixed
+
+- **A device whose name has a letter such as "é" runs without an `id`
+  column.** The inventory loaded it, and every run of it was then refused:
+  `execution_plan_invalid`, `must be printable ASCII without whitespace`. The
+  ID that karvi makes from the name now holds the letter's code
+  (`name:rtr\u00e91`). A name in ASCII keeps the ID it had, and so does a
+  device whose ID the site gives.
+- **A login that the device ends is a failed login over `native` too.** A device
+  that disconnects with `Too many authentication failures` or `Authentication
+  failed` gave `native_session_open_failed` (exit 110). It now gives
+  `authentication_failed` (exit 108), as over `system`. The message keeps the
+  device's own words. Both transports now take `too many authentication failures`
+  too, as a server written with Go's SSH library sends it.
+- **A new device no longer fails over `native` because the trust store was
+  busy.** Under `accept-new`, a device could wait for the store's lock, store
+  its key, and still fail with `did not complete within 10s`. The check of the
+  host key, with that wait, no longer counts against
+  `native-ssh.handshake-timeout`. The lock's own limit of 5 seconds stays.
+- **A refused credential receipt fits `schema/daemon-ipc.schema.json`.** The
+  daemon refuses a peer of another user, and a frame that it cannot read, before
+  it knows the package. That receipt has an empty `package_id`, which the schema
+  did not allow. What karvi writes is the same.
+
 ## 0.53.0 - 2026-12-29
 
 ### New features

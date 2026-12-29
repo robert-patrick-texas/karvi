@@ -276,7 +276,7 @@ var entries = []Entry{
 	failure("askpass_start_failed", "internal", exitGen, false, "The askpass broker cannot be started."),
 	failure("askpass_username_unset", "authentication", none, false, "OpenSSH asks the broker for a username that was not resolved."),
 	failure("authentication_change_requested", "authentication", exitAuth, false, "The device asks to change a secret (a new, next, or confirmed PIN or password), which karvi does not answer outside a login."),
-	failure("authentication_failed", "authentication", exitAuth, false, "The device refuses the login, or, outside a login, asks for a credential again. The message says what it refused, alike on both SSH transports: `device refused password` (or `username`), `device refused key`, or `no login method left to offer`. It names each key passed over and why. `--debug` shows OpenSSH's or x/crypto's own words."),
+	failure("authentication_failed", "authentication", exitAuth, false, "The device refuses the login, or, outside a login, asks for a credential again. The message says what it refused, alike on both SSH transports: `device refused password` (or `username`), `device refused key`, or `no login method left to offer`. Where the device ends the login with a disconnect, the message holds the device's own words, such as `Too many authentication failures`. It names each key passed over and why. `--debug` shows OpenSSH's or x/crypto's own words."),
 
 	// Host keys.
 	failure("host_key_changed", "connection", exitHost, false, "The presented host key differs from the enrolled key."),

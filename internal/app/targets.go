@@ -429,10 +429,14 @@ func parseSelector(option, value string) (matching.Selector, error) {
 }
 
 // deviceMatchesName reports whether the pattern matches the device's
-// canonical name, inventory name, or ID, without regard to case. p is a
-// compiled pattern, or a literalName.
-func deviceMatchesName(d inventory.Device, p interface{ Match(string) bool }) bool {
-	return p.Match(d.CanonicalName) || p.Match(d.Name) || p.Match(d.ID)
+// canonical name, inventory name, or ID, without regard to case. An ID may
+// hold a backslash (inventory's madeID), so the pattern as written matches it
+// too. p is a compiled pattern, or a literalName.
+func deviceMatchesName(d inventory.Device, p interface {
+	Match(string) bool
+	String() string
+}) bool {
+	return p.Match(d.CanonicalName) || p.Match(d.Name) || p.Match(d.ID) || strings.EqualFold(p.String(), d.ID)
 }
 
 // literalName matches its own text, case ignored, as a plain name's
@@ -441,6 +445,7 @@ func deviceMatchesName(d inventory.Device, p interface{ Match(string) bool }) bo
 type literalName string
 
 func (n literalName) Match(v string) bool { return strings.EqualFold(string(n), v) }
+func (n literalName) String() string      { return string(n) }
 
 // SoleNames gives, for each device, the word that names it alone among
 // devices as a typed name matches (deviceMatchesName): its name as written,

@@ -78,6 +78,7 @@ func TestShortcutModes(t *testing.T) {
 			{"literal", "127.0.0.1", Shortcut{"127.0.0.1", ""}, "", nil, "dependency_askpass_unavailable: ", 8, 0},
 			{"guard", "logni", Shortcut{"logni", "login"}, "", nil, `cli_command_near_miss: "logni" is not a command; did you mean login?`, 4, 0},
 			{"no such name", "router9", Shortcut{"router9", ""}, "", nxdomain, `cli_command_unknown: "router9" is neither a command nor a target: DNS has no such name`, 4, 2},
+			{"no such name, a letter beyond ASCII", "rt\u00e9r9", Shortcut{"RT\u00c9R9", ""}, "", nxdomain, "cli_command_unknown: \"RT\u00c9R9\" is neither a command nor a target: DNS has no such name", 4, 2},
 			{"no such name, daemon authority", "router9", Shortcut{"router9", ""}, "daemon", nxdomain, `cli_command_unknown: "router9" is neither a command nor a target: DNS has no such name`, 4, 2},
 			{"a timeout", "router9", Shortcut{"router9", ""}, "", timeout, "dns_timeout: ", 7, 2},
 			{"no shortcut", "router9", Shortcut{}, "", nxdomain, "dns_nxdomain: ", 7, 2},

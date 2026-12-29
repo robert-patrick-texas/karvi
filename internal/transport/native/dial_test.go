@@ -10,9 +10,11 @@ import (
 	"reflect"
 	"slices"
 	"strings"
+	"syscall"
 	"testing"
 	"time"
 
+	"github.com/robert-patrick-texas/karvi/internal/adapters/sshkey/sshkeytest"
 	"github.com/robert-patrick-texas/karvi/internal/devsession"
 	"github.com/robert-patrick-texas/karvi/internal/errorcodes"
 	"github.com/robert-patrick-texas/karvi/internal/fakedevice"
@@ -468,6 +470,143 @@ func TestDialOpenFailures(t *testing.T) {
 	_, err = Dial(ctx, hung)
 	if !errors.Is(err, context.DeadlineExceeded) || time.Since(started) > 2*time.Second {
 		t.Fatalf("cancelled handshake: %v after %s", err, time.Since(started))
+	}
+}
+
+// TestTheTrustStoresWaitIsNotTheHandshakes: a new device whose key waits on
+// the store's lock, held by another process past the handshake timeout, stores
+// its key and opens.
+func TestTheTrustStoresWaitIsNotTheHandshakes(t *testing.T) {
+	const timeout, held = 500 * time.Millisecond, 600 * time.Millisecond
+	srv := startFake(t, fakedevice.Options{})
+	req := dialRequest(srv, hostkey.AcceptNew, trustStore(t, ""))
+	req.HandshakeTimeout = timeout
+	stored := false
+	req.HostKeyNotice = func(n platform.HostKeyNotice) { stored = n.Code == platform.HostKeyEnrolled }
+	holder, err := os.Open(req.Policy.KnownHostsFile)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := syscall.Flock(int(holder.Fd()), syscall.LOCK_EX); err != nil {
+		t.Fatal(err)
+	}
+	started := time.Now()
+	time.AfterFunc(held, func() { holder.Close() }) // which ends the lock
+	s, err := Dial(context.Background(), req)
+	if err != nil {
+		t.Fatalf("after %s, key stored %t: %v", time.Since(started), stored, err)
+	}
+	s.(*connection).Abort()
+	if !stored || time.Since(started) < held {
+		t.Fatalf("opened after %s, key stored %t: nothing waited on the lock", time.Since(started), stored)
+	}
+}
+
+// TestADeviceSilentAfterItsKey: once the host key is judged the handshake is
+// bounded as before it: by what its timeout has left, and by a cancel at once.
+func TestADeviceSilentAfterItsKey(t *testing.T) {
+	for _, tc := range []struct {
+		cancelled      bool
+		timeout, delay time.Duration
+	}{
+		{false, 700 * time.Millisecond, 100 * time.Millisecond},
+		{true, time.Minute, 0},
+	} {
+		srv := startFake(t, fakedevice.Options{})
+		port, freeze := freezingRelay(t, srv.Port(), tc.delay)
+		req := dialRequest(srv, hostkey.AcceptNew, trustStore(t, ""))
+		req.Port, req.HandshakeTimeout = port, tc.timeout
+		ctx, cancel := context.WithCancel(context.Background())
+		defer cancel()
+		var judged time.Time
+		req.HostKeyNotice = func(platform.HostKeyNotice) {
+			freeze()
+			judged = time.Now()
+			if tc.cancelled {
+				cancel()
+			}
+		}
+		ended := make(chan error, 1)
+		go func() {
+			_, err := Dial(ctx, req)
+			ended <- err
+		}()
+		select {
+		case err := <-ended:
+			if tc.cancelled && !errors.Is(err, context.Canceled) || !tc.cancelled && !strings.Contains(fmt.Sprint(err), "did not complete within 700ms") {
+				t.Errorf("cancelled %t: %v", tc.cancelled, err)
+			}
+			// The delay came at least twice before the key.
+			if after := time.Since(judged); after > tc.timeout-2*tc.delay {
+				t.Errorf("cancelled %t: ended %s after the key, with a timeout of %s for the whole handshake", tc.cancelled, after, tc.timeout)
+			}
+		case <-time.After(5 * time.Second):
+			t.Errorf("cancelled %t: the handshake did not end", tc.cancelled)
+		}
+	}
+}
+
+// TestALaterHostKeySetsNoDeadline: a device that shows another host key at a
+// key exchange in an open session has it judged, and the session outlives the
+// handshake timeout.
+func TestALaterHostKeySetsNoDeadline(t *testing.T) {
+	const timeout = 500 * time.Millisecond
+	signer := func() ssh.Signer {
+		file, _ := sshkeytest.Ed25519(t, "")
+		key, err := ssh.ParsePrivateKey(file)
+		if err != nil {
+			t.Fatal(err)
+		}
+		return key
+	}
+	first, second := signer(), signer()
+	config := &ssh.ServerConfig{NoClientAuth: true, Config: ssh.Config{RekeyThreshold: 4 << 10}}
+	config.AddHostKey(first)
+	listener, err := net.Listen("tcp", "127.0.0.1:0")
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer listener.Close()
+	port := listener.Addr().(*net.TCPAddr).Port
+	open := make(chan struct{})
+	go func() {
+		conn, err := listener.Accept()
+		if err != nil {
+			return
+		}
+		defer conn.Close()
+		server, _, requests, err := ssh.NewServerConn(conn, config)
+		if err != nil {
+			return
+		}
+		go ssh.DiscardRequests(requests)
+		<-open
+		config.AddHostKey(second) // in the first one's place
+		for range 2 {             // past the threshold, then the packet that finds it passed
+			_, _, _ = server.SendRequest("fill", false, make([]byte, 8<<10))
+		}
+		_ = server.Wait()
+	}()
+	judged := make(chan struct{})
+	c, err := connect(context.Background(), DialRequest{
+		Host: "router1", Address: "127.0.0.1", Port: port, Username: "netops", HandshakeTimeout: timeout, exec: true,
+		Policy:        hostkey.Policy{Mode: hostkey.Insecure, KnownHostsFile: trustStore(t, fmt.Sprintf("[router1]:%d %s", port, ssh.MarshalAuthorizedKey(first.PublicKey())))},
+		HostKeyNotice: func(platform.HostKeyNotice) { close(judged) },
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer c.shut()
+	close(open)
+	select {
+	case <-judged:
+	case <-time.After(5 * time.Second):
+		t.Fatal("the second host key was never judged")
+	}
+	select {
+	case <-c.left:
+		t.Fatalf("the open session ended: %v", c.cause)
+	case <-time.After(timeout + 100*time.Millisecond):
 	}
 }
 

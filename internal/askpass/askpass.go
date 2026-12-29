@@ -338,6 +338,12 @@ func Refused(username, target string, passwordSent, keyOffered bool) string {
 	return fmt.Sprintf("SSH authentication failed for %s at %s: %s", username, target, why)
 }
 
+// RefusedDisconnect is the pattern that begins a device's own words when its
+// disconnect refuses the login, on both SSH transports. Any other disconnect
+// ends the connection, not the login. A server written with x/crypto begins
+// the second in lower case.
+const RefusedDisconnect = `(Authentication failed|[Tt]oo many authentication failures)\b`
+
 // openSSHPrefix is the user@host OpenSSH puts before a device's prompt, the
 // host being the HostKeyAlias: "user@host's " in its password method's
 // prompt and "(user@host) " before a keyboard-interactive server's. Neither

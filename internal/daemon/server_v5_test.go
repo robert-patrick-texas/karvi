@@ -20,6 +20,7 @@ import (
 	"github.com/robert-patrick-texas/karvi/credentials"
 	"github.com/robert-patrick-texas/karvi/executionplan"
 	"github.com/robert-patrick-texas/karvi/executionplan/plantest"
+	"github.com/robert-patrick-texas/karvi/internal/canary/canarytest"
 	"github.com/robert-patrick-texas/karvi/internal/configload"
 	"github.com/robert-patrick-texas/karvi/internal/credentialbackend"
 	"github.com/robert-patrick-texas/karvi/internal/credentialframe"
@@ -589,6 +590,36 @@ func rawFrame(t *testing.T, socket string, h credentialframe.Header, body []byte
 		t.Fatal(err)
 	}
 	return receipt
+}
+
+// TestAnEarlyRefusalFitsTheSchema: the two receipts written before an envelope
+// is read, for a peer of another UID and for a frame that is not one, name no
+// package, and the receipt's schema takes them.
+func TestAnEarlyRefusalFitsTheSchema(t *testing.T) {
+	for uid, want := range map[int]string{os.Geteuid() + 1: "peer_uid_denied", os.Geteuid(): "credential_frame_malformed"} {
+		listener, err := net.ListenUnix("unix", &net.UnixAddr{Name: filepath.Join(testsocket.Dir(t), "s"), Net: "unix"})
+		if err != nil {
+			t.Fatal(err)
+		}
+		defer listener.Close()
+		client, err := net.DialUnix("unix", nil, listener.Addr().(*net.UnixAddr))
+		if err != nil {
+			t.Fatal(err)
+		}
+		defer client.Close()
+		_ = client.CloseWrite()
+		conn, err := listener.AcceptUnix()
+		if err != nil {
+			t.Fatal(err)
+		}
+		defer conn.Close()
+		(&Server{UID: uid}).handleFrame(t.Context(), conn)
+		receipt, err := credentialframe.ReadReceipt(client)
+		if err != nil || receipt.Accepted || receipt.PackageID != "" || !receipt.PackageDigest.IsZero() || len(receipt.Findings) != 1 || receipt.Findings[0].Code != want {
+			t.Fatalf("%s: %+v %v", want, receipt, err)
+		}
+		canarytest.SchemaParityAt(t, "../../schema/daemon-ipc.schema.json", "#/$defs/package_receipt", receipt)
+	}
 }
 
 // TestProvidedStageRefusesAtTheFrame: the three

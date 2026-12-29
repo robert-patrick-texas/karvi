@@ -1355,8 +1355,10 @@ offer` where karvi sent neither. The message names each of the credential's keys
 passed over and why: `native` after these words, `system` in OpenSSH's own line
 above them. OpenSSH's `Permission denied (…).`, the device's banner, and
 x/crypto's words are in `--debug`; a `login` over `system` also shows OpenSSH's
-line on the terminal. A jump host's refusal, and a device's disconnect, keep
-OpenSSH's words. On both,
+line on the terminal. A jump host's refusal keeps OpenSSH's words. A device's
+disconnect keeps the transport's, and is `authentication_failed` on both where
+it says `Too many authentication failures` (`too many` from a server written with
+x/crypto) or `Authentication failed`. On both,
 `ssh.keyboard-interactive-authentication` and `ssh.password-authentication`
 each, set false, leaves its method out. Both
 transports try the methods in one order, `publickey`, `keyboard-interactive`

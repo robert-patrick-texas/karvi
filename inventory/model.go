@@ -6,7 +6,9 @@ import (
 	"context"
 	"net/netip"
 	"regexp"
+	"strconv"
 	"strings"
+	"unicode/utf8"
 
 	"github.com/robert-patrick-texas/karvi/internal/errorcodes"
 )
@@ -128,7 +130,7 @@ func Direct(target, platformName, transport string, port uint16) Device {
 		transport = "system"
 	}
 	d := Device{
-		SchemaVersion: SchemaVersion, ID: "name:" + strings.ToLower(canonical),
+		SchemaVersion: SchemaVersion, ID: madeID(canonical),
 		Name: target, CanonicalName: canonical, Platform: strings.ToLower(strings.TrimSpace(platformName)),
 		Transport: strings.ToLower(transport), Port: port, Groups: []string{},
 		NameTransform: "default", Attributes: map[string]string{},
@@ -140,6 +142,23 @@ func Direct(target, platformName, transport string, port uint16) Device {
 		d.Addresses = []Address{{Address: addr, Role: "management", Source: "inventory"}}
 	}
 	return d
+}
+
+// madeID is the ID of a device that has none: its name in lower case, each
+// character beyond ASCII as its code, since a plan takes an ID in printable
+// ASCII alone. No name holds a backslash (hostkey.CheckName), so no two names
+// share an ID. A byte that is not UTF-8 reads as utf8.RuneError, which stays:
+// two such names would share an ID, and the plan refuses it.
+func madeID(name string) string {
+	id := []byte("name:")
+	for _, r := range strings.ToLower(name) {
+		if r < utf8.RuneSelf || r == utf8.RuneError {
+			id = utf8.AppendRune(id, r)
+		} else {
+			id = append(id, strings.Trim(strconv.QuoteRuneToASCII(r), "'")...)
+		}
+	}
+	return string(id)
 }
 
 // IsDirect reports whether d is a direct target, a name no inventory lists
@@ -176,7 +195,7 @@ func (d *Device) Validate() error {
 		d.CanonicalName = d.Name
 	}
 	if d.ID == "" {
-		d.ID = "name:" + strings.ToLower(d.CanonicalName)
+		d.ID = madeID(d.CanonicalName)
 	}
 	// A blank platform is valid and stays blank (not set): the execution
 	// plan, not the device, requires the

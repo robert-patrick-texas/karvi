@@ -1,8 +1,6 @@
 package app
 
 import (
-	"strings"
-
 	"github.com/robert-patrick-texas/karvi/internal/errorcodes"
 	"github.com/robert-patrick-texas/karvi/inventory"
 )
@@ -19,7 +17,7 @@ type Shortcut struct {
 // direct reports whether d is the direct target the shortcut's word made: the
 // word matched no inventory row.
 func (s Shortcut) direct(d inventory.Device) bool {
-	return s.Word != "" && d.IsDirect() && d.ID == "name:"+strings.ToLower(strings.TrimSpace(s.Word))
+	return s.Word != "" && d.IsDirect() && d.ID == inventory.Direct(s.Word, "", "", 0).ID
 }
 
 // CheckShortcut is rule 4's guard, where the target set is assembled and

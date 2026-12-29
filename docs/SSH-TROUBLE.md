@@ -97,6 +97,11 @@ kind is for the session being diagnosed, not for production use.
     password methods are off, the device allows none that is on, or no key could
     be read.
 
+  A device can end the login with a disconnect instead. The code is the same,
+  and the message holds the device's own words:
+  `Too many authentication failures` or `Authentication failed`. The password
+  is wrong, or karvi offered more keys than the device takes.
+
   The message names each of the credential's keys passed over and why.
   `--debug` shows the transport's own words: `diagnostic=` holds OpenSSH's line,
   which lists the methods the device allows, and `native SSH connection login

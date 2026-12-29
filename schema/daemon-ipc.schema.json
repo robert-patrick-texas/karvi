@@ -161,7 +161,7 @@
       "type": "object", "additionalProperties": false,
       "required": ["package_id", "package_digest", "grant_count", "binding_count", "accepted", "findings"],
       "properties": {
-        "package_id": {"$ref": "execution-plan.schema.json#/$defs/identifier"},
+        "package_id": {"type": "string", "pattern": "^$|^[0-9]{8}T[0-9]{6}\\.[0-9]{6}[+-][0-9]{4}-[0-9a-hjkmnp-tv-z]{20}$", "description": "Empty in a refusal made before the envelope was read; the digest is then all zeros."},
         "package_digest": {"$ref": "execution-plan.schema.json#/$defs/digest"},
         "grant_count": {"type": "integer"}, "binding_count": {"type": "integer"},
         "accepted": {"type": "boolean"},

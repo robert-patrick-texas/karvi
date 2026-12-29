@@ -14,7 +14,8 @@ import (
 // by its full name alone, as written, with no ID and no "name:" before it: the
 // dry run, the exercise, and each refusal, the client's and the daemon's. It
 // holds for a device whose ID is not its name and for one with no ID of its
-// own. The JSON form keeps both IDs in target_id.
+// own. The JSON form keeps both IDs in target_id, the one made from a name
+// with a letter beyond ASCII too.
 func TestTextNamesADeviceByItsFullName(t *testing.T) {
 	base, sets, _, _, stop := exerciseRuntime(t)
 	defer stop()
@@ -22,7 +23,7 @@ func TestTextNamesADeviceByItsFullName(t *testing.T) {
 	inventory := filepath.Join(base, "inv.csv")
 	config := filepath.Join(base, "karvi.toml")
 	for path, text := range map[string]string{
-		inventory: "id,name,management_address,platform\n" + id + ",Router1,127.0.0.1,generic\n,Router2,127.0.0.1,generic\n" +
+		inventory: "id,name,management_address,platform\n" + id + ",Router1,127.0.0.1,generic\n,Router2,127.0.0.1,generic\n,Rout\u00c9r3,127.0.0.1,generic\n" +
 			"01a29ef2-eb41-759d-8849-8cc55c4d9993,nxdomain.invalid.,,generic\n",
 		config: "[[inventory-source]]\nname = \"lab\"\ntype = \"csv\"\npath = \"" + inventory + "\"\nrequired = true\n",
 	} {
@@ -66,13 +67,13 @@ func TestTextNamesADeviceByItsFullName(t *testing.T) {
 
 	t.Setenv("NETPASS", "p")
 	for _, word := range []string{"--dry-run", "--exercise"} {
-		code, stdout, stderr := runMain(append(append(append([]string{}, sets...), "run", word, "--format", "json", "--transport", "system"), both...)...)
+		code, stdout, stderr := runMain(append(append(append([]string{}, sets...), "run", word, "--format", "json", "--transport", "system", "--target", "rout\u00e9r3"), both...)...)
 		var report records.PlanReport
-		if err := json.Unmarshal([]byte(stdout), &report); code != 0 || err != nil || len(report.Targets) != 2 {
+		if err := json.Unmarshal([]byte(stdout), &report); code != 0 || err != nil || len(report.Targets) != 3 {
 			t.Fatalf("%s json: exit %d, %v, stderr %q:\n%s", word, code, err, stderr, stdout)
 		}
-		if a, b := report.Targets[0].TargetID, report.Targets[1].TargetID; a != id || b != "name:router2" {
-			t.Errorf("%s json: target_id %q and %q", word, a, b)
+		if a, b, c := report.Targets[0].TargetID, report.Targets[1].TargetID, report.Targets[2].TargetID; a != `name:rout\u00e9r3` || b != id || c != "name:router2" {
+			t.Errorf("%s json: target_id %q, %q and %q", word, a, b, c)
 		}
 	}
 }

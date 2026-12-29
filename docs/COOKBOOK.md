@@ -203,7 +203,10 @@ karvi run --device-group enabled --dry-run --cmd 'show clock'
 ```
 
 karvi leaves out each device that has no management address in hirdir. One warning gives their number and the first ten
-names. The rules are in [Target ranges and the inventory](OPERATIONS.md#target-ranges-and-the-inventory).
+names. One device name with a space, or with another character that karvi refuses, stops the whole list. Rename the device
+in hirdir, or set `name-transform` in the source. The rules are in
+[Target ranges and the inventory](OPERATIONS.md#target-ranges-and-the-inventory); the rule for names is under
+"A name that OpenSSH would misread".
 
 ### Read the exit code
 

@@ -827,6 +827,30 @@ func TestAssemblePlainNameNamesOneDevice(t *testing.T) {
 	}
 }
 
+// TestAListedIDIsTypedAsShown: the ID made from a name with a letter beyond
+// ASCII holds a backslash. Typed as a refusal lists it, it selects its device,
+// and "!" and --exclude remove that device alone.
+func TestAListedIDIsTypedAsShown(t *testing.T) {
+	const name = "rtr\u00e91"
+	inv := []inventory.Device{loaded(name, name+".example.net", ""), loaded(name, name, "")}
+	id, all := SoleNames(inv)[1], records.TargetInput{Kind: "all"}
+	for _, tc := range []struct {
+		what     string
+		inputs   []records.TargetInput
+		excludes []string
+		want     string
+	}{
+		{"--target", []records.TargetInput{{Kind: "target", Value: id}}, nil, name},
+		{"!", []records.TargetInput{all, {Kind: "target", Value: "!" + id}}, nil, name + ".example.net"},
+		{"--exclude", []records.TargetInput{all}, []string{strings.ToUpper(id)}, name + ".example.net"},
+	} {
+		got, err := assemble(inv, tc.inputs, tc.excludes, setPlatformAsIs, testRules)
+		if err != nil || !reflect.DeepEqual(names(got), []string{tc.want}) {
+			t.Errorf("%s %s: names=%q err=%v, want %q alone", tc.what, id, names(got), err, tc.want)
+		}
+	}
+}
+
 // TestSoleNames: each device's word is its name as written, else its full
 // name, else its ID, the first no other device's name, full name, or ID
 // equals, case ignored; its ID when none is alone.

@@ -675,7 +675,7 @@ var hostKeyVerificationFailed = regexp.MustCompile(`^Host key verification faile
 // reads, end the session with no specific cause.
 var openSSHFailures = []openSSHFailure{
 	{form: regexp.MustCompile(`^(Master refused session request: .*|channel \d+: open failed: administratively prohibited(: .*)?)$`), code: "ssh_session_channel_refused"},
-	{form: regexp.MustCompile(`^((\S+@\S+: )?Permission denied \(.*\)\.|Permission denied, please try again\.|Authentication failed\.|Received disconnect from \S+ port \d+:\d+: (Authentication failed|Too many authentication failures)\b.*)$`), code: "authentication_failed"},
+	{form: regexp.MustCompile(`^((\S+@\S+: )?Permission denied \(.*\)\.|Permission denied, please try again\.|Authentication failed\.|Received disconnect from \S+ port \d+:\d+: ` + askpass.RefusedDisconnect + `.*)$`), code: "authentication_failed"},
 	{form: regexp.MustCompile(`^Timeout, server \S+ not responding\.$`), code: "session_keepalive_timeout"},
 	{form: regexp.MustCompile(`^(` + errorPrefix + `: (Connection|Operation) timed out|Connection timed out during banner exchange)$`), code: "connection_timeout"},
 	{form: regexp.MustCompile(`^` + connectPrefix + `: Connection refused$`), code: "connection_refused"},

@@ -20,6 +20,7 @@ const (
 	scoreboardSchema = "../schema/scoreboard.schema.json"
 	manifestSchema   = "../schema/job-manifest.schema.json"
 	summarySchema    = "../schema/job-summary.schema.json"
+	ipcSchema        = "../schema/daemon-ipc.schema.json"
 )
 
 func reflectType(v any) reflect.Type { return reflect.TypeOf(v) }
@@ -44,7 +45,8 @@ func TestHeaderMatchesTheSchema(t *testing.T) {
 // pattern is the one ValidID or ValidJobID applies, so a value Go accepts
 // the schema accepts. A field's row checks the node its "$ref" leads to.
 // The envelope, the audit, the command record and the scoreboard keep their
-// own copies, so each validates without the plan's schema.
+// own copies, so each validates without the plan's schema. A receipt's
+// package ID may be empty too.
 func TestIDPatternsMatchTheSchemas(t *testing.T) {
 	for _, c := range []struct {
 		schema, ref string
@@ -67,6 +69,7 @@ func TestIDPatternsMatchTheSchemas(t *testing.T) {
 		{manifestSchema, "#/properties/activity_id", jobIDPattern},
 		{summarySchema, "#/properties/job_id", jobIDPattern},
 		{summarySchema, "#/properties/activity_id", jobIDPattern},
+		{ipcSchema, "#/$defs/package_receipt/properties/package_id", regexp.MustCompile("^$|" + idPattern.String())},
 	} {
 		t.Run(c.schema+c.ref, func(t *testing.T) {
 			node := canarytest.Node(t, c.schema, c.ref)
