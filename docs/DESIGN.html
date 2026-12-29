@@ -76,8 +76,8 @@
 <li><a href="BUILD-QUALIFICATION.html">Build qualification</a></li>
 <li><a href="CISCO-IOSXE-QUALIFICATION.html">Cisco IOS XE qualification</a></li>
 <li><a href="DEVICE-QUALIFICATION-RUNBOOK.html">Device qualification runbook</a></li>
-<li><a href="../release/BUILD-RESULT.html">karvi v0.52.0 build and qualification result</a></li>
-<li><a href="../release/DOWNLOADS.html">karvi v0.52.0 artifact index</a></li>
+<li><a href="../release/BUILD-RESULT.html">karvi v0.52.1 build and qualification result</a></li>
+<li><a href="../release/DOWNLOADS.html">karvi v0.52.1 artifact index</a></li>
 </ul>
 <p class="group">The project</p>
 <ul>
@@ -155,8 +155,8 @@
 <li><a href="BUILD-QUALIFICATION.html">Build qualification</a></li>
 <li><a href="CISCO-IOSXE-QUALIFICATION.html">Cisco IOS XE qualification</a></li>
 <li><a href="DEVICE-QUALIFICATION-RUNBOOK.html">Device qualification runbook</a></li>
-<li><a href="../release/BUILD-RESULT.html">karvi v0.52.0 build and qualification result</a></li>
-<li><a href="../release/DOWNLOADS.html">karvi v0.52.0 artifact index</a></li>
+<li><a href="../release/BUILD-RESULT.html">karvi v0.52.1 build and qualification result</a></li>
+<li><a href="../release/DOWNLOADS.html">karvi v0.52.1 artifact index</a></li>
 </ul>
 <p class="group">The project</p>
 <ul>
@@ -403,10 +403,12 @@ ran. <code>--cd</code> and <code>--fs</code> are option lines of the part that s
 file per device per directory means a later job to a device replaces the earlier
 job's file, which <code>--fs</code> keeps apart (<code>--fs=.ver</code>, then <code>--fs=.run</code>). An
 <code>=</code>-only option line takes its value with <code>=</code> alone, text after a space refused
-when the line is read; the value checks of <code>--cd</code> and <code>--fs</code> run when the line
-is read too, so a bad line is dropped with its number and the draft stands; at
-<code>--go</code>, a draft with <code>--fs</code> and no <code>--cd</code> takes the stream's working directory.
-Typed at a terminal, a line is edited with the usual keys, the Delete key among
+when the line is read; the value checks of <code>--cd</code> and <code>--fs</code>, and the check for
+both of <code>--ping</code> and <code>--noping</code>, <code>--ipv4</code> and <code>--ipv6</code>, or <code>--credenv</code> and
+<code>--credcsv</code>, run when the line is read too, so a bad line is dropped with its
+number and the draft stands; at <code>--go</code>, a draft with <code>--fs</code> and no <code>--cd</code> takes
+the stream's working directory. Typed at a terminal, a line is edited with the
+usual keys, the Delete key among
 them, and the up arrow recalls earlier lines (the line editor
 <code>internal/termline</code> over <code>golang.org/x/term</code>, vendored, which the credential
 prompts share): the terminal is in raw mode for one line's read alone, through
@@ -4988,7 +4990,7 @@ requirement identifiers, decision numbers, and worked sessions behind these
 entries are in the operator's private archive; a reader who needs a rule's
 evidence finds it in the code and its tests, which are the reference.</p>
 
-<footer>Generated from <code>docs/DESIGN.md</code> at <code>karvi-v0.52.0</code>.</footer>
+<footer>Generated from <code>docs/DESIGN.md</code> at <code>karvi-v0.52.1</code>.</footer>
 </main>
 </body>
 </html>

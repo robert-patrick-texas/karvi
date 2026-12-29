@@ -100,8 +100,8 @@
 <li><a href="BUILD-QUALIFICATION.html">Build qualification</a></li>
 <li><a href="CISCO-IOSXE-QUALIFICATION.html">Cisco IOS XE qualification</a></li>
 <li><a href="DEVICE-QUALIFICATION-RUNBOOK.html">Device qualification runbook</a></li>
-<li><a href="../release/BUILD-RESULT.html">karvi v0.52.0 build and qualification result</a></li>
-<li><a href="../release/DOWNLOADS.html">karvi v0.52.0 artifact index</a></li>
+<li><a href="../release/BUILD-RESULT.html">karvi v0.52.1 build and qualification result</a></li>
+<li><a href="../release/DOWNLOADS.html">karvi v0.52.1 artifact index</a></li>
 </ul>
 <p class="group">The project</p>
 <ul>
@@ -203,8 +203,8 @@
 <li><a href="BUILD-QUALIFICATION.html">Build qualification</a></li>
 <li><a href="CISCO-IOSXE-QUALIFICATION.html">Cisco IOS XE qualification</a></li>
 <li><a href="DEVICE-QUALIFICATION-RUNBOOK.html">Device qualification runbook</a></li>
-<li><a href="../release/BUILD-RESULT.html">karvi v0.52.0 build and qualification result</a></li>
-<li><a href="../release/DOWNLOADS.html">karvi v0.52.0 artifact index</a></li>
+<li><a href="../release/BUILD-RESULT.html">karvi v0.52.1 build and qualification result</a></li>
+<li><a href="../release/DOWNLOADS.html">karvi v0.52.1 artifact index</a></li>
 </ul>
 <p class="group">The project</p>
 <ul>
@@ -255,15 +255,15 @@ of its executable, equal the client's. The next submission (<code>run</code>, <c
 <code>--exercise</code>, <code>--detach</code>, a stream's job, or <code>daemon start</code>) drains a daemon of
 another build. Holding no job, it exits at once, and the client starts one of
 its own build in the same invocation:</p>
-<pre><code>daemon drained version=0.51.1 build=yZ1KANoW-_D5LS7T7T5P
+<pre><code>daemon drained version=0.52.0 build=BoXPvLmaV0Hu_pemZ1us
 daemon started socket=/home/neteng/.local/share/karvi/socket/d.sock
 </code></pre>
 <p>Holding jobs, the drained daemon finishes them and exits after the last,
 killing nothing. Until then every submission is refused, the daemon's build
 over the client's:</p>
 <pre><code>daemon_draining: 1 job running; none submitted; retry when it exits, or --no-daemon
-  daemon build yZ1KANoW-_D5LS7T7T5P 0.51.1
-  client build BoXPvLmaV0Hu_pemZ1us 0.52.0
+  daemon build BoXPvLmaV0Hu_pemZ1us 0.52.0
+  client build OIl85h2Xi8mFGsAi0kX_ 0.52.1
 </code></pre>
 <p>Meanwhile <code>karvi run --no-daemon</code> runs in the foreground, and <code>karvi job follow</code> and <code>karvi job cancel</code> reach the draining daemon's jobs, as a client of
 any build does at the same IPC schema. <code>karvi daemon status</code> stacks each of the
@@ -1330,8 +1330,8 @@ value but the site's own:</p>
 <li>any lock on a <code>credential-backend</code>;</li>
 <li>a lock on <code>creds.helper-enabled</code> that holds it at <code>true</code>.</li>
 </ul>
-<p>A refusal is <code>config_lock_violation</code> (exit 3). A lock on a platform's <code>fallback</code>
-does not forbid it: lock <code>creds.source</code>.</p>
+<p>A refusal is <code>config_lock_violation</code> (exit 3). A lock on a platform's <code>fallback</code>,
+or on a <code>credential-transform</code>, does not forbid it: lock <code>creds.source</code>.</p>
 <h2 id="the-environment-backend">The environment backend <a class="anchor" href="#the-environment-backend" aria-label="Link to this section">#</a></h2>
 <p>A backend of <code>type = &quot;env&quot;</code> reads one credential from environment variables in
 the client, before the job is planned, the credential helper's values where it
@@ -2993,7 +2993,9 @@ attaches with <code>=</code> alone takes it that way here too: a line <code>--of
 <code>--of=/tmp/x</code> is the line. A line that would leave text no option
 takes is dropped as <code>cli_positional_unexpected</code>: <code>--no-daemon yes</code>,
 <code>-- foo</code>, or <code>- foo</code>, which <code>run</code> would read as freeform command text
-taking every command after it.</li>
+taking every command after it. A line that gives the second of
+<code>--ping</code> and <code>--noping</code>, of <code>--ipv4</code> and <code>--ipv6</code>, or of <code>--credenv</code> and
+<code>--credcsv</code> is dropped too.</li>
 <li>The directives are whole lines, one dash or two alike. <code>--go</code> or
 <code>--sendit</code> executes the draft; the bare-line commands clear and
 everything else stays, so a command given as <code>--cmd show clock</code> is
@@ -3155,7 +3157,7 @@ journald's and the forwarder's; <code>karvi-prune</code> never touches it (&quot
 records, and scoreboards as authoritative. Human headers, borders, and footers
 are projections only.</p>
 
-<footer>Generated from <code>docs/OPERATIONS.md</code> at <code>karvi-v0.52.0</code>.</footer>
+<footer>Generated from <code>docs/OPERATIONS.md</code> at <code>karvi-v0.52.1</code>.</footer>
 </main>
 </body>
 </html>

@@ -65,8 +65,8 @@
 <li><a href="BUILD-QUALIFICATION.html">Build qualification</a></li>
 <li><a href="CISCO-IOSXE-QUALIFICATION.html">Cisco IOS XE qualification</a></li>
 <li><a href="DEVICE-QUALIFICATION-RUNBOOK.html">Device qualification runbook</a></li>
-<li><a href="../release/BUILD-RESULT.html">karvi v0.52.0 build and qualification result</a></li>
-<li><a href="../release/DOWNLOADS.html">karvi v0.52.0 artifact index</a></li>
+<li><a href="../release/BUILD-RESULT.html">karvi v0.52.1 build and qualification result</a></li>
+<li><a href="../release/DOWNLOADS.html">karvi v0.52.1 artifact index</a></li>
 </ul>
 <p class="group">The project</p>
 <ul>
@@ -133,8 +133,8 @@
 <li><a href="BUILD-QUALIFICATION.html">Build qualification</a></li>
 <li><a href="CISCO-IOSXE-QUALIFICATION.html">Cisco IOS XE qualification</a></li>
 <li><a href="DEVICE-QUALIFICATION-RUNBOOK.html">Device qualification runbook</a></li>
-<li><a href="../release/BUILD-RESULT.html">karvi v0.52.0 build and qualification result</a></li>
-<li><a href="../release/DOWNLOADS.html">karvi v0.52.0 artifact index</a></li>
+<li><a href="../release/BUILD-RESULT.html">karvi v0.52.1 build and qualification result</a></li>
+<li><a href="../release/DOWNLOADS.html">karvi v0.52.1 artifact index</a></li>
 </ul>
 <p class="group">The project</p>
 <ul>
@@ -332,7 +332,7 @@ of 111, 106, 113, 114, 102, 103, 104, and 105 is the exit.</p>
 <td>usage</td>
 <td style="text-align:right">4</td>
 <td style="text-align:center">no</td>
-<td><code>--ipv4</code> and <code>--ipv6</code>, in any spelling or position, are both given.</td>
+<td><code>--ipv4</code> and <code>--ipv6</code>, in any spelling or position, are both given. In a stream, the line that gives the second is dropped.</td>
 </tr>
 <tr>
 <td><code>address_family_unavailable</code></td>
@@ -3097,7 +3097,7 @@ of 111, 106, 113, 114, 102, 103, 104, and 105 is the exit.</p>
 <td>internal</td>
 <td style="text-align:right">112</td>
 <td style="text-align:center">no</td>
-<td>A job submission payload is not valid JSON.</td>
+<td>A job submission payload is not valid JSON, or a job ID, <code>KARVI_LOGIN_SESSION_ID</code> among them, is not of the form <code>YYMMDD-HHMMSS-xx</code>.</td>
 </tr>
 <tr>
 <td><code>job_unknown</code></td>
@@ -3398,7 +3398,7 @@ of 111, 106, 113, 114, 102, 103, 104, and 105 is the exit.</p>
 <td>usage</td>
 <td style="text-align:right">4</td>
 <td style="text-align:center">no</td>
-<td><code>--ping</code> and <code>--noping</code> were both given; they are mutually exclusive and refused before any configuration loads.</td>
+<td><code>--ping</code> and <code>--noping</code> were both given; they are mutually exclusive and refused before any configuration loads. In a stream, the line that gives the second is dropped.</td>
 </tr>
 <tr>
 <td><code>plan_digest_mismatch</code></td>
@@ -4744,7 +4744,7 @@ of 111, 106, 113, 114, 102, 103, 104, and 105 is the exit.</p>
 <td>notice</td>
 <td style="text-align:right">—</td>
 <td style="text-align:center">no</td>
-<td>A job runs under <code>ssh.host-key-policy = &quot;insecure&quot;</code>, the daemon's own policy for a daemon's job: said once, at the job's admission (and before a login's contact), as two lines on standard error in the warning colour, <code>--quiet</code> included; through the daemon it rides the receipt as an admission warning.</td>
+<td>A job runs under <code>ssh.host-key-policy = &quot;insecure&quot;</code>, the daemon's own policy for a daemon's job: said once, at the job's admission (and before a login's contact), as two lines on standard error in the warning colour, <code>--quiet</code> included; through the daemon it rides the receipt, or the refusal of a job refused later, as an admission warning.</td>
 </tr>
 <tr>
 <td><code>icmp_assessment</code></td>
@@ -4828,7 +4828,7 @@ of 111, 106, 113, 114, 102, 103, 104, and 105 is the exit.</p>
 <td>notice</td>
 <td style="text-align:right">—</td>
 <td style="text-align:center">no</td>
-<td><code>freecheck</code> is <code>auto</code> and the volume holding <code>spooldir</code> has less free space than the job's worst case, its width × <code>output.max-command-bytes</code> above the other places' estimates and the floor, but at least one limit: the job runs at the width that fits and the warning names the volume's paths, the free bytes, the limit, the fixed bytes, and the width chosen, on the client's standard error in process and on the receipt and the follow start under the daemon. Below one limit the job is refused with <code>output_preflight_space</code>.</td>
+<td><code>freecheck</code> is <code>auto</code> and the volume holding <code>spooldir</code> has less free space than the job's worst case, its width × <code>output.max-command-bytes</code> above the other places' estimates and the floor, but at least one limit: the job runs at the width that fits and the warning names the volume's paths, the free bytes, the limit, the fixed bytes, and the width chosen, on the client's standard error in process and on the receipt, the follow start, or the refusal of a job refused later, under the daemon. Below one limit the job is refused with <code>output_preflight_space</code>.</td>
 </tr>
 <tr>
 <td><code>transcript_timing_unreadable</code></td>
@@ -5587,7 +5587,7 @@ of 111, 106, 113, 114, 102, 103, 104, and 105 is the exit.</p>
 </tbody>
 </table>
 
-<footer>Generated from <code>docs/ERROR-CODES.md</code> at <code>karvi-v0.52.0</code>.</footer>
+<footer>Generated from <code>docs/ERROR-CODES.md</code> at <code>karvi-v0.52.1</code>.</footer>
 </main>
 </body>
 </html>
