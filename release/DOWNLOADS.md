@@ -16,12 +16,9 @@ as the assets of the GitHub release `karvi-v0.53.0`
   tmpfiles rule, reference configuration, and schemas under
   `/usr/share/karvi`, none of them active, with the keys that may sign a
   release;
-- `SHA256SUMS` — the checksums of both;
+- `SHA256SUMS` — the checksums of both; and
 - `SHA256SUMS.sig` — its signature ([`BUILD-HOWTO.md`
-  §10](../BUILD-HOWTO.md#10-install-and-roll-back) checks it); and
-- `karvi_0.53.0_amd64.deb.sha256` — the package's checksum, published this one
-  time for a host on 0.52.1 or older, whose `karvi-sysutil package update`
-  reads it and checks no signature.
+  §10](../BUILD-HOWTO.md#10-install-and-roll-back) checks it).
 
 Every release is installed as new, from its package or its bundle
 ([`BUILD-HOWTO.md`
