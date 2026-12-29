@@ -15,6 +15,14 @@ block headed Unreleased takes its table, and "None." under an empty heading,
 when the release is made. The blocks before the first table keep the form
 they were published in.
 
+## Unreleased
+
+### Other notes
+
+- **The documentation pages use more of the screen.** The text stopped at 54rem,
+  beside an empty right half. The page is now 90rem wide and centered, and no
+  table scrolls sideways on a screen 1366 pixels wide or more.
+
 ## 0.53.1 - 2026-12-29
 
 ### New features
