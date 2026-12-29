@@ -15,7 +15,11 @@ block headed Unreleased takes its table, and "None." under an empty heading,
 when the release is made. The blocks before the first table keep the form
 they were published in.
 
-## Unreleased
+## 0.52.1 - 2026-12-29
+
+### New features
+
+None.
 
 ### Bugs fixed
 
@@ -32,12 +36,23 @@ they were published in.
 - **A login refuses a `KARVI_LOGIN_SESSION_ID` that is not a job ID.** The
   variable is karvi's own, for a recorded login, and names files.
 
+### Breaking changes
+
+None.
+
 ### Other notes
 
 - **The schema tests check each JSON type.** They compared names and values, so
   a number written as a string would have passed.
 - **A test of `karvi ssh check` no longer fails by chance.** Its stand-in device
   closed with the check's own KEXINIT unread, and so could lose its answer.
+
+|                      | 0.52.0  | 0.52.1  |
+| -------------------- | ------- | ------- |
+| Lines of Code: Go    | 172,977 | 173,093 |
+| Lines of Code: Other | 11,775  | 11,775  |
+
+Every other value is 0.52.0's.
 
 ## 0.52.0 - 2026-12-28
 
