@@ -275,7 +275,9 @@ func Validate() []error {
 	return errs
 }
 
-// RenderMarkdown renders docs/ERROR-CODES.md deterministically.
+// RenderMarkdown renders docs/ERROR-CODES.md deterministically. A code is one
+// row of one column, its cause below it: side by side, the long codes and the
+// causes were wider than GitHub's page.
 func RenderMarkdown() string {
 	var b strings.Builder
 	b.WriteString("# karvi error codes\n\n")
@@ -310,13 +312,13 @@ func RenderMarkdown() string {
 			}
 		}
 		fmt.Fprintf(&b, "## %s\n\n%s\n\n", title, intro)
-		b.WriteString("| Code | Category | Exit | Retryable | Cause |\n|---|---|---:|:---:|---|\n")
+		b.WriteString("| Code · Category · Exit · Retryable · Cause |\n|---|\n")
 		for _, e := range rows {
 			cause := e.Cause
 			if e.Unclassified {
 				cause = "Unclassified. " + cause
 			}
-			fmt.Fprintf(&b, "| `%s` | %s | %s | %s | %s |\n", e.Code, e.Category, exitText(e.Exit), yesNo(e.Retryable), cause)
+			fmt.Fprintf(&b, "| **`%s`** · **Category:** %s · **Exit:** %s · **Retryable:** %s<br>%s |\n", e.Code, e.Category, exitText(e.Exit), yesNo(e.Retryable), cause)
 		}
 		b.WriteString("\n")
 	}
@@ -326,7 +328,7 @@ func RenderMarkdown() string {
 	section("Planned", "Specified and not yet emitted.", func(e Entry) bool { return e.Status == Planned })
 
 	b.WriteString("## Retired\n\nNo longer emitted. A retired code is never reused for another cause.\n\n")
-	b.WriteString("| Code | Retired in | Replaced by | Former cause |\n|---|---|---|---|\n")
+	b.WriteString("| Code · Retired in · Replaced by · Former cause |\n|---|\n")
 	for _, e := range All() {
 		if e.Status != Retired {
 			continue
@@ -335,7 +337,7 @@ func RenderMarkdown() string {
 		for i, r := range e.ReplacedBy {
 			repl[i] = "`" + r + "`"
 		}
-		fmt.Fprintf(&b, "| `%s` | %s | %s | %s |\n", e.Code, e.RetiredIn, strings.Join(repl, ", "), e.Cause)
+		fmt.Fprintf(&b, "| **`%s`** · **Retired in:** %s<br>**Replaced by:** %s<br>**Former cause:** %s |\n", e.Code, e.RetiredIn, strings.Join(repl, ", "), e.Cause)
 	}
 	return b.String()
 }

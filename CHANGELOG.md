@@ -21,7 +21,9 @@ they were published in.
 
 - **The documentation pages use more of the screen.** The text stopped at 54rem,
   beside an empty right half. The page is now 90rem wide and centered, and no
-  table scrolls sideways on a screen 1366 pixels wide or more.
+  table scrolls sideways on a screen 1366 pixels wide or more. The error codes
+  and three other wide tables have one column, with a row for each item, so
+  GitHub shows them whole too.
 
 ## 0.53.1 - 2026-12-29
 
