@@ -15,7 +15,11 @@ block headed Unreleased takes its table, and "None." under an empty heading,
 when the release is made. The blocks before the first table keep the form
 they were published in.
 
-## Unreleased
+## 0.53.1 - 2026-12-29
+
+### New features
+
+None.
 
 ### Bugs fixed
 
@@ -40,6 +44,17 @@ they were published in.
   daemon refuses a peer of another user, and a frame that it cannot read, before
   it knows the package. That receipt has an empty `package_id`, which the schema
   did not allow. What karvi writes is the same.
+
+### Breaking changes
+
+None.
+
+|                      | 0.53.0  | 0.53.1  |
+| -------------------- | ------- | ------- |
+| Lines of Code: Go    | 173,456 | 173,798 |
+| Lines of Code: Other | 11,833  | 11,833  |
+
+Every other value is 0.53.0's.
 
 ## 0.53.0 - 2026-12-29
 
