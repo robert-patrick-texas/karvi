@@ -15,7 +15,7 @@ block headed Unreleased takes its table, and "None." under an empty heading,
 when the release is made. The blocks before the first table keep the form
 they were published in.
 
-## Unreleased
+## 0.53.0 - 2026-12-29
 
 ### New features
 
@@ -60,6 +60,13 @@ they were published in.
   name typed as a target is refused before the plan. Until now karvi refused
   such a name at the device's first contact, and not under every host-key policy.
   Rename the device, or take the character out with a name transform.
+
+|                      | 0.52.1  | 0.53.0  |
+| -------------------- | ------- | ------- |
+| Lines of Code: Go    | 173,093 | 173,456 |
+| Lines of Code: Other | 11,775  | 11,833  |
+
+Every other value is 0.52.1's.
 
 ## 0.52.1 - 2026-12-29
 
