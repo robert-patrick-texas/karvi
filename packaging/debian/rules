@@ -52,6 +52,9 @@ override_dh_auto_install:
 	# makes no maintainer-script snippet for a template: karvi.postinst and
 	# karvi.postrm reload systemd themselves.
 	install -D -m 0644 packaging/systemd/system/karvi-daemon@.service debian/karvi/usr/lib/systemd/system/karvi-daemon@.service
+	# The keys that karvi-sysutil self-update checks a release's signature
+	# against.
+	install -D -m 0644 packaging/release-signers debian/karvi/usr/share/karvi/release-signers
 	# The material a site installs by choice, nothing of it active: the
 	# units and timers, the cron scripts, the crun hook examples, the
 	# tmpfiles rule for the group netops, the reference configuration, and

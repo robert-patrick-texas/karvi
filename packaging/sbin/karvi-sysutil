@@ -5,7 +5,7 @@
 #
 #   sudo karvi-sysutil daemon install [--group NAME]
 #   sudo karvi-sysutil daemon remove [--purge]
-#   sudo karvi-sysutil package update [--check] [-k|--insecure] [--proxy URL]
+#   sudo karvi-sysutil self-update [--check] [-k|--insecure] [--proxy URL]
 #
 # install runs karvi setup shared, makes the system user karvi in the
 # operators' group with its home /opt/karvi/users/karvi, writes its
@@ -17,9 +17,8 @@
 # install is finished by running it again, and an install run over an
 # existing one repairs what the record lists as made. remove undoes what the
 # record lists, in reverse; the account and its home stay, their lines kept in
-# the record, unless --purge. package update installs the latest release's
-# package from GitHub when it is newer than the installed one, checked
-# against its .sha256 first.
+# the record, unless --purge. self-update installs the latest release's
+# package from GitHub when it is newer than the installed one and signed.
 set -u
 set -o pipefail
 
@@ -45,15 +44,17 @@ SHARED_PLACES=(/opt/karvi/shared /var/lib/karvi/shared /dev/shm/karvi)
 # and each asset is download/karvi-vVERSION/NAME. KARVI_RELEASES names
 # another with that layout, a site's mirror or a test's server.
 RELEASES=${KARVI_RELEASES:-https://github.com/robert-patrick-texas/karvi/releases}
-# The bundle's karvi, which a package update would leave in front.
+# The bundle's karvi, which self-update would leave in front.
 BUNDLE_KARVI=/usr/local/bin/karvi
+# The keys that may sign a release (ssh-keygen(1), ALLOWED SIGNERS).
+SIGNERS=/usr/share/karvi/release-signers
 
 usage() {
   cat <<'EOF'
 Usage:
   sudo karvi-sysutil daemon install [--group NAME]
   sudo karvi-sysutil daemon remove [--purge]
-  sudo karvi-sysutil package update [--check] [-k|--insecure] [--proxy URL]
+  sudo karvi-sysutil self-update [--check] [-k|--insecure] [--proxy URL]
 
 daemon install sets up the service account's daemon: karvi setup shared;
 the system user karvi in the operators' group (netops, or --group NAME), its
@@ -65,13 +66,14 @@ the group membership it made; --purge also gives the account's files in the
 shared trees to root and removes the account and its home. The record of
 what was made is /etc/karvi/service-karvi.installed.
 
-package update installs the latest release's package from GitHub when it is
-newer than the installed one: fetched with curl, checked against its
-.sha256, and installed with apt-get; --check only reports. --proxy URL
-reaches GitHub through an http:// or https:// proxy; -k accepts any
-certificate, GitHub's and the proxy's. A bundle install in /usr/local is
-refused. A daemon of karvi-daemon@.service keeps its program until the
-administrator restarts it.
+self-update installs the latest release's package from GitHub when it is
+newer than the installed one: fetched with curl, checked against the
+release's signed SHA256SUMS, and installed with apt-get; --check only
+reports. --proxy URL reaches GitHub through an http:// or https:// proxy;
+-k accepts any certificate, GitHub's and the proxy's; the signature is
+checked all the same. A bundle install in /usr/local is refused. A daemon
+of karvi-daemon@.service keeps its program until the administrator restarts
+it.
 
 --nocolor writes no colour; --help shows this text. See karvi-sysutil(8).
 EOF
@@ -485,12 +487,10 @@ remove_record() {
 }
 
 # update_package CHECK INSECURE PROXY: the latest release's package, fetched
-# with curl, checked against its .sha256, and installed when it is newer
-# than the installed one; with CHECK yes, only reported. The checksum finds
-# a damaged download; it proves nothing of the release's origin, which the
-# release's signature is to (ROADMAP.md).
+# with curl, checked against the release's signed SHA256SUMS, and installed
+# when it is newer than the installed one; with CHECK yes, only reported.
 update_package() {
-  local check=$1 insecure=$2 proxy=$3 installed reply code url tag latest deb f sum want got out unit
+  local check=$1 insecure=$2 proxy=$3 installed reply code url tag latest deb f sums got out unit
   local fetch=(curl --disable --silent --show-error --proto "=https" --proto-redir "=https" --connect-timeout 30)
   # The refusals, every one before anything changes.
   command -v curl >/dev/null || refuse "curl not found; apt install curl"
@@ -527,27 +527,31 @@ $(sed -n 1p "$work/err")"
     return
   fi
   if [ "$check" = yes ]; then
-    say newer "sudo karvi-sysutil package update installs it"
+    say newer "sudo karvi-sysutil self-update installs it"
     return
   fi
 
-  # The package and its checksum, one line of its sum and name.
+  # The package, the release's checksums, and their signature.
+  grep -qs '^karvi-release ' "$SIGNERS" || refuse "no karvi-release key in $SIGNERS; nothing changed"
   deb=karvi_${latest}_amd64.deb
-  for f in "$deb" "$deb.sha256"; do
+  for f in "$deb" SHA256SUMS SHA256SUMS.sig; do
     "${fetch[@]}" --fail --location --max-redirs 5 -o "$work/$f" "$RELEASES/download/$tag/$f" 2>"$work/err" ||
       refuse "cannot download $RELEASES/download/$tag/$f; nothing changed
 $(sed -n 1p "$work/err")"
   done
   say fetched "$deb  $(stat -c %s "$work/$deb") bytes"
-  sum=$(cat "$work/$deb.sha256")
-  [[ $sum =~ ^([0-9a-f]{64})\ \ (.+)$ ]] && [ "${BASH_REMATCH[2]}" = "$deb" ] ||
-    refuse "$deb.sha256 is not the package's checksum; nothing changed"
-  want=${BASH_REMATCH[1]}
+  out=$(ssh-keygen -Y verify -f "$SIGNERS" -I karvi-release -n karvi-release \
+    -s "$work/SHA256SUMS.sig" <"$work/SHA256SUMS" 2>&1) ||
+    refuse "SHA256SUMS is not signed by a key in $SIGNERS; nothing changed
+$out"
+  # The sums of the lines that name the package, whole: "SUM  NAME".
+  mapfile -t sums < <(awk -v name="  $deb" 'substr($0, 65) == name { print substr($0, 1, 64) }' "$work/SHA256SUMS")
+  [ "${#sums[@]}" -eq 1 ] || refuse "SHA256SUMS holds ${#sums[@]} lines for $deb, not 1; nothing changed"
   got=$(sha256sum "$work/$deb" | cut -d' ' -f1)
-  [ "$got" = "$want" ] || refuse "$deb does not match its checksum; nothing changed
-  want  sha256 $want
+  [ "$got" = "${sums[0]}" ] || refuse "$deb does not match SHA256SUMS; nothing changed
+  want  sha256 ${sums[0]}
   found sha256 $got"
-  say checked "$deb  sha256 as its .sha256"
+  say checked "$deb  sha256 as the signed SHA256SUMS"
 
   # apt-get installs it with any new dependency; its sandbox user reads it.
   chmod 0755 "$work" && chmod 0644 "$work/$deb" || refuse "cannot open $work to apt"
@@ -568,7 +572,7 @@ $out"
 }
 
 main() {
-  local args=() a object verb group=netops purge=no check=no insecure=no proxy=''
+  local args=() a words group=netops purge=no check=no insecure=no proxy=''
   for a in "$@"; do
     case $a in
       --nocolor) colour=no ;;
@@ -578,11 +582,12 @@ main() {
   done
   [ -n "${NO_COLOR:-}" ] && colour=no
   set -- "${args[@]}"
-  object=${1:-}
-  verb=${2:-}
-  shift 2 2>/dev/null || { usage >&2; exit 2; }
-  case $object/$verb in
-    daemon/install)
+  # One word, self-update, or two; any other falls to the usage below.
+  words=${1:-}
+  shift
+  [ "$words" = self-update ] || { words+=" ${1:-}"; shift; }
+  case $words in
+    "daemon install")
       while [ $# -gt 0 ]; do
         case $1 in
           --group) [ $# -ge 2 ] || { usage >&2; exit 2; }; group=$2; shift 2 ;;
@@ -591,7 +596,7 @@ main() {
         esac
       done
       ;;
-    daemon/remove)
+    "daemon remove")
       while [ $# -gt 0 ]; do
         case $1 in
           --purge) purge=yes; shift ;;
@@ -599,7 +604,7 @@ main() {
         esac
       done
       ;;
-    package/update)
+    self-update)
       while [ $# -gt 0 ]; do
         case $1 in
           --check) check=yes; shift ;;
@@ -626,11 +631,11 @@ main() {
       ;;
     *) usage >&2; exit 2 ;;
   esac
-  [ "$(id -u)" -eq 0 ] || refuse "run as root: sudo karvi-sysutil $object $verb"
-  case $object/$verb in
-    daemon/install) install_daemon "$group" ;;
-    daemon/remove) remove_daemon "$purge" ;;
-    package/update) update_package "$check" "$insecure" "$proxy" ;;
+  [ "$(id -u)" -eq 0 ] || refuse "run as root: sudo karvi-sysutil $words"
+  case $words in
+    "daemon install") install_daemon "$group" ;;
+    "daemon remove") remove_daemon "$purge" ;;
+    self-update) update_package "$check" "$insecure" "$proxy" ;;
   esac
 }
 

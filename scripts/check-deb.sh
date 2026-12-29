@@ -9,8 +9,10 @@
 #   - every document and example configuration packaging/debian/rules
 #     installs is in the package under its own name, the same bytes, so none
 #     was gzipped or left out;
-#   - karvi-sysutil and the service account's template unit are the tree's
-#     bytes, the template where systemd finds a package's units;
+#   - karvi-sysutil, the release signers, and the service account's template
+#     unit are the tree's bytes, the template where systemd finds a package's
+#     units; and README.md and the signers file's own comments give each
+#     signer's fingerprint, which a first install compares by hand;
 #   - every unit's Documentation=file: target is in the package;
 #   - configs/reference.toml under the documents reaches the one copy under
 #     /usr/share/karvi;
@@ -24,6 +26,7 @@ PKG=$1
 TREE=$(CDPATH='' cd -- "$2" && pwd)
 command -v dpkg-deb >/dev/null 2>&1 || { echo "check-deb: dpkg-deb not found (the dpkg-dev package)" >&2; exit 2; }
 command -v lintian >/dev/null 2>&1 || { echo "check-deb: lintian not found (the lintian package)" >&2; exit 2; }
+command -v ssh-keygen >/dev/null 2>&1 || { echo "check-deb: ssh-keygen not found (the openssh-client package)" >&2; exit 2; }
 command -v make >/dev/null 2>&1 || { echo "check-deb: make not found (the make package)" >&2; exit 2; }
 
 cd_failed=0
@@ -67,6 +70,17 @@ same_file "$TREE/configs/development.toml" "$DOC/configs/development.toml"
 
 same_file "$TREE/packaging/sbin/karvi-sysutil" "$R/usr/sbin/karvi-sysutil"
 same_file "$TREE/packaging/systemd/system/karvi-daemon@.service" "$R/usr/lib/systemd/system/karvi-daemon@.service"
+same_file "$TREE/packaging/release-signers" "$R/usr/share/karvi/release-signers"
+# A tree with no key has no fingerprint to give: ssh-keygen's error is hidden,
+# and the count tells it from a key that gives none.
+cd_prints=$(sed -n 's/^karvi-release namespaces="karvi-release" //p' "$TREE/packaging/release-signers" | ssh-keygen -lf - 2>/dev/null | cut -d' ' -f2)
+[ "$(grep -c '^karvi-release ' "$TREE/packaging/release-signers")" -eq "$(echo "$cd_prints" | wc -w)" ] ||
+  fail "packaging/release-signers holds a key that is not for the namespace karvi-release, or that ssh-keygen cannot read"
+for cd_d in $cd_prints; do
+  for cd_f in README.md packaging/release-signers; do
+    grep -qF "$cd_d" "$TREE/$cd_f" || fail "$cd_f lacks the fingerprint of a key in packaging/release-signers, $cd_d"
+  done
+done
 
 cd_docs=$(grep -rh '^Documentation=' "$R/usr/share/karvi/systemd" "$R/usr/lib/systemd/system" | sed 's/^Documentation=//' | tr ' ' '\n' | sed -n 's/^file://p' | sort -u)
 [ -n "$cd_docs" ] || fail "no unit names a Documentation=file: target"
@@ -82,4 +96,4 @@ lintian --fail-on error,warning "$PKG" >"$cd_work/lintian.txt" 2>&1 ||
   fail "lintian: $(cat "$cd_work/lintian.txt")"
 
 [ "$cd_failed" -eq 0 ] || exit 1
-echo "check-deb: ${PKG##*/} matches ${TREE}: executables, karvi-sysutil, the template unit, documents, units' documentation, reference link, lintian"
+echo "check-deb: ${PKG##*/} matches ${TREE}: executables, karvi-sysutil, the release signers, the template unit, documents, units' documentation, reference link, lintian"

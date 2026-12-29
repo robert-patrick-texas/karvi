@@ -94,7 +94,7 @@ smoke suites use `absent PATTERN FILE` (`scripts/lib/lab.sh`) or
 - The published Debian package MUST be built from the bundle's extraction
   after its `verify-bundle.sh` passes, twice to the same bytes, and pass
   `scripts/check-deb.sh` against that extraction; `release-tools/artifacts.sh`
-  stops otherwise and writes neither the package nor the aggregate checksums.
+  stops otherwise and writes neither the package nor `SHA256SUMS`.
 - `scripts/daemon-lifecycle-replay.sh OLD_KARVI` MUST pass against the
   executable of the newest release whose daemon IPC schema differs from the
   new client's and whose daemon the new client reaches; it refuses an

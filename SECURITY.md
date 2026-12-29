@@ -52,6 +52,15 @@ system-OpenSSH connection so a changed key cannot unexpectedly disable password
 authentication while the operator has explicitly selected this mode. The
 karvi-owned file remains available only as a comparison source for warnings.
 
+## Releases
+
+Each release's `SHA256SUMS` is signed with a key that is not on GitHub.
+`sudo karvi-sysutil self-update` checks that signature against the keys in
+`/usr/share/karvi/release-signers`, then the package against `SHA256SUMS`, and
+installs nothing when a check fails, under `-k` too. The installed package
+brings the keys, so check the first package by hand
+([`BUILD-HOWTO.md` section 10](BUILD-HOWTO.md#10-install-and-roll-back)).
+
 ## Trust-store ownership and permissions
 
 The automatic location is `known_hosts` in the operator's private root

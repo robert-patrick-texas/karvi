@@ -15,6 +15,29 @@ block headed Unreleased takes its table, and "None." under an empty heading,
 when the release is made. The blocks before the first table keep the form
 they were published in.
 
+## Unreleased
+
+### New features
+
+- **`karvi-sysutil self-update` installs a signed release alone.** A release now
+  has one checksum file, `SHA256SUMS`, and its signature, `SHA256SUMS.sig`. The
+  update checks the signature against the keys in
+  `/usr/share/karvi/release-signers`, which the package brings, then the package
+  against its line in `SHA256SUMS`. It installs nothing when a check fails,
+  under `-k` too. The checksum it read before came from the same place as the
+  package: it found a damaged file, and not a replaced one. `README.md` gives
+  the key's fingerprint, to compare by hand at a first install
+  (`BUILD-HOWTO.md` section 10).
+
+### Breaking changes
+
+- **`karvi-sysutil package update` is now `karvi-sysutil self-update`.** The old
+  words print the usage and exit 2. A host on 0.52.1 or older still has
+  `package update`, which works for this release alone and checks no signature.
+- **`SHA256SUMS` takes the place of the `.sha256` files and of
+  `karvi-vVERSION-artifacts.sha256`.** This release alone also has
+  `karvi_VERSION_amd64.deb.sha256`, for a host on 0.52.1 or older.
+
 ## 0.52.1 - 2026-12-29
 
 ### New features

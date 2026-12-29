@@ -8,21 +8,24 @@ On a host installed from the package, the administrator installs a newer
 release in one step:
 
 ```bash
-sudo karvi-sysutil package update --check    # report only
-sudo karvi-sysutil package update
+sudo karvi-sysutil self-update --check    # report only
+sudo karvi-sysutil self-update
 ```
 
 It reads the latest release's tag from the redirect of GitHub's
-`releases/latest`, and when that release's package is newer than the
-installed one fetches it and its `.sha256` with curl, checks the one against
-the other, and installs it with `apt-get`, any new dependency with it:
+`releases/latest`. When that release's package is newer than the installed
+one, it fetches the package, the release's `SHA256SUMS`, and the signature
+`SHA256SUMS.sig` with curl. It checks the signature against the keys in
+`/usr/share/karvi/release-signers`, then the package against its line in
+`SHA256SUMS`. Then it installs the package with `apt-get`, any new dependency
+with it:
 
 ```
-package  karvi 0.36.0
-latest   karvi 0.37.0
-fetched  karvi_0.37.0_amd64.deb  6542362 bytes
-checked  karvi_0.37.0_amd64.deb  sha256 as its .sha256
-updated  karvi 0.36.0 to 0.37.0
+package  karvi 0.53.0
+latest   karvi 0.54.0
+fetched  karvi_0.54.0_amd64.deb  7193206 bytes
+checked  karvi_0.54.0_amd64.deb  sha256 as the signed SHA256SUMS
+updated  karvi 0.53.0 to 0.54.0
 ```
 
 `--proxy URL` reaches GitHub through an `http://` or `https://` proxy, given
@@ -31,9 +34,9 @@ for a network whose proxy inspects TLS under an authority the host does not
 trust. It is refused without curl, beside a bundle install's
 `/usr/local/bin/karvi` (a newer bundle's `scripts/install.sh` updates that
 one), and without the package; a refusal, or a failure before the install,
-changes nothing. The checksum finds a damaged download; where the package
-came from rests on TLS alone, and under `-k` on nothing, until the release is
-signed (a ROADMAP item). A rollback is an earlier package by hand
+changes nothing. The signature shows that the package is karvi's, under `-k`
+too: a proxy, or anyone who answers for GitHub, cannot make one. A rollback is
+an earlier package by hand
 ([`BUILD-HOWTO.md` section 10](../BUILD-HOWTO.md#10-install-and-roll-back)).
 The operators' own daemons then need nothing (below); each running instance
 of `karvi-daemon@.service` is named for its restart, the administrator's
@@ -42,6 +45,13 @@ of `karvi-daemon@.service` is named for its restart, the administrator's
 ```
 karvi-sysutil: karvi-daemon@karvi.service keeps the karvi it started with; systemctl restart karvi-daemon@karvi.service
 ```
+
+**From 0.52.1 or older,** the command is `sudo karvi-sysutil package update`,
+and it works for the first signed release alone. That one step checks the
+package against a checksum from the same place, and no signature. To check the
+signature on that step too, or for any later release, install the package by
+hand ([`BUILD-HOWTO.md` section
+10](../BUILD-HOWTO.md#10-install-and-roll-back)).
 
 An operator's own daemon, the one the operator's client launches
 (`daemon.launch = "client"`, the default), needs nothing run after an upgrade.
@@ -791,7 +801,7 @@ a daemon that fails, and the idle timer is off (above). A site's own settings
 go in a drop-in under `/etc/systemd/system/karvi-daemon@.service.d/`, which an
 upgrade never touches.
 
-**After an upgrade**, by `sudo karvi-sysutil package update`, which names
+**After an upgrade**, by `sudo karvi-sysutil self-update`, which names
 the instance, or by hand, and after a rollback (`apt install --allow-downgrades`,
 or an earlier bundle's `install.sh`, [`BUILD-HOWTO.md` section
 10](../BUILD-HOWTO.md#10-install-and-roll-back)), the template has been

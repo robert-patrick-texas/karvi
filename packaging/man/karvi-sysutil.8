@@ -17,7 +17,7 @@ karvi\-sysutil \- set up or remove the service account's karvi daemon, or update
 .B sudo karvi\-sysutil daemon remove
 .RB [ \-\-purge ]
 .br
-.B sudo karvi\-sysutil package update
+.B sudo karvi\-sysutil self\-update
 .RB [ \-\-check ]
 .RB [ \-k | \-\-insecure ]
 .RB [ "\-\-proxy \fIURL\fP" ]
@@ -120,7 +120,7 @@ without a record,
 .B daemon remove
 is refused.
 .PP
-.B package update
+.B self\-update
 updates the karvi package from its releases on GitHub,
 .IR https://github.com/robert\-patrick\-texas/karvi/releases .
 It is refused without
@@ -140,13 +140,23 @@ newer is reported
 .BR current .
 A newer release's package,
 .BI karvi_ VERSION _amd64.deb\fR,\fP
-and its checksum file are fetched into a directory of their own, removed at
-the exit; the package's SHA\-256 must be the checksum file's; and
+the release's
+.IR SHA256SUMS ,
+and its signature,
+.IR SHA256SUMS.sig ,
+are fetched into a directory of their own, removed at the exit. The signature
+must be by a key in
+.IR /usr/share/karvi/release\-signers ,
+checked by
+.BR ssh\-keygen (1)
+for the principal and the namespace
+.BR karvi\-release ;
+the package's SHA\-256 must be that of its one line in
+.IR SHA256SUMS ;
+and
 .B apt\-get install
 installs it with any new dependency. A refusal or a failure before the
-install changes nothing. The checksum finds a damaged download; it proves
-nothing of where the package came from, which a signature of the release
-is to. An earlier package is installed by hand,
+install changes nothing. An earlier package is installed by hand,
 .BR "apt install \-\-allow\-downgrades" .
 .PP
 After the install, each running instance of the template is named: it keeps
@@ -172,12 +182,13 @@ remove the account and its home as well.
 .TP
 .B \-\-check
 With
-.BR "package update" :
-report whether a newer release is published, and install nothing.
+.BR self\-update :
+report whether a newer release is published. It downloads and checks nothing
+else.
 .TP
 .BR \-k ", " \-\-insecure
 With
-.BR "package update" :
+.BR self\-update :
 accept any certificate, GitHub's and an
 .B https://
 proxy's, as on a network whose proxy inspects TLS under a certificate of
@@ -187,10 +198,13 @@ with
 .BR update\-ca\-certificates (8),
 needs no
 .BR \-k .
+The release's signature is checked under
+.B \-k
+too.
 .TP
 .BI \-\-proxy " URL"
 With
-.BR "package update" :
+.BR self\-update :
 reach GitHub through the proxy at
 .IR URL ,
 .BI http:// HOST : PORT /
@@ -240,11 +254,16 @@ and then the account's own, and one line per part, made or found.
 .TP
 .I /opt/karvi/users/karvi/.config/karvi/config.toml
 The account's configuration.
+.TP
+.I /usr/share/karvi/release\-signers
+The keys that may sign a release, in the allowed\-signers form of
+.BR ssh\-keygen (1).
+The package brings it.
 .SH ENVIRONMENT
 .TP
 .B KARVI_RELEASES
 The releases
-.B package update
+.B self\-update
 reads, in GitHub's layout:
 .I latest
 redirecting to
@@ -262,5 +281,6 @@ a usage error.
 .BR curl (1),
 .BR karvi\-daemon (1),
 .BR karvi\-setup (1),
+.BR ssh\-keygen (1),
 .BR systemctl (1),
 .I /usr/share/doc/karvi/docs/OPERATIONS.md

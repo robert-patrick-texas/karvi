@@ -35,17 +35,19 @@
 #      that is not the tree's, refused;
 #   9. the upgrade: the installed template changed and the package installed
 #      again, the instance needing no reload and its daemon's pid the same;
-#  10. package update (chapter 81) from a release fixture on 127.0.0.1, its
+#  10. self-update (chapter 81) from a release fixture on 127.0.0.1, its
 #      page and assets over HTTPS behind an HTTP and an HTTPS proxy, each its
-#      own self-signed certificate: the refusals, each exit 1 with the
-#      package as before (not root, no curl, a bundle's karvi, a certificate
-#      not trusted, the proxy's not trusted, a checksum not the package's, a
-#      tag not a karvi release's, an asset missing), and --proxy's usage
-#      errors; an older release, current under -k; the origin's certificate
-#      trusted, --check reporting a newer one, -k reaching it through the
-#      HTTPS proxy; the update through the HTTP proxy, the package at the
-#      newer version, the instance named for its restart and its pid the
-#      same, the work folder gone; and the update again, current;
+#      own self-signed certificate, its releases signed with a key made here:
+#      the refusals, each exit 1 with the package as before (not root, no
+#      curl, a bundle's karvi, a certificate not trusted, the proxy's not
+#      trusted, a signature, a SHA256SUMS, or a package that is not the
+#      release's, a tag not a karvi release's, an asset missing, no key in the
+#      signers file), and the usage errors, package update among them; an
+#      older release, current under -k; the origin's certificate trusted,
+#      --check reporting a newer one, -k reaching it through the HTTPS proxy;
+#      the update through the HTTP proxy, the package at the newer version,
+#      the instance named for its restart and its pid the same, the work
+#      folder gone; and the update again, current;
 #  11. the removal: .config a link to a directory refused, its target kept;
 #      the account out of its group refused, then taken back by install;
 #      the account and its home kept, a part gone reported absent, a second
@@ -56,12 +58,12 @@
 #      was found;
 #  12. dpkg -r: the template gone and systemd reloaded;
 #  13. the bundle on the host without the package (chapter 57, issue 19):
-#      package update refused, the package not installed;
+#      self-update refused, the package not installed;
 #      scripts/install.sh with the package's executables, the links, the
 #      page, and the template placed and systemd reloaded; the install run by
 #      karvi-sysutil from /usr/local/sbin, the daemon running the bundle's
 #      karvi; install.sh again as an upgrade, the reload done and the
-#      daemon's pid the same; package update refused, the bundle's karvi
+#      daemon's pid the same; self-update refused, the bundle's karvi
 #      present; and the removal with --purge.
 # The container and its image are removed at the end; nothing else of
 # Docker's is touched. Needs Docker, the network to build the image, and Go
@@ -370,37 +372,52 @@ x dpkg -i /root/karvi.deb >/dev/null || fail "dpkg -i again"
   fail "after the upgrade: NeedDaemonReload=$(prop NeedDaemonReload) MainPID=$(prop MainPID), was $pid"
 ok "upgrade: the package's postinst reloaded systemd, the daemon pid $pid the same"
 
-# 10. package update from the release fixture, its listeners 8443 (the
+# 10. self-update from the release fixture, its listeners 8443 (the
 # releases), 8444 (the HTTP proxy), and 8445 (the HTTPS proxy).
 REL=/root/releases
 x install -d "$REL"
 docker exec -d "$TAG" sh -c "exec release-fixture -dir $REL >/root/fixture.log 2>/root/fixture.err"
 xsh 'for _ in $(seq 1 50); do (exec 3<>/dev/tcp/127.0.0.1/8445) 2>/dev/null && exit 0; sleep 0.1; done; exit 1' || fail "the release fixture"
-update() { docker exec -w / -e KARVI_RELEASES=https://127.0.0.1:8443/releases "$TAG" karvi-sysutil --nocolor package update "$@"; }
+update() { docker exec -w / -e KARVI_RELEASES=https://127.0.0.1:8443/releases "$TAG" karvi-sysutil --nocolor self-update "$@"; }
 version() { x dpkg-query -W -f='${Version}' karvi; }
-# release VERSION [SUM]: the fixture's latest release VERSION, its package
-# the installed one's at that version, its checksum the package's or SUM. It
-# is packed with no compression, which would take 7 s and test nothing.
+# The test's own release key in the signers file, in place of karvi's.
+SIGNERS=/usr/share/karvi/release-signers
+[ "$(x stat -c '%U:%G %a' "$SIGNERS")" = "root:root 644" ] || fail "$SIGNERS: $(x stat -c '%U:%G %a' "$SIGNERS")"
+xsh "ssh-keygen -q -t ed25519 -N '' -f /root/key && ssh-keygen -q -t ed25519 -N '' -f /root/other &&
+  echo \"karvi-release namespaces=\\\"karvi-release\\\" \$(cat /root/key.pub)\" >$SIGNERS" || fail "the test's release key"
+# sign [KEY [NAMESPACE]]: the shell text that signs the folder's SHA256SUMS.
+sign() { echo "ssh-keygen -q -Y sign -f /root/${1:-key} -n ${2:-karvi-release} <SHA256SUMS >SHA256SUMS.sig"; }
+# release VERSION: the fixture's latest release VERSION, signed, its package
+# the installed one's at that version. It is packed with no compression,
+# which would take 7 s and test nothing. SHA256SUMS lists two files, as a real
+# release's does: the other one is first, and its name begins with the
+# package's.
 release() {
   xsh "set -e; d=$REL/karvi-v$1; rm -rf /root/repack \"/root/releases/karvi-v${1:?}\"; mkdir -p \"\$d\"
     dpkg-deb -R /root/karvi.deb /root/repack
     sed -i 's/^Version: .*/Version: $1/' /root/repack/DEBIAN/control
+    cp $SIGNERS /root/repack$SIGNERS
     dpkg-deb -b -Znone --root-owner-group /root/repack \"\$d/karvi_$1_amd64.deb\" >/dev/null
-    cd \"\$d\" && sha256sum karvi_$1_amd64.deb >karvi_$1_amd64.deb.sha256
-    ${2:+sed -i 's/^[0-9a-f]*/$2/' karvi_$1_amd64.deb.sha256}
+    cd \"\$d\"; echo >karvi_$1_amd64.deb.old; sha256sum karvi_$1_amd64.deb.old karvi_$1_amd64.deb >SHA256SUMS; $(sign)
     echo karvi-v$1 >$REL/latest" || fail "the release $1"
 }
-# usage_error WANT ARGS...: package update ARGS exits 2 saying WANT.
+# usage_error WANT ARGS...: self-update ARGS exits 2 saying WANT.
 usage_error() {
   local want=$1 out rc
   shift
   out=$(update "$@" 2>&1)
   rc=$?
-  [ "$rc" -eq 2 ] && [ "$out" = "$want" ] || fail "package update $*: exit $rc, want 2: $out"
+  [ "$rc" -eq 2 ] && [ "$out" = "$want" ] || fail "self-update $*: exit $rc, want 2: $out"
 }
 V0=$(version)
 pid=$(prop MainPID)
-refused "update not root" "run as root: sudo karvi-sysutil package update" docker exec -u nobody -w / "$TAG" karvi-sysutil package update
+refused "update not root" "run as root: sudo karvi-sysutil self-update" docker exec -u nobody -w / "$TAG" karvi-sysutil self-update
+for words in "package update" daemon "self-update now"; do
+  # shellcheck disable=SC2086 # one word each
+  out=$(x karvi-sysutil --nocolor $words 2>&1)
+  rc=$?
+  [ "$rc" -eq 2 ] && has "$out" "Usage:" && has "$out" "  sudo karvi-sysutil self-update [--check]" || fail "$words: exit $rc, want 2 and the usage: $out"
+done
 xsh 'mv /usr/bin/curl /root/curl.aside'
 refused "update without curl" "curl not found; apt install curl" update
 xsh 'mv /root/curl.aside /usr/bin/curl && ln -s /usr/bin/karvi /usr/local/bin/karvi'
@@ -418,16 +435,16 @@ xsh "cp $REL/origin.pem /usr/local/share/ca-certificates/release-fixture.crt && 
   fail "trusting the fixture's certificate"
 release 99.0.0
 out=$(update --check 2>&1) || fail "update --check: $out"
-has "$out" "latest   karvi 99.0.0" && has "$out" "newer    sudo karvi-sysutil package update installs it" && [ "$(version)" = "$V0" ] ||
+has "$out" "latest   karvi 99.0.0" && has "$out" "newer    sudo karvi-sysutil self-update installs it" && [ "$(version)" = "$V0" ] ||
   fail "update --check: $out"
 refused "update, the proxy's certificate not trusted" $'cannot reach https://127.0.0.1:8443/releases/latest; nothing changed\ncurl: (60) ' \
   update --check --proxy https://127.0.0.1:8445
 out=$(update --check -k --proxy https://127.0.0.1:8445 2>&1) || fail "update --check -k through the HTTPS proxy: $out"
-has "$out" "newer    sudo karvi-sysutil package update installs it" && has "$(x cat /root/fixture.log)" "tls-proxy CONNECT 127.0.0.1:8443" ||
+has "$out" "newer    sudo karvi-sysutil self-update installs it" && has "$(x cat /root/fixture.log)" "tls-proxy CONNECT 127.0.0.1:8443" ||
   fail "update --check -k through the HTTPS proxy: $out"
 out=$(update --proxy http://127.0.0.1:8444 2>&1) || fail "update through the HTTP proxy: $out"
 for line in "package  karvi $V0" "latest   karvi 99.0.0" "fetched  karvi_99.0.0_amd64.deb  " \
-  "checked  karvi_99.0.0_amd64.deb  sha256 as its .sha256" "updated  karvi $V0 to 99.0.0" \
+  "checked  karvi_99.0.0_amd64.deb  sha256 as the signed SHA256SUMS" "updated  karvi $V0 to 99.0.0" \
   "karvi-sysutil: $UNIT keeps the karvi it started with; systemctl restart $UNIT"; do
   has "$out" "$line" || fail "update through the HTTP proxy: no \"$line\" in: $out"
 done
@@ -436,24 +453,43 @@ done
 [ -z "$(xsh 'ls -d /tmp/karvi-update.* 2>/dev/null')" ] || fail "the update's work folder remains"
 out=$(update 2>&1) || fail "update again: $out"
 [ "$out" = "$(printf '%s\n' "package  karvi 99.0.0" "latest   karvi 99.0.0" "current  no newer release")" ] || fail "update again: $out"
-release 99.0.1 "$(printf '0%.0s' $(seq 64))"
-refused "update, a checksum not the package's" \
-  $'karvi_99.0.1_amd64.deb does not match its checksum; nothing changed\n  want  sha256 0000000000000000000000000000000000000000000000000000000000000000\n  found sha256 ' update
+release 99.0.1
+x cp -r "$REL/karvi-v99.0.1" /root/whole
+# bad NAME WANT CHANGE [ARGS...]: self-update ARGS to the release 99.0.1,
+# CHANGE made in its folder, refused saying WANT.
+bad() {
+  xsh "rm -rf /root/releases/karvi-v99.0.1 && cp -r /root/whole $REL/karvi-v99.0.1 && cd $REL/karvi-v99.0.1 && $3" || fail "update, $1: the change"
+  refused "update, $1" "$2" update "${@:4}"
+}
+unsigned="SHA256SUMS is not signed by a key in $SIGNERS; nothing changed"$'\n'
+bad "signed with another key" "$unsigned" "$(sign other)"
+bad "signed for another project" "${unsigned}Couldn't verify signature: namespace does not match" "$(sign key segl-release)"
+bad "a package and its SHA256SUMS replaced, -k through the proxy" "${unsigned}Signature verification failed: incorrect signature" \
+  "echo >>karvi_99.0.1_amd64.deb && sha256sum karvi_99.0.1_amd64.deb >SHA256SUMS" -k --proxy https://127.0.0.1:8445
+bad "no signature" "cannot download https://127.0.0.1:8443/releases/download/karvi-v99.0.1/SHA256SUMS.sig; nothing changed" \
+  "mv SHA256SUMS.sig /root/"
+bad "no line for the package" "SHA256SUMS holds 0 lines for karvi_99.0.1_amd64.deb, not 1; nothing changed" \
+  "sed -i s/99.0.1/99x0.1/ SHA256SUMS && $(sign)"
+bad "two lines for the package" "SHA256SUMS holds 2 lines for karvi_99.0.1_amd64.deb, not 1; nothing changed" "sed -i p SHA256SUMS && $(sign)"
+bad "a package replaced" $'karvi_99.0.1_amd64.deb does not match SHA256SUMS; nothing changed\n  want  sha256 ' "echo >>karvi_99.0.1_amd64.deb"
 xsh "echo v2 >$REL/latest"
 refused "update, a tag not a karvi release's" $'the latest release\'s tag is not a karvi release\'s; nothing changed\n  tag v2' update
 # Its work folder is in /tmp whatever TMPDIR, and goes.
 x mkdir /srv/tmp
-docker exec -w / -e TMPDIR=/srv/tmp -e KARVI_RELEASES=https://127.0.0.1:8443/releases "$TAG" karvi-sysutil --nocolor package update >/dev/null 2>&1 &&
+docker exec -w / -e TMPDIR=/srv/tmp -e KARVI_RELEASES=https://127.0.0.1:8443/releases "$TAG" karvi-sysutil --nocolor self-update >/dev/null 2>&1 &&
   fail "update under another TMPDIR: a tag not a karvi release's taken"
 [ -z "$(xsh 'ls -d /srv/tmp/* /tmp/karvi-update.* 2>/dev/null')" ] || fail "update under another TMPDIR: its work folder remains"
 x rmdir /srv/tmp
 xsh "echo karvi-v99.0.2 >$REL/latest"
 refused "update, an asset missing" \
   $'cannot download https://127.0.0.1:8443/releases/download/karvi-v99.0.2/karvi_99.0.2_amd64.deb; nothing changed\ncurl: (22) ' update
+xsh "sed -i '/^karvi-release /d' $SIGNERS"
+refused "update, no key in the signers file" "no karvi-release key in $SIGNERS; nothing changed" update
+out=$(update --check 2>&1) && has "$out" "newer    " || fail "update --check, no key in the signers file: $out"
 [ "$(version)" = 99.0.0 ] && [ -z "$(xsh 'ls -d /tmp/karvi-update.* 2>/dev/null')" ] ||
   fail "after the refused updates: karvi $(version), $(xsh 'ls -d /tmp/karvi-update.* 2>/dev/null')"
 x pkill -x release-fixture
-ok "package update: refusals; an older release current; --check newer, through the HTTPS proxy under -k; $V0 to 99.0.0 through the HTTP proxy, $UNIT named, its pid $pid the same; again current"
+ok "self-update: refusals; an older release current; --check newer, through the HTTPS proxy under -k; $V0 to 99.0.0 through the HTTP proxy, $UNIT named, its pid $pid the same; again current"
 
 # 11. The removal. A link the account plants: refused, nothing changed.
 # Its target a root folder holding karvi/config.toml, as /etc holds the
@@ -537,7 +573,7 @@ cp "$ROOT/VERSION" "$B/" && cp "$ROOT/scripts/install.sh" "$B/scripts/" && cp "$
   cp "$ROOT/packaging/man/karvi-sysutil.8" "$B/packaging/man/" && cp "$ROOT/packaging/systemd/system/karvi-daemon@.service" "$B/packaging/systemd/system/" ||
   fail "the bundle's files"
 docker cp "$B" "$TAG:/root/bundle" >/dev/null || fail "copy the bundle into the container"
-refused "update without the package" "the karvi package is not installed" x /root/bundle/packaging/sbin/karvi-sysutil --nocolor package update
+refused "update without the package" "the karvi package is not installed" x /root/bundle/packaging/sbin/karvi-sysutil --nocolor self-update
 mark=$(x date +%s)
 out=$(x /root/bundle/scripts/install.sh --nocolor 2>&1) || fail "install.sh: $out"
 LIB=/usr/local/lib/karvi
@@ -566,7 +602,7 @@ xsh "echo '# changed by hand' >>/usr/local/lib/systemd/system/karvi-daemon@.serv
 x /root/bundle/scripts/install.sh --nocolor >/dev/null 2>&1 || fail "install.sh again"
 [ "$(prop NeedDaemonReload)" = no ] && [ "$(prop MainPID)" = "$pid" ] ||
   fail "after install.sh again: NeedDaemonReload=$(prop NeedDaemonReload) MainPID=$(prop MainPID), was $pid"
-refused "update from the bundle" "a bundle install is present, /usr/local/bin/karvi" x karvi-sysutil --nocolor package update
+refused "update from the bundle" "a bundle install is present, /usr/local/bin/karvi" x karvi-sysutil --nocolor self-update
 out=$(sysutil remove --purge 2>&1) || fail "remove --purge from the bundle: $out"
 has "$out" "removed  account karvi" || fail "remove --purge from the bundle: $out"
 ok "bundle: install.sh placed the five executables, the page, and the template, systemd reloaded; the daemon set up ran $LIB/karvi-v$VERSION; install.sh again reloaded, the pid $pid the same; removed"

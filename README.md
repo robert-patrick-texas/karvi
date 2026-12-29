@@ -42,6 +42,10 @@ Standing rules:
 4. Every error carries one registered code, listed in
    [`docs/ERROR-CODES.md`](docs/ERROR-CODES.md).
 5. `karvi version` reports this tree's schema counters.
+6. Each release's `SHA256SUMS` is signed. The release key's fingerprint is
+   `SHA256:Fd/Okf+BENpn9gxZDl1KkxkKnfgTj1TxcOuZ2P96vYQ` (ED25519). Compare it
+   by hand at a first install ([`BUILD-HOWTO.md` section
+   10](BUILD-HOWTO.md#10-install-and-roll-back)).
 
 A client drains a daemon of another build at that daemon's own IPC schema and
 kills nothing; job submission stays exact-schema, and a daemon of a newer

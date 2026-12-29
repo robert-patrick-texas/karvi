@@ -2915,23 +2915,29 @@ client's setting says it); `daemon.launch` a boolean (`false` says what a
 client does not do, not who does); the template edited at the bundle's install
 (a unit other than the release's); the bundle's commands left by hand.
 
-**The package's update is `karvi-sysutil package update`.** Run as root, it
-reads the latest release from the redirect of `releases/latest` to its tag,
-compares it with the installed package by `dpkg --compare-versions`, and when
-it is newer fetches the package and its `.sha256` with curl, checks the one
-against the other, and installs it with `apt-get`; `--check` only reports.
+**The package's update is `karvi-sysutil self-update`, and it installs a signed
+release alone.** Run as root, it reads the latest release from the redirect of
+`releases/latest` to its tag, compares it with the installed package by `dpkg
+--compare-versions`, and when it is newer fetches the package, `SHA256SUMS`,
+and `SHA256SUMS.sig` with curl. `ssh-keygen -Y verify` checks the signature
+against `/usr/share/karvi/release-signers`, the principal and the namespace both
+`karvi-release`; the package must match its one line in `SHA256SUMS`; and
+`apt-get` installs it. `--check` only reports and verifies nothing.
 `--proxy URL` and `-k` are curl's, `-k` for GitHub's certificate and the
 proxy's, for a site whose proxy inspects TLS. It is refused without curl,
-beside a bundle install, and without the package, and it restarts no daemon:
-each running instance of the template is named for the administrator's
-restart. *Why:* each release already publishes the package and its checksum,
-and one command replaces section 10 of `BUILD-HOWTO.md` by hand; a bundle
-install runs before the package's, which an update would leave behind it; a
-restart cancels what outlasts the grace, at a moment that is the
-administrator's. The checksum proves the download whole, not its origin: under
-`-k` a proxy, or anything answering for github.com, can serve a package with
-its own checksum, which the release's signature (a ROADMAP item) is to close.
-*Not taken:* the GitHub API (JSON, and a rate limit) for the redirect; a
+beside a bundle install, without the package, and with no key in the signers
+file, and it restarts no daemon: each running instance of the template is named
+for the administrator's restart. *Why:* one command replaces section 10 of
+`BUILD-HOWTO.md` by hand; a checksum from the release's own place finds a
+damaged file and not a replaced one, and under `-k`, or with a stolen GitHub
+login, another package could come with its own checksum, while the signing key
+is not on GitHub; the namespace keeps a signature for another project from
+passing; a bundle install runs before the package's, which an update would leave
+behind it; a restart cancels what outlasts the grace, at a moment that is the
+administrator's. *Not taken:* GPG or minisign (another tool and its keyring) and
+GitHub's attestations (`gh` on every host), where `openssh-client` is a
+dependency already; a setting that names another signers file; the old command
+as an alias; the GitHub API (JSON, and a rate limit) for the redirect; a
 signed apt repository on gh-pages (the hosting, a key in apt's keyring, the
 pruning, and the restart still outside apt); curl as a dependency (the
 refusal names it); a downgrade (an earlier package by hand); the instances
@@ -4829,8 +4835,8 @@ its own work directory, socket, and scoreboards, off the host's shared
 places. *Why:* the proof that two trees hold the same bytes is stronger than
 running the same tests on both; the list cannot drift between verifiers.
 
-**A release is a source bundle and a Debian package, each with its checksum,
-and an aggregate checksum file.** The bundle is packaged twice for byte
+**A release is a source bundle and a Debian package, with one checksum file,
+`SHA256SUMS`, and its signature.** The bundle is packaged twice for byte
 reproducibility and verified from its own archive with its own verifier. The
 release tools build the package twice from the verified bundle, to the same
 bytes, and check it with `scripts/check-deb.sh`. The release tree is clean at

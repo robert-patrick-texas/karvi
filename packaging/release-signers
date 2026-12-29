@@ -1,0 +1,11 @@
+# The keys that may sign a karvi release, in ssh-keygen's allowed-signers form
+# (ssh-keygen(1), ALLOWED SIGNERS). The package installs this file as
+# /usr/share/karvi/release-signers. karvi-sysutil self-update checks the
+# signature of a release's SHA256SUMS against it before it installs anything.
+#
+# To change the key: add the new key's line here, and its fingerprint to
+# README.md. Sign that release with the old key. Remove the old key's line in
+# a later release.
+#
+# Key of 2026-12-28, SHA256:Fd/Okf+BENpn9gxZDl1KkxkKnfgTj1TxcOuZ2P96vYQ (ED25519).
+karvi-release namespaces="karvi-release" ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIOK8XpOxaRq+5vDVh0EdLzyZccFwaeoll0CvsdG+ARE3

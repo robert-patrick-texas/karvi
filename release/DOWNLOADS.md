@@ -7,7 +7,6 @@ as the assets of the GitHub release `karvi-v0.52.1`
 - `karvi-v0.52.1-source-linux-amd64.tar.gz` — the complete source with
   the vendored dependencies, this evidence, and the qualified Linux/amd64
   executables (both transports; one build);
-- `karvi-v0.52.1-source-linux-amd64.tar.gz.sha256` — its checksum;
 - `karvi_0.52.1_amd64.deb` — the Debian package built from that bundle: the
   same four executables in `/usr/bin` and `karvi-sysutil` in `/usr/sbin`,
   the manual pages, the documents and example configurations under
@@ -15,10 +14,14 @@ as the assets of the GitHub release `karvi-v0.52.1`
   `karvi-daemon@.service`, enabled by nothing until `karvi-sysutil daemon
   install`, and the units and timers, cron scripts, `crun` hook examples,
   tmpfiles rule, reference configuration, and schemas under
-  `/usr/share/karvi`, none of them active;
-- `karvi_0.52.1_amd64.deb.sha256` — its checksum; and
-- `karvi-v0.52.1-artifacts.sha256` — the aggregate delivery checksums, both
-  artifacts.
+  `/usr/share/karvi`, none of them active, with the keys that may sign a
+  release;
+- `SHA256SUMS` — the checksums of both;
+- `SHA256SUMS.sig` — its signature ([`BUILD-HOWTO.md`
+  §10](../BUILD-HOWTO.md#10-install-and-roll-back) checks it); and
+- `karvi_0.52.1_amd64.deb.sha256` — the package's checksum, published this one
+  time for a host on 0.52.1 or older, whose `karvi-sysutil package update`
+  reads it and checks no signature.
 
 Every release is installed as new, from its package or its bundle
 ([`BUILD-HOWTO.md`

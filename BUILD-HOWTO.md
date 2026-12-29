@@ -81,8 +81,12 @@ is the `go` directive in karvi's `go.mod`.
 
 ## 3. Verify and extract the full source bundle
 
+Check the bundle's signature and checksum first, as [section
+10](#10-install-and-roll-back) checks the package's:
+
 ```bash
-sha256sum -c karvi-v0.52.1-source-linux-amd64.tar.gz.sha256
+ssh-keygen -Y check-novalidate -n karvi-release -s SHA256SUMS.sig <SHA256SUMS
+sha256sum -c --ignore-missing SHA256SUMS
 tar -tzf karvi-v0.52.1-source-linux-amd64.tar.gz >/dev/null
 tar -xzf karvi-v0.52.1-source-linux-amd64.tar.gz
 cd karvi-v0.52.1
@@ -198,9 +202,9 @@ The package carries `bin/`'s executables as they are, `karvi-sysutil` in
 service account's template unit `karvi-daemon@.service` where systemd finds a
 package's units, and the per-operator and site units, cron scripts, hook
 examples, tmpfiles rule, reference configuration, and schemas under
-`/usr/share/karvi`, none of them active ([`docs/FILES.md`
-§4.7](docs/FILES.md#47-what-the-package-installs)). It reloads systemd when it
-is installed, upgraded, or removed, and enables, starts, and restarts nothing;
+`/usr/share/karvi`, none of them active, with the keys that may sign a release
+([`docs/FILES.md` §4.7](docs/FILES.md#47-what-the-package-installs)). It
+reloads systemd when it is installed, upgraded, or removed, and enables, starts, and restarts nothing;
 `sudo karvi-sysutil daemon install` sets the service account's daemon up
 ([`docs/OPERATIONS.md`, "A service account's daemon under
 systemd"](docs/OPERATIONS.md#a-service-accounts-daemon-under-systemd)). It
@@ -220,8 +224,8 @@ karvi's identity tells apart (`karvi version`'s commit
 `source-release-vVERSION`). The tree is built in a copy, so neither it nor its
 parent gains a file but the package; `DIST=DIR make deb` writes it to `DIR`.
 `scripts/check-deb.sh PACKAGE TREE` checks a package against the tree it was
-built from: the executables, `karvi-sysutil` and the template unit, the
-documents and example configurations under their own names, the units'
+built from: the executables, `karvi-sysutil`, the release signers and their
+fingerprints in `README.md`, the template unit, the documents and example configurations under their own names, the units'
 documentation, and `lintian` with the package's overrides. The release
 verifier builds and checks the tree's package, and tests it as root in an
 Ubuntu 26.04 container under Docker (`scripts/sysutil-smoke-test.sh PACKAGE`:
@@ -431,23 +435,31 @@ go mod vendor
 The package ([§4.3](#43-build-the-debian-package)), published with each
 release beside the bundle, installs into `/usr/bin`; `apt` installs a package
 file with its dependencies, `openssh-client` and `adduser`, where `dpkg -i`
-refuses on a host without them; installing an earlier one rolls back:
+refuses on a host without them; installing an earlier one rolls back.
+
+A first install checks the release by hand, with `SHA256SUMS` and
+`SHA256SUMS.sig` beside the package. The first command must print `Good` and
+the fingerprint in [`README.md`](README.md#release-status): it accepts any key,
+so compare the two. The second must print `OK` for the package:
 
 ```bash
-sha256sum -c karvi_<version>_amd64.deb.sha256
+ssh-keygen -Y check-novalidate -n karvi-release -s SHA256SUMS.sig <SHA256SUMS
+sha256sum -c --ignore-missing SHA256SUMS
 sudo apt install ./karvi_<version>_amd64.deb
 karvi version --format json
 sudo apt install --allow-downgrades ./karvi_<earlier>_amd64.deb   # roll back
 ```
 
-On a host that reaches GitHub, `sudo karvi-sysutil package update` does the
-first two in one step: when the latest release's package is newer than the
-installed one, it fetches the package and its `.sha256` with curl, checks the
-one against the other, and installs it with `apt-get`; `--check` only
-reports, `--proxy URL` goes through an `http://` or `https://` proxy, and `-k`
-accepts any certificate, GitHub's and the proxy's (`karvi-sysutil(8)`). It is
-refused without curl, beside the bundle's install below, and without the
-package; a rollback is the command above.
+On a host that reaches GitHub, `sudo karvi-sysutil self-update` does the
+first three in one step: when the latest release's package is newer than the
+installed one, it fetches the three files with curl, checks the signature
+against the keys the installed package brought
+(`/usr/share/karvi/release-signers`) and the package against `SHA256SUMS`, and
+installs it with `apt-get`; `--check` only reports, `--proxy URL` goes through
+an `http://` or `https://` proxy, and `-k` accepts any certificate, GitHub's
+and the proxy's (`karvi-sysutil(8)`). It is refused without curl, beside the
+bundle's install below, and without the package; a rollback is the command
+above.
 
 A minimized image, one whose dpkg excludes `/usr/share/doc/*` and
 `/usr/share/man/*` (Docker's Ubuntu, the minimal cloud images), installs the
@@ -491,7 +503,7 @@ the next run of the installed karvi; after a rollback, an older karvi is
 refused beside a newer daemon until the administrator ends it, the host
 restarts, or it exits idle after `daemon.shutdown-idle-timer`.
 
-Keep the source archive, its SHA-256 file, the test log, the dependency list,
+Keep the source archive, `SHA256SUMS` and its signature, the test log, the dependency list,
 and the `go version -m` output together as the local release record.
 
 ## 11. Evidence required from future AI or human development teams

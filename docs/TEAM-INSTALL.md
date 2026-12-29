@@ -23,7 +23,7 @@ You need:
 - room under `/opt` for 31 days of job output;
 - `sudo` on that host, for steps 1 to 5;
 - an account on the host for each person;
-- the package, `karvi_<version>_amd64.deb`, and its `.sha256` file, from the
+- the package, `karvi_<version>_amd64.deb`, and the files `SHA256SUMS` and `SHA256SUMS.sig`, from the
   [releases page](https://github.com/robert-patrick-texas/karvi/releases).
 
 The examples use the group `netops` and the people `alice` and `bob`. Put your own names in their place. The output
@@ -31,8 +31,12 @@ shown is karvi's own, from its practice device, not a real switch.
 
 ## 1. Install the package
 
+The first command must print `Good` and the fingerprint that [`README.md`](../README.md#release-status) gives. The
+second must print `OK` for the package. If one does not, stop there.
+
 ```bash
-sha256sum -c karvi_<version>_amd64.deb.sha256
+ssh-keygen -Y check-novalidate -n karvi-release -s SHA256SUMS.sig <SHA256SUMS
+sha256sum -c --ignore-missing SHA256SUMS
 sudo apt install ./karvi_<version>_amd64.deb
 ```
 
@@ -247,7 +251,7 @@ See [A service account's daemon under systemd](OPERATIONS.md#a-service-accounts-
 The host needs `curl` and a way to reach GitHub:
 
 ```bash
-sudo karvi-sysutil package update
+sudo karvi-sysutil self-update
 ```
 
 The team does nothing. Each person's next job starts a daemon of the new version. If their old daemon still runs a job,

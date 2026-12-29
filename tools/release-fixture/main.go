@@ -1,6 +1,6 @@
 // Command release-fixture serves a releases page in GitHub's layout over
 // HTTPS, with an HTTP and an HTTPS proxy before it, for the container test of
-// karvi-sysutil package update (scripts/sysutil-smoke-test.sh). Each listener
+// karvi-sysutil self-update (scripts/sysutil-smoke-test.sh). Each listener
 // presents a self-signed certificate of its own for 127.0.0.1, written to the
 // served folder as origin.pem and proxy.pem so that a test can trust one and
 // not the other. It is a development tool and is not installed as a karvi
