@@ -65,8 +65,8 @@
 <li><a href="BUILD-QUALIFICATION.html">Build qualification</a></li>
 <li><a href="CISCO-IOSXE-QUALIFICATION.html">Cisco IOS XE qualification</a></li>
 <li><a href="DEVICE-QUALIFICATION-RUNBOOK.html">Device qualification runbook</a></li>
-<li><a href="../release/BUILD-RESULT.html">karvi v0.53.0 build and qualification result</a></li>
-<li><a href="../release/DOWNLOADS.html">karvi v0.53.0 artifact index</a></li>
+<li><a href="../release/BUILD-RESULT.html">karvi v0.53.1 build and qualification result</a></li>
+<li><a href="../release/DOWNLOADS.html">karvi v0.53.1 artifact index</a></li>
 </ul>
 <p class="group">The project</p>
 <ul>
@@ -133,8 +133,8 @@
 <li><a href="BUILD-QUALIFICATION.html">Build qualification</a></li>
 <li><a href="CISCO-IOSXE-QUALIFICATION.html">Cisco IOS XE qualification</a></li>
 <li><a href="DEVICE-QUALIFICATION-RUNBOOK.html">Device qualification runbook</a></li>
-<li><a href="../release/BUILD-RESULT.html">karvi v0.53.0 build and qualification result</a></li>
-<li><a href="../release/DOWNLOADS.html">karvi v0.53.0 artifact index</a></li>
+<li><a href="../release/BUILD-RESULT.html">karvi v0.53.1 build and qualification result</a></li>
+<li><a href="../release/DOWNLOADS.html">karvi v0.53.1 artifact index</a></li>
 </ul>
 <p class="group">The project</p>
 <ul>
@@ -267,6 +267,10 @@ account is locked.</li>
 password methods are off, the device allows none that is on, or no key could
 be read.</li>
 </ul>
+<p>A device can end the login with a disconnect instead. The code is the same,
+and the message holds the device's own words:
+<code>Too many authentication failures</code> or <code>Authentication failed</code>. The password
+is wrong, or karvi offered more keys than the device takes.</p>
 <p>The message names each of the credential's keys passed over and why.
 <code>--debug</code> shows the transport's own words: <code>diagnostic=</code> holds OpenSSH's line,
 which lists the methods the device allows, and <code>native SSH connection login refused</code> holds x/crypto's.</p>
@@ -422,7 +426,7 @@ process is at work: let it finish.</p>
 </li>
 </ol>
 
-<footer>Generated from <code>docs/SSH-TROUBLE.md</code> at <code>karvi-v0.53.0</code>.</footer>
+<footer>Generated from <code>docs/SSH-TROUBLE.md</code> at <code>karvi-v0.53.1</code>.</footer>
 </main>
 </body>
 </html>

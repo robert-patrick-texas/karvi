@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>karvi v0.53.0 build and qualification result — karvi</title>
+<title>karvi v0.53.1 build and qualification result — karvi</title>
 <link rel="stylesheet" href="../style.css">
 </head>
 <body>
@@ -57,7 +57,7 @@
 <li><a href="../docs/BUILD-QUALIFICATION.html">Build qualification</a></li>
 <li><a href="../docs/CISCO-IOSXE-QUALIFICATION.html">Cisco IOS XE qualification</a></li>
 <li><a href="../docs/DEVICE-QUALIFICATION-RUNBOOK.html">Device qualification runbook</a></li>
-<li><a href="BUILD-RESULT.html" aria-current="page">karvi v0.53.0 build and qualification result</a>
+<li><a href="BUILD-RESULT.html" aria-current="page">karvi v0.53.1 build and qualification result</a>
 <ul class="sections">
 <li><a href="#result">Result</a></li>
 <li><a href="#build-identity">Build identity</a></li>
@@ -66,7 +66,7 @@
 <li><a href="#operational-upgrade-sequence">Operational upgrade sequence</a></li>
 <li><a href="#remaining-boundary">Remaining boundary</a></li>
 </ul></li>
-<li><a href="DOWNLOADS.html">karvi v0.53.0 artifact index</a></li>
+<li><a href="DOWNLOADS.html">karvi v0.53.1 artifact index</a></li>
 </ul>
 <p class="group">The project</p>
 <ul>
@@ -125,7 +125,7 @@
 <li><a href="../docs/BUILD-QUALIFICATION.html">Build qualification</a></li>
 <li><a href="../docs/CISCO-IOSXE-QUALIFICATION.html">Cisco IOS XE qualification</a></li>
 <li><a href="../docs/DEVICE-QUALIFICATION-RUNBOOK.html">Device qualification runbook</a></li>
-<li><a href="BUILD-RESULT.html" aria-current="page">karvi v0.53.0 build and qualification result</a>
+<li><a href="BUILD-RESULT.html" aria-current="page">karvi v0.53.1 build and qualification result</a>
 <ul class="sections">
 <li><a href="#result">Result</a></li>
 <li><a href="#build-identity">Build identity</a></li>
@@ -134,7 +134,7 @@
 <li><a href="#operational-upgrade-sequence">Operational upgrade sequence</a></li>
 <li><a href="#remaining-boundary">Remaining boundary</a></li>
 </ul></li>
-<li><a href="DOWNLOADS.html">karvi v0.53.0 artifact index</a></li>
+<li><a href="DOWNLOADS.html">karvi v0.53.1 artifact index</a></li>
 </ul>
 <p class="group">The project</p>
 <ul>
@@ -145,18 +145,18 @@
 </ul>
 </nav>
 <main>
-<h1 id="karvi-v0530-build-and-qualification-result">karvi v0.53.0 build and qualification result <a class="anchor" href="#karvi-v0530-build-and-qualification-result" aria-label="Link to this section">#</a></h1>
+<h1 id="karvi-v0531-build-and-qualification-result">karvi v0.53.1 build and qualification result <a class="anchor" href="#karvi-v0531-build-and-qualification-result" aria-label="Link to this section">#</a></h1>
 <h2 id="result">Result <a class="anchor" href="#result" aria-label="Link to this section">#</a></h2>
 <p>The build, with the native transport compiled in beside the external <code>system</code>
-transport, is <strong>qualified as an engineering candidate</strong>. What v0.53.0
+transport, is <strong>qualified as an engineering candidate</strong>. What v0.53.1
 (2026-12-29) adds, fixes, and breaks is in <a href="../CHANGELOG.html"><code>CHANGELOG.md</code></a>,
 under New features, Bugs fixed, and Breaking changes. It is not a production
 claim and not a real-device qualification: the native transport is proven
 against the fake device built from the tree, its IOS XE and Linux personas.</p>
 <h2 id="build-identity">Build identity <a class="anchor" href="#build-identity" aria-label="Link to this section">#</a></h2>
-<pre><code class="language-text">version:                  0.53.0
-commit:                   source-release-v0.53.0
-build:                    7NEONqOm4NlwD6lXUq4L
+<pre><code class="language-text">version:                  0.53.1
+commit:                   source-release-v0.53.1
+build:                    Z7Ni2NlrDX85oYxF0jVi
 dependencies:             vendored (go.mod, go.sum, vendor/); no network
 native:                   compiled-in
 CGO:                      disabled
@@ -165,8 +165,8 @@ CGO:                      disabled
 <thead>
 <tr>
 <th></th>
-<th>0.52.1</th>
 <th>0.53.0</th>
+<th>0.53.1</th>
 </tr>
 </thead>
 <tbody>
@@ -257,12 +257,12 @@ CGO:                      disabled
 </tr>
 <tr>
 <td>Lines of Code: Go</td>
-<td>173,093</td>
 <td>173,456</td>
+<td>173,798</td>
 </tr>
 <tr>
 <td>Lines of Code: Other</td>
-<td>11,775</td>
+<td>11,833</td>
 <td>11,833</td>
 </tr>
 </tbody>
@@ -274,7 +274,7 @@ transports.</p>
 <h2 id="qualification-performed">Qualification performed <a class="anchor" href="#qualification-performed" aria-label="Link to this section">#</a></h2>
 <p>The release source passed, with Go 1.27.5:</p>
 <ul>
-<li>2,033 top-level named Go tests across 102 packages in vendor mode, 0
+<li>2,040 top-level named Go tests across 102 packages in vendor mode, 0
 failures (<code>evidence/core-qualification.log</code>);</li>
 <li><code>go vet</code> across all packages, and the Go race detector across all
 packages in the release verifier's run
@@ -318,7 +318,7 @@ drained the idle older daemon and started one of its own, and <code>daemon stop<
 each ended the older daemon (<code>evidence/*-lifecycle.log</code>). The daemon-upgrade
 suite drains a fixture daemon of an older schema and of another build. The
 compatibility example ran before the number was committed,
-beside the released v0.52.1 daemon, started from the released executable of
+beside the released v0.53.0 daemon, started from the released executable of
 the tree's <code>bin/</code> before the rebuild, at this client's IPC schema and of
 another build: the client's <code>daemon status</code> stacked the two builds
 (<code>compatible: false</code>); its run's exercise drained the idle daemon and started
@@ -352,7 +352,7 @@ same bytes, its executables the bundle's <code>CHECKSUMS.sha256</code>, and chec
 <code>scripts/check-deb.sh</code> against it.</li>
 </ul>
 <p>The release verifier had first passed on a clean clone of <code>main</code> at
-<code>9315f27</code> before the number was assigned (the maintainer's release tools
+<code>9a5fcbd</code> before the number was assigned (the maintainer's release tools
 run it there, since a clone has no shipped bytes to check; the logs are kept
 with the maintainer's release evidence). The must-not-appear checks of the
 suites ran enforced throughout.</p>
@@ -369,23 +369,23 @@ suites ran enforced throughout.</p>
 <tbody>
 <tr>
 <td><code>bin/karvi-linux-amd64</code></td>
-<td style="text-align:right">13,963,424</td>
-<td><code>fde788ef44baa4ed005b1a45fa2642e8a87ae5a0ec7fbe15f008fcc2fcadb361</code></td>
+<td style="text-align:right">13,967,520</td>
+<td><code>f7e943593a413dd22a8df4369f218673ec1e9d3aa60546d513600b7cfff3ff05</code></td>
 </tr>
 <tr>
 <td><code>bin/karvi-askpass-linux-amd64</code></td>
 <td style="text-align:right">3,948,704</td>
-<td><code>dfd354af590215bd1349cb1c72ed448a7a3bf6be10dcd09846a12a896de1515d</code></td>
+<td><code>9abfc34cfb890447e70fe7c76a7404720152e291ef50f68480eb090bd7b7cb5a</code></td>
 </tr>
 <tr>
 <td><code>bin/karvi-prune-linux-amd64</code></td>
 <td style="text-align:right">3,850,400</td>
-<td><code>51e9babdca146399237b547f04123682871ccb28fda93466baeb50b53546aaca</code></td>
+<td><code>911b4cc47ba925d1028a7542bdf383e33ce8ca814cea6da854f908ee7a713402</code></td>
 </tr>
 <tr>
 <td><code>bin/karvi-audit-linux-amd64</code></td>
 <td style="text-align:right">4,001,952</td>
-<td><code>b806a0250c7611dfe8ccdccc64b63e1973ea904575c81ed3270899b96d70d5b3</code></td>
+<td><code>7c7ce08b0918ecaec199b088887a9572795eb84f6832c79c1c2f6df6de8aa4d7</code></td>
 </tr>
 <tr>
 <td><code>bin/secret-scan</code></td>
@@ -421,7 +421,7 @@ release claims. Cisco IOS XE laboratory qualification on real devices was not
 performed and follows on this executable
 (<a href="../docs/DEVICE-QUALIFICATION-RUNBOOK.html"><code>docs/DEVICE-QUALIFICATION-RUNBOOK.md</code></a>).</p>
 
-<footer>Generated from <code>release/BUILD-RESULT.md</code> at <code>karvi-v0.53.0</code>.</footer>
+<footer>Generated from <code>release/BUILD-RESULT.md</code> at <code>karvi-v0.53.1</code>.</footer>
 </main>
 </body>
 </html>

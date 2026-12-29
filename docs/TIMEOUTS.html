@@ -64,8 +64,8 @@
 <li><a href="BUILD-QUALIFICATION.html">Build qualification</a></li>
 <li><a href="CISCO-IOSXE-QUALIFICATION.html">Cisco IOS XE qualification</a></li>
 <li><a href="DEVICE-QUALIFICATION-RUNBOOK.html">Device qualification runbook</a></li>
-<li><a href="../release/BUILD-RESULT.html">karvi v0.53.0 build and qualification result</a></li>
-<li><a href="../release/DOWNLOADS.html">karvi v0.53.0 artifact index</a></li>
+<li><a href="../release/BUILD-RESULT.html">karvi v0.53.1 build and qualification result</a></li>
+<li><a href="../release/DOWNLOADS.html">karvi v0.53.1 artifact index</a></li>
 </ul>
 <p class="group">The project</p>
 <ul>
@@ -131,8 +131,8 @@
 <li><a href="BUILD-QUALIFICATION.html">Build qualification</a></li>
 <li><a href="CISCO-IOSXE-QUALIFICATION.html">Cisco IOS XE qualification</a></li>
 <li><a href="DEVICE-QUALIFICATION-RUNBOOK.html">Device qualification runbook</a></li>
-<li><a href="../release/BUILD-RESULT.html">karvi v0.53.0 build and qualification result</a></li>
-<li><a href="../release/DOWNLOADS.html">karvi v0.53.0 artifact index</a></li>
+<li><a href="../release/BUILD-RESULT.html">karvi v0.53.1 build and qualification result</a></li>
+<li><a href="../release/DOWNLOADS.html">karvi v0.53.1 artifact index</a></li>
 </ul>
 <p class="group">The project</p>
 <ul>
@@ -181,7 +181,7 @@ grace).</p>
 <td><code>native-ssh.handshake-timeout</code> (<code>KARVI__NATIVE_SSH__HANDSHAKE_TIMEOUT</code>)</td>
 <td>10s</td>
 <td>1s–5m</td>
-<td><code>native</code>: the SSH handshake, authentication, and the PTY and shell requests</td>
+<td><code>native</code>: the SSH handshake, authentication, and the PTY and shell requests; not the check of the device's host key, nor its wait for the trust store</td>
 </tr>
 <tr>
 <td><code>telnet.connect-timeout</code> (<code>KARVI__TELNET__CONNECT_TIMEOUT</code>)</td>
@@ -622,7 +622,7 @@ shell being out of step.</li>
 </tbody>
 </table>
 
-<footer>Generated from <code>docs/TIMEOUTS.md</code> at <code>karvi-v0.53.0</code>.</footer>
+<footer>Generated from <code>docs/TIMEOUTS.md</code> at <code>karvi-v0.53.1</code>.</footer>
 </main>
 </body>
 </html>

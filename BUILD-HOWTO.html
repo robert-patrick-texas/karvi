@@ -70,8 +70,8 @@
 <li><a href="docs/BUILD-QUALIFICATION.html">Build qualification</a></li>
 <li><a href="docs/CISCO-IOSXE-QUALIFICATION.html">Cisco IOS XE qualification</a></li>
 <li><a href="docs/DEVICE-QUALIFICATION-RUNBOOK.html">Device qualification runbook</a></li>
-<li><a href="release/BUILD-RESULT.html">karvi v0.53.0 build and qualification result</a></li>
-<li><a href="release/DOWNLOADS.html">karvi v0.53.0 artifact index</a></li>
+<li><a href="release/BUILD-RESULT.html">karvi v0.53.1 build and qualification result</a></li>
+<li><a href="release/DOWNLOADS.html">karvi v0.53.1 artifact index</a></li>
 </ul>
 <p class="group">The project</p>
 <ul>
@@ -143,8 +143,8 @@
 <li><a href="docs/BUILD-QUALIFICATION.html">Build qualification</a></li>
 <li><a href="docs/CISCO-IOSXE-QUALIFICATION.html">Cisco IOS XE qualification</a></li>
 <li><a href="docs/DEVICE-QUALIFICATION-RUNBOOK.html">Device qualification runbook</a></li>
-<li><a href="release/BUILD-RESULT.html">karvi v0.53.0 build and qualification result</a></li>
-<li><a href="release/DOWNLOADS.html">karvi v0.53.0 artifact index</a></li>
+<li><a href="release/BUILD-RESULT.html">karvi v0.53.1 build and qualification result</a></li>
+<li><a href="release/DOWNLOADS.html">karvi v0.53.1 artifact index</a></li>
 </ul>
 <p class="group">The project</p>
 <ul>
@@ -229,9 +229,9 @@ is the <code>go</code> directive in karvi's <code>go.mod</code>.</p>
 10</a> checks the package's:</p>
 <pre><code class="language-bash">ssh-keygen -Y check-novalidate -n karvi-release -s SHA256SUMS.sig &lt;SHA256SUMS
 sha256sum -c --ignore-missing SHA256SUMS
-tar -tzf karvi-v0.53.0-source-linux-amd64.tar.gz &gt;/dev/null
-tar -xzf karvi-v0.53.0-source-linux-amd64.tar.gz
-cd karvi-v0.53.0
+tar -tzf karvi-v0.53.1-source-linux-amd64.tar.gz &gt;/dev/null
+tar -xzf karvi-v0.53.1-source-linux-amd64.tar.gz
+cd karvi-v0.53.1
 </code></pre>
 <p>Review the release boundary before building:</p>
 <pre><code class="language-bash">cat VERSION
@@ -579,7 +579,7 @@ and the <code>go version -m</code> output together as the local release record.<
 <li>a statement of all remaining production gates.</li>
 </ul>
 
-<footer>Generated from <code>BUILD-HOWTO.md</code> at <code>karvi-v0.53.0</code>.</footer>
+<footer>Generated from <code>BUILD-HOWTO.md</code> at <code>karvi-v0.53.1</code>.</footer>
 </main>
 </body>
 </html>

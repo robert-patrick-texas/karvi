@@ -69,8 +69,8 @@
 <li><a href="BUILD-QUALIFICATION.html">Build qualification</a></li>
 <li><a href="CISCO-IOSXE-QUALIFICATION.html">Cisco IOS XE qualification</a></li>
 <li><a href="DEVICE-QUALIFICATION-RUNBOOK.html">Device qualification runbook</a></li>
-<li><a href="../release/BUILD-RESULT.html">karvi v0.53.0 build and qualification result</a></li>
-<li><a href="../release/DOWNLOADS.html">karvi v0.53.0 artifact index</a></li>
+<li><a href="../release/BUILD-RESULT.html">karvi v0.53.1 build and qualification result</a></li>
+<li><a href="../release/DOWNLOADS.html">karvi v0.53.1 artifact index</a></li>
 </ul>
 <p class="group">The project</p>
 <ul>
@@ -141,8 +141,8 @@
 <li><a href="BUILD-QUALIFICATION.html">Build qualification</a></li>
 <li><a href="CISCO-IOSXE-QUALIFICATION.html">Cisco IOS XE qualification</a></li>
 <li><a href="DEVICE-QUALIFICATION-RUNBOOK.html">Device qualification runbook</a></li>
-<li><a href="../release/BUILD-RESULT.html">karvi v0.53.0 build and qualification result</a></li>
-<li><a href="../release/DOWNLOADS.html">karvi v0.53.0 artifact index</a></li>
+<li><a href="../release/BUILD-RESULT.html">karvi v0.53.1 build and qualification result</a></li>
+<li><a href="../release/DOWNLOADS.html">karvi v0.53.1 artifact index</a></li>
 </ul>
 <p class="group">The project</p>
 <ul>
@@ -300,7 +300,10 @@ in it:</p>
 <pre><code class="language-bash">karvi run --device-group enabled --dry-run --cmd 'show clock'
 </code></pre>
 <p>karvi leaves out each device that has no management address in hirdir. One warning gives their number and the first ten
-names. The rules are in <a href="OPERATIONS.html#target-ranges-and-the-inventory">Target ranges and the inventory</a>.</p>
+names. One device name with a space, or with another character that karvi refuses, stops the whole list. Rename the device
+in hirdir, or set <code>name-transform</code> in the source. The rules are in
+<a href="OPERATIONS.html#target-ranges-and-the-inventory">Target ranges and the inventory</a>; the rule for names is under
+&quot;A name that OpenSSH would misread&quot;.</p>
 <h3 id="read-the-exit-code">Read the exit code <a class="anchor" href="#read-the-exit-code" aria-label="Link to this section">#</a></h3>
 <ul>
 <li><strong>0:</strong> every device took every command.</li>
@@ -838,7 +841,7 @@ job that did not use a folder of files, give the job's own list of commands: <co
 hold an <code>--expect</code> or a <code>--timeout</code>. For a job that had one, write its line again, with <code>--tf &quot;$job/failed-devices.txt&quot;</code> in
 place of the devices.</p>
 
-<footer>Generated from <code>docs/COOKBOOK.md</code> at <code>karvi-v0.53.0</code>.</footer>
+<footer>Generated from <code>docs/COOKBOOK.md</code> at <code>karvi-v0.53.1</code>.</footer>
 </main>
 </body>
 </html>
