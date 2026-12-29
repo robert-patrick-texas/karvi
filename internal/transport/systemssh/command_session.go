@@ -5,7 +5,11 @@ import (
 	"context"
 	"fmt"
 	"io"
+	"net"
 	"os/exec"
+	"regexp"
+	"slices"
+	"strconv"
 	"strings"
 	"sync"
 	"time"
@@ -151,7 +155,7 @@ func (d *Driver) startShell(ctx context.Context) (*processStream, *askpass.Broke
 	diagnostics := &synchronizedBuffer{maxBytes: 64 << 10}
 	auth := &authFilter{next: diagnostics, enrolled: enrolled}
 	done := make(chan struct{})
-	stream := &processStream{cmd: cmd, stdin: stdin, stdout: stdout, stderr: diagnostics, auth: auth, done: done, cancel: cancel, failures: d.sessionFailure(), jobEnded: ctx.Done()}
+	stream := &processStream{cmd: cmd, stdin: stdin, stdout: stdout, stderr: diagnostics, auth: auth, done: done, cancel: cancel, failures: d.sessionFailure(broker), jobEnded: ctx.Done()}
 	go func() {
 		_, _ = io.Copy(auth, stderr)
 		auth.Flush()
@@ -168,9 +172,9 @@ func (d *Driver) startShell(ctx context.Context) (*processStream, *askpass.Broke
 }
 
 // sessionFailure is what this device's OpenSSH diagnostics are classified
-// against.
-func (d *Driver) sessionFailure() sessionFailure {
-	f := sessionFailure{offered: d.f.offered,
+// against; broker served the login.
+func (d *Driver) sessionFailure(broker *askpass.Broker) sessionFailure {
+	f := sessionFailure{offered: d.f.offered, refused: func(diagnostic string) string { return d.refused(broker, diagnostic) },
 		aliveInterval: time.Duration(ceilSeconds(d.f.Config.Duration("ssh.server-alive-interval"))) * time.Second, aliveCountMax: d.f.Config.Int("ssh.server-alive-count-max")}
 	// A host-key list narrowed to the stored types fails as TypesNotOffered
 	// says: the negotiation, or a changed key.
@@ -185,10 +189,42 @@ func (d *Driver) sessionFailure() sessionFailure {
 	return f
 }
 
+// keyPassedOver is OpenSSH's line for a key file it cannot load or find.
+var keyPassedOver = regexp.MustCompile(`^(?:Load key "(.*)"|no such identity: (.*)): `)
+
+// refused is the message of a login the device refused: OpenSSH's line for
+// each of the credential's keys it passed over, then askpass.Refused's. A banner
+// may hold such lines too, so each key has one. It is "" when OpenSSH's last
+// failure is another, a jump host's refusal among them.
+func (d *Driver) refused(broker *askpass.Broker, diagnostic string) string {
+	last, _ := lastFailure(diagnostic)
+	methods, ok := strings.CutPrefix(last, d.req.Username+"@"+d.req.Address+": Permission denied (")
+	if !ok {
+		return ""
+	}
+	said, offered := "", slices.Clone(d.req.Keys)
+	for line := range strings.Lines(strings.ReplaceAll(diagnostic, "\r", "")) {
+		g := keyPassedOver.FindStringSubmatch(line)
+		if g == nil {
+			continue
+		}
+		// OpenSSH writes a byte outside printable ASCII in octal (\303).
+		path, _ := strconv.Unquote(`"` + g[1] + g[2] + `"`)
+		if slices.Contains(offered, path) {
+			said += line
+			offered = slices.DeleteFunc(offered, func(key string) bool { return key == path })
+		}
+	}
+	target := net.JoinHostPort(d.req.Address, strconv.Itoa(int(d.req.Port)))
+	return said + askpass.Refused(d.req.Username, target, broker.PasswordSent(), len(offered) > 0 && strings.Contains(methods, "publickey"))
+}
+
+// compactDiagnostic is value on one line, its end where it is long: OpenSSH's
+// failure is its last line.
 func compactDiagnostic(value string) string {
 	value = strings.Join(strings.Fields(value), " ")
 	if len(value) > 512 {
-		value = value[:512] + "..."
+		value = "..." + value[len(value)-512:]
 	}
 	return value
 }

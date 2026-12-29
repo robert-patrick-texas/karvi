@@ -18,6 +18,7 @@ import (
 	"github.com/robert-patrick-texas/karvi/internal/exitcode"
 	"github.com/robert-patrick-texas/karvi/internal/ipc"
 	"github.com/robert-patrick-texas/karvi/internal/jobexec"
+	"github.com/robert-patrick-texas/karvi/internal/osutil"
 	"github.com/robert-patrick-texas/karvi/internal/termtext"
 	"github.com/robert-patrick-texas/karvi/internal/watchui"
 	"github.com/robert-patrick-texas/karvi/records"
@@ -94,7 +95,7 @@ func listRows(entries []app.JobListEntry) []watchui.ListRow {
 	rows := make([]watchui.ListRow, len(entries))
 	for i, e := range entries {
 		s := e.Summary
-		r := watchui.ListRow{JobID: e.JobID, Invalid: e.Err != nil, NoSummary: e.NoSummary, Path: e.SummaryPath, Operator: e.Name(), Kind: s.Kind, Status: "unfinished", Total: len(s.Devices)}
+		r := watchui.ListRow{JobID: e.JobID, Invalid: e.Err != nil, NoSummary: e.NoSummary, Path: e.SummaryPath, Operator: osutil.OperatorName(e.Operator), Kind: s.Kind, Status: "unfinished", Total: len(s.Devices)}
 		if e.Finished {
 			r.Status, r.Finished, r.Duration = s.FinalStatus, true, time.Duration(s.DurationNS)
 			if n, ok := s.DeviceCounts["total"]; ok {

@@ -676,7 +676,10 @@ func (c *connection) handshakeError(target string, port int, err error) error {
 		if len(c.passed) > 0 {
 			passed = "; native passed over: " + strings.Join(c.passed, ", ")
 		}
-		return errorcodes.Errorf("authentication_failed", "SSH authentication failed for %s at %s: %v%s", c.req.Username, target, err, passed)
+		c.debugf("native SSH connection login refused target=%q: %v", c.req.Host, err)
+		// x/crypto names publickey only where the device allowed it.
+		keyOffered := strings.Contains(err.Error(), authPublicKey)
+		return errorcodes.Errorf("authentication_failed", "%s%s", askpass.Refused(c.req.Username, target, c.sentPassword.Load(), keyOffered), passed)
 	case errors.Is(err, os.ErrDeadlineExceeded):
 		return errorcodes.Errorf("native_session_open_failed", "SSH handshake with %s did not complete within %s", target, c.req.HandshakeTimeout)
 	}

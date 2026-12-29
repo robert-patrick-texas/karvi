@@ -15,6 +15,7 @@ import (
 
 	"github.com/robert-patrick-texas/karvi/internal/configload"
 	"github.com/robert-patrick-texas/karvi/internal/errorcodes"
+	"github.com/robert-patrick-texas/karvi/internal/exitcode"
 	"github.com/robert-patrick-texas/karvi/internal/planner"
 	"github.com/robert-patrick-texas/karvi/internal/testsocket"
 	"github.com/robert-patrick-texas/karvi/inventory"
@@ -899,6 +900,27 @@ func TestDirectNameIsNoOtherName(t *testing.T) {
 		_, err := assembled(nil, "r"+string(r)+"1")
 		if refused := errorcodes.Of(err) == "device_name_letter_unsupported"; refused != (r == 0x130) {
 			t.Errorf("U+%04X: refused %v: %v", r, refused, err)
+		}
+	}
+}
+
+// TestADirectTargetIsNotMisread: a direct target whose name OpenSSH would
+// misread is refused as the inventory refuses it (hostkey.CheckName), before
+// any plan; the other names of a target are taken.
+func TestADirectTargetIsNotMisread(t *testing.T) {
+	direct := func(name string) error {
+		_, err := assemble(nil, []records.TargetInput{{Kind: "target", Value: "rtr0"}, {Kind: "names", Names: []string{name}}}, nil, setPlatformAsIs, testRules)
+		return err
+	}
+	for _, name := range []string{"rtr 1", "rtr,1", "rtr!1", "rtr]1", "@rtr1", "#rtr1", "|rtr1"} {
+		want := fmt.Sprintf("host_key_identity_invalid: device name %q would be misread by OpenSSH", name)
+		if err := direct(name); err == nil || err.Error() != want || errorcodes.ExitFor(err, 0) != exitcode.ExitInventoryError {
+			t.Errorf("%v, want %s", err, want)
+		}
+	}
+	for _, name := range []string{"rtr_1", "rtr/1", "rtr:1", "rtr@1", "2001:db8::1", "192.0.2.2", "rtr1.example.net"} {
+		if err := direct(name); err != nil {
+			t.Errorf("%q: %v", name, err)
 		}
 	}
 }

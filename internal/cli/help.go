@@ -807,7 +807,7 @@ Store changes (--enroll or --replace):
   The old file stays, its name plus .old. Both work under every policy, and
   make a missing store as accept-new does.
   Refusals: a pattern or negation (host_key_line_pattern), a line edited for
-  another device, a misread name, a revoked key, --enroll and a changed key.
+  another device, a revoked key, --enroll and a changed key.
   never added                    A key x/crypto cannot read, a prohibited
                                  type, a revoked key; @revoked lines stay
   enrolled, replaced             Store lines edited; the audit log gets
@@ -820,11 +820,10 @@ Colours and exits:
   Red marks a failure: failed, incompatible, none in common, a row's code,
   revoked, prohibited, refused, store unchanged. Orange marks a warning:
   changed where not red, weak, a problem, a type not read, a key skipped.
-  One device exits as command does for its first red (110, 109, 5, 2), else 0.
+  One device exits as command does for its first red (110, 109, 2), else 0.
   More devices exit 101 when any line is red, else 0.
   110                            Connection, no method in common, key not read
   109                            A host key or the store
-  5                              A misread name (--enroll, --replace)
   2                              No method to offer for any stored type
   111                            Any count: audit event not written; change kept
   before any read                As command exits for the same code
@@ -1011,10 +1010,10 @@ const watchHelp = `Usage:
 
 The screen shows one row per job from the scoreboards (scoreboards: the
 shared folder and the operator's own), refreshed every watch.refresh (2s):
-JOB-ID, TIME (the running duration, then the end time), STATUS, OPERATOR,
-MODE, DONE as done/total, FAIL, ACTV (devices in flight), and TARGET,
-with a line under the headings. Running jobs stand above a rule, finished
-jobs below it newest first; the running rows and the rule stay on the
+JOB-ID, TIME (the running duration, then the end time), STATUS, OPERATOR
+(the file's owner), MODE, DONE as done/total, FAIL, ACTV (devices in flight),
+and TARGET, with a line under the headings. Running jobs stand above a rule,
+finished jobs below it newest first; the running rows and the rule stay on the
 screen while the finished rows scroll; ! flags a stale running job, ? an
 unreadable file. Keys: q or Ctrl-C leave; arrows or j/k select a row,
 PgUp/PgDn a screen, Home/End the ends; Enter opens the detail pane on the

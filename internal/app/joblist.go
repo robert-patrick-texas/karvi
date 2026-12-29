@@ -6,12 +6,10 @@ import (
 	"errors"
 	"io/fs"
 	"os"
-	"os/user"
 	"path/filepath"
 	"sort"
 	"strconv"
 	"strings"
-	"syscall"
 
 	"github.com/robert-patrick-texas/karvi/executionplan"
 	"github.com/robert-patrick-texas/karvi/internal/errorcodes"
@@ -59,15 +57,6 @@ type JobListEntry struct {
 	raw       []byte
 	// Device is the row's device under --target.
 	Device *records.SummaryDevice
-}
-
-// Name is the operator as job list shows it: the name, or the UID where the
-// user database names none.
-func (e JobListEntry) Name() string {
-	if e.Operator.Username != "" {
-		return e.Operator.Username
-	}
-	return strconv.Itoa(e.Operator.UID)
 }
 
 // MarshalJSON is the row of job list --format json: the summary's fields as
@@ -200,7 +189,7 @@ func ListJobs(common CommonOptions, o JobListOptions) ([]JobListEntry, error) {
 	if err != nil {
 		return nil, errorcodes.Errorf("output_root_unavailable", "read %s: %w", root, err)
 	}
-	w := listWalk{opts: o, targets: targets, names: map[uint32]string{}, rows: []JobListEntry{}}
+	w := listWalk{opts: o, targets: targets, owners: osutil.Owners{}, rows: []JobListEntry{}}
 	for _, day := range days {
 		dir := filepath.Join(root, day)
 		ids, err := folders(dir, executionplan.ValidJobID)
@@ -248,7 +237,7 @@ func folders(dir string, valid func(string) bool) ([]string, error) {
 type listWalk struct {
 	opts    JobListOptions
 	targets jobTargets
-	names   map[uint32]string
+	owners  osutil.Owners
 	rows    []JobListEntry
 }
 
@@ -314,13 +303,13 @@ func (w *listWalk) read(dir, id string) JobListEntry {
 	raw, err := osutil.ReadRegularFile(path, scoreboard.MaxSummaryBytes)
 	switch {
 	case errors.Is(err, fs.ErrNotExist):
-		e := JobListEntry{JobID: id, Path: dir, SummaryPath: path, Operator: w.owner(dir), NoSummary: true}
+		e := JobListEntry{JobID: id, Path: dir, SummaryPath: path, Operator: w.owners.Of(dir), NoSummary: true}
 		e.Summary.JobID = id
 		return e
 	case err != nil:
 		return w.unreadable(dir, id, path, errorcodes.Errorf("run_output_records_unreadable", "read %s: %w", path, err))
 	}
-	e := JobListEntry{JobID: id, Path: dir, SummaryPath: path, Operator: w.owner(path), raw: raw}
+	e := JobListEntry{JobID: id, Path: dir, SummaryPath: path, Operator: w.owners.Of(path), raw: raw}
 	if err := json.Unmarshal(raw, &e.Summary); err != nil {
 		return w.unreadable(dir, id, path, errorcodes.Errorf("run_output_record_decode_failed", "decode %s: %w", path, err))
 	}
@@ -332,30 +321,9 @@ func (w *listWalk) read(dir, id string) JobListEntry {
 // be read, and the owner of that file, or of the folder where the file
 // cannot be reached.
 func (w *listWalk) unreadable(dir, name, path string, err error) JobListEntry {
-	owner := w.owner(path)
+	owner := w.owners.Of(path)
 	if owner.UID < 0 {
-		owner = w.owner(dir)
+		owner = w.owners.Of(dir)
 	}
 	return JobListEntry{JobID: name, Path: dir, SummaryPath: path, Operator: owner, Err: err}
-}
-
-// owner is the file's owner: its UID and the user database's name for it,
-// looked up once per UID; UID -1 when the file cannot be reached.
-func (w *listWalk) owner(path string) records.Operator {
-	fi, err := os.Lstat(path)
-	if err != nil {
-		return records.Operator{UID: -1}
-	}
-	st, ok := fi.Sys().(*syscall.Stat_t)
-	if !ok {
-		return records.Operator{UID: -1}
-	}
-	name, seen := w.names[st.Uid]
-	if !seen {
-		if u, err := user.LookupId(strconv.FormatUint(uint64(st.Uid), 10)); err == nil {
-			name = u.Username
-		}
-		w.names[st.Uid] = name
-	}
-	return records.Operator{Username: name, UID: int(st.Uid)}
 }

@@ -61,7 +61,7 @@ func TestBundleDevices(t *testing.T) {
 	body := exampleBundle(t)
 	const want = "austin-rtr1|192.0.2.1|cisco_ios|AUS|enabled|FCW0000X001\n" +
 		"austin-sw1|192.0.2.2|cisco_nxos|AUS|maintenance|\n" +
-		"dallas fw 1|2001:db8::3||DAL|enabled|\n" +
+		"dallas-fw1|2001:db8::3||DAL|enabled|\n" +
 		"dallas-wlc1|192.0.2.8|cisco_ios|DAL|enabled|"
 	devices, warnings, dir, err := loadBundle(t, body, `mappings.attributes.serial = "serial_number"`)
 	if err != nil {
@@ -99,11 +99,11 @@ func TestBundleMappings(t *testing.T) {
 		keys []string
 		want [4]string // name, platform, site, and groups of each device
 	}{
-		{"a group with a space", []string{`mappings.groups = "function"`}, [4]string{"austin-rtr1 cisco_ios AUS [edge]", "austin-sw1 cisco_nxos AUS [core]", "dallas fw 1  DAL [voice gateway]", "dallas-wlc1 cisco_ios DAL [wireless controller]"}},
-		{"a mapped group that no device has", []string{`mappings.groups = "role"`}, [4]string{"austin-rtr1 cisco_ios AUS []", "austin-sw1 cisco_nxos AUS []", "dallas fw 1  DAL []", "dallas-wlc1 cisco_ios DAL []"}},
-		{"a list, a hyphen, a made field", []string{`mappings.site = ["region", "Network"]`, `mappings.groups = "admin-state"`}, [4]string{"austin-rtr1 cisco_ios Management [enabled]", "austin-sw1 cisco_nxos  [maintenance]", "dallas fw 1   [enabled]", "dallas-wlc1 cisco_ios Management [enabled]"}},
-		{"a list's first field null on every device", []string{`mappings.site = ["asset_tag", "function"]`}, [4]string{"austin-rtr1 cisco_ios  [enabled]", "austin-sw1 cisco_nxos  [maintenance]", "dallas fw 1   [enabled]", "dallas-wlc1 cisco_ios  [enabled]"}},
-		{"the defaults and a transform", []string{`defaults.platform = "generic"`, `name-transform = "a"`, "[name-transform.a]\noperations = [{op = \"uppercase\"}]"}, [4]string{"AUSTIN-RTR1 cisco_ios AUS [enabled]", "AUSTIN-SW1 cisco_nxos AUS [maintenance]", "DALLAS FW 1 generic DAL [enabled]", "DALLAS-WLC1 cisco_ios DAL [enabled]"}},
+		{"a group with a space", []string{`mappings.groups = "function"`}, [4]string{"austin-rtr1 cisco_ios AUS [edge]", "austin-sw1 cisco_nxos AUS [core]", "dallas-fw1  DAL [voice gateway]", "dallas-wlc1 cisco_ios DAL [wireless controller]"}},
+		{"a mapped group that no device has", []string{`mappings.groups = "role"`}, [4]string{"austin-rtr1 cisco_ios AUS []", "austin-sw1 cisco_nxos AUS []", "dallas-fw1  DAL []", "dallas-wlc1 cisco_ios DAL []"}},
+		{"a list, a hyphen, a made field", []string{`mappings.site = ["region", "Network"]`, `mappings.groups = "admin-state"`}, [4]string{"austin-rtr1 cisco_ios Management [enabled]", "austin-sw1 cisco_nxos  [maintenance]", "dallas-fw1   [enabled]", "dallas-wlc1 cisco_ios Management [enabled]"}},
+		{"a list's first field null on every device", []string{`mappings.site = ["asset_tag", "function"]`}, [4]string{"austin-rtr1 cisco_ios  [enabled]", "austin-sw1 cisco_nxos  [maintenance]", "dallas-fw1   [enabled]", "dallas-wlc1 cisco_ios  [enabled]"}},
+		{"the defaults and a transform", []string{`defaults.platform = "generic"`, `name-transform = "a"`, "[name-transform.a]\noperations = [{op = \"uppercase\"}]"}, [4]string{"AUSTIN-RTR1 cisco_ios AUS [enabled]", "AUSTIN-SW1 cisco_nxos AUS [maintenance]", "DALLAS-FW1 generic DAL [enabled]", "DALLAS-WLC1 cisco_ios DAL [enabled]"}},
 	} {
 		devices, _, _, err := loadBundle(t, body, tc.keys...)
 		if err != nil || len(devices) != 4 {

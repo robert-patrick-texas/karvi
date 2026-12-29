@@ -20,10 +20,10 @@ karvi\-watch \- render safe activity scoreboards
 .PP
 The screen shows one row per job from the scoreboards (scoreboards: the
 shared folder and the operator's own), refreshed every watch.refresh (2s):
-JOB\-ID, TIME (the running duration, then the end time), STATUS, OPERATOR,
-MODE, DONE as done/total, FAIL, ACTV (devices in flight), and TARGET,
-with a line under the headings. Running jobs stand above a rule, finished
-jobs below it newest first; the running rows and the rule stay on the
+JOB\-ID, TIME (the running duration, then the end time), STATUS, OPERATOR
+(the file's owner), MODE, DONE as done/total, FAIL, ACTV (devices in flight),
+and TARGET, with a line under the headings. Running jobs stand above a rule,
+finished jobs below it newest first; the running rows and the rule stay on the
 screen while the finished rows scroll; ! flags a stale running job, ? an
 unreadable file. Keys: q or Ctrl\-C leave; arrows or j/k select a row,
 PgUp/PgDn a screen, Home/End the ends; Enter opens the detail pane on the

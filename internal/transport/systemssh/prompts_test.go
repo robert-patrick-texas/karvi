@@ -3,6 +3,7 @@ package systemssh
 import (
 	"bytes"
 	"context"
+	"fmt"
 	"io"
 	"net"
 	"os"
@@ -42,8 +43,8 @@ func TestMain(m *testing.M) {
 // promptDriver is an opened driver over this host's OpenSSH client to a
 // fake asking prompts in keyboard-interactive, its password answered
 // through the real askpass helper; the Linux persona over the exec channel
-// when exec is set, otherwise an IOS XE shell.
-func promptDriver(t *testing.T, prompts []fakedevice.KbdPrompt, exec_ bool) (*Driver, *fakedevice.Server) {
+// when exec is set, otherwise an IOS XE shell; sets are further settings.
+func promptDriver(t *testing.T, prompts []fakedevice.KbdPrompt, exec_ bool, sets ...string) (*Driver, *fakedevice.Server) {
 	t.Helper()
 	ssh, err := exec.LookPath("ssh")
 	if err != nil {
@@ -76,7 +77,7 @@ func promptDriver(t *testing.T, prompts []fakedevice.KbdPrompt, exec_ bool) (*Dr
 		t.Fatal(err)
 	}
 	home := t.TempDir()
-	cfg, err := configload.Load(configload.Options{HomeDir: home, SkipAuto: true, Environment: []string{}, Sets: []string{"ssh.include-user-config=false", "audit.journald-required=false", "ssh.host-key-policy=accept-new", `ssh.known-hosts-file="` + filepath.Join(dir, "kh") + `"`}})
+	cfg, err := configload.Load(configload.Options{HomeDir: home, SkipAuto: true, Environment: []string{}, Sets: append([]string{"ssh.include-user-config=false", "audit.journald-required=false", "ssh.host-key-policy=accept-new", `ssh.known-hosts-file="` + filepath.Join(dir, "kh") + `"`}, sets...)})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -167,6 +168,36 @@ func TestEachFieldOnceOverSystem(t *testing.T) {
 			}
 			if row.Err != "" && srv.Sessions() != 0 {
 				t.Errorf("%s, %s: sessions=%d", row.Name, tc.name, srv.Sessions())
+			}
+		}
+	}
+}
+
+// TestARefusedLoginSaysWhy: a login the device refused with no second ask is
+// authentication_failed in native's words (TestProviderPasswordMethods,
+// TestDialOpenFailures), in a shell's session, an exec device's master, and a
+// login alike: no method is left with both password methods off, and the
+// password method alone sent the password.
+func TestARefusedLoginSaysWhy(t *testing.T) {
+	const noKbd, noPassword = "ssh.keyboard-interactive-authentication=false", "ssh.password-authentication=false"
+	for _, tc := range []struct {
+		sets []string
+		want string
+	}{
+		{[]string{noKbd, noPassword}, "no login method left to offer"},
+		{[]string{noKbd}, "device refused password"},
+	} {
+		for _, way := range []string{"shell", "exec", "login"} {
+			d, srv := promptDriver(t, nil, way == "exec", tc.sets...)
+			d.req.Password = func(fn func([]byte) error) error { return fn([]byte("wrong")) }
+			var err error
+			if way == "login" {
+				err = d.Interactive(context.Background(), strings.NewReader("exit\n"), io.Discard, io.Discard)
+			} else {
+				err = d.Prepare(context.Background())
+			}
+			if want := fmt.Sprintf("authentication_failed: SSH authentication failed for netops at 127.0.0.1:%d: %s", srv.Port(), tc.want); errorcodes.Message(err) != want {
+				t.Errorf("%s: %v, want %s", way, err, want)
 			}
 		}
 	}

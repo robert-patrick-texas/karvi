@@ -51,6 +51,11 @@ func request(srv *fakedevice.Server, platformName string, enable string) platfor
 	return req
 }
 
+// refusal is the failure of a login that srv refused, for the reason why.
+func refusal(srv *fakedevice.Server, why string) string {
+	return fmt.Sprintf("authentication_failed: SSH authentication failed for netops at 127.0.0.1:%d: %s", srv.Port(), why)
+}
+
 func prepared(t *testing.T, f Factory, req platform.OpenRequest) platform.Driver {
 	t.Helper()
 	d, err := f.Open(context.Background(), req)
@@ -195,8 +200,9 @@ func TestProviderProhibitNeverOffered(t *testing.T) {
 // order, read before the dial: a file that no longer parses is passed
 // over, a key the device does not hold is refused and the next tried; with
 // keys and no password no password method is offered, so a refused key is
-// authentication_failed; beside a password the password still logs in. Of
-// two keys the device holds, the first offered logs in.
+// authentication_failed; beside a password the password still logs in. A
+// device that takes no key was offered none. Of two keys the device holds, the
+// first offered logs in.
 func TestProviderOffersKeys(t *testing.T) {
 	dir := t.TempDir()
 	write := func(name string, data []byte) string {
@@ -234,8 +240,19 @@ func TestProviderOffersKeys(t *testing.T) {
 		t.Fatal(err)
 	}
 	defer refused.Close()
-	if err := refused.Prepare(context.Background()); errorcodes.Of(err) != "authentication_failed" || strings.Contains(err.Error(), "passed over") {
+	if err := refused.Prepare(context.Background()); errorcodes.Message(err) != refusal(srv, "device refused key") {
 		t.Fatalf("a refused key and no password, none passed over: %v", err)
+	}
+	passwordOnly := startFake(t, fakedevice.Options{Enable: "en", NoPublicKey: true})
+	unasked := request(passwordOnly, "cisco_ios", "en")
+	unasked.Password, unasked.Keys = nil, []string{otherPath}
+	ud, err := f.Open(context.Background(), unasked)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer ud.Close()
+	if err := ud.Prepare(context.Background()); errorcodes.Message(err) != refusal(passwordOnly, "no login method left to offer") {
+		t.Fatalf("a device that takes no key: %v", err)
 	}
 	both := request(srv, "cisco_ios", "en")
 	both.Keys = []string{otherPath}
@@ -263,7 +280,7 @@ func TestProviderOffersKeys(t *testing.T) {
 // logs in; beside a password the password logs in. With no key read and no
 // password the device is still dialled, on the shell and the exec channel
 // alike, and refuses: authentication_failed, the message naming each key
-// passed over and why.
+// passed over and why, x/crypto's own words in a debug line.
 func TestProviderPassesOverKeysItCannotRead(t *testing.T) {
 	dir := t.TempDir()
 	write := func(name string, data []byte) string {
@@ -319,22 +336,25 @@ func TestProviderPassesOverKeysItCannotRead(t *testing.T) {
 		req  platform.OpenRequest
 		want string
 	}{
-		{"no key read", keyOnly(mldsaPath, labPath), "; native passed over: " + mldsaPath + " (unsupported), " + labPath + " (unsupported)"},
-		{"no key read, exec", exec, "; native passed over: " + mldsaPath + " (unsupported)"},
-		{"the rest refused", keyOnly(gonePath, dir, lockedPath, otherPath), "; native passed over: " + gonePath + " (absent), " + dir + " (unreadable), " + lockedPath + " (protected by a passphrase)"},
+		{"no key read", keyOnly(mldsaPath, labPath), "no login method left to offer; native passed over: " + mldsaPath + " (unsupported), " + labPath + " (unsupported)"},
+		{"no key read, exec", exec, "no login method left to offer; native passed over: " + mldsaPath + " (unsupported)"},
+		{"the rest refused", keyOnly(gonePath, dir, lockedPath, otherPath), "device refused key; native passed over: " + gonePath + " (absent), " + dir + " (unreadable), " + lockedPath + " (protected by a passphrase)"},
 	}
 	connections := srv.Connections()
 	for _, c := range cases {
+		lines = nil
 		d, err := f.Open(context.Background(), c.req)
 		if err != nil {
 			t.Fatal(err)
 		}
 		err = d.Prepare(context.Background())
 		d.Close()
-		if errorcodes.Of(err) != "authentication_failed" || !strings.HasSuffix(err.Error(), c.want) {
+		if errorcodes.Message(err) != refusal(srv, c.want) {
 			t.Fatalf("%s: %v", c.name, err)
 		}
-		t.Logf("%s: %v", c.name, err)
+		if all := strings.Join(lines, "\n"); !strings.Contains(all, "attempted methods [none") {
+			t.Fatalf("%s: x/crypto's words are in no debug line:\n%s", c.name, all)
+		}
 	}
 	if got, want := srv.Connections(), connections+len(cases); got != want {
 		t.Fatalf("connections %d after the failures, want %d: each dialled", got, want)
@@ -511,7 +531,7 @@ func TestProviderAnswersEachFieldOnce(t *testing.T) {
 // keyboard-interactive takes the password method. Each method is offered
 // only where its setting leaves it on: with keyboard-interactive off the
 // password method logs in, and with no method left the device opens no
-// session and the failure is authentication_failed.
+// session and the failure is authentication_failed, no method left to offer.
 func TestProviderPasswordMethods(t *testing.T) {
 	for _, tc := range []struct {
 		noKbd bool
@@ -532,8 +552,8 @@ func TestProviderPasswordMethods(t *testing.T) {
 			if err != nil {
 				t.Fatal(err)
 			}
-			if err := d.Prepare(context.Background()); errorcodes.Of(err) != "authentication_failed" {
-				t.Errorf("no keyboard-interactive %t, %v: %v, want authentication_failed", tc.noKbd, tc.sets, err)
+			if err := d.Prepare(context.Background()); errorcodes.Message(err) != refusal(srv, "no login method left to offer") {
+				t.Errorf("no keyboard-interactive %t, %v: %v, want no method left", tc.noKbd, tc.sets, err)
 			}
 			d.Close()
 			if srv.Sessions() != 0 {

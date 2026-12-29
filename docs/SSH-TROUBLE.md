@@ -86,6 +86,21 @@ kind is for the session being diagnosed, not for production use.
   (`authentication_failed`, `connection_timeout`, `session_keepalive_timeout`,
   `host_key_changed`, …, each in [`docs/ERROR-CODES.md`](ERROR-CODES.md)); the
   footer's exit status names the same code.
+- **A login the device refuses** is `authentication_failed` (exit 108), in the
+  same words over `system` and `native`: `SSH authentication failed for USER at
+  ADDRESS:PORT: `, then the reason. A password asked for a second time gives
+  `device refused password` alone.
+  - `device refused password`: the user name or the password is wrong, or the
+    account is locked.
+  - `device refused key`: the device holds none of the keys offered for this user.
+  - `no login method left to offer`: karvi sent no password and no key. Both
+    password methods are off, the device allows none that is on, or no key could
+    be read.
+
+  The message names each of the credential's keys passed over and why.
+  `--debug` shows the transport's own words: `diagnostic=` holds OpenSSH's line,
+  which lists the methods the device allows, and `native SSH connection login
+  refused` holds x/crypto's.
 - **While it hangs:** `ps -ef | grep karvi-ssh-` shows the exact `ssh` command
   line; the generated configuration is readable for the session's life in the
   scratch (`karvi config show tempdir` names it), `karvi-ssh-<pid>-*.conf`
@@ -220,7 +235,7 @@ The exit:
   `command` exits for the same failure: 110 (device not read, or no method in
   common), 109 (host key), 2 (`ssh_algorithms_unavailable`: no method to offer
   for any stored key type). With `--enroll` or `--replace`, also 110 for a key
-  type not read, and 5 for `host_key_identity_invalid`.
+  type not read.
 - **More than one device:** 0, or 101 when a line is red.
 - **An audit event not written:** 111.
 - **A refusal before any device is read** exits with its code's exit

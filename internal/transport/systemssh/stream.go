@@ -83,6 +83,8 @@ type sessionFailure struct {
 	// timeout's message.
 	aliveInterval time.Duration
 	aliveCountMax int
+	// refused is the message of a login the device refused (Driver.refused).
+	refused func(diagnostic string) string
 }
 
 // classify is the session's end under the code OpenSSH's diagnostics
@@ -102,7 +104,16 @@ func (f sessionFailure) classify(diagnostic string, cause error) error {
 	if code == "session_keepalive_timeout" {
 		return devsession.KeepaliveTimeout(f.aliveCountMax, f.aliveInterval, "OpenSSH: "+safeDiagnostic(diagnostic, cause))
 	}
-	return errorcodes.Errorf(code, "%s", safeDiagnostic(diagnostic, cause))
+	return errorcodes.Errorf(code, "%s", f.said(diagnostic, cause))
+}
+
+// said is what a failure's message says: karvi's words for a login the device
+// refused, else OpenSSH's.
+func (f sessionFailure) said(diagnostic string, cause error) string {
+	if text := f.refused(diagnostic); text != "" {
+		return text
+	}
+	return safeDiagnostic(diagnostic, cause)
 }
 
 func (p *processStream) Write(b []byte) (int, error) { return p.stdin.Write(b) }

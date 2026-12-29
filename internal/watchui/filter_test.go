@@ -262,9 +262,9 @@ func TestSortKeys(t *testing.T) {
 // json refuses them, and an unknown sort key is refused.
 func TestRunOptions(t *testing.T) {
 	dir := t.TempDir()
-	for i, s := range []struct{ id, mode, status, op string }{{"260924-134500-00", "crun", "running", "sanchez"}, {"260924-134403-00", "run", "complete", "quinlan"}} {
+	for i, s := range []struct{ id, mode, status string }{{"260924-134500-00", "crun", "running"}, {"260924-134403-00", "run", "complete"}} {
 		snap := snap(s.mode, s.status, screenRows()[i].Snapshot.Counts, nil, nil)
-		snap.ActivityID, snap.Operator.Username = s.id, s.op
+		snap.ActivityID = s.id
 		snap.LastUpdatedAt = time.Now()
 		data, _ := json.Marshal(snap)
 		if err := os.WriteFile(filepath.Join(dir, s.id+".json"), data, 0o600); err != nil {
@@ -272,17 +272,17 @@ func TestRunOptions(t *testing.T) {
 		}
 	}
 	var out bytes.Buffer
-	if err := Run(context.Background(), Options{Directory: dir, Format: "table", Filter: "SANCHEZ"}, strings.NewReader(""), &out); err != nil {
+	if err := Run(context.Background(), Options{Directory: dir, Format: "table", Filter: "CRUN"}, strings.NewReader(""), &out); err != nil {
 		t.Fatal(err)
 	}
-	if lines := strings.Split(strings.TrimSpace(out.String()), "\n"); len(lines) != 2 || !strings.Contains(lines[1], "sanchez") {
+	if lines := strings.Split(strings.TrimSpace(out.String()), "\n"); len(lines) != 2 || !strings.Contains(lines[1], "260924-134500-00") {
 		t.Errorf("table under --filter: %q", out.String())
 	}
 	out.Reset()
 	if err := Run(context.Background(), Options{Directory: dir, Format: "table", Sort: "operator"}, strings.NewReader(""), &out); err != nil {
 		t.Fatal(err)
 	}
-	if lines := strings.Split(strings.TrimSpace(out.String()), "\n"); len(lines) != 3 || !strings.Contains(lines[1], "sanchez") || !strings.Contains(lines[2], "quinlan") {
+	if lines := strings.Split(strings.TrimSpace(out.String()), "\n"); len(lines) != 3 || !strings.Contains(lines[1], "260924-134500-00") || !strings.Contains(lines[2], "260924-134403-00") {
 		t.Errorf("table under --sort operator: %q", out.String())
 	}
 	for _, o := range []Options{{Directory: dir, Format: "json", Filter: "x"}, {Directory: dir, Format: "json", Sort: "time"}} {

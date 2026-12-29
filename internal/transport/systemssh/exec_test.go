@@ -433,8 +433,10 @@ func TestMasterDiagnosticsStartAtAuthentication(t *testing.T) {
 // TestKeysOpenSSHPassesOver: every key planning kept is an IdentityFile in
 // its order, the keys x/crypto does not read among them; OpenSSH passes over
 // a key it cannot load and logs in by the next, on the exec channel and the
-// shell alike. With no key it loads, the device refuses the login
-// (authentication_failed).
+// shell alike. A refused login is authentication_failed in native's words,
+// below OpenSSH's line for each key it passed over: the device refused the key
+// left, or no key was, or it takes no key at all. OpenSSH's own refusal is in a
+// debug line.
 func TestKeysOpenSSHPassesOver(t *testing.T) {
 	ssh, err := exec.LookPath("ssh")
 	if err != nil {
@@ -451,7 +453,10 @@ func TestKeysOpenSSHPassesOver(t *testing.T) {
 		}
 		return path
 	}
-	heldPath, mldsaPath, labPath := write("held", held), write("mldsa", sshkeytest.MLDSA(t)), write("lab", lab)
+	other, _ := sshkeytest.Ed25519(t, "")
+	heldPath, mldsaPath, labPath, otherPath := write("held", held), write("mldsa", sshkeytest.MLDSA(t)), write("lab", lab), write("other", other)
+	// OpenSSH's line writes the last letter of an absent key's name in octal.
+	gonePath, goneSaid := filepath.Join(dir, "gon\xc3\xa9"), `gon\303\251`
 	for _, tc := range []struct {
 		platform, channel string
 		opts              fakedevice.Options
@@ -466,6 +471,12 @@ func TestKeysOpenSSHPassesOver(t *testing.T) {
 				t.Fatal(err)
 			}
 			t.Cleanup(srv.Close)
+			tc.opts.NoPublicKey = true
+			passwordOnly, err := fakedevice.Start(tc.opts)
+			if err != nil {
+				t.Fatal(err)
+			}
+			t.Cleanup(passwordOnly.Close)
 			control := filepath.Join(dir, "c-"+tc.channel)
 			if err := os.Mkdir(control, 0o700); err != nil {
 				t.Fatal(err)
@@ -476,11 +487,12 @@ func TestKeysOpenSSHPassesOver(t *testing.T) {
 				t.Fatal(err)
 			}
 			def, _ := platform.Builtin(tc.platform)
-			factory := Factory{Binary: ssh, Config: cfg, Home: home, BaseDir: home, ScratchDir: dir, ControlRoot: control, AskpassPath: "/bin/true"}
-			open := func(keys ...string) *Driver {
+			var debug []string
+			factory := Factory{Binary: ssh, Config: cfg, Home: home, BaseDir: home, ScratchDir: dir, ControlRoot: control, AskpassPath: "/bin/true", Debug: func(line string) { debug = append(debug, line) }}
+			open := func(to *fakedevice.Server, keys ...string) *Driver {
 				t.Helper()
 				opened, err := factory.Open(context.Background(), platform.OpenRequest{
-					Address: "127.0.0.1", Port: uint16(srv.Port()), Username: "netops", Keys: keys,
+					Address: "127.0.0.1", Port: uint16(to.Port()), Username: "netops", Keys: keys,
 					Definition: def, Channel: tc.channel,
 					Metadata: map[string]string{"canonical_name": "fake"},
 				})
@@ -489,7 +501,7 @@ func TestKeysOpenSSHPassesOver(t *testing.T) {
 				}
 				return opened.(*Driver)
 			}
-			d := open(mldsaPath, labPath, heldPath)
+			d := open(srv, mldsaPath, labPath, heldPath)
 			rendered, err := os.ReadFile(d.configPath)
 			if err != nil {
 				t.Fatal(err)
@@ -505,10 +517,33 @@ func TestKeysOpenSSHPassesOver(t *testing.T) {
 			if got := srv.KeyLogins(); len(got) != 1 || got[0] != heldFP {
 				t.Fatalf("key logins %v, want %s", got, heldFP)
 			}
-			none := open(mldsaPath, labPath)
-			defer none.Close()
-			if err := none.Prepare(context.Background()); errorcodes.Of(err) != "authentication_failed" {
-				t.Fatalf("no key loaded: %v", err)
+			for _, c := range []struct {
+				to           *fakedevice.Server
+				keys, passed []string
+				why          string
+			}{
+				{srv, []string{otherPath}, nil, "device refused key"},
+				{srv, []string{mldsaPath, otherPath}, []string{mldsaPath}, "device refused key"},
+				{srv, []string{mldsaPath, labPath, gonePath}, []string{mldsaPath, labPath, goneSaid}, "no login method left to offer"},
+				{passwordOnly, []string{otherPath}, nil, "no login method left to offer"},
+			} {
+				debug = nil
+				d := open(c.to, c.keys...)
+				err := d.Prepare(context.Background())
+				d.Close()
+				said := strings.Split(errorcodes.Text(err), "\n")
+				want := fmt.Sprintf("SSH authentication failed for netops at 127.0.0.1:%d: %s", c.to.Port(), c.why)
+				if errorcodes.Of(err) != "authentication_failed" || len(said) != len(c.passed)+1 || said[len(said)-1] != want {
+					t.Fatalf("keys %q: %v", c.keys, err)
+				}
+				for i, name := range c.passed {
+					if !strings.Contains(said[i], name) {
+						t.Fatalf("line %d names no %s: %v", i, name, err)
+					}
+				}
+				if all := strings.Join(debug, "\n"); !strings.Contains(all, "Permission denied (") {
+					t.Fatalf("OpenSSH's words are in no debug line:\n%s", all)
+				}
 			}
 		})
 	}

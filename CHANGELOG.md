@@ -29,6 +29,22 @@ they were published in.
   the key's fingerprint, to compare by hand at a first install
   (`BUILD-HOWTO.md` section 10).
 
+### Bugs fixed
+
+- **A refused login reads alike on both SSH transports.** `system` gave
+  OpenSSH's `Permission denied (publickey).` and `native` gave x/crypto's
+  `attempted methods [none publickey], no supported methods remain`. Both now
+  say `SSH authentication failed for USER at ADDRESS:PORT`, then `device refused
+  key`, `device refused password`, or `no login method left to offer`. The
+  message names each of the credential's keys passed over. `--debug` shows the
+  transport's own words. The code (`authentication_failed`) and the exit (108)
+  are the same.
+- **`karvi watch` takes the operator's name from the file's owner.** It showed
+  the name written in the scoreboard, so a file in the shared folder could name
+  another person. The OPERATOR column, the `/` filter, the sort, and the detail
+  pane now use the owner, as `karvi job list` does. `--format json` prints each
+  snapshot as written.
+
 ### Breaking changes
 
 - **`karvi-sysutil package update` is now `karvi-sysutil self-update`.** The old
@@ -37,6 +53,13 @@ they were published in.
 - **`SHA256SUMS` takes the place of the `.sha256` files and of
   `karvi-vVERSION-artifacts.sha256`.** This release alone also has
   `karvi_VERSION_amd64.deb.sha256`, for a host on 0.52.1 or older.
+- **A device name that OpenSSH would misread refuses the inventory.** Such a
+  name holds white space, a comma, `*`, `?`, `!`, `[`, `]`, or `\`, or begins with
+  `@`, `#`, or `|`. karvi checks the name after its name transform, and the
+  message names the file and the row (`host_key_identity_invalid`, exit 5). A
+  name typed as a target is refused before the plan. Until now karvi refused
+  such a name at the device's first contact, and not under every host-key policy.
+  Rename the device, or take the character out with a name transform.
 
 ## 0.52.1 - 2026-12-29
 

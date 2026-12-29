@@ -11,6 +11,7 @@ import (
 	"encoding/hex"
 	"encoding/json"
 	"errors"
+	"fmt"
 	"io"
 	"net"
 	"os"
@@ -94,10 +95,10 @@ type Broker struct {
 	done          chan struct{}
 	once          sync.Once
 	// answered holds the fields given to OpenSSH (FieldUsername,
-	// FieldPassword); serve alone reads and writes it.
+	// FieldPassword); serve alone writes it.
 	answered map[string]bool
-	mu       sync.Mutex
-	err      error // why the broker ended the connection, once it has
+	mu       sync.Mutex // err, and answered outside serve
+	err      error      // why the broker ended the connection, once it has
 	// ending serializes an end with Close: once closed, the login it
 	// served is over, and a request still in hand ends nothing.
 	ending sync.Mutex
@@ -238,7 +239,9 @@ func (b *Broker) answer(conn net.Conn) bool {
 			return refuse(conn, "askpass_password_unset")
 		}
 	}
+	b.mu.Lock()
 	b.answered[field] = true
+	b.mu.Unlock()
 	_ = json.NewEncoder(conn).Encode(response{Secret: secret})
 	wipe(secret)
 	return false
@@ -301,6 +304,13 @@ func (b *Broker) Err() error {
 	return b.err
 }
 
+// PasswordSent says whether OpenSSH was given the password.
+func (b *Broker) PasswordSent() bool {
+	b.mu.Lock()
+	defer b.mu.Unlock()
+	return b.answered[FieldPassword]
+}
+
 // ChangeRequested is the error a change prompt ends the connection with, on
 // both SSH transports; prompt is the prompt's own words.
 func ChangeRequested(prompt string) error {
@@ -312,6 +322,20 @@ func ChangeRequested(prompt string) error {
 // transports: the device refused it, and karvi does not try again.
 func AskedAgain(field string) error {
 	return errorcodes.Errorf("authentication_failed", "device refused %s", field)
+}
+
+// Refused is the message of a login to target that the device ended with no
+// second ask, on both SSH transports: it refused the password sent or the keys
+// offered, or karvi had no method to offer it.
+func Refused(username, target string, passwordSent, keyOffered bool) string {
+	why := "no login method left to offer"
+	switch {
+	case passwordSent:
+		why = "device refused password"
+	case keyOffered:
+		why = "device refused key"
+	}
+	return fmt.Sprintf("SSH authentication failed for %s at %s: %s", username, target, why)
 }
 
 // openSSHPrefix is the user@host OpenSSH puts before a device's prompt, the

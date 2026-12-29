@@ -1347,8 +1347,16 @@ password and keyboard-interactive off when the credential has no password; the
 native transport offers the keys as signers, the password methods only beside a
 password. Each transport passes over a key it cannot read: `native` a file
 x/crypto does not parse, OpenSSH one it cannot load. A device that takes no
-key, and has no password to fall back on, fails with `authentication_failed`;
-over `native` the message names each key passed over and why. On both,
+key, and has no password to fall back on, fails with `authentication_failed`.
+A login the device refuses reads alike on both transports, by one function
+(`askpass.Refused`): `SSH authentication failed for USER at ADDRESS:PORT: `, then
+`device refused password`, `device refused key`, or `no login method left to
+offer` where karvi sent neither. The message names each of the credential's keys
+passed over and why: `native` after these words, `system` in OpenSSH's own line
+above them. OpenSSH's `Permission denied (…).`, the device's banner, and
+x/crypto's words are in `--debug`; a `login` over `system` also shows OpenSSH's
+line on the terminal. A jump host's refusal, and a device's disconnect, keep
+OpenSSH's words. On both,
 `ssh.keyboard-interactive-authentication` and `ssh.password-authentication`
 each, set false, leaves its method out. Both
 transports try the methods in one order, `publickey`, `keyboard-interactive`
@@ -2076,14 +2084,16 @@ lower case, as its identity: the default name transform shapes only its DNS
 query, so the same device listed under a transformed name has another store
 line. The name keeps every character, so `rtr1]` never reads the key of `rtr1`,
 and a name in the `[name]:PORT` form is not read as that port's identity. karvi
-writes no store line for a name a line would misread: one that is empty, or
-holds white space, a comma, `*`, `?`, `!`, `[`, `]`, or `\`, or begins with `@`,
-`#`, or `|` (`host_key_identity_invalid`). The `[name]:PORT` form stays valid.
-Under `accept-new`, `system` refuses such a device before it connects, and
-`native` before it stores a key. `ssh check --enroll` and `--replace` refuse it
-too. Under every policy, `system` refuses a name with white space, a quote, or
-`\`, which OpenSSH would read in `HostKeyAlias` as another name. *Why:*
-different ports on one host may be different SSH servers with different keys.
+refuses a full name that a store line would misread: one that holds white space,
+a comma, `*`, `?`, `!`, `[`, `]`, or `\`, or begins with `@`, `#`, or `|`
+(`host_key_identity_invalid`, exit 5). One such name refuses the whole inventory
+as it loads, the message naming the file and the row, as two devices of one full
+name do. A direct target is refused before the plan. One function decides
+(`hostkey.CheckName`), whatever the port and the policy. Under every policy,
+`system` also refuses a name with a quote, at the first contact: OpenSSH would
+read it in `HostKeyAlias` as another name. *Why:* different ports on one host may
+be different SSH servers with different keys. The fault in a name shows as the
+inventory loads, not at one device's first contact in the middle of a change.
 The two transports had used different entry forms. A line `router1,* KEY` trusts
 the key for every host. `[` and `]` would blur the `[name]:PORT` form. OpenSSH
 reads `\\` in `HostKeyAlias` as `\`.
@@ -4286,6 +4296,14 @@ a shared jobs tree are the group's, so one member's file reaches every
 colleague's screen: a FIFO would hang it, a link to `/dev/zero` or a sparse file
 would grow it without bound, and an escape in a target's name would rewrite the
 terminal or set its clipboard.
+
+**`watch` names a job's operator by its scoreboard's owner.** The OPERATOR
+column, the `/` filter, the sort and the detail pane take it from the file
+system, by the function `job list` uses (`osutil.Owners`), and show the UID where
+the user database names none. The name in the file is shown by `--format json`
+alone, which prints each snapshot as written. *Why:* every member writes in the
+shared folder, so a file could name another person. *Not taken:* a mark on a
+file whose name and owner differ.
 
 **Running rows above a rule, finished below it newest first, two lines that
 never leave.** Nine columns; running rows pinned between the heading's line and

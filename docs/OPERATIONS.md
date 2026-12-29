@@ -442,6 +442,30 @@ mappings.attributes.serial = "serial_number"
 - karvi does not fetch the file or check its age. The cookbook has a
   [recipe](COOKBOOK.md#take-the-device-list-from-hirdir).
 
+**A name that OpenSSH would misread.** A device's full name may not hold a
+space, a comma, `*`, `?`, `!`, `[`, `]`, or `\`, nor begin with `@`, `#`, or `|`.
+One such name refuses the whole inventory:
+
+```text
+host_key_identity_invalid: /home/jsmith/karvi-work/devices.csv:7: device name "dallas fw 1" would be misread by OpenSSH
+```
+
+Rename the device, or take the character out with a name transform. This one
+turns each space into a hyphen:
+
+```toml
+[[inventory-source]]
+name = "site"
+type = "csv"
+path = "~/karvi-work/devices.csv"
+name-transform = "no-spaces"
+
+[name-transform.no-spaces]
+operations = [{op = "replace-chars", pairs = [{from = " ", to = "-"}]}]
+```
+
+A name typed as a target is held to the same rule.
+
 **One name, one device.** A device's full name is its row's name after its
 name transform. Two devices with one full name and different IDs refuse the
 inventory (`inventory_name_conflict`). So does a device whose ID is another
@@ -528,8 +552,9 @@ the scoreboards (`scoreboards`: `/dev/shm/karvi/scoreboards` where the site made
 the scratch root, and the operator's own `<basedir>/state/scoreboards`, every
 one that exists, making nothing; "The shared trees") every `watch.refresh`
 (`2s`) and shows one row per job: `JOB-ID`, `TIME` (the running duration, then
-the end time), `STATUS`, `OPERATOR`, `MODE` (`login`, `cmd`, `run`, `crun`,
-`exercise`), `DONE` as `done/total`, `FAIL`, `ACTV` (devices in flight), and
+the end time), `STATUS`, `OPERATOR` (the file's owner, the UID where the user
+database names none), `MODE` (`login`, `cmd`, `run`, `crun`, `exercise`),
+`DONE` as `done/total`, `FAIL`, `ACTV` (devices in flight), and
 `TARGET` (a target file's name, then the devices in flight, then the rest), with
 a line under the headings. Running jobs stand above a rule, sorted by start;
 finished jobs below it, newest first; the footer counts what is not shown. The
@@ -1076,18 +1101,21 @@ Each passes over a key it cannot read: `native` a file x/crypto does not
 parse, OpenSSH one it cannot load. `karvi ssh methods` shows which keys each
 transport takes. Neither offers a password method for a credential with keys
 and no password, so a server that refuses every key is `authentication_failed`
-(exit 108) with no prompt. Over `native` the message names each key passed
-over and why. Under `ssh.include-user-config` (the default) the operator's
+(exit 108) with no prompt. The message says `device refused key`, or `no login
+method left to offer` where no key was offered, and names each key passed over
+and why. Under `ssh.include-user-config` (the default) the operator's
 `~/.ssh/config` is still included after karvi's settings, and OpenSSH adds its
 `IdentityFile` lines after karvi's keys even under `IdentitiesOnly`: the system
-transport may offer such a key once karvi's are refused.
+transport may offer such a key once karvi's are refused. Where OpenSSH cannot
+load it, `--debug` alone says so.
 
 Both transports try the methods in one order: `publickey`, then
 `keyboard-interactive`, then `password`, since some servers allow
 keyboard-interactive and refuse password.
 `ssh.keyboard-interactive-authentication` and `ssh.password-authentication`
 (true by default) each, set false, leaves its method out on both transports;
-with both false the keys alone are offered. Each keyboard-interactive prompt is
+with both false the keys alone are offered, and a password credential fails with
+`no login method left to offer`. Each keyboard-interactive prompt is
 answered by what it asks for, matched case-insensitively against three lists of
 RE2 patterns in this order, the first with a match deciding (over `system` the
 prompt's words after the `(user@host) ` OpenSSH puts first), except where

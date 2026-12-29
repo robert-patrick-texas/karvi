@@ -425,6 +425,11 @@ func TestDialOpenFailures(t *testing.T) {
 	if s != nil {
 		t.Fatalf("a failed dial returned a stream: %#v", s)
 	}
+	alone := dialRequest(srv, hostkey.Insecure, absent)
+	alone.NoKeyboardInteractive = true
+	if _, err := Dial(context.Background(), alone); errorcodes.Message(err) != refusal(srv, "device refused password") {
+		t.Fatalf("wrong password, the password method alone: %v", err)
+	}
 
 	refused := dialRequest(srv, hostkey.Insecure, absent)
 	refused.Address = "127.0.0.2"

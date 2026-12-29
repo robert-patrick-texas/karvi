@@ -250,7 +250,7 @@ func (d *Driver) startMaster(ctx context.Context) (*execMaster, *askpass.Broker,
 		return nil, nil, fmt.Errorf("dependency_askpass_unavailable: %w", err)
 	}
 	m := &execMaster{binary: d.binary, socket: filepath.Join(d.f.ControlRoot, name), address: d.req.Address, env: childEnvironment(d.f.Config),
-		diagnostics: &synchronizedBuffer{maxBytes: 64 << 10}, failures: d.sessionFailure(), done: make(chan struct{}), jobEnded: ctx.Done()}
+		diagnostics: &synchronizedBuffer{maxBytes: 64 << 10}, failures: d.sessionFailure(broker), done: make(chan struct{}), jobEnded: ctx.Done()}
 	m.lines = newMasterLines(m.diagnostics)
 	m.lines.enrolled = d.hostKeyEnrolled()
 	// The command line's control options come first and win over the

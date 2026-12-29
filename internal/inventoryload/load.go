@@ -20,6 +20,7 @@ import (
 
 	"github.com/robert-patrick-texas/karvi/internal/configload"
 	"github.com/robert-patrick-texas/karvi/internal/errorcodes"
+	"github.com/robert-patrick-texas/karvi/internal/hostkey"
 	"github.com/robert-patrick-texas/karvi/internal/matching"
 	"github.com/robert-patrick-texas/karvi/internal/osutil"
 	"github.com/robert-patrick-texas/karvi/inventory"
@@ -376,7 +377,7 @@ func rowDevice(v map[string]string, groups []string, ref inventory.SourceRef, li
 	if err := d.Validate(); err != nil {
 		return d, err
 	}
-	return d, nil
+	return d, hostkey.CheckName(d.CanonicalName)
 }
 
 // sameDevice reports whether two rows for one device agree on every field

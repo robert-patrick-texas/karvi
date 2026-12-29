@@ -13,6 +13,7 @@ import (
 
 	"github.com/robert-patrick-texas/karvi/internal/configload"
 	"github.com/robert-patrick-texas/karvi/internal/errorcodes"
+	"github.com/robert-patrick-texas/karvi/internal/hostkey"
 	"github.com/robert-patrick-texas/karvi/internal/inventoryload"
 	"github.com/robert-patrick-texas/karvi/internal/jobexec"
 	"github.com/robert-patrick-texas/karvi/internal/matching"
@@ -221,6 +222,9 @@ func assemble(configured []inventory.Device, inputs []records.TargetInput, exclu
 		if !strings.EqualFold(d.Name, typed) {
 			// The dotted capital I, U+0130, is an ASCII i in lower case.
 			return errorcodes.Errorf("device_name_letter_unsupported", "the target's lower case is another name\n  %s\n  %s", typed, d.Name)
+		}
+		if err := hostkey.CheckName(d.CanonicalName); err != nil {
+			return err
 		}
 		add(d)
 		return nil

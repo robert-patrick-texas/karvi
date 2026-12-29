@@ -632,6 +632,15 @@ func CheckIdentity(identity string) error {
 	return nil
 }
 
+// CheckName is CheckIdentity for a device's full name, judged as on port 22
+// whatever its port. The inventory's load and a direct target call it.
+func CheckName(name string) error {
+	if CheckIdentity(Identity(name, 22)) != nil {
+		return identityInvalid(name)
+	}
+	return nil
+}
+
 // CheckAlias is host_key_identity_invalid for an identity OpenSSH's option
 // parser would read as another name in -o HostKeyAlias: one that holds
 // white space, a quote (" or ') or \ (" rtr1" and "rtr1" in quotes both

@@ -379,7 +379,7 @@ func TestABannerIsNotAnAuthenticationFailure(t *testing.T) {
 // TestABannerDoesNotDecideALoginsFailure: OpenSSH writes its own failure
 // after the device's banner, so a banner holding host-key wording, or one
 // longer than the diagnostics hold, neither gives the code of a refused
-// login nor pushes OpenSSH's line out of the diagnostics or the message.
+// login nor enters its message, and OpenSSH's line stays in the debug line.
 func TestABannerDoesNotDecideALoginsFailure(t *testing.T) {
 	refused := "operator@192.0.2.10: Permission denied (password)."
 	for name, banner := range map[string]string{
@@ -389,11 +389,29 @@ func TestABannerDoesNotDecideALoginsFailure(t *testing.T) {
 	} {
 		t.Run(name, func(t *testing.T) {
 			d := bannerSession(t, banner, "printf '"+refused+"\\r\\n' >&2\nexit 255\n", nil)
-			err := d.Prepare(context.Background())
-			if errorcodes.Of(err) != "authentication_failed" || !strings.Contains(err.Error(), refused) {
+			var debug []string
+			d.f.Debug = func(line string) { debug = append(debug, line) }
+			if err := d.Prepare(context.Background()); errorcodes.Message(err) != "authentication_failed: SSH authentication failed for operator at 192.0.2.10:22: no login method left to offer" {
 				t.Fatalf("err %.300v", err)
 			}
+			if all := strings.Join(debug, "\n"); !strings.Contains(all, refused) {
+				t.Fatalf("OpenSSH's line is in no debug line: %.300s", all)
+			}
 		})
+	}
+}
+
+// TestABannerAddsNoKeyPassedOver: a refused login's message holds one line for
+// each key karvi gave that OpenSSH passed over, however many lines of that form
+// the device's banner holds, and none for another key.
+func TestABannerAddsNoKeyPassedOver(t *testing.T) {
+	line := "Load key \"/home/jsmith/.ssh/id_ed25519\": bad permissions"
+	d := bannerSession(t, strings.Repeat(line+"\r\n"+strings.Replace(line, "id_ed25519", "id_rsa", 1)+"\r\n", 700),
+		"printf 'operator@192.0.2.10: Permission denied (publickey).\\r\\n' >&2\nexit 255\n", nil)
+	d.req.Keys = []string{"/home/jsmith/.ssh/id_ed25519"}
+	want := "authentication_failed: " + line + "\nSSH authentication failed for operator at 192.0.2.10:22: no login method left to offer"
+	if err := d.Prepare(context.Background()); errorcodes.Message(err) != want {
+		t.Fatalf("%d bytes: %.300v", len(err.Error()), err)
 	}
 }
 
@@ -435,11 +453,13 @@ func TestLoginGivesTheRunsCode(t *testing.T) {
 }
 
 // TestLoginFailureSaysWhatOpenSSHSaid: a login that fails says what OpenSSH
-// said: one line beside the code, more than one below it, two spaces before
-// each (display.ANSILines).
+// said, a jump host's refusal among it: one line beside the code, more than one
+// below it, two spaces before each (display.ANSILines). The device's own
+// refusal is said in karvi's words.
 func TestLoginFailureSaysWhatOpenSSHSaid(t *testing.T) {
 	for _, tc := range []struct{ said, want string }{
-		{`operator@192.0.2.10: Permission denied (password).\r\n`, "authentication_failed: operator@192.0.2.10: Permission denied (password)."},
+		{`operator@192.0.2.10: Permission denied (password).\r\n`, "authentication_failed: SSH authentication failed for operator at 192.0.2.10:22: no login method left to offer"},
+		{`operator@jump1.example.net: Permission denied (publickey).\r\nConnection closed by UNKNOWN port 65535\r\n`, "authentication_failed: \n  operator@jump1.example.net: Permission denied (publickey).\n  Connection closed by UNKNOWN port 65535"},
 		{`No ED25519 host key is known for switch01 and you have requested strict checking.\r\nHost key verification failed.\r\n`, "host_key_not_enrolled: \n  No ED25519 host key is known for switch01 and you have requested strict checking.\n  Host key verification failed."},
 	} {
 		home := t.TempDir()

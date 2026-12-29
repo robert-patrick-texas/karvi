@@ -6,6 +6,7 @@ import (
 	"os/user"
 	"strconv"
 	"strings"
+	"syscall"
 
 	"github.com/robert-patrick-texas/karvi/credentials"
 	"github.com/robert-patrick-texas/karvi/internal/errorcodes"
@@ -68,6 +69,41 @@ func loginUserFrom(path string, uid int) string {
 	}
 	return id
 }
+
+// Owners names the owners of files: the user database's name for each UID,
+// looked up once.
+type Owners map[uint32]string
+
+// Of is the owner of the file at path, its Username empty where the user
+// database names none; UID -1 when the file cannot be reached.
+func (o Owners) Of(path string) records.Operator {
+	fi, err := os.Lstat(path)
+	if err != nil {
+		return records.Operator{UID: -1}
+	}
+	st, ok := fi.Sys().(*syscall.Stat_t)
+	if !ok {
+		return records.Operator{UID: -1}
+	}
+	name, seen := o[st.Uid]
+	if !seen {
+		if u, err := user.LookupId(strconv.FormatUint(uint64(st.Uid), 10)); err == nil {
+			name = u.Username
+		}
+		o[st.Uid] = name
+	}
+	return records.Operator{Username: name, UID: int(st.Uid)}
+}
+
+// OperatorName is an operator as the displays show it: the name, or the UID
+// where the user database names none.
+func OperatorName(o records.Operator) string {
+	if o.Username != "" {
+		return o.Username
+	}
+	return strconv.Itoa(o.UID)
+}
+
 func RecordOperator(o credentials.Operator) records.Operator {
 	return records.Operator{Username: o.Username, UID: o.UID, PrimaryGID: o.PrimaryGID, Groups: append([]string(nil), o.Groups...)}
 }

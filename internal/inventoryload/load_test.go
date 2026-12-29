@@ -5,6 +5,8 @@ import (
 	"crypto/sha256"
 	"encoding/hex"
 	"encoding/json"
+	"errors"
+	"fmt"
 	"net/netip"
 	"os"
 	"path/filepath"
@@ -15,6 +17,7 @@ import (
 
 	"github.com/robert-patrick-texas/karvi/internal/configload"
 	"github.com/robert-patrick-texas/karvi/internal/errorcodes"
+	"github.com/robert-patrick-texas/karvi/internal/exitcode"
 	"github.com/robert-patrick-texas/karvi/inventory"
 )
 
@@ -595,6 +598,69 @@ func source(name, file string, keys ...string) string {
 
 // twoTransforms are the name transforms the tenant sources apply.
 const twoTransforms = "[name-transform.a]\noperations = [{op = \"add-suffix\", suffix = \".example.net\"}]\n[name-transform.b]\noperations = [{op = \"add-suffix\", suffix = \".example.com\"}]\n"
+
+// TestAMisreadNameIsRefused: one device whose full name OpenSSH would misread
+// (hostkey.CheckName) refuses the whole load, host_key_identity_invalid and
+// exit 5, the message naming the CSV's file and line, or the bundle's file
+// and device. The name after the transform is judged, whatever the port, and
+// any other name loads.
+func TestAMisreadNameIsRefused(t *testing.T) {
+	// load loads a device so named beside router1, from a CSV and a bundle.
+	load := func(name string, keys ...string) map[string]error {
+		text, err := json.Marshal(name)
+		if err != nil {
+			t.Fatal(err)
+		}
+		got := map[string]error{}
+		for file, body := range map[string]string{
+			"a.csv":       "id,name,management_address,port\n1,router1,192.0.2.1,\n2,\"" + strings.ReplaceAll(name, `"`, `""`) + "\",192.0.2.2,2222\n",
+			"bundle.json": oneDevice(`{"id":"1","name":"router1","management_addresses":[{"address":"192.0.2.1"}]},{"id":"2","name":` + string(text) + `,"management_addresses":[{"address":"192.0.2.2"}]}`),
+		} {
+			toml := source("a", file, keys...)
+			if file == "bundle.json" {
+				toml = bundleSource(keys...)
+			}
+			devices, _, dir, err := loadFiles(t, map[string]string{file: body}, toml)
+			if err == nil && len(devices) != 2 {
+				t.Errorf("%s, %q: %d devices", file, name, len(devices))
+			}
+			if err != nil {
+				if exit := errorcodes.ExitFor(err, 0); exit != exitcode.ExitInventoryError {
+					t.Errorf("%s, %q: exit %d", file, name, exit)
+				}
+				got[file] = errors.New(strings.ReplaceAll(err.Error(), dir, "DIR"))
+			}
+		}
+		return got
+	}
+	swap := func(from, to string) []string {
+		return []string{`name-transform = "a"`, "[name-transform.a]\noperations = [{op = \"replace-chars\", pairs = [{from = \"" + from + "\", to = \"" + to + "\"}]}]"}
+	}
+	for _, tc := range []struct {
+		name, full string
+		keys       []string
+	}{
+		{"rtr 1", "rtr 1", nil}, {"rtr\u00a01", "rtr\u00a01", nil}, {"rtr,1", "rtr,1", nil}, {"rtr*1", "rtr*1", nil}, {"rtr?1", "rtr?1", nil}, {"rtr!1", "rtr!1", nil},
+		{"rtr[1", "rtr[1", nil}, {"rtr]1", "rtr]1", nil}, {`rtr\1`, `rtr\1`, nil}, {"@rtr1", "@rtr1", nil}, {"#rtr1", "#rtr1", nil}, {"|rtr1", "|rtr1", nil}, {"[rtr1]:2222", "[rtr1]:2222", nil},
+		{"rtr-1", "rtr 1", swap("-", " ")},
+	} {
+		got := load(tc.name, tc.keys...)
+		refusal := fmt.Sprintf("host_key_identity_invalid: device name %q would be misread by OpenSSH", tc.full)
+		for file, want := range map[string]string{"a.csv": "DIR/a.csv:3: " + refusal, "bundle.json": fmt.Sprintf("DIR/bundle.json: device %q: %s", tc.name, refusal)} {
+			if err := got[file]; err == nil || err.Error() != want {
+				t.Errorf("%s: %v, want %s", file, err, want)
+			}
+		}
+	}
+	for _, name := range []string{"rtr_1", "rtr/1", "rtr:1", "rtr@1", "rtr#1", "rtr|1", `rtr"1`, "rtr%1", "rtr\u00e91", "2001:db8::1", "192.0.2.2", "rtr1.example.net"} {
+		if got := load(name); len(got) != 0 {
+			t.Errorf("%q: %v", name, got)
+		}
+	}
+	if got := load("rtr 1", swap(" ", "-")...); len(got) != 0 {
+		t.Errorf("a transform that takes the space out: %v", got)
+	}
+}
 
 // TestFullNameNamesOneDevice: two devices whose full names are the same,
 // case ignored, and whose IDs differ are refused at load,

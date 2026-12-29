@@ -156,7 +156,7 @@ Both read every device first, then rewrite the store once, under its lock.
 The old file stays, its name plus .old. Both work under every policy, and
 make a missing store as accept\-new does.
 Refusals: a pattern or negation (host_key_line_pattern), a line edited for
-another device, a misread name, a revoked key, \-\-enroll and a changed key.
+another device, a revoked key, \-\-enroll and a changed key.
 .TP
 \fBnever\fR \fBadded\fR
 A key x/crypto cannot read, a prohibited
@@ -177,7 +177,7 @@ Not read in full, such as no host key offered
 Red marks a failure: failed, incompatible, none in common, a row's code,
 revoked, prohibited, refused, store unchanged. Orange marks a warning:
 changed where not red, weak, a problem, a type not read, a key skipped.
-One device exits as command does for its first red (110, 109, 5, 2), else 0.
+One device exits as command does for its first red (110, 109, 2), else 0.
 More devices exit 101 when any line is red, else 0.
 .TP
 \fI110\fR
@@ -185,9 +185,6 @@ Connection, no method in common, key not read
 .TP
 \fI109\fR
 A host key or the store
-.TP
-\fI5\fR
-A misread name (\-\-enroll, \-\-replace)
 .TP
 \fI2\fR
 No method to offer for any stored type

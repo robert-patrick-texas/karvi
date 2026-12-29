@@ -141,14 +141,18 @@ writes the address; `native` looks up only the identity. A line
 [router1]:2222 ssh-ed25519 AAAA... karvi-auto-enrolled
 ```
 
-karvi writes no line for a device name that a store line would misread, and
-refuses the device with `host_key_identity_invalid`. Such a name is
-empty, holds a space, a comma, `*`, `?`, `!`, `[`, `]`, or `\`, or begins with
-`@`, `#`, or `|`. The `[name]:PORT` form is valid. Under `accept-new`,
-`system` refuses such a device before OpenSSH runs, and `native` before it
-stores a key. `karvi ssh check --enroll` and `--replace` refuse it too. Under
-every policy, `system` refuses a name with white space, a quote, or `\`, which
-OpenSSH would read as another name. Rename the device.
+karvi refuses a device name that a store line would misread
+(`host_key_identity_invalid`). Such a name holds a space, a comma, `*`, `?`,
+`!`, `[`, `]`, or `\`, or begins with `@`, `#`, or `|`. karvi checks the full
+name, after the name transform:
+
+- One such name in the inventory refuses the whole inventory as it loads. The
+  message names the file and the row.
+- A name typed as a target is refused before the plan.
+
+Rename the device, or take the character out with a name transform. Under every
+policy, `system` also refuses a name with a quote, at the device's first
+contact: OpenSSH would read it as another name.
 
 ## Marked lines
 

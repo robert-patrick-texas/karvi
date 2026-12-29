@@ -420,11 +420,12 @@ func (d *Driver) Interactive(ctx context.Context, stdin io.Reader, stdout, stder
 			d.debugf("system SSH interactive session ended code=%s", errorcodes.Of(ended))
 			return ended
 		}
-		code := errorcodes.Of(d.sessionFailure().classify(diagnostic.String(), err))
+		failure := d.sessionFailure(broker)
+		code := errorcodes.Of(failure.classify(diagnostic.String(), err))
 		d.debugf("system SSH interactive session failed code=%s diagnostic=%q", code, compactDiagnostic(diagnostic.String()))
 		// OpenSSH can say more than one line, as for a host key not known:
 		// then all of them stand below the code (display.ANSILines).
-		said := safeDiagnostic(diagnostic.String(), err)
+		said := failure.said(diagnostic.String(), err)
 		if strings.Contains(said, "\n") {
 			said = strings.ReplaceAll("\n"+said, "\n", "\n  ")
 		}

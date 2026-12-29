@@ -68,7 +68,8 @@ func TestCompareReportsCountsAndExpectations(t *testing.T) {
 }
 
 // A failure at open carries the transport's own text; its code and
-// retryable compare. The output limit's observed count follows read timing.
+// retryable compare. A refused login's message compares too. The output
+// limit's observed count follows read timing.
 func TestOpenFailureMessageAndObservedCount(t *testing.T) {
 	a := `{"command_index":0,"status":"connection_error","error":{"code":"host_key_changed","message":"OpenSSH says","retryable":false}}` + "\n" +
 		`{"command_index":1,"status":"output_limit_exceeded","error":{"code":"output_limit_exceeded","message":"exceeded 2000 bytes (4096 observed)"}}`
@@ -84,6 +85,11 @@ func TestOpenFailureMessageAndObservedCount(t *testing.T) {
 		`record 1 error.message: a="exceeded 2000 bytes (N observed)", b="exceeded 3000 bytes (N observed)"`,
 	}
 	if findings := compare([]string{"a", "b"}, [][]map[string]any{stream(t, a), stream(t, c)}, nil); !reflect.DeepEqual(findings, want) {
+		t.Fatalf("findings=%q", findings)
+	}
+	refused := `{"command_index":0,"status":"authentication_error","error":{"code":"authentication_failed","message":"device refused key"}}`
+	want = []string{`record 0 error.message: a="device refused key", b="device refused password"`}
+	if findings := compare([]string{"a", "b"}, [][]map[string]any{stream(t, refused), stream(t, strings.Replace(refused, "refused key", "refused password", 1))}, nil); !reflect.DeepEqual(findings, want) {
 		t.Fatalf("findings=%q", findings)
 	}
 }

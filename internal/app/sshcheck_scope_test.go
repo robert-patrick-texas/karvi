@@ -686,9 +686,9 @@ func TestSSHCheckReplacePatternLine(t *testing.T) {
 }
 
 // TestSSHCheckEnrollRefusesAMisreadName: a device whose name a store line
-// would misread (choice 13: here a pattern character) is refused when its
-// line would be written: its store part says why, and it exits as an
-// inventory fault (5); nothing is written.
+// would misread (choice 13: here a pattern character) refuses the check as
+// its inventory loads: it exits as an inventory fault (5), the message naming
+// the row, no device is read, and nothing is written.
 func TestSSHCheckEnrollRefusesAMisreadName(t *testing.T) {
 	e := newCheckEnv(t)
 	inv := filepath.Join(e.dir, "odd.csv")
@@ -698,7 +698,7 @@ func TestSSHCheckEnrollRefusesAMisreadName(t *testing.T) {
 	e.common.Inventory = []string{inv}
 	f := &fleet{devices: map[string]fleetDevice{"192.0.2.19": {keys: []ssh.PublicKey{sshkeytest.HostKey(t, "ed25519")}}}}
 	result, out, _ := e.check(t, f, SSHCheckOptions{Enroll: true}, "site=lab")
-	if result.ExitCode != exitcode.ExitInventoryError || !strings.HasPrefix(out, "rtr?9  192.0.2.19:22  OpenSSH_10.2p1  refused\n") || !strings.HasSuffix(out, "\nstore\n  unchanged  host_key_identity_invalid: device name \"rtr?9\" would be misread by\n             OpenSSH\n") {
+	if result.ExitCode != exitcode.ExitInventoryError || result.Error != "host_key_identity_invalid: "+inv+":2: device name \"rtr?9\" would be misread by OpenSSH" || out != "" {
 		t.Fatalf("exit %d %q\n%s", result.ExitCode, result.Error, out)
 	}
 	if _, err := os.Stat(e.store); err == nil {
@@ -708,44 +708,6 @@ func TestSSHCheckEnrollRefusesAMisreadName(t *testing.T) {
 	}
 	if e.auditLines(t) != nil {
 		t.Fatalf("audited")
-	}
-}
-
-// TestSSHCheckReadsNoOtherDevicesKey: the store holds rtr1's key, and each
-// inventory device presents it. A device named rtr1 with a bracket at an
-// end, or with a space a name transform left at each end, reads no stored
-// key: its line names it as the inventory does and says new. --enroll
-// refuses each (host_key_identity_invalid) and writes nothing.
-func TestSSHCheckReadsNoOtherDevicesKey(t *testing.T) {
-	e := newCheckEnv(t, `name-transform.dash.operations=[{op="replace-chars", pairs=[{from="-", to=" "}]}]`)
-	ed := sshkeytest.HostKey(t, "ed25519")
-	e.writeStore(t, storeLine("rtr1", ed))
-	inv := filepath.Join(e.dir, "odd.csv")
-	rows := "name,management_address,platform,site,name_transform\nrtr1],192.0.2.21,linux,lab,\n[rtr1,192.0.2.22,linux,lab,\n[rtr1],192.0.2.23,linux,lab,\n-rtr1-,192.0.2.24,linux,lab,dash\n"
-	if err := os.WriteFile(inv, []byte(rows), 0o600); err != nil {
-		t.Fatal(err)
-	}
-	e.common.Inventory = []string{inv}
-	f := &fleet{devices: map[string]fleetDevice{}}
-	for _, address := range []string{"192.0.2.21", "192.0.2.22", "192.0.2.23", "192.0.2.24"} {
-		f.devices[address] = fleetDevice{keys: []ssh.PublicKey{ed}}
-	}
-	names := []string{"rtr1] ", "[rtr1 ", "[rtr1]", " rtr1 "} // as listed, padded to one width
-	lines := func(verdict string) string {
-		var want strings.Builder
-		for _, name := range names {
-			want.WriteString(name + "  " + verdict + "no stored keys; offers ssh-ed25519\n")
-		}
-		return want.String()
-	}
-	if result, out, _ := e.check(t, f, SSHCheckOptions{}, "site=lab"); result.ExitCode != 0 || out != lines("new  ")+"4 devices: 4 new\n" {
-		t.Errorf("exit %d\n%s", result.ExitCode, out)
-	}
-	if result, out, _ := e.check(t, f, SSHCheckOptions{Enroll: true}, "site=lab"); result.ExitCode != exitcode.ExitPartialFailure || out != lines("refused  host_key_identity_invalid; ")+"4 devices: 4 refused\n" {
-		t.Errorf("--enroll: exit %d\n%s", result.ExitCode, out)
-	}
-	if e.readStore(t) != storeLine("rtr1", ed) || e.auditLines(t) != nil {
-		t.Fatalf("wrote")
 	}
 }
 

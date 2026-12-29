@@ -41,10 +41,10 @@ var excluded = []string{
 	"transport",
 }
 
-// openStatuses are the statuses of a failure at open, where each transport
-// reports in its own words (OpenSSH's diagnostic, x/crypto's handshake
-// error); the code, category, and retryable still compare.
-var openStatuses = map[string]bool{"connection_error": true, "authentication_error": true}
+// openStatus is the status of a connection that did not open, where each
+// transport reports in its own words (OpenSSH's diagnostic, x/crypto's
+// handshake error); the code, category, and retryable still compare.
+const openStatus = "connection_error"
 
 // observedCount is the byte count in the output limit's message: what had
 // arrived when the limit tripped, which follows read timing.
@@ -97,7 +97,7 @@ func compared(record map[string]any) map[string]string {
 	flatten(record, "", flat)
 	status, _ := record["status"].(string)
 	for path := range flat {
-		if isExcluded(path) || (path == "error.message" && openStatuses[status]) {
+		if isExcluded(path) || (path == "error.message" && status == openStatus) {
 			delete(flat, path)
 		}
 	}

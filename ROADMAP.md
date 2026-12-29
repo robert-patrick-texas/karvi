@@ -376,17 +376,6 @@ No item is next yet.
   24](docs/EXAMPLES.md#24-jobs-across-linux-servers-2026-10-04) (the key
   first, the password on partial success; the credential CSV's `keyfile`),
   not built; the tree's fake device answers no partial success.
-- **One message for a refused authentication on both SSH transports.** A
-  refused key, or a password credential with both password methods off, fails
-  `authentication_failed` (exit 108) on both transports, each in its own words:
-  over `system` OpenSSH's
-  `Permission denied (password,publickey,keyboard-interactive).`, over `native`
-  x/crypto's `attempted methods [none publickey], no supported methods remain`
-  for the key (the parity suite's S13c), `[none]` with both methods off
-  ([`docs/EXAMPLES.md`, chapter
-  107](docs/EXAMPLES.md#107-prompt-answers-on-both-ssh-transports-2026-11-11),
-  case 1). A refused password already reads alike, `device refused password`.
-  The question: one short message for both, OpenSSH the benchmark.
 - **A suite's failure that names its call.** A suite under `set -eu` that runs
   karvi with its output redirected into the work directory dies at a refused
   call with karvi's exit status and prints nothing, and its cleanup removes the
@@ -411,26 +400,6 @@ No item is next yet.
   naming the keys and `karvi daemon restart`. The questions: which keys (the
   `daemon-start` class alone), the notice's wording and its code, and whether
   `--quiet` keeps it.
-- **No job directory for a run refused at planning.** A run through the
-  daemon whose credential resolution fails in the client
-  (`credential_env_missing`, `credential_password_missing`, exit 6) leaves an
-  empty job directory, which the daemon made for the job before the client's
-  resolution failed; the same run without the daemon makes none
-  ([`docs/EXAMPLES.md`, chapter
-  55](docs/EXAMPLES.md#55-an-explicit-envname-cell-2026-10-10)). The question:
-  the directory made when the job is submitted, or removed when the client
-  abandons it.
-- **`watch`'s OPERATOR from the file's owner.** `watch` shows a scoreboard's
-  `operator.username`, which the job's own process writes at its start, and
-  never reads who owns the file, so a scoreboard in the shared folder (3770,
-  every member writing into it) naming another operator is shown under that
-  name; `job list` names a job's operator from its summary's owner, the file
-  system's word ([`docs/EXAMPLES.md`, chapter
-  61](docs/EXAMPLES.md#61-a-list-of-jobs-karvi-job-list-2026-10-15)). The
-  item: `watch`'s OPERATOR, its `/` filter, and its operator sort from the
-  file's owner, as `job list`'s. The questions: a file whose field and owner
-  differ, shown as the owner or marked; and the JSON form, which prints each
-  snapshot as written.
 - **The tests' events out of the host's journal.** The audit's sink writes
   to journald whatever the configuration, so the Go tests and the suites
   write their events into the host's journal: `internal/audit`'s `test`
@@ -551,16 +520,6 @@ No item is next yet.
   list that names it. What it gains: no SHA-1 key exchange or host key, and no
   CBC cipher, by default. A site can turn them off now
   ([`docs/COOKBOOK.md`](docs/COOKBOOK.md#turn-off-old-ssh-methods)).
-- **A device name a trust store line would misread, refused when the
-  inventory loads.** The inventory refuses only a blank name or a control
-  character. A name that holds white space, a comma, `*`, `?`, `!`, `[`, `]`, or
-  `\`, or begins with `@`, `#`, or `|`, is refused only when karvi would write
-  its store line (`host_key_identity_invalid`): under `accept-new`, or by
-  `ssh check --enroll` or `--replace`. The item: the inventory load refuses
-  such a name by the same rule. What it gains: the fault shows when the
-  inventory loads, not at a device's first contact. The questions: the code
-  and its exit; and whether a direct target and a name transform's result
-  are checked too.
 
 ## Competitive features to consider for later
 

@@ -87,11 +87,20 @@ func Run(ctx context.Context, opts Options, in io.Reader, out io.Writer) error {
 	if len(dirs) == 0 {
 		dirs = []string{opts.Directory}
 	}
-	// read fills the model from the folders and stamps the reading.
+	// read fills the model from the folders and stamps the reading. Any
+	// member writes in the shared folder, so a row's operator is its file's
+	// owner, as job list's is, and not the name the file holds; json alone
+	// prints that name.
+	owners := osutil.Owners{}
 	read := func() error {
 		rows, err := scoreboard.ReadAll(dirs, opts.MaxFiles, opts.StaleAfter)
 		if err != nil {
 			return err
+		}
+		if opts.Format != "json" {
+			for i, r := range rows {
+				rows[i].Snapshot.Operator.Username = osutil.OperatorName(owners.Of(r.Path))
+			}
 		}
 		model.Rows, model.Now = rows, time.Now()
 		return nil
