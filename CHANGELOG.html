@@ -49,6 +49,7 @@
 <li><a href="docs/EXAMPLES.html">karvi worked examples</a></li>
 <li><a href="CHANGELOG.html" aria-current="page">Changelog</a>
 <ul class="sections">
+<li><a href="#unreleased">Unreleased</a></li>
 <li><a href="#0531---2026-12-29">0.53.1 - 2026-12-29</a></li>
 <li><a href="#0530---2026-12-29">0.53.0 - 2026-12-29</a></li>
 <li><a href="#0521---2026-12-29">0.52.1 - 2026-12-29</a></li>
@@ -160,6 +161,7 @@
 <li><a href="docs/EXAMPLES.html">karvi worked examples</a></li>
 <li><a href="CHANGELOG.html" aria-current="page">Changelog</a>
 <ul class="sections">
+<li><a href="#unreleased">Unreleased</a></li>
 <li><a href="#0531---2026-12-29">0.53.1 - 2026-12-29</a></li>
 <li><a href="#0530---2026-12-29">0.53.0 - 2026-12-29</a></li>
 <li><a href="#0521---2026-12-29">0.52.1 - 2026-12-29</a></li>
@@ -246,6 +248,15 @@ notes and the release's <code>release/BUILD-RESULT.md</code> show every value. T
 block headed Unreleased takes its table, and &quot;None.&quot; under an empty heading,
 when the release is made. The blocks before the first table keep the form
 they were published in.</p>
+<h2 id="unreleased">Unreleased <a class="anchor" href="#unreleased" aria-label="Link to this section">#</a></h2>
+<h3 id="other-notes">Other notes <a class="anchor" href="#other-notes" aria-label="Link to this section">#</a></h3>
+<ul>
+<li><strong>The documentation pages use more of the screen.</strong> The text stopped at 54rem,
+beside an empty right half. The page is now 90rem wide and centered, and no
+table scrolls sideways on a screen 1366 pixels wide or more. The error codes
+and three other wide tables have one column, with a row for each item, so
+GitHub shows them whole too.</li>
+</ul>
 <h2 id="0531---2026-12-29">0.53.1 - 2026-12-29 <a class="anchor" href="#0531---2026-12-29" aria-label="Link to this section">#</a></h2>
 <h3 id="new-features">New features <a class="anchor" href="#new-features" aria-label="Link to this section">#</a></h3>
 <p>None.</p>
@@ -382,7 +393,7 @@ variable is karvi's own, for a recorded login, and names files.</li>
 </ul>
 <h3 id="breaking-changes-2">Breaking changes <a class="anchor" href="#breaking-changes-2" aria-label="Link to this section">#</a></h3>
 <p>None.</p>
-<h3 id="other-notes">Other notes <a class="anchor" href="#other-notes" aria-label="Link to this section">#</a></h3>
+<h3 id="other-notes-1">Other notes <a class="anchor" href="#other-notes-1" aria-label="Link to this section">#</a></h3>
 <ul>
 <li><strong>The schema tests check each JSON type.</strong> They compared names and values, so
 a number written as a string would have passed.</li>
@@ -462,7 +473,7 @@ most devices gave. The records and the job's files do not change.</li>
 </ul>
 <h3 id="breaking-changes-3">Breaking changes <a class="anchor" href="#breaking-changes-3" aria-label="Link to this section">#</a></h3>
 <p>None.</p>
-<h3 id="other-notes-1">Other notes <a class="anchor" href="#other-notes-1" aria-label="Link to this section">#</a></h3>
+<h3 id="other-notes-2">Other notes <a class="anchor" href="#other-notes-2" aria-label="Link to this section">#</a></h3>
 <ul>
 <li><strong>The fake device answers as real ones did.</strong> Nine Cisco devices were read.
 The fake ends a session with exit status 0, so a <code>karvi login</code> to it exits 0,
@@ -644,7 +655,7 @@ the default, leave the key out.</li>
 used it: a comment in a CSV begins with <code>#</code>, whatever the key said. Now it is
 <code>config_unknown_key</code> (exit 2). Delete it.</li>
 </ul>
-<h3 id="other-notes-2">Other notes <a class="anchor" href="#other-notes-2" aria-label="Link to this section">#</a></h3>
+<h3 id="other-notes-3">Other notes <a class="anchor" href="#other-notes-3" aria-label="Link to this section">#</a></h3>
 <ul>
 <li><strong><code>scripts/verify-release.sh</code> runs on a host where karvi is installed.</strong> It
 refused a host with <code>/etc/karvi</code>, <code>/opt/karvi</code>, <code>/var/lib/karvi</code> or a
@@ -745,7 +756,7 @@ the configuration does not load: <code>config_type_error</code> (exit 2), which 
 key and its file, as for a credential CSV. <code>karvi config validate</code> shows it. To
 correct it, write the mapping in the form of the source's mode, or delete it.</li>
 </ul>
-<h3 id="other-notes-3">Other notes <a class="anchor" href="#other-notes-3" aria-label="Link to this section">#</a></h3>
+<h3 id="other-notes-4">Other notes <a class="anchor" href="#other-notes-4" aria-label="Link to this section">#</a></h3>
 <ul>
 <li><strong>Each remove in the scripts begins with a fixed folder.</strong> A script held the
 whole path in a variable, so a wrong value could remove something else. Now
@@ -938,7 +949,7 @@ store, which <code>ssh check --enroll</code> and <code>--replace</code> make too
 </ul>
 <h3 id="breaking-changes-9">Breaking changes <a class="anchor" href="#breaking-changes-9" aria-label="Link to this section">#</a></h3>
 <p>None.</p>
-<h3 id="other-notes-4">Other notes <a class="anchor" href="#other-notes-4" aria-label="Link to this section">#</a></h3>
+<h3 id="other-notes-5">Other notes <a class="anchor" href="#other-notes-5" aria-label="Link to this section">#</a></h3>
 <ul>
 <li>
 <p><strong><code>scripts/verify-release.sh</code> refuses a host that holds karvi's places.</strong> It
@@ -1535,7 +1546,7 @@ finishing (<code>daemon_incompatible</code>, which names the karvi that can).</l
 </ul>
 <h3 id="breaking-changes-20">Breaking changes <a class="anchor" href="#breaking-changes-20" aria-label="Link to this section">#</a></h3>
 <p>None.</p>
-<h3 id="other-notes-5">Other notes <a class="anchor" href="#other-notes-5" aria-label="Link to this section">#</a></h3>
+<h3 id="other-notes-6">Other notes <a class="anchor" href="#other-notes-6" aria-label="Link to this section">#</a></h3>
 <ul>
 <li><strong>The daemon's accept test no longer fails under load.</strong>
 <code>TestAcceptOutOfDescriptorsIsRetried</code> failed now and then on a busy host,
@@ -1861,7 +1872,7 @@ matches it, and such a <code>@revoked</code> line no longer revokes. <code>ssh c
 <li><strong><code>ssh</code> is a command word.</strong> <code>karvi ssh</code> and <code>karvi ss</code> no longer log in
 to a device of that name; <code>karvi login ssh</code> does.</li>
 </ul>
-<h3 id="other-notes-6">Other notes <a class="anchor" href="#other-notes-6" aria-label="Link to this section">#</a></h3>
+<h3 id="other-notes-7">Other notes <a class="anchor" href="#other-notes-7" aria-label="Link to this section">#</a></h3>
 <ul>
 <li><strong>The suites' stand-ins for OpenSSH skip <code>ssh -G</code>.</strong> The system transport
 runs <code>ssh -G -F none</code> once a process to read OpenSSH's own lists. The
@@ -2001,7 +2012,7 @@ offers are unchanged, and none holds an ML-DSA host-key algorithm.
 </ul>
 <h3 id="breaking-changes-23">Breaking changes <a class="anchor" href="#breaking-changes-23" aria-label="Link to this section">#</a></h3>
 <p>None.</p>
-<h3 id="other-notes-7">Other notes <a class="anchor" href="#other-notes-7" aria-label="Link to this section">#</a></h3>
+<h3 id="other-notes-8">Other notes <a class="anchor" href="#other-notes-8" aria-label="Link to this section">#</a></h3>
 <ul>
 <li><strong>The fake device ends a connection as a device does.</strong>
 <code>fakedevice.Server.End</code> resets or closes every open connection, and the
@@ -2631,7 +2642,7 @@ and a credential with no other key fails with
 DSA file; a DSA key in OpenSSH's own format, or under a passphrase, was
 skipped before and still is.</li>
 </ul>
-<h3 id="other-notes-8">Other notes <a class="anchor" href="#other-notes-8" aria-label="Link to this section">#</a></h3>
+<h3 id="other-notes-9">Other notes <a class="anchor" href="#other-notes-9" aria-label="Link to this section">#</a></h3>
 <ul>
 <li><strong><code>tools/release-numbers</code> prints the release's numbers and checks the
 documents that carry them.</strong> <code>go run ./tools/release-numbers</code> prints a
@@ -5640,7 +5651,7 @@ operator's private archive. Their executables are not installed anywhere
 outside the operator's own environment, and every release is installed as
 new.</p>
 
-<footer>Generated from <code>CHANGELOG.md</code> at <code>karvi-v0.53.1</code>.</footer>
+<footer>Generated from <code>CHANGELOG.md</code> at <code>karvi-v0.53.1-3-ga2832d2</code>.</footer>
 </main>
 </body>
 </html>

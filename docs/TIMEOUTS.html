@@ -158,102 +158,54 @@ grace).</p>
 <table>
 <thead>
 <tr>
-<th>Key (environment variable)</th>
-<th>Default</th>
-<th>Range (refused at load as <code>config_value_out_of_range</code>)</th>
-<th>Bounds</th>
+<th>Key (environment variable) · Default · Range (refused at load as <code>config_value_out_of_range</code>) · Bounds</th>
 </tr>
 </thead>
 <tbody>
 <tr>
-<td><code>ssh.connect-timeout</code> (<code>KARVI__SSH__CONNECT_TIMEOUT</code>)</td>
-<td>10s</td>
-<td>1s–5m</td>
-<td><code>system</code>: the TCP connect (OpenSSH <code>ConnectTimeout</code>); also part of its first-prompt allowance</td>
+<td><strong><code>ssh.connect-timeout</code> (<code>KARVI__SSH__CONNECT_TIMEOUT</code>)</strong> · <strong>Default:</strong> 10s<br><strong>Range (refused at load as <code>config_value_out_of_range</code>):</strong> 1s–5m<br><strong>Bounds:</strong> <code>system</code>: the TCP connect (OpenSSH <code>ConnectTimeout</code>); also part of its first-prompt allowance</td>
 </tr>
 <tr>
-<td><code>native-ssh.connect-timeout</code> (<code>KARVI__NATIVE_SSH__CONNECT_TIMEOUT</code>)</td>
-<td>10s</td>
-<td>1s–5m</td>
-<td><code>native</code>: the TCP dial</td>
+<td><strong><code>native-ssh.connect-timeout</code> (<code>KARVI__NATIVE_SSH__CONNECT_TIMEOUT</code>)</strong> · <strong>Default:</strong> 10s<br><strong>Range (refused at load as <code>config_value_out_of_range</code>):</strong> 1s–5m<br><strong>Bounds:</strong> <code>native</code>: the TCP dial</td>
 </tr>
 <tr>
-<td><code>native-ssh.handshake-timeout</code> (<code>KARVI__NATIVE_SSH__HANDSHAKE_TIMEOUT</code>)</td>
-<td>10s</td>
-<td>1s–5m</td>
-<td><code>native</code>: the SSH handshake, authentication, and the PTY and shell requests; not the check of the device's host key, nor its wait for the trust store</td>
+<td><strong><code>native-ssh.handshake-timeout</code> (<code>KARVI__NATIVE_SSH__HANDSHAKE_TIMEOUT</code>)</strong> · <strong>Default:</strong> 10s<br><strong>Range (refused at load as <code>config_value_out_of_range</code>):</strong> 1s–5m<br><strong>Bounds:</strong> <code>native</code>: the SSH handshake, authentication, and the PTY and shell requests; not the check of the device's host key, nor its wait for the trust store</td>
 </tr>
 <tr>
-<td><code>telnet.connect-timeout</code> (<code>KARVI__TELNET__CONNECT_TIMEOUT</code>)</td>
-<td>10s</td>
-<td>1s–5m</td>
-<td>telnet: the TCP connect</td>
+<td><strong><code>telnet.connect-timeout</code> (<code>KARVI__TELNET__CONNECT_TIMEOUT</code>)</strong> · <strong>Default:</strong> 10s<br><strong>Range (refused at load as <code>config_value_out_of_range</code>):</strong> 1s–5m<br><strong>Bounds:</strong> telnet: the TCP connect</td>
 </tr>
 <tr>
-<td><code>execution.prompt-timeout</code> (<code>KARVI__EXECUTION__PROMPT_TIMEOUT</code>)</td>
-<td>10s</td>
-<td>1s–5m</td>
-<td>the first prompt after login; the prompt after each paging command</td>
+<td><strong><code>execution.prompt-timeout</code> (<code>KARVI__EXECUTION__PROMPT_TIMEOUT</code>)</strong> · <strong>Default:</strong> 10s<br><strong>Range (refused at load as <code>config_value_out_of_range</code>):</strong> 1s–5m<br><strong>Bounds:</strong> the first prompt after login; the prompt after each paging command</td>
 </tr>
 <tr>
-<td><code>execution.enable-timeout</code> (<code>KARVI__EXECUTION__ENABLE_TIMEOUT</code>)</td>
-<td>10s</td>
-<td>1s–5m</td>
-<td>one privilege level's whole step, from the escalate command to that level's prompt</td>
+<td><strong><code>execution.enable-timeout</code> (<code>KARVI__EXECUTION__ENABLE_TIMEOUT</code>)</strong> · <strong>Default:</strong> 10s<br><strong>Range (refused at load as <code>config_value_out_of_range</code>):</strong> 1s–5m<br><strong>Bounds:</strong> one privilege level's whole step, from the escalate command to that level's prompt</td>
 </tr>
 <tr>
-<td><code>execution.command-timeout</code> (<code>KARVI__EXECUTION__COMMAND_TIMEOUT</code>)</td>
-<td>120s</td>
-<td>1s–12h</td>
-<td>each requested command</td>
+<td><strong><code>execution.command-timeout</code> (<code>KARVI__EXECUTION__COMMAND_TIMEOUT</code>)</strong> · <strong>Default:</strong> 120s<br><strong>Range (refused at load as <code>config_value_out_of_range</code>):</strong> 1s–12h<br><strong>Bounds:</strong> each requested command</td>
 </tr>
 <tr>
-<td><code>[session-init.NAME] command-timeout</code></td>
-<td>unset: <code>execution.command-timeout</code></td>
-<td></td>
-<td>each command of that session-init profile</td>
+<td><strong><code>[session-init.NAME] command-timeout</code></strong> · <strong>Default:</strong> unset: <code>execution.command-timeout</code><br><strong>Bounds:</strong> each command of that session-init profile</td>
 </tr>
 <tr>
-<td><code>--timeout DURATION</code>, a declaration on one requested command (a <code>--cmd</code> or a <code>--sudo</code>)</td>
-<td>unset: <code>execution.command-timeout</code></td>
-<td>1s–12h, when parsed; at most a set <code>execution.device-timeout</code>, at planning (<code>timeout_over_device_timeout</code>); refused on a blind command (<code>timeout_with_blind</code>)</td>
-<td>that command, in place of <code>execution.command-timeout</code> and over telnet of <code>telnet.read-timeout</code> too</td>
+<td><strong><code>--timeout DURATION</code>, a declaration on one requested command (a <code>--cmd</code> or a <code>--sudo</code>)</strong> · <strong>Default:</strong> unset: <code>execution.command-timeout</code><br><strong>Range (refused at load as <code>config_value_out_of_range</code>):</strong> 1s–12h, when parsed; at most a set <code>execution.device-timeout</code>, at planning (<code>timeout_over_device_timeout</code>); refused on a blind command (<code>timeout_with_blind</code>)<br><strong>Bounds:</strong> that command, in place of <code>execution.command-timeout</code> and over telnet of <code>telnet.read-timeout</code> too</td>
 </tr>
 <tr>
-<td><code>--sleep DURATION</code>, a source in the command order</td>
-<td>none</td>
-<td>1s–12h, when parsed; the device's total at most a set <code>execution.device-timeout</code>, at planning (<code>sleep_over_device_timeout</code>)</td>
-<td>the wait before the next requested command, under what remains of <code>execution.device-timeout</code>; a cancel ends it (<a href="COMMAND-SESSION.html#sleeps-between-commands"><code>docs/COMMAND-SESSION.md</code></a>)</td>
+<td><strong><code>--sleep DURATION</code>, a source in the command order</strong> · <strong>Default:</strong> none<br><strong>Range (refused at load as <code>config_value_out_of_range</code>):</strong> 1s–12h, when parsed; the device's total at most a set <code>execution.device-timeout</code>, at planning (<code>sleep_over_device_timeout</code>)<br><strong>Bounds:</strong> the wait before the next requested command, under what remains of <code>execution.device-timeout</code>; a cancel ends it (<a href="COMMAND-SESSION.html#sleeps-between-commands"><code>docs/COMMAND-SESSION.md</code></a>)</td>
 </tr>
 <tr>
-<td><code>execution.device-timeout</code> (<code>KARVI__EXECUTION__DEVICE_TIMEOUT</code>)</td>
-<td>0s (unbounded)</td>
-<td>0, or 1s–168h</td>
-<td>one device's whole command list, the session-init profile and the requested commands, from the prepared session</td>
+<td><strong><code>execution.device-timeout</code> (<code>KARVI__EXECUTION__DEVICE_TIMEOUT</code>)</strong> · <strong>Default:</strong> 0s (unbounded)<br><strong>Range (refused at load as <code>config_value_out_of_range</code>):</strong> 0, or 1s–168h<br><strong>Bounds:</strong> one device's whole command list, the session-init profile and the requested commands, from the prepared session</td>
 </tr>
 <tr>
-<td><code>ssh.server-alive-interval</code> (<code>KARVI__SSH__SERVER_ALIVE_INTERVAL</code>), <code>ssh.server-alive-count-max</code> (<code>KARVI__SSH__SERVER_ALIVE_COUNT_MAX</code>)</td>
-<td>15s, 3</td>
-<td>0 disables, else 1s–10m; 1–100</td>
-<td><code>system</code>: OpenSSH <code>ServerAliveInterval</code> (whole seconds, rounded up) and <code>ServerAliveCountMax</code></td>
+<td><strong><code>ssh.server-alive-interval</code> (<code>KARVI__SSH__SERVER_ALIVE_INTERVAL</code>), <code>ssh.server-alive-count-max</code> (<code>KARVI__SSH__SERVER_ALIVE_COUNT_MAX</code>)</strong> · <strong>Default:</strong> 15s, 3<br><strong>Range (refused at load as <code>config_value_out_of_range</code>):</strong> 0 disables, else 1s–10m; 1–100<br><strong>Bounds:</strong> <code>system</code>: OpenSSH <code>ServerAliveInterval</code> (whole seconds, rounded up) and <code>ServerAliveCountMax</code></td>
 </tr>
 <tr>
-<td><code>native-ssh.keepalive-interval</code> (<code>KARVI__NATIVE_SSH__KEEPALIVE_INTERVAL</code>), <code>native-ssh.keepalive-count-max</code> (<code>KARVI__NATIVE_SSH__KEEPALIVE_COUNT_MAX</code>)</td>
-<td>15s, 3</td>
-<td>0 disables, else 1s–10m; 1–100</td>
-<td><code>native</code>: karvi's <code>keepalive@openssh.com</code> requests</td>
+<td><strong><code>native-ssh.keepalive-interval</code> (<code>KARVI__NATIVE_SSH__KEEPALIVE_INTERVAL</code>), <code>native-ssh.keepalive-count-max</code> (<code>KARVI__NATIVE_SSH__KEEPALIVE_COUNT_MAX</code>)</strong> · <strong>Default:</strong> 15s, 3<br><strong>Range (refused at load as <code>config_value_out_of_range</code>):</strong> 0 disables, else 1s–10m; 1–100<br><strong>Bounds:</strong> <code>native</code>: karvi's <code>keepalive@openssh.com</code> requests</td>
 </tr>
 <tr>
-<td><code>telnet.read-timeout</code> (<code>KARVI__TELNET__READ_TIMEOUT</code>)</td>
-<td>60s</td>
-<td>1s–12h</td>
-<td>telnet: each command whole, from the write to the prompt, the smaller of it and the command's timeout (not reset by output); a command given <code>--timeout</code> has that alone</td>
+<td><strong><code>telnet.read-timeout</code> (<code>KARVI__TELNET__READ_TIMEOUT</code>)</strong> · <strong>Default:</strong> 60s<br><strong>Range (refused at load as <code>config_value_out_of_range</code>):</strong> 1s–12h<br><strong>Bounds:</strong> telnet: each command whole, from the write to the prompt, the smaller of it and the command's timeout (not reset by output); a command given <code>--timeout</code> has that alone</td>
 </tr>
 <tr>
-<td><code>execution.blind-wait</code> (<code>KARVI__EXECUTION__BLIND_WAIT</code>; <code>--blind-wait</code>)</td>
-<td>10s</td>
-<td>0–10m</td>
-<td>the prompt's return after a blind command (<code>--blind</code>, <code>--blind-return N</code> with 0–20 returns, or a command ending in <code>\r</code> sequences), in place of its command timeout; 0 sends and does not wait</td>
+<td><strong><code>execution.blind-wait</code> (<code>KARVI__EXECUTION__BLIND_WAIT</code>; <code>--blind-wait</code>)</strong> · <strong>Default:</strong> 10s<br><strong>Range (refused at load as <code>config_value_out_of_range</code>):</strong> 0–10m<br><strong>Bounds:</strong> the prompt's return after a blind command (<code>--blind</code>, <code>--blind-return N</code> with 0–20 returns, or a command ending in <code>\r</code> sequences), in place of its command timeout; 0 sends and does not wait</td>
 </tr>
 </tbody>
 </table>
@@ -397,86 +349,36 @@ name is not configurable.</li>
 <table>
 <thead>
 <tr>
-<th>Expired</th>
-<th>Code</th>
-<th>Category and record status</th>
-<th>Retryable</th>
-<th><code>command</code> exit</th>
-<th>The rest of the device's list</th>
+<th>Expired · Code · Category and record status · Retryable · <code>command</code> exit · The rest of the device's list</th>
 </tr>
 </thead>
 <tbody>
 <tr>
-<td>First prompt</td>
-<td><code>command_session_prompt_timeout</code></td>
-<td>timeout; <code>connection_error</code> (a failure at open)</td>
-<td>yes</td>
-<td>110</td>
-<td>not attempted</td>
+<td><strong>First prompt</strong> · <strong>Category and record status:</strong> timeout; <code>connection_error</code> (a failure at open) · <strong>Retryable:</strong> yes · <strong><code>command</code> exit:</strong> 110<br><strong>Code:</strong> <code>command_session_prompt_timeout</code><br><strong>The rest of the device's list:</strong> not attempted</td>
 </tr>
 <tr>
-<td><code>execution.enable-timeout</code></td>
-<td><code>privilege_failed</code></td>
-<td>device; <code>privilege_error</code></td>
-<td>no</td>
-<td>107</td>
-<td>not attempted</td>
+<td><strong><code>execution.enable-timeout</code></strong> · <strong>Category and record status:</strong> device; <code>privilege_error</code> · <strong>Retryable:</strong> no · <strong><code>command</code> exit:</strong> 107<br><strong>Code:</strong> <code>privilege_failed</code><br><strong>The rest of the device's list:</strong> not attempted</td>
 </tr>
 <tr>
-<td>A paging command's prompt</td>
-<td><code>paging_disable_failed</code></td>
-<td>device; <code>device_error</code></td>
-<td>no</td>
-<td>107</td>
-<td>not attempted</td>
+<td><strong>A paging command's prompt</strong> · <strong>Category and record status:</strong> device; <code>device_error</code> · <strong>Retryable:</strong> no · <strong><code>command</code> exit:</strong> 107<br><strong>Code:</strong> <code>paging_disable_failed</code><br><strong>The rest of the device's list:</strong> not attempted</td>
 </tr>
 <tr>
-<td>A command's timeout</td>
-<td><code>command_timeout</code></td>
-<td>timeout; <code>timeout</code></td>
-<td>yes</td>
-<td>107</td>
-<td>not attempted; the session is ended, under <code>--continue-device-on-error</code> too</td>
+<td><strong>A command's timeout</strong> · <strong>Category and record status:</strong> timeout; <code>timeout</code> · <strong>Retryable:</strong> yes · <strong><code>command</code> exit:</strong> 107<br><strong>Code:</strong> <code>command_timeout</code><br><strong>The rest of the device's list:</strong> not attempted; the session is ended, under <code>--continue-device-on-error</code> too</td>
 </tr>
 <tr>
-<td><code>execution.device-timeout</code></td>
-<td><code>device_timeout</code></td>
-<td>timeout; <code>timeout</code></td>
-<td>yes</td>
-<td>107</td>
-<td><code>not_attempted_prior_command_failure</code>; the requested records are <code>not_attempted_session_init_failure</code> when a profile command was cut</td>
+<td><strong><code>execution.device-timeout</code></strong> · <strong>Category and record status:</strong> timeout; <code>timeout</code> · <strong>Retryable:</strong> yes · <strong><code>command</code> exit:</strong> 107<br><strong>Code:</strong> <code>device_timeout</code><br><strong>The rest of the device's list:</strong> <code>not_attempted_prior_command_failure</code>; the requested records are <code>not_attempted_session_init_failure</code> when a profile command was cut</td>
 </tr>
 <tr>
-<td>Keepalives unanswered</td>
-<td><code>session_keepalive_timeout</code></td>
-<td>connection; <code>connection_error</code></td>
-<td>yes</td>
-<td>110</td>
-<td>not attempted</td>
+<td><strong>Keepalives unanswered</strong> · <strong>Category and record status:</strong> connection; <code>connection_error</code> · <strong>Retryable:</strong> yes · <strong><code>command</code> exit:</strong> 110<br><strong>Code:</strong> <code>session_keepalive_timeout</code><br><strong>The rest of the device's list:</strong> not attempted</td>
 </tr>
 <tr>
-<td><code>native</code>'s dial or handshake</td>
-<td><code>native_session_open_failed</code></td>
-<td>connection; <code>connection_error</code></td>
-<td>yes</td>
-<td>110</td>
-<td>not attempted</td>
+<td><strong><code>native</code>'s dial or handshake</strong> · <strong>Category and record status:</strong> connection; <code>connection_error</code> · <strong>Retryable:</strong> yes · <strong><code>command</code> exit:</strong> 110<br><strong>Code:</strong> <code>native_session_open_failed</code><br><strong>The rest of the device's list:</strong> not attempted</td>
 </tr>
 <tr>
-<td>The trust store's lock (5 s)</td>
-<td><code>host_key_enrollment_lock_failed</code></td>
-<td>permission; <code>connection_error</code></td>
-<td>no</td>
-<td>109</td>
-<td>not attempted (<a href="SSH-TROUBLE.html#6-the-trust-stores-lock"><code>docs/SSH-TROUBLE.md</code></a>)</td>
+<td><strong>The trust store's lock (5 s)</strong> · <strong>Category and record status:</strong> permission; <code>connection_error</code> · <strong>Retryable:</strong> no · <strong><code>command</code> exit:</strong> 109<br><strong>Code:</strong> <code>host_key_enrollment_lock_failed</code><br><strong>The rest of the device's list:</strong> not attempted (<a href="SSH-TROUBLE.html#6-the-trust-stores-lock"><code>docs/SSH-TROUBLE.md</code></a>)</td>
 </tr>
 <tr>
-<td><code>execution.blind-wait</code> (the prompt absent after a blind command: <code>--blind</code>, a count, or the escape; its declared prompts answered as they appeared)</td>
-<td>none; the notice <code>prompt_not_observed_after_blind_send</code> (<code>reason</code> <code>blind_wait_expired</code>, or <code>session_ended</code> when the stream ended first)</td>
-<td><code>success</code>, all bytes read as the output, <code>prompt_observed</code> false</td>
-<td>—</td>
-<td>0</td>
-<td><code>not_attempted_prior_command_failure</code> naming the blind send, the device <code>command_session_lost</code>; as the last command the device succeeds</td>
+<td><strong><code>execution.blind-wait</code> (the prompt absent after a blind command: <code>--blind</code>, a count, or the escape; its declared prompts answered as they appeared)</strong> · <strong>Category and record status:</strong> <code>success</code>, all bytes read as the output, <code>prompt_observed</code> false · <strong>Retryable:</strong> — · <strong><code>command</code> exit:</strong> 0<br><strong>Code:</strong> none; the notice <code>prompt_not_observed_after_blind_send</code> (<code>reason</code> <code>blind_wait_expired</code>, or <code>session_ended</code> when the stream ended first)<br><strong>The rest of the device's list:</strong> <code>not_attempted_prior_command_failure</code> naming the blind send, the device <code>command_session_lost</code>; as the last command the device succeeds</td>
 </tr>
 </tbody>
 </table>
@@ -622,7 +524,7 @@ shell being out of step.</li>
 </tbody>
 </table>
 
-<footer>Generated from <code>docs/TIMEOUTS.md</code> at <code>karvi-v0.53.1</code>.</footer>
+<footer>Generated from <code>docs/TIMEOUTS.md</code> at <code>karvi-v0.53.1-3-ga2832d2</code>.</footer>
 </main>
 </body>
 </html>
