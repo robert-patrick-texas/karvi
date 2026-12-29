@@ -64,8 +64,8 @@
 <li><a href="BUILD-QUALIFICATION.html">Build qualification</a></li>
 <li><a href="CISCO-IOSXE-QUALIFICATION.html">Cisco IOS XE qualification</a></li>
 <li><a href="DEVICE-QUALIFICATION-RUNBOOK.html">Device qualification runbook</a></li>
-<li><a href="../release/BUILD-RESULT.html">karvi v0.52.1 build and qualification result</a></li>
-<li><a href="../release/DOWNLOADS.html">karvi v0.52.1 artifact index</a></li>
+<li><a href="../release/BUILD-RESULT.html">karvi v0.53.0 build and qualification result</a></li>
+<li><a href="../release/DOWNLOADS.html">karvi v0.53.0 artifact index</a></li>
 </ul>
 <p class="group">The project</p>
 <ul>
@@ -131,8 +131,8 @@
 <li><a href="BUILD-QUALIFICATION.html">Build qualification</a></li>
 <li><a href="CISCO-IOSXE-QUALIFICATION.html">Cisco IOS XE qualification</a></li>
 <li><a href="DEVICE-QUALIFICATION-RUNBOOK.html">Device qualification runbook</a></li>
-<li><a href="../release/BUILD-RESULT.html">karvi v0.52.1 build and qualification result</a></li>
-<li><a href="../release/DOWNLOADS.html">karvi v0.52.1 artifact index</a></li>
+<li><a href="../release/BUILD-RESULT.html">karvi v0.53.0 build and qualification result</a></li>
+<li><a href="../release/DOWNLOADS.html">karvi v0.53.0 artifact index</a></li>
 </ul>
 <p class="group">The project</p>
 <ul>
@@ -1193,14 +1193,19 @@ owner's next run sets it right, or the site resets it.</p>
 <td>every configuration key with its default, and the records' schemas</td>
 </tr>
 <tr>
+<td><code>/usr/share/karvi/release-signers</code></td>
+<td><code>0644</code></td>
+<td>the keys that may sign a release, which <code>karvi-sysutil self-update</code> checks <code>SHA256SUMS.sig</code> against</td>
+</tr>
+<tr>
 <td><code>/usr/share/lintian/overrides/karvi</code></td>
 <td><code>0644</code></td>
 <td>the package's two deliberate <code>lintian</code> findings with their reasons: static executables, and hook examples not executable</td>
 </tr>
 </tbody>
 </table>
-<p>Nothing under <code>/usr/share/karvi</code> is active until the site copies it into place,
-each guide giving the copy. The package's maintainer scripts reload systemd at
+<p>Nothing else under <code>/usr/share/karvi</code> is active until the site copies it into
+place, each guide giving the copy. The package's maintainer scripts reload systemd at
 its install, upgrade, and removal, so that the template's instance runs the
 installed unit at its next start; they enable, start, and restart nothing. A
 host installed from the release bundle with <code>sudo ./scripts/install.sh</code>
@@ -1230,7 +1235,7 @@ the home from the password database, so a run under another <code>HOME</code> st
 writes to the account's own.</li>
 </ul>
 
-<footer>Generated from <code>docs/FILES.md</code> at <code>karvi-v0.52.1</code>.</footer>
+<footer>Generated from <code>docs/FILES.md</code> at <code>karvi-v0.53.0</code>.</footer>
 </main>
 </body>
 </html>

@@ -100,8 +100,8 @@
 <li><a href="BUILD-QUALIFICATION.html">Build qualification</a></li>
 <li><a href="CISCO-IOSXE-QUALIFICATION.html">Cisco IOS XE qualification</a></li>
 <li><a href="DEVICE-QUALIFICATION-RUNBOOK.html">Device qualification runbook</a></li>
-<li><a href="../release/BUILD-RESULT.html">karvi v0.52.1 build and qualification result</a></li>
-<li><a href="../release/DOWNLOADS.html">karvi v0.52.1 artifact index</a></li>
+<li><a href="../release/BUILD-RESULT.html">karvi v0.53.0 build and qualification result</a></li>
+<li><a href="../release/DOWNLOADS.html">karvi v0.53.0 artifact index</a></li>
 </ul>
 <p class="group">The project</p>
 <ul>
@@ -203,8 +203,8 @@
 <li><a href="BUILD-QUALIFICATION.html">Build qualification</a></li>
 <li><a href="CISCO-IOSXE-QUALIFICATION.html">Cisco IOS XE qualification</a></li>
 <li><a href="DEVICE-QUALIFICATION-RUNBOOK.html">Device qualification runbook</a></li>
-<li><a href="../release/BUILD-RESULT.html">karvi v0.52.1 build and qualification result</a></li>
-<li><a href="../release/DOWNLOADS.html">karvi v0.52.1 artifact index</a></li>
+<li><a href="../release/BUILD-RESULT.html">karvi v0.53.0 build and qualification result</a></li>
+<li><a href="../release/DOWNLOADS.html">karvi v0.53.0 artifact index</a></li>
 </ul>
 <p class="group">The project</p>
 <ul>
@@ -220,18 +220,21 @@
 <h2 id="upgrade">Upgrade <a class="anchor" href="#upgrade" aria-label="Link to this section">#</a></h2>
 <p>On a host installed from the package, the administrator installs a newer
 release in one step:</p>
-<pre><code class="language-bash">sudo karvi-sysutil package update --check    # report only
-sudo karvi-sysutil package update
+<pre><code class="language-bash">sudo karvi-sysutil self-update --check    # report only
+sudo karvi-sysutil self-update
 </code></pre>
 <p>It reads the latest release's tag from the redirect of GitHub's
-<code>releases/latest</code>, and when that release's package is newer than the
-installed one fetches it and its <code>.sha256</code> with curl, checks the one against
-the other, and installs it with <code>apt-get</code>, any new dependency with it:</p>
-<pre><code>package  karvi 0.36.0
-latest   karvi 0.37.0
-fetched  karvi_0.37.0_amd64.deb  6542362 bytes
-checked  karvi_0.37.0_amd64.deb  sha256 as its .sha256
-updated  karvi 0.36.0 to 0.37.0
+<code>releases/latest</code>. When that release's package is newer than the installed
+one, it fetches the package, the release's <code>SHA256SUMS</code>, and the signature
+<code>SHA256SUMS.sig</code> with curl. It checks the signature against the keys in
+<code>/usr/share/karvi/release-signers</code>, then the package against its line in
+<code>SHA256SUMS</code>. Then it installs the package with <code>apt-get</code>, any new dependency
+with it:</p>
+<pre><code>package  karvi 0.53.0
+latest   karvi 0.54.0
+fetched  karvi_0.54.0_amd64.deb  7193206 bytes
+checked  karvi_0.54.0_amd64.deb  sha256 as the signed SHA256SUMS
+updated  karvi 0.53.0 to 0.54.0
 </code></pre>
 <p><code>--proxy URL</code> reaches GitHub through an <code>http://</code> or <code>https://</code> proxy, given
 once; <code>-k</code> (<code>--insecure</code>) accepts any certificate, GitHub's and the proxy's,
@@ -239,15 +242,21 @@ for a network whose proxy inspects TLS under an authority the host does not
 trust. It is refused without curl, beside a bundle install's
 <code>/usr/local/bin/karvi</code> (a newer bundle's <code>scripts/install.sh</code> updates that
 one), and without the package; a refusal, or a failure before the install,
-changes nothing. The checksum finds a damaged download; where the package
-came from rests on TLS alone, and under <code>-k</code> on nothing, until the release is
-signed (a ROADMAP item). A rollback is an earlier package by hand
+changes nothing. The signature shows that the package is karvi's, under <code>-k</code>
+too: a proxy, or anyone who answers for GitHub, cannot make one. A rollback is
+an earlier package by hand
 (<a href="../BUILD-HOWTO.html#10-install-and-roll-back"><code>BUILD-HOWTO.md</code> section 10</a>).
 The operators' own daemons then need nothing (below); each running instance
 of <code>karvi-daemon@.service</code> is named for its restart, the administrator's
 (see &quot;A service account's daemon under systemd&quot;, below):</p>
 <pre><code>karvi-sysutil: karvi-daemon@karvi.service keeps the karvi it started with; systemctl restart karvi-daemon@karvi.service
 </code></pre>
+<p><strong>From 0.52.1 or older,</strong> the command is <code>sudo karvi-sysutil package update</code>,
+and it works for the first signed release alone. That one step checks the
+package against a checksum from the same place, and no signature. To check the
+signature on that step too, or for any later release, install the package by
+hand (<a href="../BUILD-HOWTO.html#10-install-and-roll-back"><code>BUILD-HOWTO.md</code> section
+10</a>).</p>
 <p>An operator's own daemon, the one the operator's client launches
 (<code>daemon.launch = &quot;client&quot;</code>, the default), needs nothing run after an upgrade.
 A daemon serves a client only when its IPC schema and its build, the Go build ID
@@ -255,15 +264,15 @@ of its executable, equal the client's. The next submission (<code>run</code>, <c
 <code>--exercise</code>, <code>--detach</code>, a stream's job, or <code>daemon start</code>) drains a daemon of
 another build. Holding no job, it exits at once, and the client starts one of
 its own build in the same invocation:</p>
-<pre><code>daemon drained version=0.52.0 build=BoXPvLmaV0Hu_pemZ1us
+<pre><code>daemon drained version=0.52.1 build=OIl85h2Xi8mFGsAi0kX_
 daemon started socket=/home/neteng/.local/share/karvi/socket/d.sock
 </code></pre>
 <p>Holding jobs, the drained daemon finishes them and exits after the last,
 killing nothing. Until then every submission is refused, the daemon's build
 over the client's:</p>
 <pre><code>daemon_draining: 1 job running; none submitted; retry when it exits, or --no-daemon
-  daemon build BoXPvLmaV0Hu_pemZ1us 0.52.0
-  client build OIl85h2Xi8mFGsAi0kX_ 0.52.1
+  daemon build OIl85h2Xi8mFGsAi0kX_ 0.52.1
+  client build 7NEONqOm4NlwD6lXUq4L 0.53.0
 </code></pre>
 <p>Meanwhile <code>karvi run --no-daemon</code> runs in the foreground, and <code>karvi job follow</code> and <code>karvi job cancel</code> reach the draining daemon's jobs, as a client of
 any build does at the same IPC schema. <code>karvi daemon status</code> stacks each of the
@@ -574,6 +583,23 @@ short, of another format, or a bundle of changes alone.</li>
 <li>karvi does not fetch the file or check its age. The cookbook has a
 <a href="COOKBOOK.html#take-the-device-list-from-hirdir">recipe</a>.</li>
 </ul>
+<p><strong>A name that OpenSSH would misread.</strong> A device's full name may not hold a
+space, a comma, <code>*</code>, <code>?</code>, <code>!</code>, <code>[</code>, <code>]</code>, or <code>\</code>, nor begin with <code>@</code>, <code>#</code>, or <code>|</code>.
+One such name refuses the whole inventory:</p>
+<pre><code class="language-text">host_key_identity_invalid: /home/jsmith/karvi-work/devices.csv:7: device name &quot;dallas fw 1&quot; would be misread by OpenSSH
+</code></pre>
+<p>Rename the device, or take the character out with a name transform. This one
+turns each space into a hyphen:</p>
+<pre><code class="language-toml">[[inventory-source]]
+name = &quot;site&quot;
+type = &quot;csv&quot;
+path = &quot;~/karvi-work/devices.csv&quot;
+name-transform = &quot;no-spaces&quot;
+
+[name-transform.no-spaces]
+operations = [{op = &quot;replace-chars&quot;, pairs = [{from = &quot; &quot;, to = &quot;-&quot;}]}]
+</code></pre>
+<p>A name typed as a target is held to the same rule.</p>
 <p><strong>One name, one device.</strong> A device's full name is its row's name after its
 name transform. Two devices with one full name and different IDs refuse the
 inventory (<code>inventory_name_conflict</code>). So does a device whose ID is another
@@ -648,8 +674,9 @@ the scoreboards (<code>scoreboards</code>: <code>/dev/shm/karvi/scoreboards</cod
 the scratch root, and the operator's own <code>&lt;basedir&gt;/state/scoreboards</code>, every
 one that exists, making nothing; &quot;The shared trees&quot;) every <code>watch.refresh</code>
 (<code>2s</code>) and shows one row per job: <code>JOB-ID</code>, <code>TIME</code> (the running duration, then
-the end time), <code>STATUS</code>, <code>OPERATOR</code>, <code>MODE</code> (<code>login</code>, <code>cmd</code>, <code>run</code>, <code>crun</code>,
-<code>exercise</code>), <code>DONE</code> as <code>done/total</code>, <code>FAIL</code>, <code>ACTV</code> (devices in flight), and
+the end time), <code>STATUS</code>, <code>OPERATOR</code> (the file's owner, the UID where the user
+database names none), <code>MODE</code> (<code>login</code>, <code>cmd</code>, <code>run</code>, <code>crun</code>, <code>exercise</code>),
+<code>DONE</code> as <code>done/total</code>, <code>FAIL</code>, <code>ACTV</code> (devices in flight), and
 <code>TARGET</code> (a target file's name, then the devices in flight, then the rest), with
 a line under the headings. Running jobs stand above a rule, sorted by start;
 finished jobs below it, newest first; the footer counts what is not shown. The
@@ -881,7 +908,7 @@ so a site that raises the grace changes no unit. <code>Restart=on-failure</code>
 a daemon that fails, and the idle timer is off (above). A site's own settings
 go in a drop-in under <code>/etc/systemd/system/karvi-daemon@.service.d/</code>, which an
 upgrade never touches.</p>
-<p><strong>After an upgrade</strong>, by <code>sudo karvi-sysutil package update</code>, which names
+<p><strong>After an upgrade</strong>, by <code>sudo karvi-sysutil self-update</code>, which names
 the instance, or by hand, and after a rollback (<code>apt install --allow-downgrades</code>,
 or an earlier bundle's <code>install.sh</code>, <a href="../BUILD-HOWTO.html#10-install-and-roll-back"><code>BUILD-HOWTO.md</code> section
 10</a>), the template has been
@@ -1141,17 +1168,19 @@ Each passes over a key it cannot read: <code>native</code> a file x/crypto does 
 parse, OpenSSH one it cannot load. <code>karvi ssh methods</code> shows which keys each
 transport takes. Neither offers a password method for a credential with keys
 and no password, so a server that refuses every key is <code>authentication_failed</code>
-(exit 108) with no prompt. Over <code>native</code> the message names each key passed
-over and why. Under <code>ssh.include-user-config</code> (the default) the operator's
+(exit 108) with no prompt. The message says <code>device refused key</code>, or <code>no login method left to offer</code> where no key was offered, and names each key passed over
+and why. Under <code>ssh.include-user-config</code> (the default) the operator's
 <code>~/.ssh/config</code> is still included after karvi's settings, and OpenSSH adds its
 <code>IdentityFile</code> lines after karvi's keys even under <code>IdentitiesOnly</code>: the system
-transport may offer such a key once karvi's are refused.</p>
+transport may offer such a key once karvi's are refused. Where OpenSSH cannot
+load it, <code>--debug</code> alone says so.</p>
 <p>Both transports try the methods in one order: <code>publickey</code>, then
 <code>keyboard-interactive</code>, then <code>password</code>, since some servers allow
 keyboard-interactive and refuse password.
 <code>ssh.keyboard-interactive-authentication</code> and <code>ssh.password-authentication</code>
 (true by default) each, set false, leaves its method out on both transports;
-with both false the keys alone are offered. Each keyboard-interactive prompt is
+with both false the keys alone are offered, and a password credential fails with
+<code>no login method left to offer</code>. Each keyboard-interactive prompt is
 answered by what it asks for, matched case-insensitively against three lists of
 RE2 patterns in this order, the first with a match deciding (over <code>system</code> the
 prompt's words after the <code>(user@host) </code> OpenSSH puts first), except where
@@ -3157,7 +3186,7 @@ journald's and the forwarder's; <code>karvi-prune</code> never touches it (&quot
 records, and scoreboards as authoritative. Human headers, borders, and footers
 are projections only.</p>
 
-<footer>Generated from <code>docs/OPERATIONS.md</code> at <code>karvi-v0.52.1</code>.</footer>
+<footer>Generated from <code>docs/OPERATIONS.md</code> at <code>karvi-v0.53.0</code>.</footer>
 </main>
 </body>
 </html>

@@ -63,8 +63,8 @@
 <li><a href="docs/BUILD-QUALIFICATION.html">Build qualification</a></li>
 <li><a href="docs/CISCO-IOSXE-QUALIFICATION.html">Cisco IOS XE qualification</a></li>
 <li><a href="docs/DEVICE-QUALIFICATION-RUNBOOK.html">Device qualification runbook</a></li>
-<li><a href="release/BUILD-RESULT.html">karvi v0.52.1 build and qualification result</a></li>
-<li><a href="release/DOWNLOADS.html">karvi v0.52.1 artifact index</a></li>
+<li><a href="release/BUILD-RESULT.html">karvi v0.53.0 build and qualification result</a></li>
+<li><a href="release/DOWNLOADS.html">karvi v0.53.0 artifact index</a></li>
 </ul>
 <p class="group">The project</p>
 <ul>
@@ -129,8 +129,8 @@
 <li><a href="docs/BUILD-QUALIFICATION.html">Build qualification</a></li>
 <li><a href="docs/CISCO-IOSXE-QUALIFICATION.html">Cisco IOS XE qualification</a></li>
 <li><a href="docs/DEVICE-QUALIFICATION-RUNBOOK.html">Device qualification runbook</a></li>
-<li><a href="release/BUILD-RESULT.html">karvi v0.52.1 build and qualification result</a></li>
-<li><a href="release/DOWNLOADS.html">karvi v0.52.1 artifact index</a></li>
+<li><a href="release/BUILD-RESULT.html">karvi v0.53.0 build and qualification result</a></li>
+<li><a href="release/DOWNLOADS.html">karvi v0.53.0 artifact index</a></li>
 </ul>
 <p class="group">The project</p>
 <ul>
@@ -511,17 +511,6 @@ password credential agreed in <a href="docs/EXAMPLES.html#24-jobs-across-linux-s
 24</a> (the key
 first, the password on partial success; the credential CSV's <code>keyfile</code>),
 not built; the tree's fake device answers no partial success.</li>
-<li><strong>One message for a refused authentication on both SSH transports.</strong> A
-refused key, or a password credential with both password methods off, fails
-<code>authentication_failed</code> (exit 108) on both transports, each in its own words:
-over <code>system</code> OpenSSH's
-<code>Permission denied (password,publickey,keyboard-interactive).</code>, over <code>native</code>
-x/crypto's <code>attempted methods [none publickey], no supported methods remain</code>
-for the key (the parity suite's S13c), <code>[none]</code> with both methods off
-(<a href="docs/EXAMPLES.html#107-prompt-answers-on-both-ssh-transports-2026-11-11"><code>docs/EXAMPLES.md</code>, chapter
-107</a>,
-case 1). A refused password already reads alike, <code>device refused password</code>.
-The question: one short message for both, OpenSSH the benchmark.</li>
 <li><strong>A suite's failure that names its call.</strong> A suite under <code>set -eu</code> that runs
 karvi with its output redirected into the work directory dies at a refused
 call with karvi's exit status and prints nothing, and its cleanup removes the
@@ -546,26 +535,6 @@ values in its status reply, and a client whose own differ prints a notice
 naming the keys and <code>karvi daemon restart</code>. The questions: which keys (the
 <code>daemon-start</code> class alone), the notice's wording and its code, and whether
 <code>--quiet</code> keeps it.</li>
-<li><strong>No job directory for a run refused at planning.</strong> A run through the
-daemon whose credential resolution fails in the client
-(<code>credential_env_missing</code>, <code>credential_password_missing</code>, exit 6) leaves an
-empty job directory, which the daemon made for the job before the client's
-resolution failed; the same run without the daemon makes none
-(<a href="docs/EXAMPLES.html#55-an-explicit-envname-cell-2026-10-10"><code>docs/EXAMPLES.md</code>, chapter
-55</a>). The question:
-the directory made when the job is submitted, or removed when the client
-abandons it.</li>
-<li><strong><code>watch</code>'s OPERATOR from the file's owner.</strong> <code>watch</code> shows a scoreboard's
-<code>operator.username</code>, which the job's own process writes at its start, and
-never reads who owns the file, so a scoreboard in the shared folder (3770,
-every member writing into it) naming another operator is shown under that
-name; <code>job list</code> names a job's operator from its summary's owner, the file
-system's word (<a href="docs/EXAMPLES.html#61-a-list-of-jobs-karvi-job-list-2026-10-15"><code>docs/EXAMPLES.md</code>, chapter
-61</a>). The
-item: <code>watch</code>'s OPERATOR, its <code>/</code> filter, and its operator sort from the
-file's owner, as <code>job list</code>'s. The questions: a file whose field and owner
-differ, shown as the owner or marked; and the JSON form, which prints each
-snapshot as written.</li>
 <li><strong>The tests' events out of the host's journal.</strong> The audit's sink writes
 to journald whatever the configuration, so the Go tests and the suites
 write their events into the host's journal: <code>internal/audit</code>'s <code>test</code>
@@ -591,35 +560,13 @@ row asserts the cut's settled bytes whatever the disk's pace. The questions: a
 cut timed from the answer's first byte rather than from the send; and the
 row's threshold. The cancel and the lost session beside it cut <code>show hold</code>
 once the scoreboard counts the answer's bytes and check that some settled.</li>
-<li><strong>The release's signature.</strong> <code>karvi-sysutil package update</code> checks the
-package against its <code>.sha256</code>, which comes from the same release over the
-same connection: it finds a damaged download, and proves nothing of where
-the package came from. Under <code>-k</code>, a proxy that inspects TLS, or anything
-that answers for github.com inside the network, can serve another package
-with a checksum that matches it, and <code>apt-get</code> runs its maintainer scripts as
-root. The item: the release signs <code>karvi-vX.Y.Z-artifacts.sha256</code> with an
-SSH key (<code>ssh-keygen -Y sign</code>) and publishes the <code>.sig</code> beside it; the package
-ships the public key as <code>/usr/share/karvi/release-signers</code>, in
-<code>allowed_signers</code> form; and the update verifies the signature with
-<code>ssh-keygen -Y verify</code> (<code>openssh-client</code> is already a dependency) before it
-reads the package's sum from the signed file. Trust begins at the first
-package installed by hand, which brings the key. A lab of 2026-10-27 signed
-0.36.0's aggregate checksums with a throwaway key: the file verified, exit
-0, and the same file with one sum changed failed, <code>incorrect signature</code>,
-exit 255. The questions: where the key is kept and the release step that
-signs, in <code>release-tools</code>; a key's change (a package carrying both keys
-before the old one goes); and whether the bundle's <code>verify-bundle.sh</code> checks
-the signature too. <em>Not taken:</em> GPG or minisign (another tool and its
-keyring), GitHub's attestations (<code>gh</code> on every host).</li>
-<li><strong>The package update on a timer.</strong> <code>karvi-sysutil package update</code> runs when
-the administrator runs it. A timer under <code>/usr/share/karvi</code>, inactive as the
+<li><strong><code>self-update</code> on a timer.</strong> <code>karvi-sysutil self-update</code> runs when the
+administrator runs it. A timer under <code>/usr/share/karvi</code>, inactive as the
 others are, would run it on a schedule. The questions: whether the timer
 installs or only reports (<code>--check</code>); where its <code>--proxy</code> and <code>-k</code> are kept,
 a timer having no command line (a file under <code>/etc/karvi</code>); and whether an
 unattended install restarts the instances of <code>karvi-daemon@.service</code> it
-names, a restart cancelling what outlasts the grace. It waits on the
-release's signature: an install no one watches should not rest on a
-checksum alone.</li>
+names, a restart cancelling what outlasts the grace.</li>
 <li><strong>A FIPS 140-3 mode, once Go's module performs AES-256-GCM for SSH.</strong> karvi
 leads with the strongest algorithms its transports implement. FIPS 140-3 is
 not the strongest set: it is the set one implementation, submitted and
@@ -704,16 +651,6 @@ OpenSSH or x/crypto drops one. A device that still needs one gets it from a
 list that names it. What it gains: no SHA-1 key exchange or host key, and no
 CBC cipher, by default. A site can turn them off now
 (<a href="docs/COOKBOOK.html#turn-off-old-ssh-methods"><code>docs/COOKBOOK.md</code></a>).</li>
-<li><strong>A device name a trust store line would misread, refused when the
-inventory loads.</strong> The inventory refuses only a blank name or a control
-character. A name that holds white space, a comma, <code>*</code>, <code>?</code>, <code>!</code>, <code>[</code>, <code>]</code>, or
-<code>\</code>, or begins with <code>@</code>, <code>#</code>, or <code>|</code>, is refused only when karvi would write
-its store line (<code>host_key_identity_invalid</code>): under <code>accept-new</code>, or by
-<code>ssh check --enroll</code> or <code>--replace</code>. The item: the inventory load refuses
-such a name by the same rule. What it gains: the fault shows when the
-inventory loads, not at a device's first contact. The questions: the code
-and its exit; and whether a direct target and a name transform's result
-are checked too.</li>
 </ul>
 <h2 id="competitive-features-to-consider-for-later">Competitive features to consider for later <a class="anchor" href="#competitive-features-to-consider-for-later" aria-label="Link to this section">#</a></h2>
 <p>What other network tools do that karvi does not, set down at the operator's
@@ -903,7 +840,7 @@ for it.</li>
 2,500-device accounting gate waits on that run and on review by the network
 operations and security owners.</p>
 
-<footer>Generated from <code>ROADMAP.md</code> at <code>karvi-v0.52.1</code>.</footer>
+<footer>Generated from <code>ROADMAP.md</code> at <code>karvi-v0.53.0</code>.</footer>
 </main>
 </body>
 </html>

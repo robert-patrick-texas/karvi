@@ -63,8 +63,8 @@
 </ul></li>
 <li><a href="CISCO-IOSXE-QUALIFICATION.html">Cisco IOS XE qualification</a></li>
 <li><a href="DEVICE-QUALIFICATION-RUNBOOK.html">Device qualification runbook</a></li>
-<li><a href="../release/BUILD-RESULT.html">karvi v0.52.1 build and qualification result</a></li>
-<li><a href="../release/DOWNLOADS.html">karvi v0.52.1 artifact index</a></li>
+<li><a href="../release/BUILD-RESULT.html">karvi v0.53.0 build and qualification result</a></li>
+<li><a href="../release/DOWNLOADS.html">karvi v0.53.0 artifact index</a></li>
 </ul>
 <p class="group">The project</p>
 <ul>
@@ -129,8 +129,8 @@
 </ul></li>
 <li><a href="CISCO-IOSXE-QUALIFICATION.html">Cisco IOS XE qualification</a></li>
 <li><a href="DEVICE-QUALIFICATION-RUNBOOK.html">Device qualification runbook</a></li>
-<li><a href="../release/BUILD-RESULT.html">karvi v0.52.1 build and qualification result</a></li>
-<li><a href="../release/DOWNLOADS.html">karvi v0.52.1 artifact index</a></li>
+<li><a href="../release/BUILD-RESULT.html">karvi v0.53.0 build and qualification result</a></li>
+<li><a href="../release/DOWNLOADS.html">karvi v0.53.0 artifact index</a></li>
 </ul>
 <p class="group">The project</p>
 <ul>
@@ -225,7 +225,7 @@ files, <code>secret-scan</code> among them.</li>
 <li>The published Debian package MUST be built from the bundle's extraction
 after its <code>verify-bundle.sh</code> passes, twice to the same bytes, and pass
 <code>scripts/check-deb.sh</code> against that extraction; <code>release-tools/artifacts.sh</code>
-stops otherwise and writes neither the package nor the aggregate checksums.</li>
+stops otherwise and writes neither the package nor <code>SHA256SUMS</code>.</li>
 <li><code>scripts/daemon-lifecycle-replay.sh OLD_KARVI</code> MUST pass against the
 executable of the newest release whose daemon IPC schema differs from the
 new client's and whose daemon the new client reaches; it refuses an
@@ -356,7 +356,7 @@ claimed from a host with a method.</li>
 <a href="CISCO-IOSXE-QUALIFICATION.html"><code>docs/CISCO-IOSXE-QUALIFICATION.md</code></a> holds the
 laboratory matrix and <a href="../ROADMAP.html"><code>ROADMAP.md</code></a> the open production gates.</p>
 
-<footer>Generated from <code>docs/BUILD-QUALIFICATION.md</code> at <code>karvi-v0.52.1</code>.</footer>
+<footer>Generated from <code>docs/BUILD-QUALIFICATION.md</code> at <code>karvi-v0.53.0</code>.</footer>
 </main>
 </body>
 </html>

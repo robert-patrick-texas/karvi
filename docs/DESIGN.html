@@ -76,8 +76,8 @@
 <li><a href="BUILD-QUALIFICATION.html">Build qualification</a></li>
 <li><a href="CISCO-IOSXE-QUALIFICATION.html">Cisco IOS XE qualification</a></li>
 <li><a href="DEVICE-QUALIFICATION-RUNBOOK.html">Device qualification runbook</a></li>
-<li><a href="../release/BUILD-RESULT.html">karvi v0.52.1 build and qualification result</a></li>
-<li><a href="../release/DOWNLOADS.html">karvi v0.52.1 artifact index</a></li>
+<li><a href="../release/BUILD-RESULT.html">karvi v0.53.0 build and qualification result</a></li>
+<li><a href="../release/DOWNLOADS.html">karvi v0.53.0 artifact index</a></li>
 </ul>
 <p class="group">The project</p>
 <ul>
@@ -155,8 +155,8 @@
 <li><a href="BUILD-QUALIFICATION.html">Build qualification</a></li>
 <li><a href="CISCO-IOSXE-QUALIFICATION.html">Cisco IOS XE qualification</a></li>
 <li><a href="DEVICE-QUALIFICATION-RUNBOOK.html">Device qualification runbook</a></li>
-<li><a href="../release/BUILD-RESULT.html">karvi v0.52.1 build and qualification result</a></li>
-<li><a href="../release/DOWNLOADS.html">karvi v0.52.1 artifact index</a></li>
+<li><a href="../release/BUILD-RESULT.html">karvi v0.53.0 build and qualification result</a></li>
+<li><a href="../release/DOWNLOADS.html">karvi v0.53.0 artifact index</a></li>
 </ul>
 <p class="group">The project</p>
 <ul>
@@ -1408,8 +1408,15 @@ password and keyboard-interactive off when the credential has no password; the
 native transport offers the keys as signers, the password methods only beside a
 password. Each transport passes over a key it cannot read: <code>native</code> a file
 x/crypto does not parse, OpenSSH one it cannot load. A device that takes no
-key, and has no password to fall back on, fails with <code>authentication_failed</code>;
-over <code>native</code> the message names each key passed over and why. On both,
+key, and has no password to fall back on, fails with <code>authentication_failed</code>.
+A login the device refuses reads alike on both transports, by one function
+(<code>askpass.Refused</code>): <code>SSH authentication failed for USER at ADDRESS:PORT: </code>, then
+<code>device refused password</code>, <code>device refused key</code>, or <code>no login method left to offer</code> where karvi sent neither. The message names each of the credential's keys
+passed over and why: <code>native</code> after these words, <code>system</code> in OpenSSH's own line
+above them. OpenSSH's <code>Permission denied (…).</code>, the device's banner, and
+x/crypto's words are in <code>--debug</code>; a <code>login</code> over <code>system</code> also shows OpenSSH's
+line on the terminal. A jump host's refusal, and a device's disconnect, keep
+OpenSSH's words. On both,
 <code>ssh.keyboard-interactive-authentication</code> and <code>ssh.password-authentication</code>
 each, set false, leaves its method out. Both
 transports try the methods in one order, <code>publickey</code>, <code>keyboard-interactive</code>
@@ -2089,14 +2096,16 @@ lower case, as its identity: the default name transform shapes only its DNS
 query, so the same device listed under a transformed name has another store
 line. The name keeps every character, so <code>rtr1]</code> never reads the key of <code>rtr1</code>,
 and a name in the <code>[name]:PORT</code> form is not read as that port's identity. karvi
-writes no store line for a name a line would misread: one that is empty, or
-holds white space, a comma, <code>*</code>, <code>?</code>, <code>!</code>, <code>[</code>, <code>]</code>, or <code>\</code>, or begins with <code>@</code>,
-<code>#</code>, or <code>|</code> (<code>host_key_identity_invalid</code>). The <code>[name]:PORT</code> form stays valid.
-Under <code>accept-new</code>, <code>system</code> refuses such a device before it connects, and
-<code>native</code> before it stores a key. <code>ssh check --enroll</code> and <code>--replace</code> refuse it
-too. Under every policy, <code>system</code> refuses a name with white space, a quote, or
-<code>\</code>, which OpenSSH would read in <code>HostKeyAlias</code> as another name. <em>Why:</em>
-different ports on one host may be different SSH servers with different keys.
+refuses a full name that a store line would misread: one that holds white space,
+a comma, <code>*</code>, <code>?</code>, <code>!</code>, <code>[</code>, <code>]</code>, or <code>\</code>, or begins with <code>@</code>, <code>#</code>, or <code>|</code>
+(<code>host_key_identity_invalid</code>, exit 5). One such name refuses the whole inventory
+as it loads, the message naming the file and the row, as two devices of one full
+name do. A direct target is refused before the plan. One function decides
+(<code>hostkey.CheckName</code>), whatever the port and the policy. Under every policy,
+<code>system</code> also refuses a name with a quote, at the first contact: OpenSSH would
+read it in <code>HostKeyAlias</code> as another name. <em>Why:</em> different ports on one host may
+be different SSH servers with different keys. The fault in a name shows as the
+inventory loads, not at one device's first contact in the middle of a change.
 The two transports had used different entry forms. A line <code>router1,* KEY</code> trusts
 the key for every host. <code>[</code> and <code>]</code> would blur the <code>[name]:PORT</code> form. OpenSSH
 reads <code>\\</code> in <code>HostKeyAlias</code> as <code>\</code>.</p>
@@ -2870,23 +2879,28 @@ manager; the daemon knowing its unit from <code>INVOCATION_ID</code> and its cgr
 client's setting says it); <code>daemon.launch</code> a boolean (<code>false</code> says what a
 client does not do, not who does); the template edited at the bundle's install
 (a unit other than the release's); the bundle's commands left by hand.</p>
-<p><strong>The package's update is <code>karvi-sysutil package update</code>.</strong> Run as root, it
-reads the latest release from the redirect of <code>releases/latest</code> to its tag,
-compares it with the installed package by <code>dpkg --compare-versions</code>, and when
-it is newer fetches the package and its <code>.sha256</code> with curl, checks the one
-against the other, and installs it with <code>apt-get</code>; <code>--check</code> only reports.
+<p><strong>The package's update is <code>karvi-sysutil self-update</code>, and it installs a signed
+release alone.</strong> Run as root, it reads the latest release from the redirect of
+<code>releases/latest</code> to its tag, compares it with the installed package by <code>dpkg --compare-versions</code>, and when it is newer fetches the package, <code>SHA256SUMS</code>,
+and <code>SHA256SUMS.sig</code> with curl. <code>ssh-keygen -Y verify</code> checks the signature
+against <code>/usr/share/karvi/release-signers</code>, the principal and the namespace both
+<code>karvi-release</code>; the package must match its one line in <code>SHA256SUMS</code>; and
+<code>apt-get</code> installs it. <code>--check</code> only reports and verifies nothing.
 <code>--proxy URL</code> and <code>-k</code> are curl's, <code>-k</code> for GitHub's certificate and the
 proxy's, for a site whose proxy inspects TLS. It is refused without curl,
-beside a bundle install, and without the package, and it restarts no daemon:
-each running instance of the template is named for the administrator's
-restart. <em>Why:</em> each release already publishes the package and its checksum,
-and one command replaces section 10 of <code>BUILD-HOWTO.md</code> by hand; a bundle
-install runs before the package's, which an update would leave behind it; a
-restart cancels what outlasts the grace, at a moment that is the
-administrator's. The checksum proves the download whole, not its origin: under
-<code>-k</code> a proxy, or anything answering for github.com, can serve a package with
-its own checksum, which the release's signature (a ROADMAP item) is to close.
-<em>Not taken:</em> the GitHub API (JSON, and a rate limit) for the redirect; a
+beside a bundle install, without the package, and with no key in the signers
+file, and it restarts no daemon: each running instance of the template is named
+for the administrator's restart. <em>Why:</em> one command replaces section 10 of
+<code>BUILD-HOWTO.md</code> by hand; a checksum from the release's own place finds a
+damaged file and not a replaced one, and under <code>-k</code>, or with a stolen GitHub
+login, another package could come with its own checksum, while the signing key
+is not on GitHub; the namespace keeps a signature for another project from
+passing; a bundle install runs before the package's, which an update would leave
+behind it; a restart cancels what outlasts the grace, at a moment that is the
+administrator's. <em>Not taken:</em> GPG or minisign (another tool and its keyring) and
+GitHub's attestations (<code>gh</code> on every host), where <code>openssh-client</code> is a
+dependency already; a setting that names another signers file; the old command
+as an alias; the GitHub API (JSON, and a rate limit) for the redirect; a
 signed apt repository on gh-pages (the hosting, a key in apt's keyring, the
 pruning, and the restart still outside apt); curl as a dependency (the
 refusal names it); a downgrade (an earlier package by hand); the instances
@@ -4147,6 +4161,13 @@ a shared jobs tree are the group's, so one member's file reaches every
 colleague's screen: a FIFO would hang it, a link to <code>/dev/zero</code> or a sparse file
 would grow it without bound, and an escape in a target's name would rewrite the
 terminal or set its clipboard.</p>
+<p><strong><code>watch</code> names a job's operator by its scoreboard's owner.</strong> The OPERATOR
+column, the <code>/</code> filter, the sort and the detail pane take it from the file
+system, by the function <code>job list</code> uses (<code>osutil.Owners</code>), and show the UID where
+the user database names none. The name in the file is shown by <code>--format json</code>
+alone, which prints each snapshot as written. <em>Why:</em> every member writes in the
+shared folder, so a file could name another person. <em>Not taken:</em> a mark on a
+file whose name and owner differ.</p>
 <p><strong>Running rows above a rule, finished below it newest first, two lines that
 never leave.</strong> Nine columns; running rows pinned between the heading's line and
 the rule; only the finished rows scroll; a stale running row is flagged and
@@ -4649,8 +4670,8 @@ tree. The suites are one list, run in lanes beside the Go runs; each keeps
 its own work directory, socket, and scoreboards, off the host's shared
 places. <em>Why:</em> the proof that two trees hold the same bytes is stronger than
 running the same tests on both; the list cannot drift between verifiers.</p>
-<p><strong>A release is a source bundle and a Debian package, each with its checksum,
-and an aggregate checksum file.</strong> The bundle is packaged twice for byte
+<p><strong>A release is a source bundle and a Debian package, with one checksum file,
+<code>SHA256SUMS</code>, and its signature.</strong> The bundle is packaged twice for byte
 reproducibility and verified from its own archive with its own verifier. The
 release tools build the package twice from the verified bundle, to the same
 bytes, and check it with <code>scripts/check-deb.sh</code>. The release tree is clean at
@@ -4990,7 +5011,7 @@ requirement identifiers, decision numbers, and worked sessions behind these
 entries are in the operator's private archive; a reader who needs a rule's
 evidence finds it in the code and its tests, which are the reference.</p>
 
-<footer>Generated from <code>docs/DESIGN.md</code> at <code>karvi-v0.52.1</code>.</footer>
+<footer>Generated from <code>docs/DESIGN.md</code> at <code>karvi-v0.53.0</code>.</footer>
 </main>
 </body>
 </html>

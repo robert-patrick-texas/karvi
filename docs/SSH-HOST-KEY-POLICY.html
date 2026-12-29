@@ -70,8 +70,8 @@
 <li><a href="BUILD-QUALIFICATION.html">Build qualification</a></li>
 <li><a href="CISCO-IOSXE-QUALIFICATION.html">Cisco IOS XE qualification</a></li>
 <li><a href="DEVICE-QUALIFICATION-RUNBOOK.html">Device qualification runbook</a></li>
-<li><a href="../release/BUILD-RESULT.html">karvi v0.52.1 build and qualification result</a></li>
-<li><a href="../release/DOWNLOADS.html">karvi v0.52.1 artifact index</a></li>
+<li><a href="../release/BUILD-RESULT.html">karvi v0.53.0 build and qualification result</a></li>
+<li><a href="../release/DOWNLOADS.html">karvi v0.53.0 artifact index</a></li>
 </ul>
 <p class="group">The project</p>
 <ul>
@@ -143,8 +143,8 @@
 <li><a href="BUILD-QUALIFICATION.html">Build qualification</a></li>
 <li><a href="CISCO-IOSXE-QUALIFICATION.html">Cisco IOS XE qualification</a></li>
 <li><a href="DEVICE-QUALIFICATION-RUNBOOK.html">Device qualification runbook</a></li>
-<li><a href="../release/BUILD-RESULT.html">karvi v0.52.1 build and qualification result</a></li>
-<li><a href="../release/DOWNLOADS.html">karvi v0.52.1 artifact index</a></li>
+<li><a href="../release/BUILD-RESULT.html">karvi v0.53.0 build and qualification result</a></li>
+<li><a href="../release/DOWNLOADS.html">karvi v0.53.0 artifact index</a></li>
 </ul>
 <p class="group">The project</p>
 <ul>
@@ -279,14 +279,18 @@ writes the address; <code>native</code> looks up only the identity. A line
 <code>accept-new</code> writes reads</p>
 <pre><code class="language-text">[router1]:2222 ssh-ed25519 AAAA... karvi-auto-enrolled
 </code></pre>
-<p>karvi writes no line for a device name that a store line would misread, and
-refuses the device with <code>host_key_identity_invalid</code>. Such a name is
-empty, holds a space, a comma, <code>*</code>, <code>?</code>, <code>!</code>, <code>[</code>, <code>]</code>, or <code>\</code>, or begins with
-<code>@</code>, <code>#</code>, or <code>|</code>. The <code>[name]:PORT</code> form is valid. Under <code>accept-new</code>,
-<code>system</code> refuses such a device before OpenSSH runs, and <code>native</code> before it
-stores a key. <code>karvi ssh check --enroll</code> and <code>--replace</code> refuse it too. Under
-every policy, <code>system</code> refuses a name with white space, a quote, or <code>\</code>, which
-OpenSSH would read as another name. Rename the device.</p>
+<p>karvi refuses a device name that a store line would misread
+(<code>host_key_identity_invalid</code>). Such a name holds a space, a comma, <code>*</code>, <code>?</code>,
+<code>!</code>, <code>[</code>, <code>]</code>, or <code>\</code>, or begins with <code>@</code>, <code>#</code>, or <code>|</code>. karvi checks the full
+name, after the name transform:</p>
+<ul>
+<li>One such name in the inventory refuses the whole inventory as it loads. The
+message names the file and the row.</li>
+<li>A name typed as a target is refused before the plan.</li>
+</ul>
+<p>Rename the device, or take the character out with a name transform. Under every
+policy, <code>system</code> also refuses a name with a quote, at the device's first
+contact: OpenSSH would read it as another name.</p>
 <h2 id="marked-lines">Marked lines <a class="anchor" href="#marked-lines" aria-label="Link to this section">#</a></h2>
 <p>A line marked <code>@revoked</code> names a key refused wherever a device presents it:
 <code>host_key_revoked</code> under every policy, <code>insecure</code> included, before
@@ -551,7 +555,7 @@ stat -c '%U %a %n' &quot;$(dirname &quot;$STORE&quot;)&quot; &quot;$STORE&quot;
 karvi ssh check router1     # the device's keys against the store; writes nothing
 </code></pre>
 
-<footer>Generated from <code>docs/SSH-HOST-KEY-POLICY.md</code> at <code>karvi-v0.52.1</code>.</footer>
+<footer>Generated from <code>docs/SSH-HOST-KEY-POLICY.md</code> at <code>karvi-v0.53.0</code>.</footer>
 </main>
 </body>
 </html>

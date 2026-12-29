@@ -65,8 +65,8 @@
 <li><a href="BUILD-QUALIFICATION.html">Build qualification</a></li>
 <li><a href="CISCO-IOSXE-QUALIFICATION.html">Cisco IOS XE qualification</a></li>
 <li><a href="DEVICE-QUALIFICATION-RUNBOOK.html">Device qualification runbook</a></li>
-<li><a href="../release/BUILD-RESULT.html">karvi v0.52.1 build and qualification result</a></li>
-<li><a href="../release/DOWNLOADS.html">karvi v0.52.1 artifact index</a></li>
+<li><a href="../release/BUILD-RESULT.html">karvi v0.53.0 build and qualification result</a></li>
+<li><a href="../release/DOWNLOADS.html">karvi v0.53.0 artifact index</a></li>
 </ul>
 <p class="group">The project</p>
 <ul>
@@ -133,8 +133,8 @@
 <li><a href="BUILD-QUALIFICATION.html">Build qualification</a></li>
 <li><a href="CISCO-IOSXE-QUALIFICATION.html">Cisco IOS XE qualification</a></li>
 <li><a href="DEVICE-QUALIFICATION-RUNBOOK.html">Device qualification runbook</a></li>
-<li><a href="../release/BUILD-RESULT.html">karvi v0.52.1 build and qualification result</a></li>
-<li><a href="../release/DOWNLOADS.html">karvi v0.52.1 artifact index</a></li>
+<li><a href="../release/BUILD-RESULT.html">karvi v0.53.0 build and qualification result</a></li>
+<li><a href="../release/DOWNLOADS.html">karvi v0.53.0 artifact index</a></li>
 </ul>
 <p class="group">The project</p>
 <ul>
@@ -444,7 +444,7 @@ of 111, 106, 113, 114, 102, 103, 104, and 105 is the exit.</p>
 <td>authentication</td>
 <td style="text-align:right">108</td>
 <td style="text-align:center">no</td>
-<td>The device rejects the supplied credentials, or, outside a login, asks for one again. Over <code>native</code>, the message names each key passed over and why.</td>
+<td>The device refuses the login, or, outside a login, asks for a credential again. The message says what it refused, alike on both SSH transports: <code>device refused password</code> (or <code>username</code>), <code>device refused key</code>, or <code>no login method left to offer</code>. It names each key passed over and why. <code>--debug</code> shows OpenSSH's or x/crypto's own words.</td>
 </tr>
 <tr>
 <td><code>base_directory_unavailable</code></td>
@@ -2712,7 +2712,7 @@ of 111, 106, 113, 114, 102, 103, 104, and 105 is the exit.</p>
 <td>inventory</td>
 <td style="text-align:right">5</td>
 <td style="text-align:center">no</td>
-<td>A device's name would be misread by OpenSSH: it is empty, holds white space or a comma, holds a pattern character (<code>*</code>, <code>?</code>, <code>!</code>), a bracket (<code>[</code>, <code>]</code>) or <code>\</code>, or begins with a marker (<code>@</code>, <code>#</code>, or a bar). karvi writes no store line for it. Under <code>accept-new</code>, <code>system</code> refuses the device before it connects, and <code>native</code> before it stores a key; <code>ssh check --enroll</code> and <code>--replace</code> refuse it too. Under every policy, <code>system</code> refuses a name with white space, a quote or <code>\</code>, which OpenSSH would read as another name. Rename the device.</td>
+<td>A device's name would be misread by OpenSSH: it holds white space, a comma, a pattern character (<code>*</code>, <code>?</code>, <code>!</code>), a bracket (<code>[</code>, <code>]</code>) or <code>\</code>, or begins with a marker (<code>@</code>, <code>#</code>, or a bar). One such full name (the name after its name transform) refuses the whole inventory as it loads, the message naming the file and the row. A direct target is refused before the plan. <code>system</code> also refuses a name with a quote, at the device's first contact. Rename the device, or take the character out with a name transform.</td>
 </tr>
 <tr>
 <td><code>host_key_line_conflict</code></td>
@@ -5587,7 +5587,7 @@ of 111, 106, 113, 114, 102, 103, 104, and 105 is the exit.</p>
 </tbody>
 </table>
 
-<footer>Generated from <code>docs/ERROR-CODES.md</code> at <code>karvi-v0.52.1</code>.</footer>
+<footer>Generated from <code>docs/ERROR-CODES.md</code> at <code>karvi-v0.53.0</code>.</footer>
 </main>
 </body>
 </html>

@@ -57,8 +57,8 @@
 <li><a href="docs/BUILD-QUALIFICATION.html">Build qualification</a></li>
 <li><a href="docs/CISCO-IOSXE-QUALIFICATION.html">Cisco IOS XE qualification</a></li>
 <li><a href="docs/DEVICE-QUALIFICATION-RUNBOOK.html">Device qualification runbook</a></li>
-<li><a href="release/BUILD-RESULT.html">karvi v0.52.1 build and qualification result</a></li>
-<li><a href="release/DOWNLOADS.html">karvi v0.52.1 artifact index</a></li>
+<li><a href="release/BUILD-RESULT.html">karvi v0.53.0 build and qualification result</a></li>
+<li><a href="release/DOWNLOADS.html">karvi v0.53.0 artifact index</a></li>
 </ul>
 <p class="group">The project</p>
 <ul>
@@ -67,6 +67,7 @@
 <ul class="sections">
 <li><a href="#reporting-a-vulnerability">Reporting a vulnerability</a></li>
 <li><a href="#ssh-host-key-policy">SSH host-key policy</a></li>
+<li><a href="#releases">Releases</a></li>
 <li><a href="#trust-store-ownership-and-permissions">Trust-store ownership and permissions</a></li>
 <li><a href="#secure-enrollment">Secure enrollment</a></li>
 <li><a href="#key-rotation">Key rotation</a></li>
@@ -128,8 +129,8 @@
 <li><a href="docs/BUILD-QUALIFICATION.html">Build qualification</a></li>
 <li><a href="docs/CISCO-IOSXE-QUALIFICATION.html">Cisco IOS XE qualification</a></li>
 <li><a href="docs/DEVICE-QUALIFICATION-RUNBOOK.html">Device qualification runbook</a></li>
-<li><a href="release/BUILD-RESULT.html">karvi v0.52.1 build and qualification result</a></li>
-<li><a href="release/DOWNLOADS.html">karvi v0.52.1 artifact index</a></li>
+<li><a href="release/BUILD-RESULT.html">karvi v0.53.0 build and qualification result</a></li>
+<li><a href="release/DOWNLOADS.html">karvi v0.53.0 artifact index</a></li>
 </ul>
 <p class="group">The project</p>
 <ul>
@@ -138,6 +139,7 @@
 <ul class="sections">
 <li><a href="#reporting-a-vulnerability">Reporting a vulnerability</a></li>
 <li><a href="#ssh-host-key-policy">SSH host-key policy</a></li>
+<li><a href="#releases">Releases</a></li>
 <li><a href="#trust-store-ownership-and-permissions">Trust-store ownership and permissions</a></li>
 <li><a href="#secure-enrollment">Secure enrollment</a></li>
 <li><a href="#key-rotation">Key rotation</a></li>
@@ -198,6 +200,13 @@ model accepts host impersonation.</li>
 system-OpenSSH connection so a changed key cannot unexpectedly disable password
 authentication while the operator has explicitly selected this mode. The
 karvi-owned file remains available only as a comparison source for warnings.</p>
+<h2 id="releases">Releases <a class="anchor" href="#releases" aria-label="Link to this section">#</a></h2>
+<p>Each release's <code>SHA256SUMS</code> is signed with a key that is not on GitHub.
+<code>sudo karvi-sysutil self-update</code> checks that signature against the keys in
+<code>/usr/share/karvi/release-signers</code>, then the package against <code>SHA256SUMS</code>, and
+installs nothing when a check fails, under <code>-k</code> too. The installed package
+brings the keys, so check the first package by hand
+(<a href="BUILD-HOWTO.html#10-install-and-roll-back"><code>BUILD-HOWTO.md</code> section 10</a>).</p>
 <h2 id="trust-store-ownership-and-permissions">Trust-store ownership and permissions <a class="anchor" href="#trust-store-ownership-and-permissions" aria-label="Link to this section">#</a></h2>
 <p>The automatic location is <code>known_hosts</code> in the operator's private root
 (<code>basedir</code>), and nowhere else: <code>/opt/karvi/users/&lt;user&gt;/known_hosts</code> where the
@@ -255,7 +264,7 @@ allowing a legacy algorithm does not bypass host identity verification.</p>
 <code>security.allow-telnet=true</code>. It is never an SSH fallback and provides no host
 identity or confidentiality.</p>
 
-<footer>Generated from <code>SECURITY.md</code> at <code>karvi-v0.52.1</code>.</footer>
+<footer>Generated from <code>SECURITY.md</code> at <code>karvi-v0.53.0</code>.</footer>
 </main>
 </body>
 </html>

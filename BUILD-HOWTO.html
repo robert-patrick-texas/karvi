@@ -70,8 +70,8 @@
 <li><a href="docs/BUILD-QUALIFICATION.html">Build qualification</a></li>
 <li><a href="docs/CISCO-IOSXE-QUALIFICATION.html">Cisco IOS XE qualification</a></li>
 <li><a href="docs/DEVICE-QUALIFICATION-RUNBOOK.html">Device qualification runbook</a></li>
-<li><a href="release/BUILD-RESULT.html">karvi v0.52.1 build and qualification result</a></li>
-<li><a href="release/DOWNLOADS.html">karvi v0.52.1 artifact index</a></li>
+<li><a href="release/BUILD-RESULT.html">karvi v0.53.0 build and qualification result</a></li>
+<li><a href="release/DOWNLOADS.html">karvi v0.53.0 artifact index</a></li>
 </ul>
 <p class="group">The project</p>
 <ul>
@@ -143,8 +143,8 @@
 <li><a href="docs/BUILD-QUALIFICATION.html">Build qualification</a></li>
 <li><a href="docs/CISCO-IOSXE-QUALIFICATION.html">Cisco IOS XE qualification</a></li>
 <li><a href="docs/DEVICE-QUALIFICATION-RUNBOOK.html">Device qualification runbook</a></li>
-<li><a href="release/BUILD-RESULT.html">karvi v0.52.1 build and qualification result</a></li>
-<li><a href="release/DOWNLOADS.html">karvi v0.52.1 artifact index</a></li>
+<li><a href="release/BUILD-RESULT.html">karvi v0.53.0 build and qualification result</a></li>
+<li><a href="release/DOWNLOADS.html">karvi v0.53.0 artifact index</a></li>
 </ul>
 <p class="group">The project</p>
 <ul>
@@ -225,10 +225,13 @@ go version
 instead of automatically selecting the newest one. The authoritative minimum
 is the <code>go</code> directive in karvi's <code>go.mod</code>.</p>
 <h2 id="3-verify-and-extract-the-full-source-bundle">3. Verify and extract the full source bundle <a class="anchor" href="#3-verify-and-extract-the-full-source-bundle" aria-label="Link to this section">#</a></h2>
-<pre><code class="language-bash">sha256sum -c karvi-v0.52.1-source-linux-amd64.tar.gz.sha256
-tar -tzf karvi-v0.52.1-source-linux-amd64.tar.gz &gt;/dev/null
-tar -xzf karvi-v0.52.1-source-linux-amd64.tar.gz
-cd karvi-v0.52.1
+<p>Check the bundle's signature and checksum first, as <a href="#10-install-and-roll-back">section
+10</a> checks the package's:</p>
+<pre><code class="language-bash">ssh-keygen -Y check-novalidate -n karvi-release -s SHA256SUMS.sig &lt;SHA256SUMS
+sha256sum -c --ignore-missing SHA256SUMS
+tar -tzf karvi-v0.53.0-source-linux-amd64.tar.gz &gt;/dev/null
+tar -xzf karvi-v0.53.0-source-linux-amd64.tar.gz
+cd karvi-v0.53.0
 </code></pre>
 <p>Review the release boundary before building:</p>
 <pre><code class="language-bash">cat VERSION
@@ -318,9 +321,9 @@ sha256sum -c CHECKSUMS.sha256
 service account's template unit <code>karvi-daemon@.service</code> where systemd finds a
 package's units, and the per-operator and site units, cron scripts, hook
 examples, tmpfiles rule, reference configuration, and schemas under
-<code>/usr/share/karvi</code>, none of them active (<a href="docs/FILES.html#47-what-the-package-installs"><code>docs/FILES.md</code>
-§4.7</a>). It reloads systemd when it
-is installed, upgraded, or removed, and enables, starts, and restarts nothing;
+<code>/usr/share/karvi</code>, none of them active, with the keys that may sign a release
+(<a href="docs/FILES.html#47-what-the-package-installs"><code>docs/FILES.md</code> §4.7</a>). It
+reloads systemd when it is installed, upgraded, or removed, and enables, starts, and restarts nothing;
 <code>sudo karvi-sysutil daemon install</code> sets the service account's daemon up
 (<a href="docs/OPERATIONS.html#a-service-accounts-daemon-under-systemd"><code>docs/OPERATIONS.md</code>, &quot;A service account's daemon under
 systemd&quot;</a>). It
@@ -337,8 +340,8 @@ karvi's identity tells apart (<code>karvi version</code>'s commit
 <code>source-release-vVERSION</code>). The tree is built in a copy, so neither it nor its
 parent gains a file but the package; <code>DIST=DIR make deb</code> writes it to <code>DIR</code>.
 <code>scripts/check-deb.sh PACKAGE TREE</code> checks a package against the tree it was
-built from: the executables, <code>karvi-sysutil</code> and the template unit, the
-documents and example configurations under their own names, the units'
+built from: the executables, <code>karvi-sysutil</code>, the release signers and their
+fingerprints in <code>README.md</code>, the template unit, the documents and example configurations under their own names, the units'
 documentation, and <code>lintian</code> with the package's overrides. The release
 verifier builds and checks the tree's package, and tests it as root in an
 Ubuntu 26.04 container under Docker (<code>scripts/sysutil-smoke-test.sh PACKAGE</code>:
@@ -504,20 +507,27 @@ go mod vendor
 <p>The package (<a href="#43-build-the-debian-package">§4.3</a>), published with each
 release beside the bundle, installs into <code>/usr/bin</code>; <code>apt</code> installs a package
 file with its dependencies, <code>openssh-client</code> and <code>adduser</code>, where <code>dpkg -i</code>
-refuses on a host without them; installing an earlier one rolls back:</p>
-<pre><code class="language-bash">sha256sum -c karvi_&lt;version&gt;_amd64.deb.sha256
+refuses on a host without them; installing an earlier one rolls back.</p>
+<p>A first install checks the release by hand, with <code>SHA256SUMS</code> and
+<code>SHA256SUMS.sig</code> beside the package. The first command must print <code>Good</code> and
+the fingerprint in <a href="README.html#release-status"><code>README.md</code></a>: it accepts any key,
+so compare the two. The second must print <code>OK</code> for the package:</p>
+<pre><code class="language-bash">ssh-keygen -Y check-novalidate -n karvi-release -s SHA256SUMS.sig &lt;SHA256SUMS
+sha256sum -c --ignore-missing SHA256SUMS
 sudo apt install ./karvi_&lt;version&gt;_amd64.deb
 karvi version --format json
 sudo apt install --allow-downgrades ./karvi_&lt;earlier&gt;_amd64.deb   # roll back
 </code></pre>
-<p>On a host that reaches GitHub, <code>sudo karvi-sysutil package update</code> does the
-first two in one step: when the latest release's package is newer than the
-installed one, it fetches the package and its <code>.sha256</code> with curl, checks the
-one against the other, and installs it with <code>apt-get</code>; <code>--check</code> only
-reports, <code>--proxy URL</code> goes through an <code>http://</code> or <code>https://</code> proxy, and <code>-k</code>
-accepts any certificate, GitHub's and the proxy's (<code>karvi-sysutil(8)</code>). It is
-refused without curl, beside the bundle's install below, and without the
-package; a rollback is the command above.</p>
+<p>On a host that reaches GitHub, <code>sudo karvi-sysutil self-update</code> does the
+first three in one step: when the latest release's package is newer than the
+installed one, it fetches the three files with curl, checks the signature
+against the keys the installed package brought
+(<code>/usr/share/karvi/release-signers</code>) and the package against <code>SHA256SUMS</code>, and
+installs it with <code>apt-get</code>; <code>--check</code> only reports, <code>--proxy URL</code> goes through
+an <code>http://</code> or <code>https://</code> proxy, and <code>-k</code> accepts any certificate, GitHub's
+and the proxy's (<code>karvi-sysutil(8)</code>). It is refused without curl, beside the
+bundle's install below, and without the package; a rollback is the command
+above.</p>
 <p>A minimized image, one whose dpkg excludes <code>/usr/share/doc/*</code> and
 <code>/usr/share/man/*</code> (Docker's Ubuntu, the minimal cloud images), installs the
 executables and <code>/usr/share/karvi</code> alone, no document or manual page; the
@@ -553,7 +563,7 @@ systemd reloaded; a running instance keeps its program until <code>sudo systemct
 the next run of the installed karvi; after a rollback, an older karvi is
 refused beside a newer daemon until the administrator ends it, the host
 restarts, or it exits idle after <code>daemon.shutdown-idle-timer</code>.</p>
-<p>Keep the source archive, its SHA-256 file, the test log, the dependency list,
+<p>Keep the source archive, <code>SHA256SUMS</code> and its signature, the test log, the dependency list,
 and the <code>go version -m</code> output together as the local release record.</p>
 <h2 id="11-evidence-required-from-future-ai-or-human-development-teams">11. Evidence required from future AI or human development teams <a class="anchor" href="#11-evidence-required-from-future-ai-or-human-development-teams" aria-label="Link to this section">#</a></h2>
 <p>Every release should provide:</p>
@@ -569,7 +579,7 @@ and the <code>go version -m</code> output together as the local release record.<
 <li>a statement of all remaining production gates.</li>
 </ul>
 
-<footer>Generated from <code>BUILD-HOWTO.md</code> at <code>karvi-v0.52.1</code>.</footer>
+<footer>Generated from <code>BUILD-HOWTO.md</code> at <code>karvi-v0.53.0</code>.</footer>
 </main>
 </body>
 </html>

@@ -73,8 +73,8 @@
 <li><a href="BUILD-QUALIFICATION.html">Build qualification</a></li>
 <li><a href="CISCO-IOSXE-QUALIFICATION.html">Cisco IOS XE qualification</a></li>
 <li><a href="DEVICE-QUALIFICATION-RUNBOOK.html">Device qualification runbook</a></li>
-<li><a href="../release/BUILD-RESULT.html">karvi v0.52.1 build and qualification result</a></li>
-<li><a href="../release/DOWNLOADS.html">karvi v0.52.1 artifact index</a></li>
+<li><a href="../release/BUILD-RESULT.html">karvi v0.53.0 build and qualification result</a></li>
+<li><a href="../release/DOWNLOADS.html">karvi v0.53.0 artifact index</a></li>
 </ul>
 <p class="group">The project</p>
 <ul>
@@ -149,8 +149,8 @@
 <li><a href="BUILD-QUALIFICATION.html">Build qualification</a></li>
 <li><a href="CISCO-IOSXE-QUALIFICATION.html">Cisco IOS XE qualification</a></li>
 <li><a href="DEVICE-QUALIFICATION-RUNBOOK.html">Device qualification runbook</a></li>
-<li><a href="../release/BUILD-RESULT.html">karvi v0.52.1 build and qualification result</a></li>
-<li><a href="../release/DOWNLOADS.html">karvi v0.52.1 artifact index</a></li>
+<li><a href="../release/BUILD-RESULT.html">karvi v0.53.0 build and qualification result</a></li>
+<li><a href="../release/DOWNLOADS.html">karvi v0.53.0 artifact index</a></li>
 </ul>
 <p class="group">The project</p>
 <ul>
@@ -200,13 +200,16 @@ person's home folder.</p>
 <li>room under <code>/opt</code> for 31 days of job output;</li>
 <li><code>sudo</code> on that host, for steps 1 to 5;</li>
 <li>an account on the host for each person;</li>
-<li>the package, <code>karvi_&lt;version&gt;_amd64.deb</code>, and its <code>.sha256</code> file, from the
+<li>the package, <code>karvi_&lt;version&gt;_amd64.deb</code>, and the files <code>SHA256SUMS</code> and <code>SHA256SUMS.sig</code>, from the
 <a href="https://github.com/robert-patrick-texas/karvi/releases">releases page</a>.</li>
 </ul>
 <p>The examples use the group <code>netops</code> and the people <code>alice</code> and <code>bob</code>. Put your own names in their place. The output
 shown is karvi's own, from its practice device, not a real switch.</p>
 <h2 id="1-install-the-package">1. Install the package <a class="anchor" href="#1-install-the-package" aria-label="Link to this section">#</a></h2>
-<pre><code class="language-bash">sha256sum -c karvi_&lt;version&gt;_amd64.deb.sha256
+<p>The first command must print <code>Good</code> and the fingerprint that <a href="../README.html#release-status"><code>README.md</code></a> gives. The
+second must print <code>OK</code> for the package. If one does not, stop there.</p>
+<pre><code class="language-bash">ssh-keygen -Y check-novalidate -n karvi-release -s SHA256SUMS.sig &lt;SHA256SUMS
+sha256sum -c --ignore-missing SHA256SUMS
 sudo apt install ./karvi_&lt;version&gt;_amd64.deb
 </code></pre>
 <h2 id="2-make-the-group">2. Make the group <a class="anchor" href="#2-make-the-group" aria-label="Link to this section">#</a></h2>
@@ -351,7 +354,7 @@ it needs its own password file, <code>/opt/karvi/users/karvi/.karvi/credentials.
 See <a href="OPERATIONS.html#a-service-accounts-daemon-under-systemd">A service account's daemon under systemd</a>.</p>
 <h2 id="upgrade">Upgrade <a class="anchor" href="#upgrade" aria-label="Link to this section">#</a></h2>
 <p>The host needs <code>curl</code> and a way to reach GitHub:</p>
-<pre><code class="language-bash">sudo karvi-sysutil package update
+<pre><code class="language-bash">sudo karvi-sysutil self-update
 </code></pre>
 <p>The team does nothing. Each person's next job starts a daemon of the new version. If their old daemon still runs a job,
 karvi refuses with <code>daemon_draining</code>: they try again when that job ends.</p>
@@ -379,7 +382,7 @@ folder and prints <code>repaired</code>.</li>
 <li><a href="COOKBOOK.html">The cookbook</a>: what to do next.</li>
 </ul>
 
-<footer>Generated from <code>docs/TEAM-INSTALL.md</code> at <code>karvi-v0.52.1</code>.</footer>
+<footer>Generated from <code>docs/TEAM-INSTALL.md</code> at <code>karvi-v0.53.0</code>.</footer>
 </main>
 </body>
 </html>
