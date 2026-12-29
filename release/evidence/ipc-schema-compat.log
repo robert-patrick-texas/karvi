@@ -1,50 +1,50 @@
-# karvi 0.53.0: the released 0.52.1 daemon beside the tree's client, before 1/3; executed 2026-12-29T03:32:09Z under $LAB
-the daemon executable: karvi 0.52.1 build: OIl85h2Xi8mFGsAi0kX_ go: go1.27.5 ; the released bytes, checked against CHECKSUMS.sha256 before the rebuild
-the client executable: karvi 0.53.0 build: 7NEONqOm4NlwD6lXUq4L go: go1.27.5 
+# karvi 0.53.1: the released 0.53.0 daemon beside the tree's client, before 1/3; executed 2026-12-29T07:22:42Z under $LAB
+the daemon executable: karvi 0.53.0 build: 7NEONqOm4NlwD6lXUq4L go: go1.27.5 ; the released bytes, checked against CHECKSUMS.sha256 before the rebuild
+the client executable: karvi 0.53.1 build: Z7Ni2NlrDX85oYxF0jVi go: go1.27.5 
 [1] the older executable starts its daemon
 daemon started socket=$LAB/base/socket/d.sock
 daemon running
 exit=0
 [2] the client asks the daemon's status: another build
 status: running
-pid: 822835
+pid: 2948366
 uid: 1000
 socket: $LAB/base/socket/d.sock
-daemon_version: 0.52.1
-client_version: 0.53.0
-daemon_commit: source-release-v0.52.1
-client_commit: source-release-v0.53.0
+daemon_version: 0.53.0
+client_version: 0.53.1
+daemon_commit: source-release-v0.53.0
+client_commit: source-release-v0.53.1
 daemon_ipc_schema: 15
 client_ipc_schema: 15
-daemon_build: OIl85h2Xi8mFGsAi0kX_
-client_build: 7NEONqOm4NlwD6lXUq4L
+daemon_build: 7NEONqOm4NlwD6lXUq4L
+client_build: Z7Ni2NlrDX85oYxF0jVi
 compatible: false
 remediation: karvi daemon restart
-started_at: 2026-12-28T22:32:09.224694603-05:00
+started_at: 2026-12-29T02:22:42.121056263-05:00
 active_jobs: 0
 accepted_jobs: 0
 exit=0
 [3] the client exercises a run beside the idle daemon: drained, replaced
 exit=0
 -- stderr
-daemon drained version=0.52.1 build=OIl85h2Xi8mFGsAi0kX_
+daemon drained version=0.53.0 build=7NEONqOm4NlwD6lXUq4L
 daemon started socket=$LAB/base/socket/d.sock
-pid 822835 gone
+pid 2948366 gone
 [4] the client stops its daemon
 daemon stopped
 exit=0
-pid 822965 gone
+pid 2948520 gone
 [5] the older executable: the fake's key stored, then a 10-second job through its daemon
 first contact exit=0
 status: running
-pid: 824574
+pid: 2949795
 active_jobs: 1
 [6] the client exercises a run beside the busy daemon: refused, drained
 exit=112
 -- stderr
 daemon_draining: 1 job running; none submitted; retry when it exits, or --no-daemon
-  daemon build OIl85h2Xi8mFGsAi0kX_ 0.52.1
-  client build 7NEONqOm4NlwD6lXUq4L 0.53.0
+  daemon build 7NEONqOm4NlwD6lXUq4L 0.53.0
+  client build Z7Ni2NlrDX85oYxF0jVi 0.53.1
 [7] the client's status of the draining daemon
 status: draining
 compatible: false
@@ -53,11 +53,11 @@ active_jobs: 1
 the older run exit=0
 ! d1 [127.0.0.1] platform=cisco_ios user=netops backend=builtin-env-fallback transport=native
 slow output
-! exit=0 elapsed=10.61s artifacts=$LAB/base/jobs/261228/261228-223210-00
-pid 824574 gone
+! exit=0 elapsed=10.61s artifacts=$LAB/base/jobs/261229/261229-022243-00
+pid 2949795 gone
 -- the older daemon's log
-time=2026-12-28T22:32:09.313-05:00 level=INFO msg="stopping: drained"
-time=2026-12-28T22:32:20.801-05:00 level=INFO msg="stopping: drained"
+time=2026-12-29T02:22:42.210-05:00 level=INFO msg="stopping: drained"
+time=2026-12-29T02:22:53.695-05:00 level=INFO msg="stopping: drained"
 [9] the client exercises a run: its own daemon started
 exit=0
 -- stderr
@@ -65,6 +65,6 @@ daemon started socket=$LAB/base/socket/d.sock
 [10] the client stops its daemon
 daemon stopped
 exit=0
-pid 881149 gone
+pid 3006676 gone
 [11] the host
 karvi's places on the host unchanged

@@ -87,9 +87,9 @@ Check the bundle's signature and checksum first, as [section
 ```bash
 ssh-keygen -Y check-novalidate -n karvi-release -s SHA256SUMS.sig <SHA256SUMS
 sha256sum -c --ignore-missing SHA256SUMS
-tar -tzf karvi-v0.53.0-source-linux-amd64.tar.gz >/dev/null
-tar -xzf karvi-v0.53.0-source-linux-amd64.tar.gz
-cd karvi-v0.53.0
+tar -tzf karvi-v0.53.1-source-linux-amd64.tar.gz >/dev/null
+tar -xzf karvi-v0.53.1-source-linux-amd64.tar.gz
+cd karvi-v0.53.1
 ```
 
 Review the release boundary before building:
