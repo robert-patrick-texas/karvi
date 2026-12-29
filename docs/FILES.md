@@ -29,19 +29,19 @@ work across two places; the scratch root's two folders are passed by with
 one warning, since a job can run without them, and so is either of them
 absent where the operator cannot make it in the scratch root.
 
-| Place | Key | Shared candidates, in order | Otherwise | A candidate present but unusable |
-|---|---|---|---|---|
-| Private root | `basedir` | `/opt/karvi/users/<user>`, `/var/lib/karvi/users/<user>` (only where the site made `users`) | `~/.local/share/karvi` | refused: `private_directory_not_real`, `private_directory_not_writable` |
-| Job tree | `output.root` | `jobs` under `sharedroot`: `/opt/karvi/shared`, then `/var/lib/karvi/shared` | `<basedir>/jobs` | refused: `output_directory_not_writable` |
-| Transcript tree | `transcript.root` | `transcripts` under `sharedroot`, the same roots | `<basedir>/transcripts` | refused: `transcript_directory_not_writable` |
-| Collection directory | `crun.directory` | `crun` under `sharedroot`, the same roots | `<basedir>/crun` | refused: `crun_directory_not_writable` |
-| Scratch | `tempdir` | `/dev/shm/karvi/<user>` (only where `/dev/shm/karvi` exists) | `<basedir>/tmp`, then `/tmp/karvi-<uid>`, then `/var/tmp/karvi-<uid>` | the next candidate |
-| Control sockets | `ssh.control-path-root` | `/dev/shm/karvi/<user>/sockets` | `<basedir>/socket/ssh` | the fallback |
-| Scoreboards | `scoreboards` | `/dev/shm/karvi/scoreboards` | `<basedir>/state/scoreboards` | the fallback, with one warning: `shared scoreboard directory unavailable` |
-| Session ledger | `sessions.shared-capacity-root` | `/dev/shm/karvi/capacity` | `<basedir>/state/capacity` | the fallback, with one warning: `capacity_root_unusable` |
-| Spool | `spooldir` | none: never shared | `/tmp/karvi-<uid>`, then `/var/tmp/karvi-<uid>` | the next candidate |
-| Trust store | `ssh.known-hosts-file` | none: never shared; it follows the private root, `<basedir>/known_hosts` | `<basedir>/known_hosts` | `known_hosts` errors |
-| Daemon sockets | `daemon.sockets` | none: never shared | `<basedir>/socket` | the daemon does not start |
+| Place · Key · Shared candidates, in order · Otherwise · A candidate present but unusable |
+|---|
+| **Private root** · **Key:** `basedir`<br>**Shared candidates, in order:** `/opt/karvi/users/<user>`, `/var/lib/karvi/users/<user>` (only where the site made `users`)<br>**Otherwise:** `~/.local/share/karvi`<br>**A candidate present but unusable:** refused: `private_directory_not_real`, `private_directory_not_writable` |
+| **Job tree** · **Key:** `output.root`<br>**Shared candidates, in order:** `jobs` under `sharedroot`: `/opt/karvi/shared`, then `/var/lib/karvi/shared`<br>**Otherwise:** `<basedir>/jobs`<br>**A candidate present but unusable:** refused: `output_directory_not_writable` |
+| **Transcript tree** · **Key:** `transcript.root`<br>**Shared candidates, in order:** `transcripts` under `sharedroot`, the same roots<br>**Otherwise:** `<basedir>/transcripts`<br>**A candidate present but unusable:** refused: `transcript_directory_not_writable` |
+| **Collection directory** · **Key:** `crun.directory`<br>**Shared candidates, in order:** `crun` under `sharedroot`, the same roots<br>**Otherwise:** `<basedir>/crun`<br>**A candidate present but unusable:** refused: `crun_directory_not_writable` |
+| **Scratch** · **Key:** `tempdir`<br>**Shared candidates, in order:** `/dev/shm/karvi/<user>` (only where `/dev/shm/karvi` exists)<br>**Otherwise:** `<basedir>/tmp`, then `/tmp/karvi-<uid>`, then `/var/tmp/karvi-<uid>`<br>**A candidate present but unusable:** the next candidate |
+| **Control sockets** · **Key:** `ssh.control-path-root`<br>**Shared candidates, in order:** `/dev/shm/karvi/<user>/sockets`<br>**Otherwise:** `<basedir>/socket/ssh`<br>**A candidate present but unusable:** the fallback |
+| **Scoreboards** · **Key:** `scoreboards`<br>**Shared candidates, in order:** `/dev/shm/karvi/scoreboards`<br>**Otherwise:** `<basedir>/state/scoreboards`<br>**A candidate present but unusable:** the fallback, with one warning: `shared scoreboard directory unavailable` |
+| **Session ledger** · **Key:** `sessions.shared-capacity-root`<br>**Shared candidates, in order:** `/dev/shm/karvi/capacity`<br>**Otherwise:** `<basedir>/state/capacity`<br>**A candidate present but unusable:** the fallback, with one warning: `capacity_root_unusable` |
+| **Spool** · **Key:** `spooldir`<br>**Shared candidates, in order:** none: never shared<br>**Otherwise:** `/tmp/karvi-<uid>`, then `/var/tmp/karvi-<uid>`<br>**A candidate present but unusable:** the next candidate |
+| **Trust store** · **Key:** `ssh.known-hosts-file`<br>**Shared candidates, in order:** none: never shared; it follows the private root, `<basedir>/known_hosts`<br>**Otherwise:** `<basedir>/known_hosts`<br>**A candidate present but unusable:** `known_hosts` errors |
+| **Daemon sockets** · **Key:** `daemon.sockets`<br>**Shared candidates, in order:** none: never shared<br>**Otherwise:** `<basedir>/socket`<br>**A candidate present but unusable:** the daemon does not start |
 
 An explicit value of any key replaces its chain: the path is used as given,
 or refused if it cannot be. `sharedroot = "none"` keeps the three trees under

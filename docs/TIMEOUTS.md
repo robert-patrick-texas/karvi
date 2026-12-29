@@ -14,23 +14,23 @@ grace).
 
 ## 1. Configuration keys
 
-| Key (environment variable) | Default | Range (refused at load as `config_value_out_of_range`) | Bounds |
-|---|---|---|---|
-| `ssh.connect-timeout` (`KARVI__SSH__CONNECT_TIMEOUT`) | 10s | 1s–5m | `system`: the TCP connect (OpenSSH `ConnectTimeout`); also part of its first-prompt allowance |
-| `native-ssh.connect-timeout` (`KARVI__NATIVE_SSH__CONNECT_TIMEOUT`) | 10s | 1s–5m | `native`: the TCP dial |
-| `native-ssh.handshake-timeout` (`KARVI__NATIVE_SSH__HANDSHAKE_TIMEOUT`) | 10s | 1s–5m | `native`: the SSH handshake, authentication, and the PTY and shell requests; not the check of the device's host key, nor its wait for the trust store |
-| `telnet.connect-timeout` (`KARVI__TELNET__CONNECT_TIMEOUT`) | 10s | 1s–5m | telnet: the TCP connect |
-| `execution.prompt-timeout` (`KARVI__EXECUTION__PROMPT_TIMEOUT`) | 10s | 1s–5m | the first prompt after login; the prompt after each paging command |
-| `execution.enable-timeout` (`KARVI__EXECUTION__ENABLE_TIMEOUT`) | 10s | 1s–5m | one privilege level's whole step, from the escalate command to that level's prompt |
-| `execution.command-timeout` (`KARVI__EXECUTION__COMMAND_TIMEOUT`) | 120s | 1s–12h | each requested command |
-| `[session-init.NAME] command-timeout` | unset: `execution.command-timeout` | | each command of that session-init profile |
-| `--timeout DURATION`, a declaration on one requested command (a `--cmd` or a `--sudo`) | unset: `execution.command-timeout` | 1s–12h, when parsed; at most a set `execution.device-timeout`, at planning (`timeout_over_device_timeout`); refused on a blind command (`timeout_with_blind`) | that command, in place of `execution.command-timeout` and over telnet of `telnet.read-timeout` too |
-| `--sleep DURATION`, a source in the command order | none | 1s–12h, when parsed; the device's total at most a set `execution.device-timeout`, at planning (`sleep_over_device_timeout`) | the wait before the next requested command, under what remains of `execution.device-timeout`; a cancel ends it ([`docs/COMMAND-SESSION.md`](COMMAND-SESSION.md#sleeps-between-commands)) |
-| `execution.device-timeout` (`KARVI__EXECUTION__DEVICE_TIMEOUT`) | 0s (unbounded) | 0, or 1s–168h | one device's whole command list, the session-init profile and the requested commands, from the prepared session |
-| `ssh.server-alive-interval` (`KARVI__SSH__SERVER_ALIVE_INTERVAL`), `ssh.server-alive-count-max` (`KARVI__SSH__SERVER_ALIVE_COUNT_MAX`) | 15s, 3 | 0 disables, else 1s–10m; 1–100 | `system`: OpenSSH `ServerAliveInterval` (whole seconds, rounded up) and `ServerAliveCountMax` |
-| `native-ssh.keepalive-interval` (`KARVI__NATIVE_SSH__KEEPALIVE_INTERVAL`), `native-ssh.keepalive-count-max` (`KARVI__NATIVE_SSH__KEEPALIVE_COUNT_MAX`) | 15s, 3 | 0 disables, else 1s–10m; 1–100 | `native`: karvi's `keepalive@openssh.com` requests |
-| `telnet.read-timeout` (`KARVI__TELNET__READ_TIMEOUT`) | 60s | 1s–12h | telnet: each command whole, from the write to the prompt, the smaller of it and the command's timeout (not reset by output); a command given `--timeout` has that alone |
-| `execution.blind-wait` (`KARVI__EXECUTION__BLIND_WAIT`; `--blind-wait`) | 10s | 0–10m | the prompt's return after a blind command (`--blind`, `--blind-return N` with 0–20 returns, or a command ending in `\r` sequences), in place of its command timeout; 0 sends and does not wait |
+| Key (environment variable) · Default · Range (refused at load as `config_value_out_of_range`) · Bounds |
+|---|
+| **`ssh.connect-timeout` (`KARVI__SSH__CONNECT_TIMEOUT`)** · **Default:** 10s<br>**Range (refused at load as `config_value_out_of_range`):** 1s–5m<br>**Bounds:** `system`: the TCP connect (OpenSSH `ConnectTimeout`); also part of its first-prompt allowance |
+| **`native-ssh.connect-timeout` (`KARVI__NATIVE_SSH__CONNECT_TIMEOUT`)** · **Default:** 10s<br>**Range (refused at load as `config_value_out_of_range`):** 1s–5m<br>**Bounds:** `native`: the TCP dial |
+| **`native-ssh.handshake-timeout` (`KARVI__NATIVE_SSH__HANDSHAKE_TIMEOUT`)** · **Default:** 10s<br>**Range (refused at load as `config_value_out_of_range`):** 1s–5m<br>**Bounds:** `native`: the SSH handshake, authentication, and the PTY and shell requests; not the check of the device's host key, nor its wait for the trust store |
+| **`telnet.connect-timeout` (`KARVI__TELNET__CONNECT_TIMEOUT`)** · **Default:** 10s<br>**Range (refused at load as `config_value_out_of_range`):** 1s–5m<br>**Bounds:** telnet: the TCP connect |
+| **`execution.prompt-timeout` (`KARVI__EXECUTION__PROMPT_TIMEOUT`)** · **Default:** 10s<br>**Range (refused at load as `config_value_out_of_range`):** 1s–5m<br>**Bounds:** the first prompt after login; the prompt after each paging command |
+| **`execution.enable-timeout` (`KARVI__EXECUTION__ENABLE_TIMEOUT`)** · **Default:** 10s<br>**Range (refused at load as `config_value_out_of_range`):** 1s–5m<br>**Bounds:** one privilege level's whole step, from the escalate command to that level's prompt |
+| **`execution.command-timeout` (`KARVI__EXECUTION__COMMAND_TIMEOUT`)** · **Default:** 120s<br>**Range (refused at load as `config_value_out_of_range`):** 1s–12h<br>**Bounds:** each requested command |
+| **`[session-init.NAME] command-timeout`** · **Default:** unset: `execution.command-timeout`<br>**Bounds:** each command of that session-init profile |
+| **`--timeout DURATION`, a declaration on one requested command (a `--cmd` or a `--sudo`)** · **Default:** unset: `execution.command-timeout`<br>**Range (refused at load as `config_value_out_of_range`):** 1s–12h, when parsed; at most a set `execution.device-timeout`, at planning (`timeout_over_device_timeout`); refused on a blind command (`timeout_with_blind`)<br>**Bounds:** that command, in place of `execution.command-timeout` and over telnet of `telnet.read-timeout` too |
+| **`--sleep DURATION`, a source in the command order** · **Default:** none<br>**Range (refused at load as `config_value_out_of_range`):** 1s–12h, when parsed; the device's total at most a set `execution.device-timeout`, at planning (`sleep_over_device_timeout`)<br>**Bounds:** the wait before the next requested command, under what remains of `execution.device-timeout`; a cancel ends it ([`docs/COMMAND-SESSION.md`](COMMAND-SESSION.md#sleeps-between-commands)) |
+| **`execution.device-timeout` (`KARVI__EXECUTION__DEVICE_TIMEOUT`)** · **Default:** 0s (unbounded)<br>**Range (refused at load as `config_value_out_of_range`):** 0, or 1s–168h<br>**Bounds:** one device's whole command list, the session-init profile and the requested commands, from the prepared session |
+| **`ssh.server-alive-interval` (`KARVI__SSH__SERVER_ALIVE_INTERVAL`), `ssh.server-alive-count-max` (`KARVI__SSH__SERVER_ALIVE_COUNT_MAX`)** · **Default:** 15s, 3<br>**Range (refused at load as `config_value_out_of_range`):** 0 disables, else 1s–10m; 1–100<br>**Bounds:** `system`: OpenSSH `ServerAliveInterval` (whole seconds, rounded up) and `ServerAliveCountMax` |
+| **`native-ssh.keepalive-interval` (`KARVI__NATIVE_SSH__KEEPALIVE_INTERVAL`), `native-ssh.keepalive-count-max` (`KARVI__NATIVE_SSH__KEEPALIVE_COUNT_MAX`)** · **Default:** 15s, 3<br>**Range (refused at load as `config_value_out_of_range`):** 0 disables, else 1s–10m; 1–100<br>**Bounds:** `native`: karvi's `keepalive@openssh.com` requests |
+| **`telnet.read-timeout` (`KARVI__TELNET__READ_TIMEOUT`)** · **Default:** 60s<br>**Range (refused at load as `config_value_out_of_range`):** 1s–12h<br>**Bounds:** telnet: each command whole, from the write to the prompt, the smaller of it and the command's timeout (not reset by output); a command given `--timeout` has that alone |
+| **`execution.blind-wait` (`KARVI__EXECUTION__BLIND_WAIT`; `--blind-wait`)** · **Default:** 10s<br>**Range (refused at load as `config_value_out_of_range`):** 0–10m<br>**Bounds:** the prompt's return after a blind command (`--blind`, `--blind-return N` with 0–20 returns, or a command ending in `\r` sequences), in place of its command timeout; 0 sends and does not wait |
 
 None of these keys but `execution.blind-wait` has a command-line option; each
 is set for one invocation with `--set KEY=VALUE` before the mode. One command
@@ -120,17 +120,17 @@ client's load has checked every key's range.
 
 ## 3. What each expiry records
 
-| Expired | Code | Category and record status | Retryable | `command` exit | The rest of the device's list |
-|---|---|---|---|---|---|
-| First prompt | `command_session_prompt_timeout` | timeout; `connection_error` (a failure at open) | yes | 110 | not attempted |
-| `execution.enable-timeout` | `privilege_failed` | device; `privilege_error` | no | 107 | not attempted |
-| A paging command's prompt | `paging_disable_failed` | device; `device_error` | no | 107 | not attempted |
-| A command's timeout | `command_timeout` | timeout; `timeout` | yes | 107 | not attempted; the session is ended, under `--continue-device-on-error` too |
-| `execution.device-timeout` | `device_timeout` | timeout; `timeout` | yes | 107 | `not_attempted_prior_command_failure`; the requested records are `not_attempted_session_init_failure` when a profile command was cut |
-| Keepalives unanswered | `session_keepalive_timeout` | connection; `connection_error` | yes | 110 | not attempted |
-| `native`'s dial or handshake | `native_session_open_failed` | connection; `connection_error` | yes | 110 | not attempted |
-| The trust store's lock (5 s) | `host_key_enrollment_lock_failed` | permission; `connection_error` | no | 109 | not attempted ([`docs/SSH-TROUBLE.md`](SSH-TROUBLE.md#6-the-trust-stores-lock)) |
-| `execution.blind-wait` (the prompt absent after a blind command: `--blind`, a count, or the escape; its declared prompts answered as they appeared) | none; the notice `prompt_not_observed_after_blind_send` (`reason` `blind_wait_expired`, or `session_ended` when the stream ended first) | `success`, all bytes read as the output, `prompt_observed` false | — | 0 | `not_attempted_prior_command_failure` naming the blind send, the device `command_session_lost`; as the last command the device succeeds |
+| Expired · Code · Category and record status · Retryable · `command` exit · The rest of the device's list |
+|---|
+| **First prompt** · **Category and record status:** timeout; `connection_error` (a failure at open) · **Retryable:** yes · **`command` exit:** 110<br>**Code:** `command_session_prompt_timeout`<br>**The rest of the device's list:** not attempted |
+| **`execution.enable-timeout`** · **Category and record status:** device; `privilege_error` · **Retryable:** no · **`command` exit:** 107<br>**Code:** `privilege_failed`<br>**The rest of the device's list:** not attempted |
+| **A paging command's prompt** · **Category and record status:** device; `device_error` · **Retryable:** no · **`command` exit:** 107<br>**Code:** `paging_disable_failed`<br>**The rest of the device's list:** not attempted |
+| **A command's timeout** · **Category and record status:** timeout; `timeout` · **Retryable:** yes · **`command` exit:** 107<br>**Code:** `command_timeout`<br>**The rest of the device's list:** not attempted; the session is ended, under `--continue-device-on-error` too |
+| **`execution.device-timeout`** · **Category and record status:** timeout; `timeout` · **Retryable:** yes · **`command` exit:** 107<br>**Code:** `device_timeout`<br>**The rest of the device's list:** `not_attempted_prior_command_failure`; the requested records are `not_attempted_session_init_failure` when a profile command was cut |
+| **Keepalives unanswered** · **Category and record status:** connection; `connection_error` · **Retryable:** yes · **`command` exit:** 110<br>**Code:** `session_keepalive_timeout`<br>**The rest of the device's list:** not attempted |
+| **`native`'s dial or handshake** · **Category and record status:** connection; `connection_error` · **Retryable:** yes · **`command` exit:** 110<br>**Code:** `native_session_open_failed`<br>**The rest of the device's list:** not attempted |
+| **The trust store's lock (5 s)** · **Category and record status:** permission; `connection_error` · **Retryable:** no · **`command` exit:** 109<br>**Code:** `host_key_enrollment_lock_failed`<br>**The rest of the device's list:** not attempted ([`docs/SSH-TROUBLE.md`](SSH-TROUBLE.md#6-the-trust-stores-lock)) |
+| **`execution.blind-wait` (the prompt absent after a blind command: `--blind`, a count, or the escape; its declared prompts answered as they appeared)** · **Category and record status:** `success`, all bytes read as the output, `prompt_observed` false · **Retryable:** — · **`command` exit:** 0<br>**Code:** none; the notice `prompt_not_observed_after_blind_send` (`reason` `blind_wait_expired`, or `session_ended` when the stream ended first)<br>**The rest of the device's list:** `not_attempted_prior_command_failure` naming the blind send, the device `command_session_lost`; as the last command the device succeeds |
 
 - A failed `run` exits 101 whatever the code.
 - The earlier of a command's own deadline and the device's names the code, on
